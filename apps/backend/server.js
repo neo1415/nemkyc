@@ -2250,6 +2250,12 @@ app.get('/csrf-token', (req, res) => {
  * Supports both app-specific passwords and OAuth2
  */
 const createEmailTransporter = () => {
+  // Railway blocks SMTP below the Pro plan; Resend sends over HTTPS, which every plan allows.
+  if (process.env.RESEND_API_KEY) {
+    console.log(`✅ Using Resend (HTTPS) for email, sending as ${process.env.EMAIL_FROM}`);
+    return require('./src/lib/resendTransport.cjs').createResendTransport();
+  }
+
   // Validate required email configuration
   if (!process.env.EMAIL_USER) {
     console.error('❌ EMAIL_USER environment variable is required');
@@ -2275,9 +2281,11 @@ const createEmailTransporter = () => {
         clientSecret: process.env.EMAIL_CLIENT_SECRET,
         refreshToken: process.env.EMAIL_REFRESH_TOKEN,
       },
-      connectionTimeout: 60000, // 60 seconds
-      greetingTimeout: 30000,   // 30 seconds
-      socketTimeout: 60000,     // 60 seconds
+      // Fail fast when the mail server is unreachable (e.g. a host that blocks SMTP) so requests
+      // waiting on an email are not held for minutes.
+      connectionTimeout: 15000,
+      greetingTimeout: 10000,
+      socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
       debug: process.env.NODE_ENV !== 'production'
     });
@@ -2299,9 +2307,11 @@ const createEmailTransporter = () => {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS,
       },
-      connectionTimeout: 60000, // 60 seconds
-      greetingTimeout: 30000,   // 30 seconds
-      socketTimeout: 60000,     // 60 seconds
+      // Fail fast when the mail server is unreachable (e.g. a host that blocks SMTP) so requests
+      // waiting on an email are not held for minutes.
+      connectionTimeout: 15000,
+      greetingTimeout: 10000,
+      socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
       debug: process.env.NODE_ENV !== 'production',
       // Additional Office365 specific options
