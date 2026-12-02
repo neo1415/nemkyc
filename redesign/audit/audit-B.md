@@ -1,4 +1,4 @@
-# Audit B — NEM Forms (in progress)
+# Audit B — NEM Forms
 
 Auditor B. Method: bottom-up from `firestore.rules`, `storage.rules`, `apps/backend/**`, then `src/**`. No `.md` files were read. Line numbers refer to the working tree at the time of the audit.
 
@@ -29,7 +29,7 @@ Auditor B. Method: bottom-up from `firestore.rules`, `storage.rules`, `apps/back
 - Impact: a claims officer assigned only to Motor can export every individual's KYC/CDD (NIN, BVN, IDs, addresses) and permanently delete any customer submission or claim. The audit record (`forms.cjs:1720-1731`) only identifies the actor when a Bearer ID token was used, so cookie-session deletions are logged with `actorUid: null`.
 - Fix: restrict `/api/forms/*` reads to the role's domain: claims → claim collections ∩ assignments; compliance → KYC/CDD. Make delete admin-only (soft delete). Send all claim status changes through `claimLifecycle`. Take the actor from `req.user`.
 
-### B-04 — High — Security middleware — `xss()` and `mongoSanitize()` run before the body parser, so they never touch JSON bodies
+### B-04 — Medium — Security middleware — `xss()` and `mongoSanitize()` run before the body parser, so they never touch JSON bodies
 - Evidence: `server.js:744-745` `app.use(mongoSanitize()); app.use(xss());` are registered before `server.js:753` `app.use(express.json(...))`. `node_modules/xss-clean/lib/index.js`: `if (req.body) req.body = clean(req.body)`. `req.body` is still undefined at that point.
 - Impact: the codebase relies on this "global XSS sanitising", but nothing cleans request bodies except the weak regex `sanitizeHtmlFields` (`src/middleware/validation.cjs:238-268`). That regex only strips `<script>`, `on*=` and `javascript:` from four field names. Combined with B-17 (HTML in status emails), `<a href=…>` and `<img>` reach outgoing mail.
 - Fix: remove `xss-clean`, which is deprecated and the wrong layer. HTML-escape at every output sink (email templates). Validate inputs per field.
@@ -236,7 +236,7 @@ Auditor B. Method: bottom-up from `firestore.rules`, `storage.rules`, `apps/back
 - Fix: lazy-load exceljs/jspdf/html2canvas/charts on demand. Generate claim pages from config. Enable `strict` gradually. Delete dead modules.
 
 ### B-34 — Low — Test health
-- Evidence: `npm run test:critical` passed 26 files / 344 tests. Backend `npm test` (node:test) passed 70/70. `tsc --noEmit -p tsconfig.app.json` fails with 189 errors, all in `src/__tests__/cac-documents/previewPerformance.test.ts`, which has syntax errors (`TS1005`/`TS1109` at line 652 onward). CI `typecheck` is therefore red. No test covers B-01, B-03, B-05, B-06, B-07, B-10 or B-19. The claims/forms authorization tests (`securityRoutePolicy.test.cjs`) check middleware names only, not collection scoping.
+- Evidence: `npm run test:critical` passed 26 files / 344 tests. Backend `npm test` (node:test) passed 70/70. The full legacy suite (`vitest --run src`, 258 test files) did not finish within a 590 s timeout (exit 124), and failing tests (`×`) appeared in the partial output. `tsc --noEmit -p tsconfig.app.json` fails with 189 errors, all in `src/__tests__/cac-documents/previewPerformance.test.ts`, which has syntax errors (`TS1005`/`TS1109` at line 652 onward). CI `typecheck` is therefore red. No test covers B-01, B-03, B-05, B-06, B-07, B-10 or B-19. The claims/forms authorization tests (`securityRoutePolicy.test.cjs`) check middleware names only, not collection scoping.
 - Fix: fix or delete the broken test. Add authorization tests that call routes with each role against each collection.
 
 ---
@@ -361,3 +361,103 @@ Global chain for every route (`apps/backend/server.js`), in order:
 | `eventLogs` | `server.js:1411` (every request) | `/api/events-logs` | actor email/phone, **raw IP**, request bodies (sanitised) | fallback | B-27, B-32 |
 | `api-usage`, `api-usage-logs` | `apiUsageTracker.cjs` | analytics | masked NIN/RC, broker email | fallback | B-15, B-16 |
 | `budget-config`, `budget-alerts`, `system-alerts`, `api-health-status`, `health-check`, `notifications`, `rateLimits`, `migration-logs` | analytics/health/rateLimiter; `migration-logs` from dead `migrationService.ts` | – | none | `rateLimits` deny; others fallback | `migration-logs` writes would be denied |
+
+## Analytics bugs table
+
+| # | Metric / widget | Where shown | Source | Problem | Evidence |
+|---|---|---|---|---|---|
+| A1 | Error rate % / "x / y failed" | Admin dashboard | `/api/health/error-rate` | queries non-existent top-level `timestamp` and checks `success`/`status` instead of `result`, so it is always 0 | `healthMonitor.cjs:406-417` |
+| A2 | API usage calls / cost | Admin dashboard | `/api/health/usage` | queries `api-usage` by `timestamp` and `service`, neither of which exists, so it is always 0 | `healthMonitor.cjs:463-474` |
+| A3 | Total cost | Analytics overview | sum of `api-usage-logs.cost` | mismatched-but-billed lookups recorded `success:false`, `cost:0`, so cost is under-reported | `identity.cjs:2964,3160,4924,5040`; `apiUsageTracker.calculateCost` |
+| A4 | Success rate | overview, charts, users | `success` flag | is actually a *match* rate, not a provider-success rate | same |
+| A5 | Total calls vs provider split | overview cards | `api-usage` counters vs `api-usage-logs` | two sources; counters lose increments (read-modify-write) | `apiUsageTracker.cjs` daily/monthly update; `analytics.cjs:116-161` |
+| A6 | Daily buckets / month | all | `toISOString()` UTC | WAT activity 00:00–01:00 is booked to the previous day/month | `apiUsageTracker.cjs` `dateKey` |
+| A7 | Overview & cost tracker | analytics | `month = formatMonthForAPI(range.end)` | ignores the chosen start date; charts use the full range | `useAnalyticsDashboard.ts` |
+| A8 | Provider / status filters | analytics | – | never sent to overview, cost, daily or users APIs | `useAnalyticsDashboard.ts`, `AnalyticsAPI.ts:95-125,160-165` |
+| A9 | Refresh / "live" | analytics | 2-min client cache | Refresh hits the cache; the 30 s realtime hook never refetches | `AnalyticsAPI.ts:53-74`; `AdminAnalyticsDashboard.tsx:63` |
+| A10 | Cost trend, avg response time, period end | overview | hard-coded | `costChange: 0`, `avgResponseTime: 0`, `periodEnd = periodStart` | `analytics.cjs:223-227` |
+| A11 | Cost per broker (table) | user attribution | fallback estimate | when stored cost is 0, charges ₦100 for every call *including failures* | `analytics.cjs:815-817` |
+| A12 | User attribution names | user table | `listId` → broker | all self-service (autofill/guest) lookups have `listId:null` and collapse into "unknown"; body `userId/userEmail` are never used | `server.js:393`; `verification.cjs:366-370` |
+| A13 | User attribution | user table | `limit(10000)` | truncated silently past 10k logs (only a `hitQueryLimit` flag) | `analytics.cjs:616,629` |
+| A14 | CSV / PDF export costs | report generator | export endpoint | `+100` per call including failures; mixed UTC/local date bounds | `analytics.cjs:1546-1548,1586-1592`; `new Date(startDate)` vs `new Date(endDate+'T23:59:59')` |
+| A15 | Audit-log table / reports | analytics | `verification-audit-logs` limit 1000 | limit applied before discarding encryption/security events; UI asks for 10,000; each lookup appears 2–3× (pending + final + api_call) | `analytics.cjs:1640-1653,1679`; `AdminAnalyticsDashboard.tsx:74` |
+| A16 | Budget utilisation | cost tracker | `api-usage` success counters × ₦100 | a third cost formula that disagrees with overview/export; default budget hard-coded ₦100,000 in 3 places | `analytics.cjs:958,1001`; `AnalyticsAPI.ts:150,212`; `CostTracker.tsx:21` |
+| A17 | Warning text | cost tracker | static | says "80%" and "exceeded" regardless of configured thresholds | `CostTracker.tsx:163,172` |
+| A18 | Cache hits | all | – | cached autofill hits log only a `verification_attempt` (cost 0) and never reach `api-usage*`, so volume served is under-reported | `verification.cjs:269-298` |
+| A19 | Mock provider | all | `MOCK_IDENTITY_PROVIDERS` | mock lookups are still tracked as ₦100 calls if staging shares the project | `server.js:79-85` + tracker |
+| A20 | Submissions total / claims / KYC / CDD | admin dashboard | browser `getDocs` | omits 12 claim collections and NFIU; chart and cards use different lists; recent list covers only 5 claim types | `useAdminDashboard.ts:66-77,110-115,155` |
+| A21 | Approved claims | admin dashboard | `status==='approved'` | lifecycle maps "offer issued" to `approved`; legacy `/status` endpoint sets status without lifecycle | `claimLifecycle.cjs:82-85`; `forms.cjs:1470` |
+| A22 | Pending claims | admin dashboard | `pending|processing` | ignores claims stuck in `offer_issued` / customer-waiting states | `useAdminDashboard.ts:189` |
+
+## Registration wall: how it works and what a secure alternative needs
+
+**Current mechanism (code, not rules).**
+- All form collections have `allow create: if false` (`firestore.rules:149-505`), so every submission goes through `POST /api/submit-form`.
+- Storage rules require `request.auth != null` for every form upload (`storage.rules:60`). The SPA avoids that by uploading through the anonymous `/api/public/upload` (`src/services/fileService.ts:26`).
+- On submit, `src/hooks/useAuthRequiredSubmit.ts:199-211` and `useEnhancedFormSubmit.ts:633-646` open `GuestIdentityDialog` for signed-out users. They can sign in, or give name + email.
+- The backend `requireAuthOrGuest` (`src/middleware/auth.cjs:327-335`) then *creates a Firebase account* for that email (`forms.cjs:470-529`) and emails a set-password link.
+- If the email already has an account, the server returns 409 `ACCOUNT_EXISTS` and the customer must sign in (`forms.cjs:677-682`, `useAuthRequiredSubmit.ts:230-240`). This applies to every form type: KYC, CDD, NFIU and all claims (`getFirestoreCollection` maps any `formType`).
+- So the "wall" is now a silent registration: every guest becomes an account, and returning customers are forced through password sign-in or reset.
+- `pendingSubmission` (the full form, PII included) is kept in `sessionStorage` across the sign-in detour (`useAuthRequiredSubmit.ts:39-53`).
+
+**What a secure no-account alternative needs.**
+1. A server-issued draft id plus a short-lived signed upload token per draft. `/api/public/upload` only accepts objects for an open draft, with magic-byte sniffing and an `incoming/` lifecycle TTL.
+2. Mandatory Turnstile (or equivalent) on the draft, the upload, identity lookups and the submit.
+3. Email OTP or magic link to prove the address before the submission is bound to it. Store `submitterEmail` + `emailVerifiedAt`. Do not create a Firebase user.
+4. A receipt token (hashed at rest) returned to the guest for status checks. Accounts link existing submissions later by verified email.
+5. Server-owned fields only: allow-list `formData` keys per form schema. Never accept `email`/`userUid`/`status` from the client for ownership.
+6. Uniform responses (no `ACCOUNT_EXISTS` / `exists:true`), with per-recipient email limits.
+7. Firestore/Storage rules unchanged (no client writes). The backend remains the only writer.
+
+## Checked and fine
+- Session ids are 32 random bytes, only the SHA-256 is stored, and they expire after 2 h (`src/lib/sessions.cjs`).
+- Verification and remediation link tokens are 32 random bytes (`identity.cjs:1711`, `remediation.cjs:128`).
+- AES-256-GCM uses a fresh random IV per encryption with the auth tag verified (`encryption.cjs`). There is no IV reuse.
+- CORS is an explicit whitelist with credentials. The JSON-only Content-Type gate plus `express.json` means a cross-site simple POST arrives with an empty body, so classic CSRF on the CSRF-exempt paths is impractical (low residual risk on body-less actions like `/api/logout`).
+- `getFirestoreCollection` validates against `ALLOWED_COLLECTIONS` (`server.js:1876-1887`).
+- The customer document download enforces the customer-upload-root allow-list and `attachment` + `nosniff` (`forms.cjs:1339-1361`).
+- New submission and confirmation emails HTML-escape name and form type (`forms.cjs:1039-1090`). Identity verification emails use `escapeHtmlServer`.
+- `/api/register` cannot assign privileged roles (`auth.cjs:487`).
+- Super-admin-only user management routes all carry `requireSuperAdmin`.
+- Claim lifecycle transitions are validated centrally (`claimLifecycle.cjs:150-180`), with actor kind enforced.
+- `trust proxy` is 1 and limiters key on `req.ip` (except those noted in B-22).
+- Critical vitest suite (344 tests) and backend node tests (70) pass.
+
+## UNSURE
+- Whether Firebase Auth email/password **client sign-up** is enabled in the live project. The SPA uses `createUserWithEmailAndPassword` (`AuthContext.tsx:419`), so it almost certainly is, and B-01 depends on it.
+- Whether production sets `TURNSTILE_SECRET_KEY`, `ENCRYPTION_KEY` and `MOCK_IDENTITY_PROVIDERS` correctly. With no `ENCRYPTION_KEY`, the identity routes store plaintext (B-09).
+- Whether Datapro bills for lookups whose fields do not match (I assumed yes, since the provider returned data). This affects the size of the B-15 under-count.
+- Deployed rules may differ from the repo files. All findings are against the repo.
+- `documentAi.cjs` (`/api/document-ai/process`) and `birthdays.cjs` were only skimmed. `remediation.cjs` verify flow was not traced line by line.
+- Whether multiple backend instances run. The in-memory caps, job maps and session cache assume one instance.
+
+## Executive summary (10 lines)
+1. **Critical:** anyone can become a `broker`. Self-create `users/{uid}.role='broker'` (allowed by `firestore.rules:80-84`), then `/api/exchange-token` copies it into `userroles` (`auth.cjs:257-280`). [B-01]
+2. **Critical:** `/api/cac-documents/decrypt` decrypts any ciphertext with the master key for any broker, and Storage lets every broker read and overwrite every company's CAC files. Encryption gives no protection. [B-10]
+3. **Critical:** any signed-in account, which is free to create, gets the full NIMC record (name, DOB, phone, birthplace) for any NIN through `/api/autofill/verify-nin`, at NEM's expense. [B-05]
+4. **High:** no MFA (it is disabled in code). Bearer ID tokens bypass session expiry and revocation. Disabled users keep their sessions. [B-02, B-21]
+5. **High:** the claims role can read all KYC/CDD, hard-delete any submission, and (via `/api/update-claim-status`) write status to *any* collection under a forged approver uid. [B-03, B-19]
+6. **High:** remediation is broken: one wrong attempt locks the customer out for good. The NIN that gets verified can differ from the one stored. Raw NIN/BVN sit in plaintext next to the "encrypted" copies. [B-06, B-07, B-11]
+7. **Analytics are not trustworthy:**
+   - health widgets query non-existent fields and always show 0
+   - paid mismatches are booked as ₦0 failures, and four endpoints use four cost formulas
+   - counters lose updates and use UTC days
+   - the UI ignores its own date-range and provider filters; Refresh is cached
+   - audit views are truncated before filtering
+
+   [B-14..B-18, table A1-A22]
+8. **The "registration wall" is now a silent account creation.** Every guest email becomes a Firebase account and returning users get a 409 that forces sign-in. Uploads run through an anonymous 10 MB endpoint with client-declared MIME types. A no-account design needs drafts, signed upload slots, email OTP and receipts. [B-23, B-24]
+9. **Hygiene gaps:**
+   - rules have an admin read-all fallback that covers `sessions` and `verified-identities`
+   - any user can forge audit logs
+   - ownership is inferred from customer-supplied emails
+   - limiters skip successful requests or key on body fields
+   - errors leak `error.message`
+
+   [B-22, B-26, B-28]
+10. **Build and tests:**
+    - build passes, but the main chunk is 1.23 MB (377 kB gzip) and exceljs adds 937 kB
+    - 1,252 `any`, `strict:false`, ~97 % duplicated Smart claim pages, ~1k lines of dead backend code
+    - `tsc` fails on one broken test file; critical (344) and backend (70) suites pass
+
+**Counts:** Critical 3 · High 9 · Medium 17 · Low 5 (34 findings).
