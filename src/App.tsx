@@ -39,6 +39,10 @@ const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }
 // Admin Dashboard & Pages
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
 const FormPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/FormPreview')) : null;
+// Form CMS: on in development; in production only when VITE_FEATURE_FORM_CMS=true.
+const FORM_CMS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
+const FormCmsList = lazy(() => import('./pages/admin/cms/FormCmsList'));
+const FormCmsEditor = lazy(() => import('./pages/admin/cms/FormCmsEditor'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
@@ -332,6 +336,17 @@ function App() {
                <AdminProfile />
              </RoleProtectedRoute>
            } />
+
+           {FORM_CMS_ENABLED && <Route path="admin/forms" element={
+             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+               <FormCmsList />
+             </RoleProtectedRoute>
+           } />}
+           {FORM_CMS_ENABLED && <Route path="admin/forms/:formId" element={
+             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+               <FormCmsEditor />
+             </RoleProtectedRoute>
+           } />}
 
            <Route path="admin/claims-queue" element={
              <RoleProtectedRoute allowedRoles={['admin', 'claims', 'super admin']}>

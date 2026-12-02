@@ -94,7 +94,7 @@ module.exports = function register(app, ctx) {
   app.put('/api/form-cms/:formId/draft', requireAuth, requireRole(...STAFF), async (req, res) => {
     if (badId(req, res)) return;
     const { formId } = req.params;
-    const { schema, changeNote, baseRevision } = req.body || {};
+    const { schema, changeNote, baseRevision, baseSeq } = req.body || {};
     if (Buffer.byteLength(JSON.stringify(schema || {})) > MAX_SCHEMA_BYTES) return res.status(413).json({ error: 'Form is too large' });
     const shape = policy.shapeErrors(schema);
     if (shape.length) return res.status(422).json({ error: 'Form is not valid', problems: shape });
@@ -108,10 +108,12 @@ module.exports = function register(app, ctx) {
         const category = def ? def.category : schema.category;
         if (!policy.canEdit(req.user.role, category)) return { status: 403, body: { error: 'Not your form area' } };
         if (def && schema.category !== def.category && !policy.canPublish(req.user.role)) return { status: 403, body: { error: 'Only admins can move a form to another area' } };
-        // Optimistic concurrency: the editor sends the draft revision it started from.
-        if (def && def.draftRevision && baseRevision !== undefined && baseRevision !== def.draftRevision) {
-          return { status: 409, body: { error: 'Someone else changed this form. Reload to see their changes.' } };
-        }
+        // Optimistic concurrency. draftSeq goes up on every save, so two people editing the same
+        // draft can't overwrite each other; baseRevision catches a draft published or restored meanwhile.
+        const seq = (def && def.draftSeq) || 0;
+        const stale = def && ((baseRevision !== undefined && baseRevision !== (def.draftRevision || null))
+          || (baseSeq !== undefined && def.draftRevision && baseSeq !== seq));
+        if (stale) return { status: 409, body: { error: 'Someone else changed this form. Reload to see their changes.' } };
         let n = def && def.draftRevision;
         const existing = n ? (await tx.get(revs(formId).doc(String(n)))).data() : null;
         if (!n) {
@@ -128,9 +130,9 @@ module.exports = function register(app, ctx) {
         tx.set(revs(formId).doc(String(n)), revision, { merge: false });
         tx.set(defRef, {
           formId, title: schema.title, category: def ? def.category : schema.category, collection: schema.collection, route: schema.route,
-          draftRevision: n, publishedRevision: def ? def.publishedRevision || null : null, updatedAt: now(), updatedBy: req.user.uid,
+          draftRevision: n, draftSeq: seq + 1, publishedRevision: def ? def.publishedRevision || null : null, updatedAt: now(), updatedBy: req.user.uid,
         }, { merge: true });
-        return { status: 200, body: { revision: n } };
+        return { status: 200, body: { revision: n, seq: seq + 1 } };
       });
       if (result.status !== 200) return res.status(result.status).json(result.body);
       const pubs = await publishedSchemas(formId);
@@ -200,7 +202,7 @@ module.exports = function register(app, ctx) {
       formId, revision: next, status: 'draft', schema: old.data().schema, changeNote: `Restored from v${n}`,
       createdBy: req.user.uid, createdAt: now(), updatedBy: req.user.uid, updatedAt: now(),
     });
-    await defs.doc(formId).update({ draftRevision: next, updatedAt: now(), updatedBy: req.user.uid });
+    await defs.doc(formId).update({ draftRevision: next, draftSeq: (f.def.draftSeq || 0) + 1, updatedAt: now(), updatedBy: req.user.uid });
     audit(req, 'form-revision-restored', formId, { from: n, draft: next });
     res.json({ revision: next });
   });

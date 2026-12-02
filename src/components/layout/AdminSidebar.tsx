@@ -12,7 +12,8 @@ import {
   User,
   Home,
   Shield,
-  IdCard
+  IdCard,
+  FileEdit,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
@@ -74,6 +75,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
       name: 'Events Log',
       href: '/admin/events-log',
       icon: Users
+    }] : []),
+    ...((import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true') && (canViewClaims || canViewKYCCDD) ? [{
+      name: 'Form CMS',
+      href: '/admin/forms',
+      icon: FileEdit
     }] : []),
     ...(canViewIdentityCollection ? [{
       name: 'Identity Collection',
