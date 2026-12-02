@@ -55,7 +55,17 @@ test('a rejected send throws, so callers see the failure instead of "sent"', asy
   await assert.rejects(transport.sendMail({ to: 'a@x.com', subject: 's', html: 'h' }), /403.*not verified/);
 });
 
-test('refuses to start without an API key or a sender address', () => {
+test('refuses to start without an API key; without EMAIL_FROM sends as NEM Insurance <kyc@nemforms.com>', async () => {
   assert.throws(() => createResendTransport({ apiKey: '', from: 'x@nemforms.com' }), /RESEND_API_KEY/);
-  assert.throws(() => createResendTransport({ apiKey: 're_test', from: '' }), /EMAIL_FROM/);
+  const previous = process.env.EMAIL_FROM;
+  delete process.env.EMAIL_FROM;
+  try {
+    const fetch = fakeFetch();
+    const transport = createResendTransport({ apiKey: 're_test', fetchImpl: fetch.impl });
+    await transport.sendMail({ from: '"NEM FORMS Application" <kyc@nem-insurance.com>', to: 'a@x.com', subject: 's', html: 'h' });
+    assert.equal(fetch.calls[0].payload.from, 'NEM FORMS Application <kyc@nemforms.com>');
+    assert.deepEqual(fetch.calls[0].payload.reply_to, ['kyc@nem-insurance.com']);
+  } finally {
+    if (previous !== undefined) process.env.EMAIL_FROM = previous;
+  }
 });

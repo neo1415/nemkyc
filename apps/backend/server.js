@@ -2252,7 +2252,7 @@ app.get('/csrf-token', (req, res) => {
 const createEmailTransporter = () => {
   // Railway blocks SMTP below the Pro plan; Resend sends over HTTPS, which every plan allows.
   if (process.env.RESEND_API_KEY) {
-    console.log(`✅ Using Resend (HTTPS) for email, sending as ${process.env.EMAIL_FROM}`);
+    console.log(`✅ Using Resend (HTTPS) for email, sending as ${process.env.EMAIL_FROM || 'NEM Insurance <kyc@nemforms.com>'}`);
     return require('./src/lib/resendTransport.cjs').createResendTransport();
   }
 

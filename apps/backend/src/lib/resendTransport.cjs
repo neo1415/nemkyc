@@ -8,7 +8,9 @@
  * allow-list/suppression wrapper work unchanged.
  *
  *   RESEND_API_KEY=re_…                              enables this transport
- *   EMAIL_FROM="NEM Forms <noreply@nemforms.com>"   must be on a domain verified in Resend
+ *   EMAIL_FROM="NEM Insurance <kyc@nemforms.com>"   optional; must be on a domain verified in
+ *                                                    Resend (nemforms.com is; nem-insurance.com
+ *                                                    is not, so kyc@nem-insurance.com cannot send)
  *   EMAIL_REPLY_TO=kyc@nem-insurance.com             where replies go (default shown)
  *
  * Call sites still set `from` to kyc@nem-insurance.com; Resend can only send from a verified
@@ -17,6 +19,8 @@
  */
 
 const RESEND_URL = 'https://api.resend.com/emails';
+// The old SMTP sender's name and mailbox, on the domain verified in Resend.
+const DEFAULT_FROM = 'NEM Insurance <kyc@nemforms.com>';
 const TIMEOUT_MS = 15000;
 
 const toList = (value) => {
@@ -49,7 +53,7 @@ function toResendAttachment(attachment) {
 
 function createResendTransport({
   apiKey = process.env.RESEND_API_KEY,
-  from = process.env.EMAIL_FROM,
+  from = process.env.EMAIL_FROM || DEFAULT_FROM,
   replyTo = process.env.EMAIL_REPLY_TO || 'kyc@nem-insurance.com',
   fetchImpl = globalThis.fetch,
 } = {}) {
