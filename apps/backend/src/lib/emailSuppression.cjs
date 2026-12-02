@@ -18,24 +18,21 @@
  *
  * Allow-list (the opposite switch): when active, ONLY the listed addresses receive mail.
  *
- *   (unset / empty)                           # TEMPORARY DEFAULT: only DEFAULT_ALLOWLIST receives
  *   EMAIL_ALLOWLIST=a@x.com,b@y.com           # only these exact addresses receive mail
- *   EMAIL_ALLOWLIST=off                       # normal delivery to everyone
+ *   (unset / empty / off)                     # normal delivery to everyone
+ *
+ * Opt-in only. A closed-by-default allow-list once stayed on unnoticed for weeks and silently
+ * dropped every customer confirmation, staff alert and password-reset email.
  */
 
 const ENV_VAR = 'EMAIL_SUPPRESS_PATTERN';
 const ALLOWLIST_ENV_VAR = 'EMAIL_ALLOWLIST';
 
-// TEMPORARY (Nov 2026 production testing): nobody but the tester receives mail until
-// EMAIL_ALLOWLIST=off is set. Closed by default so a deploy can never mail customers or staff
-// before the environment has been configured.
-const DEFAULT_ALLOWLIST = 'adedaniel502@gmail.com';
-
 /** Exact lowercase addresses allowed to receive mail. Empty list = allow-list disabled. */
 function parseAllowlist(raw) {
   const value = String(raw ?? '').trim().toLowerCase();
-  if (value === 'off') return [];
-  return (value || DEFAULT_ALLOWLIST).split(',').map((part) => part.trim()).filter(Boolean);
+  if (!value || value === 'off') return [];
+  return value.split(',').map((part) => part.trim()).filter(Boolean);
 }
 
 /** Reduces "Name <a@b.com>" to "a@b.com". */
@@ -138,7 +135,6 @@ function announce(logger = console) {
 module.exports = {
   ENV_VAR,
   ALLOWLIST_ENV_VAR,
-  DEFAULT_ALLOWLIST,
   parsePatterns,
   parseAllowlist,
   toAddressList,

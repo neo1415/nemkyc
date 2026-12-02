@@ -43,6 +43,7 @@ module.exports = function register(app, ctx) {
     claimLifecycle,
     db,
     generateSetPasswordEmail,
+    generateResetPasswordLinkEmail,
     generateTicketId,
     getAllAdminEmails,
     getAllClaimCollections,
@@ -558,6 +559,56 @@ app.post('/api/public/account-status', guestProvisionLimiter, guestProtection.re
     if (error.code === 'auth/user-not-found') return res.json({ exists: false });
     console.error('Account status lookup failed:', error.message);
     return res.status(503).json({ error: 'We could not check this email right now.' });
+  }
+});
+
+// Forgot password, sent from NEM's own mailbox. Firebase's built-in reset email comes from
+// noreply@<project>.firebaseapp.com, which the nem-insurance.com mail filter can quarantine, and it
+// leaves no trace here. Every request is logged; the reply is identical whether or not the account
+// exists. A 503 tells the page to fall back to Firebase's own email.
+app.post('/api/public/forgot-password', guestProvisionLimiter, guestProtection.requireHumanCheck, async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+  const sent = { success: true, message: 'If an account exists for this email, a reset link is on its way.' };
+
+  let user;
+  try {
+    user = await admin.auth().getUserByEmail(email);
+  } catch (error) {
+    if (error.code === 'auth/user-not-found') {
+      console.log('Forgot password requested for an email with no account');
+      return res.json(sent);
+    }
+    console.error('Forgot password lookup failed:', error.message);
+    return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
+  }
+
+  try {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
+    const resetUrl = await admin.auth().generatePasswordResetLink(email, {
+      url: `${frontendUrl}/auth/signin`,
+      handleCodeInApp: false
+    });
+    const result = await sendEmail(email, 'Reset your NEM Forms password', generateResetPasswordLinkEmail({ email, resetUrl }));
+    if (result?.suppressed) {
+      console.warn(`Forgot password email to ${email} was blocked by the email allow-list`);
+      return res.status(503).json({ error: 'Password reset email is blocked on this server.' });
+    }
+    console.log(`📧 Forgot password email sent to ${email}`);
+    await logAuditSecurityEvent({
+      eventType: 'password_reset_requested',
+      severity: 'low',
+      description: 'Forgot-password email sent from the NEM mailbox',
+      userId: user.uid,
+      ipAddress: req.ip || 'unknown',
+      metadata: { email }
+    }).catch(() => {});
+    return res.json(sent);
+  } catch (error) {
+    console.error(`Forgot password email to ${email} failed:`, error.message);
+    return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
   }
 });
 
