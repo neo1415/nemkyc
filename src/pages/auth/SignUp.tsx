@@ -19,22 +19,15 @@ import logoImage from '../../assets/NEMs-Logo.jpg';
 
 // Password validation rules (must match server-side validation)
 const PASSWORD_RULES = {
-  minLength: 12,
-  requireUppercase: true,
-  requireLowercase: true,
-  requireNumber: true,
-  requireSpecial: true,
-  specialChars: '@$!%*?&'
+  minLength: 8,
 };
 
 // Password validation helper
 const validatePassword = (password: string) => {
   return {
     minLength: password.length >= PASSWORD_RULES.minLength,
-    hasUppercase: /[A-Z]/.test(password),
-    hasLowercase: /[a-z]/.test(password),
+    hasLetter: /[A-Za-z]/.test(password),
     hasNumber: /\d/.test(password),
-    hasSpecial: /[@$!%*?&]/.test(password),
   };
 };
 
@@ -56,7 +49,7 @@ const getErrorMessage = (error: any): string => {
     return 'Please enter a valid email address.';
   }
   if (errorCode === 'auth/weak-password') {
-    return 'Password is too weak. Please use at least 12 characters with uppercase, lowercase, number, and special character.';
+    return 'Password is too weak. Please use at least 8 characters with at least one letter and one number.';
   }
   if (errorCode === 'auth/operation-not-allowed') {
     return 'Account creation is currently disabled. Please contact support.';
@@ -99,10 +92,8 @@ const PasswordRequirements: React.FC<{ password: string; show: boolean }> = ({ p
   
   const requirements = [
     { key: 'minLength', label: `At least ${PASSWORD_RULES.minLength} characters`, valid: checks.minLength },
-    { key: 'hasUppercase', label: 'One uppercase letter (A-Z)', valid: checks.hasUppercase },
-    { key: 'hasLowercase', label: 'One lowercase letter (a-z)', valid: checks.hasLowercase },
-    { key: 'hasNumber', label: 'One number (0-9)', valid: checks.hasNumber },
-    { key: 'hasSpecial', label: `One special character (${PASSWORD_RULES.specialChars})`, valid: checks.hasSpecial },
+    { key: 'hasLetter', label: 'At least one letter', valid: checks.hasLetter },
+    { key: 'hasNumber', label: 'At least one number', valid: checks.hasNumber },
   ];
   
   return (

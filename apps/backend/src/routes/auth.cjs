@@ -450,9 +450,9 @@ const validateUserRegistration = [
   body('password')
     .notEmpty().withMessage('Password is required')
     .isString().withMessage('Password must be a string')
-    .isLength({ min: 12 }).withMessage('Password must be at least 12 characters')
-    .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])/)
-    .withMessage('Password must contain uppercase, lowercase, number, and special character (@$!%*?&)'),
+    .isLength({ min: 8 }).withMessage('Password must be at least 8 characters')
+    .matches(/^(?=.*[A-Za-z])(?=.*\d)/)
+    .withMessage('Password must contain at least one letter and one number'),
   
   body('displayName')
     .trim()

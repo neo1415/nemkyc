@@ -261,10 +261,10 @@ const ResetPasswordConfirm: React.FC = () => {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Must be at least 6 characters
+                    At least 8 characters, with at least one letter and one number. Any symbols are fine.
                   </p>
                 </div>
 
@@ -276,7 +276,7 @@ const ResetPasswordConfirm: React.FC = () => {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={8}
                   />
                 </div>
 
