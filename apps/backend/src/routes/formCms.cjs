@@ -1,0 +1,228 @@
+'use strict';
+
+/**
+ * Form CMS API. Firestore layout (server-only; clients have no direct access):
+ *   formDefinitions/{formId}                    { formId, title, category, collection, route,
+ *                                                 publishedRevision, draftRevision, updatedAt, updatedBy }
+ *   formDefinitions/{formId}/revisions/{n}      FormRevision (published ones are never modified)
+ *
+ * GET  /api/form-cms/public/:formId            published schema for the customer page (no auth)
+ * GET  /api/form-cms                           list (staff)
+ * GET  /api/form-cms/:formId                   definition, draft, published, history (staff)
+ * PUT  /api/form-cms/:formId/draft             save draft; returns lint issues and changes vs live
+ * POST /api/form-cms/:formId/approve           second-person approval (KYC/CDD/NFIU/identity)
+ * POST /api/form-cms/:formId/publish           publish the draft (admins)
+ * POST /api/form-cms/:formId/restore/:rev      copy an old revision into the draft
+ * POST /api/form-cms/:formId/validate          validate answers with the published schema
+ *
+ * Nothing here changes how existing forms submit: each legacy form keeps its code path until it is
+ * switched over deliberately.
+ */
+
+const policy = require('../../server-utils/formCmsPolicy.cjs');
+
+const STAFF = ['claims', 'compliance', 'admin', 'super admin'];
+const FORM_ID = /^[a-z0-9][a-z0-9-]{1,80}$/;
+const MAX_SCHEMA_BYTES = 512 * 1024;
+
+module.exports = function register(app, ctx) {
+  const { db, requireAuth, requireRole, logAction } = ctx;
+  const { engine } = policy;
+  const defs = db.collection('formDefinitions');
+  const revs = (formId) => defs.doc(formId).collection('revisions');
+  const now = () => new Date().toISOString();
+
+  const badId = (req, res) => {
+    if (FORM_ID.test(req.params.formId)) return false;
+    res.status(400).json({ error: 'Invalid form id' });
+    return true;
+  };
+
+  const audit = (req, action, formId, details) => logAction({
+    action, actorUid: req.user.uid, actorEmail: req.user.email, actorRole: req.user.role,
+    targetType: 'form', targetId: formId, details,
+  }).catch(() => {});
+
+  async function load(formId) {
+    const def = await defs.doc(formId).get();
+    if (!def.exists) return null;
+    const d = def.data();
+    const [draft, published] = await Promise.all([
+      d.draftRevision ? revs(formId).doc(String(d.draftRevision)).get() : null,
+      d.publishedRevision ? revs(formId).doc(String(d.publishedRevision)).get() : null,
+    ]);
+    return { def: d, draft: draft && draft.exists ? draft.data() : null, published: published && published.exists ? published.data() : null };
+  }
+
+  async function publishedSchemas(formId) {
+    const snap = await revs(formId).where('status', 'in', ['published', 'archived']).get();
+    return snap.docs.map(d => d.data().schema);
+  }
+
+  // Customer page: published schema only. Strips internal references.
+  app.get('/api/form-cms/public/:formId', async (req, res) => {
+    if (badId(req, res)) return;
+    try {
+      const f = await load(req.params.formId);
+      if (!f || !f.published) return res.status(404).json({ error: 'Form not found' });
+      const schema = JSON.parse(JSON.stringify(f.published.schema, (k, v) => (k === 'sourceRef' ? undefined : v)));
+      res.set('Cache-Control', 'public, max-age=60');
+      res.json({ formId: f.def.formId, revision: f.published.revision, schema });
+    } catch (e) {
+      res.status(500).json({ error: 'Could not load the form' });
+    }
+  });
+
+  app.get('/api/form-cms', requireAuth, requireRole(...STAFF), async (req, res) => {
+    const snap = await defs.get();
+    const forms = snap.docs.map(d => d.data()).filter(d => policy.canEdit(req.user.role, d.category) || policy.canPublish(req.user.role));
+    res.json({ forms });
+  });
+
+  app.get('/api/form-cms/:formId', requireAuth, requireRole(...STAFF), async (req, res) => {
+    if (badId(req, res)) return;
+    const f = await load(req.params.formId);
+    if (!f) return res.status(404).json({ error: 'Form not found' });
+    if (!policy.canEdit(req.user.role, f.def.category) && !policy.canPublish(req.user.role)) return res.status(403).json({ error: 'Not your form area' });
+    const history = (await revs(req.params.formId).orderBy('revision', 'desc').limit(50).get()).docs
+      .map(d => { const r = d.data(); return { revision: r.revision, status: r.status, changeNote: r.changeNote, createdBy: r.createdBy, createdAt: r.createdAt, publishedBy: r.publishedBy, publishedAt: r.publishedAt, approvedBy: r.approvedBy }; });
+    const changes = f.draft && f.published ? engine.diffSchemas(f.published.schema, f.draft.schema) : [];
+    const issues = f.draft ? engine.lintSchema(f.draft.schema) : [];
+    res.json({ ...f, history, changes, issues });
+  });
+
+  app.put('/api/form-cms/:formId/draft', requireAuth, requireRole(...STAFF), async (req, res) => {
+    if (badId(req, res)) return;
+    const { formId } = req.params;
+    const { schema, changeNote, baseRevision } = req.body || {};
+    if (Buffer.byteLength(JSON.stringify(schema || {})) > MAX_SCHEMA_BYTES) return res.status(413).json({ error: 'Form is too large' });
+    const shape = policy.shapeErrors(schema);
+    if (shape.length) return res.status(422).json({ error: 'Form is not valid', problems: shape });
+    if (schema.id !== formId) return res.status(422).json({ error: 'Form id does not match' });
+
+    try {
+      const result = await db.runTransaction(async (tx) => {
+        const defRef = defs.doc(formId);
+        const defSnap = await tx.get(defRef);
+        const def = defSnap.exists ? defSnap.data() : null;
+        const category = def ? def.category : schema.category;
+        if (!policy.canEdit(req.user.role, category)) return { status: 403, body: { error: 'Not your form area' } };
+        if (def && schema.category !== def.category && !policy.canPublish(req.user.role)) return { status: 403, body: { error: 'Only admins can move a form to another area' } };
+        // Optimistic concurrency: the editor sends the draft revision it started from.
+        if (def && def.draftRevision && baseRevision !== undefined && baseRevision !== def.draftRevision) {
+          return { status: 409, body: { error: 'Someone else changed this form. Reload to see their changes.' } };
+        }
+        let n = def && def.draftRevision;
+        const existing = n ? (await tx.get(revs(formId).doc(String(n)))).data() : null;
+        if (!n) {
+          const last = await tx.get(revs(formId).orderBy('revision', 'desc').limit(1));
+          n = last.empty ? 1 : last.docs[0].data().revision + 1;
+        }
+        const revision = {
+          formId, revision: n, status: 'draft', schema, changeNote: String(changeNote || '').slice(0, 500),
+          createdBy: existing ? existing.createdBy : req.user.uid, createdAt: existing ? existing.createdAt : now(),
+          updatedBy: req.user.uid, updatedAt: now(),
+          // Any edit voids an earlier approval.
+          approvedBy: null, approvedRevisionHash: null,
+        };
+        tx.set(revs(formId).doc(String(n)), revision, { merge: false });
+        tx.set(defRef, {
+          formId, title: schema.title, category: def ? def.category : schema.category, collection: schema.collection, route: schema.route,
+          draftRevision: n, publishedRevision: def ? def.publishedRevision || null : null, updatedAt: now(), updatedBy: req.user.uid,
+        }, { merge: true });
+        return { status: 200, body: { revision: n } };
+      });
+      if (result.status !== 200) return res.status(result.status).json(result.body);
+      const pubs = await publishedSchemas(formId);
+      const issues = [...engine.lintSchema(schema), ...policy.lockedKeyViolations(pubs, schema)];
+      const changes = pubs.length ? engine.diffSchemas(pubs[pubs.length - 1], schema) : [];
+      audit(req, 'form-draft-saved', formId, { revision: result.body.revision, changes: changes.length });
+      res.json({ ...result.body, issues, changes });
+    } catch (e) {
+      res.status(500).json({ error: 'Could not save the draft' });
+    }
+  });
+
+  app.post('/api/form-cms/:formId/approve', requireAuth, requireRole('compliance', 'admin', 'super admin'), async (req, res) => {
+    if (badId(req, res)) return;
+    const { formId } = req.params;
+    const f = await load(formId);
+    if (!f || !f.draft) return res.status(404).json({ error: 'No draft to approve' });
+    const verdict = policy.canApprove(req.user.role, f.def.category, req.user.uid, f.draft);
+    if (!verdict.ok) return res.status(403).json({ error: verdict.reason });
+    await revs(formId).doc(String(f.draft.revision)).update({
+      approvedBy: req.user.uid, approvedAt: now(), approvedRevisionHash: policy.hashSchema(f.draft.schema),
+    });
+    audit(req, 'form-draft-approved', formId, { revision: f.draft.revision });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/form-cms/:formId/publish', requireAuth, requireRole('admin', 'super admin'), async (req, res) => {
+    if (badId(req, res)) return;
+    const { formId } = req.params;
+    try {
+      const pubs = await publishedSchemas(formId);
+      const result = await db.runTransaction(async (tx) => {
+        const defRef = defs.doc(formId);
+        const defSnap = await tx.get(defRef);
+        if (!defSnap.exists || !defSnap.data().draftRevision) return { status: 404, body: { error: 'No draft to publish' } };
+        const def = defSnap.data();
+        const draftRef = revs(formId).doc(String(def.draftRevision));
+        const draft = (await tx.get(draftRef)).data();
+        const blocking = policy.publishChecks({ draft, publishedSchemas: pubs, publisherRole: req.user.role, publisherUid: req.user.uid });
+        if (blocking.length) return { status: 422, body: { error: 'This form can\'t be published yet', problems: blocking } };
+        if (def.publishedRevision) tx.update(revs(formId).doc(String(def.publishedRevision)), { status: 'archived' });
+        tx.update(draftRef, { status: 'published', publishedBy: req.user.uid, publishedAt: now(), changeNote: String((req.body && req.body.changeNote) || draft.changeNote || '').slice(0, 500) });
+        tx.update(defRef, { publishedRevision: def.draftRevision, draftRevision: null, updatedAt: now(), updatedBy: req.user.uid });
+        return { status: 200, body: { published: def.draftRevision } };
+      });
+      if (result.status === 200) audit(req, 'form-published', formId, result.body);
+      res.status(result.status).json(result.body);
+    } catch (e) {
+      res.status(500).json({ error: 'Could not publish' });
+    }
+  });
+
+  app.post('/api/form-cms/:formId/restore/:rev', requireAuth, requireRole(...STAFF), async (req, res) => {
+    if (badId(req, res)) return;
+    const { formId } = req.params;
+    const n = Number(req.params.rev);
+    if (!Number.isInteger(n) || n < 1) return res.status(400).json({ error: 'Invalid revision' });
+    const f = await load(formId);
+    if (!f) return res.status(404).json({ error: 'Form not found' });
+    if (!policy.canEdit(req.user.role, f.def.category)) return res.status(403).json({ error: 'Not your form area' });
+    if (f.def.draftRevision) return res.status(409).json({ error: 'Discard or publish the current draft first' });
+    const old = await revs(formId).doc(String(n)).get();
+    if (!old.exists) return res.status(404).json({ error: 'Revision not found' });
+    const last = await revs(formId).orderBy('revision', 'desc').limit(1).get();
+    const next = last.docs[0].data().revision + 1;
+    await revs(formId).doc(String(next)).set({
+      formId, revision: next, status: 'draft', schema: old.data().schema, changeNote: `Restored from v${n}`,
+      createdBy: req.user.uid, createdAt: now(), updatedBy: req.user.uid, updatedAt: now(),
+    });
+    await defs.doc(formId).update({ draftRevision: next, updatedAt: now(), updatedBy: req.user.uid });
+    audit(req, 'form-revision-restored', formId, { from: n, draft: next });
+    res.json({ revision: next });
+  });
+
+  // Validation with the same engine the browser uses. Public: customers submit as guests.
+  app.post('/api/form-cms/:formId/validate', async (req, res) => {
+    if (badId(req, res)) return;
+    const f = await load(req.params.formId);
+    if (!f || !f.published) return res.status(404).json({ error: 'Form not found' });
+    const answers = (req.body && req.body.answers) || {};
+    if (typeof answers !== 'object' || Array.isArray(answers)) return res.status(400).json({ error: 'Answers must be an object' });
+    const errors = engine.validate(f.published.schema, answers);
+    res.json({ ok: errors.length === 0, errors, revision: f.published.revision });
+  });
+
+  // Exposed for the submission path once a form is switched to the CMS.
+  ctx.formCms = {
+    async validateSubmission(formId, answers) {
+      const f = await load(formId);
+      if (!f || !f.published) return null;
+      const errors = engine.validate(f.published.schema, answers);
+      return { errors, revision: f.published.revision, clean: engine.pruneHidden(f.published.schema, answers) };
+    },
+  };
+};

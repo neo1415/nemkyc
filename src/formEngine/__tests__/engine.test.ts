@@ -128,3 +128,13 @@ describe('lint', () => {
     expect(msgs).toMatch(/overwrite/);
   });
 });
+
+import { fromStored, toStored } from '..';
+describe('numbered storage keys (legacy pictureOfLoss1, 2, …)', () => {
+  const s = base([{ key: 'pictureOfLoss{n}', label: 'Pictures', type: 'files', required: true }, { key: 'name', label: 'Name', type: 'text', required: false }]);
+  it('expands for storage and collapses back', () => {
+    const stored = toStored(s, { 'pictureOfLoss{n}': ['a', 'b', 'c'], name: 'x' });
+    expect(stored).toEqual({ pictureOfLoss1: 'a', pictureOfLoss2: 'b', pictureOfLoss3: 'c', name: 'x' });
+    expect(fromStored(s, { pictureOfLoss2: 'b', pictureOfLoss1: 'a', pictureOfLoss10: 'j', name: 'x' })).toEqual({ 'pictureOfLoss{n}': ['a', 'b', 'j'], name: 'x' });
+  });
+});

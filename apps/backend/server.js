@@ -2464,6 +2464,8 @@ require('./src/routes/birthdays.cjs')(app, ctx);
 
 require('./src/routes/documentAi.cjs')(app, ctx);
 
+require('./src/routes/formCms.cjs')(app, ctx);
+
 // ============= HEALTH CHECK ENDPOINTS =============
 
 // Root endpoint
