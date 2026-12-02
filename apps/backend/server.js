@@ -138,6 +138,7 @@ const {
 const {
   generateWelcomeEmail,
   generateSetPasswordEmail,
+  generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail
 } = require('./server-utils/emailTemplates.cjs');
@@ -1712,7 +1713,7 @@ app.use((req, res, next) => {
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/guest-session', '/api/public/account-status'].includes(req.path);
+    && ['/api/public/upload', '/api/public/guest-session', '/api/public/account-status', '/api/public/forgot-password'].includes(req.path);
 
   if (isPublicAuditEvent || hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -2205,6 +2206,7 @@ const ctx = {
   validatePasswordComplexity,
   generateWelcomeEmail,
   generateSetPasswordEmail,
+  generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail,
   userCreationRateLimit,

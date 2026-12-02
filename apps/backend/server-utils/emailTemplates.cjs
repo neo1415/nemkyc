@@ -312,6 +312,46 @@ function generateSetPasswordEmail(userData) {
   `.trim();
 }
 
+/**
+ * Forgot-password email sent from NEM's own mailbox. Firebase's default sender
+ * (noreply@<project>.firebaseapp.com) is often quarantined by the nem-insurance.com mail filter.
+ */
+function generateResetPasswordLinkEmail({ email, resetUrl }) {
+  const safeEmail = escapeHtml(email);
+  const safeUrl = escapeHtml(resetUrl);
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset your NEM Forms password</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
+  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+    <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
+      <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: bold;">Reset your password</h1>
+    </div>
+    <div style="padding: 40px 30px;">
+      <p style="color: #333333; font-size: 16px; line-height: 1.6;">
+        We received a request to reset the password for the NEM Forms account <strong>${safeEmail}</strong>.
+      </p>
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${safeUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Choose a new password</a>
+      </div>
+      <p style="color: #666666; font-size: 14px; line-height: 1.6;">
+        This link works once and expires in 1 hour. If you did not ask to reset your password, you can ignore this email; your password stays the same.
+      </p>
+    </div>
+    <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;">
+      <p style="color: #999999; font-size: 12px; margin: 0;">NEM Insurance Plc &middot; 199 Ikorodu Road, Obanikoro, Lagos</p>
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
+}
 
 /**
  * One template for every claim lifecycle stage. `offer`, `outstandingDocuments` and `reason`
@@ -385,6 +425,7 @@ module.exports = {
   generateWelcomeEmail,
   generatePasswordResetEmail,
   generateSetPasswordEmail,
+  generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   escapeHtml
 };

@@ -153,12 +153,19 @@ async function sendEmailWithRetry(emailData, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       // Use existing email sending infrastructure
-      await getTransporter().sendMail({
+      const info = await getTransporter().sendMail({
         from: '"NEM Insurance" <kyc@nem-insurance.com>',
         to: sanitizeEmail(emailData.to),
         subject: sanitizeEmailSubject(emailData.subject),
         html: emailData.html
       });
+
+      // The email allow-list/suppression wrapper resolves instead of throwing when it drops a
+      // message; reporting that as "sent" hid undelivered password resets.
+      if (info?.suppressed) {
+        console.warn(`🔇 Email to ${emailData.to} was NOT sent: blocked by the email allow-list/suppression settings`);
+        return { success: false, suppressed: true, error: 'Blocked by email allow-list' };
+      }
 
       console.log(`✅ Email sent successfully to ${emailData.to}`);
       return { success: true };

@@ -2,7 +2,32 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { auth } from '../../firebase/config';
-// import { auth } from '../../firebase/config';
+import { API_BASE_URL } from '../../config/constants';
+import { getGuestSessionHeaders } from '../../utils/guestSession';
+
+/**
+ * Sends the reset email from NEM's own mailbox (kyc@nem-insurance.com) through the backend:
+ * company mail filters quarantine Firebase's noreply@…firebaseapp.com sender. Falls back to
+ * Firebase's email only when the backend cannot send. A 400 (bad address) is shown as is.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/public/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(await getGuestSessionHeaders()) },
+      body: JSON.stringify({ email }),
+    });
+    if (response.ok) return;
+    if (response.status === 400) {
+      const result = await response.json().catch(() => ({}));
+      throw new Error(result.error || 'Please enter a valid email address.');
+    }
+  } catch (error) {
+    if (error instanceof Error && /valid email/i.test(error.message)) throw error;
+  }
+  await sendPasswordResetEmail(auth, email);
+}
+
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
@@ -23,7 +48,7 @@ const ResetPassword: React.FC = () => {
     setLoading(true);
 
     try {
-      await sendPasswordResetEmail(auth, email);
+      await requestPasswordReset(email.trim().toLowerCase());
       setSuccess(true);
     } catch (err: any) {
       setError(err.message || 'Failed to send reset email');

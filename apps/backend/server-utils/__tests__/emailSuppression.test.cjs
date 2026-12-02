@@ -3,12 +3,12 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {
-  DEFAULT_ALLOWLIST, wrapTransport, isSuppressed, parseAllowlist, parsePatterns, toAddressList,
+  wrapTransport, isSuppressed, parseAllowlist, parsePatterns, toAddressList,
 } = require('../../src/lib/emailSuppression.cjs');
 
-// The suppression tests below are about the pattern switch alone; the allow-list (closed by
-// default) is turned off for them and exercised explicitly at the end of the file.
-process.env.EMAIL_ALLOWLIST = 'off';
+// The suppression tests below are about the pattern switch alone; the allow-list is exercised
+// explicitly at the end of the file.
+delete process.env.EMAIL_ALLOWLIST;
 
 function fakeTransport() {
   const sent = [];
@@ -103,10 +103,20 @@ test('the customer still gets their mail while staff are suppressed', async () =
   assert.equal(transport.sent[0].to, 'tester@gmail.com');
 });
 
-test('the allow-list is closed by default: only the tester receives mail', async () => {
-  assert.equal(DEFAULT_ALLOWLIST, 'adedaniel502@gmail.com');
+test('with EMAIL_ALLOWLIST unset, empty or off, mail reaches everyone (staff resets included)', async () => {
+  for (const raw of [undefined, '', '  ', 'off', 'OFF']) {
+    assert.deepEqual(parseAllowlist(raw), [], String(raw));
+  }
   const transport = fakeTransport();
-  const wrapped = wrapTransport(transport, '', ''); // '' = not configured in Railway
+  assert.equal(wrapTransport(transport, '', ''), transport, 'no wrapper when nothing is configured');
+  await wrapTransport(transport, undefined, undefined).sendMail({ to: 'tundeoshinowo@nem-insurance.com', subject: 'Reset' });
+  assert.equal(transport.sent[0].to, 'tundeoshinowo@nem-insurance.com');
+});
+
+test('a configured allow-list delivers only to the listed addresses', async () => {
+  assert.deepEqual(parseAllowlist('A@x.com, b@y.com'), ['a@x.com', 'b@y.com']);
+  const transport = fakeTransport();
+  const wrapped = wrapTransport(transport, '', 'adedaniel502@gmail.com');
 
   const toCustomer = await quiet(() => wrapped.sendMail({ to: 'customer@yahoo.com', subject: 'Confirmation' }));
   await quiet(() => wrapped.sendMail({
@@ -119,15 +129,6 @@ test('the allow-list is closed by default: only the tester receives mail', async
   assert.equal(transport.sent.length, 1);
   assert.equal(transport.sent[0].to, 'Ade Daniel <AdeDaniel502@Gmail.com>');
   assert.equal(transport.sent[0].bcc, undefined);
-});
-
-test('an empty EMAIL_ALLOWLIST stays closed; only "off" restores normal delivery', () => {
-  assert.deepEqual(parseAllowlist(''), ['adedaniel502@gmail.com']);
-  assert.deepEqual(parseAllowlist('  '), ['adedaniel502@gmail.com']);
-  assert.deepEqual(parseAllowlist('A@x.com, b@y.com'), ['a@x.com', 'b@y.com']);
-  assert.deepEqual(parseAllowlist('OFF'), []);
-  const transport = fakeTransport();
-  assert.equal(wrapTransport(transport, '', 'off'), transport);
 });
 
 test('the allow-list and the suppression pattern combine', async () => {
