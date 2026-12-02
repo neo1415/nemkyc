@@ -1,0 +1,395 @@
+{
+  "formId": "poultry-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "poultry-claim",
+    "title": "Poultry Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/poultry",
+    "collection": "poultry-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured-details",
+        "title": "Policy & Insured Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy Number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:247"
+          },
+          {
+            "key": "nameOfInsured",
+            "label": "Name of the Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Name of the Insured is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:248"
+          },
+          {
+            "key": "farmNameAndAddress",
+            "label": "Name and Address of the Farm",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and Address of the Farm is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:249"
+          },
+          {
+            "key": "phoneNumber",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "minLength": 10,
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "Keypress filter [0-9+-()\\s]; createPhoneValidation()",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:250-261"
+          },
+          {
+            "key": "lossDateFrom",
+            "label": "From",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Group label: 'Date and period of Loss *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:266"
+          },
+          {
+            "key": "lossDateTo",
+            "label": "To",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "Group label: 'Date and period of Loss *'. No To >= From check.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:267"
+          }
+        ]
+      },
+      {
+        "id": "cause-of-loss",
+        "title": "Cause of Loss",
+        "fields": [
+          {
+            "key": "causeOfDeath",
+            "label": "Cause(s) of death as confirmed by a Veterinary Surgeon. Please tick the box that best describes the cause of death.",
+            "type": "radio",
+            "required": true,
+            "options": [
+              {
+                "value": "Lightning",
+                "label": "Lightning"
+              },
+              {
+                "value": "Windstorm Damage",
+                "label": "Windstorm Damage"
+              },
+              {
+                "value": "Flood",
+                "label": "Flood"
+              },
+              {
+                "value": "Outbreak of Pest and Disease",
+                "label": "Outbreak of Pest and Disease"
+              },
+              {
+                "value": "Accident",
+                "label": "Accident"
+              },
+              {
+                "value": "Fire",
+                "label": "Fire"
+              },
+              {
+                "value": "Other cause of loss not listed",
+                "label": "Other cause of loss not listed"
+              }
+            ],
+            "otherSpecifyField": "otherCauseExplanation",
+            "validation": {
+              "message": "Cause of death is required"
+            },
+            "helpText": "Single-choice radio group although the label says 'Cause(s)' and 'tick the box'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:280-309"
+          },
+          {
+            "key": "diseaseSpecification",
+            "label": "Please specify disease",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Outbreak of Pest and Disease"
+            },
+            "showWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Outbreak of Pest and Disease"
+            },
+            "placeholder": "Specify the disease",
+            "validation": {
+              "message": "Please specify disease"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:311-318"
+          },
+          {
+            "key": "otherCauseExplanation",
+            "label": "If other, please explain",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Other cause of loss not listed"
+            },
+            "showWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Other cause of loss not listed"
+            },
+            "placeholder": "Describe the cause of loss",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Please explain the cause"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:320-327"
+          }
+        ]
+      },
+      {
+        "id": "claim-details",
+        "title": "Claim Details",
+        "fields": [
+          {
+            "key": "vetSurgeonDetails",
+            "label": "Name and address of Veterinary Surgeon",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Provide the veterinary surgeon's name and address",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and address of Veterinary Surgeon is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:338-343"
+          },
+          {
+            "key": "numberOfBirdsDied",
+            "label": "No of birds that died",
+            "type": "number",
+            "required": true,
+            "placeholder": "e.g., 100",
+            "validation": {
+              "min": 0,
+              "message": "Number of birds that died is required / Must be a positive number"
+            },
+            "helpText": "yup.number().required().positive(): must be > 0 (min is exclusive); decimals allowed; stored as a number (cast by yupResolver). Empty input yields yup's default typeError text, not the 'required' message.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:345-351"
+          },
+          {
+            "key": "ageOfBirdsAtMortality",
+            "label": "Age of the birds at mortality",
+            "type": "text",
+            "required": true,
+            "placeholder": "e.g. 6 weeks, 3 months",
+            "validation": {
+              "message": "Age of the birds at mortality is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:353-358"
+          },
+          {
+            "key": "claimEstimate",
+            "label": "Claim Estimate (Naira)",
+            "type": "currency",
+            "required": true,
+            "placeholder": "e.g., 500000",
+            "validation": {
+              "message": "Claim estimate is required"
+            },
+            "helpText": "Plain text; no numeric validation",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:360-366"
+          },
+          {
+            "key": "previousLossParticulars",
+            "label": "Have you ever suffered a loss? If so, give full particulars",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Describe any previous losses (optional)",
+            "validation": {
+              "maxLength": 2500
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:368-372"
+          },
+          {
+            "key": "contactDetailsAtLossPremises",
+            "label": "Contact details at loss premises",
+            "type": "text",
+            "required": false,
+            "placeholder": "Phone number or contact person at the farm (optional)",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:374-378"
+          }
+        ]
+      },
+      {
+        "id": "data-privacy-declaration",
+        "title": "Section 4: Data Privacy Policy & Declaration",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:389-396"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy policy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:398-418"
+          },
+          {
+            "key": "declarationText",
+            "label": "Declaration",
+            "type": "static",
+            "required": false,
+            "helpText": "See declaration.text",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:420-427"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I/We declare that the statements above are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:429-449"
+          },
+          {
+            "key": "signature",
+            "label": "Full Name (Digital Signature)",
+            "type": "signature",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Full Name (Digital Signature) is required"
+            },
+            "helpText": "Typed full name",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:451"
+          },
+          {
+            "key": "signatureDate",
+            "label": "(not shown) signature date",
+            "type": "datetime",
+            "required": false,
+            "helpText": "Set to new Date() in onFinalSubmit",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PoultryClaim.tsx:212-217"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I/We declare that the statements above are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "useEnhancedFormSubmit({formType:'Poultry Claim'}) -> summary dialog -> guest identity dialog if signed out -> POST /api/submit-form -> Firestore 'poultry-claims' (ticket prefix 'POU', policyRisk 'Poultry', SPECIAL_RISK unit mailbox). Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status='pending' (overrides client 'processing'), claim lifecycle block, idempotencyKeyHash. Confirmation email to account email; staff notification to unit mailbox + assigned staff (fallback role 'claims'). No PDF at submit; admin PDF via FormViewer. Draft key 'poultryClaim'. Success modal: 'Claim Submitted Successfully!' / 'Your Poultry insurance claim has been submitted and is being processed. You will receive a confirmation email shortly.'"
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "poultry-claim/phoneNumber: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/PoultryClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/DatePicker.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminPoultryClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "Admin table (AdminPoultryClaimsTable.tsx:320-324, CSV :226) shows a column 'Date & Period of Loss' reading key 'dateAndPeriodOfLoss', which the form never writes; the real keys lossDateFrom/lossDateTo are not shown in the table or CSV (always 'N/A').",
+      "stepFieldMappings[1] only contains causeOfDeath; the conditionally required diseaseSpecification/otherCauseExplanation are not checked on 'Next' and only block at the final Submit (on an earlier step).",
+      "causeOfDeath label says 'Cause(s)' and 'tick the box' but it is a single-select radio group (stored as a string).",
+      "numberOfBirdsDied: yup.number() -> an empty input gives yup's default type error ('... must be a `number` type ...'), not 'Number of birds that died is required'. Decimals (e.g. 2.5) pass; no integer check. Stored as a number.",
+      "Dates (lossDateFrom/lossDateTo) are yup.string(), so they are stored as Date.toString() text, not ISO/Timestamp. No To >= From check.",
+      "claimEstimate free text, no numeric validation.",
+      "previousLossParticulars and contactDetailsAtLossPremises are optional here (in Multi-Perils Crop the same keys are required).",
+      "Stale values: switching causeOfDeath does not clear diseaseSpecification/otherCauseExplanation.",
+      "Client sends status='processing'; backend stores 'pending'.",
+      "Admin table and CSV omit agreeToDataPrivacy, declarationTrue, signature, signatureDate, ticketId. FormViewer/formMappings omit signatureDate and ticketId.",
+      "formMappings labels differ from form: 'Cause of Death' (form: long 'Cause(s) of death as confirmed...' label), 'Please explain the cause' (form: 'If other, please explain'), 'Previous loss particulars' (form: 'Have you ever suffered a loss? If so, give full particulars'), 'Date of Loss (From)/(To)'.",
+      "Page header 'Poultry Claim Form' / 'NEM Agricultural Insurance'; formType stored 'Poultry Claim'. Last step title is prefixed 'Section 4:' while earlier steps have no section numbers.",
+      "useAuthRequiredSubmit is imported but never used (PoultryClaim.tsx:19).",
+      "Comment says 'Matching JSON Schema Exactly' (line 26) - UNSURE which external JSON schema is meant.",
+      "No file uploads (e.g. vet report) on this form."
+    ]
+  }
+}

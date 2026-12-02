@@ -1,0 +1,840 @@
+{
+  "formId": "goods-in-transit-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "goods-in-transit-claim",
+    "title": "Goods-in-Transit Insurance Claim",
+    "category": "claims",
+    "audience": "corporate",
+    "route": "/claims/goods-in-transit",
+    "collection": "goods-in-transit-claims",
+    "storageFolder": "goods-in-transit-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured-information",
+        "title": "Policy & Insured Information",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number *",
+            "type": "policyNumber",
+            "required": true,
+            "placeholder": "Enter policy number",
+            "helpText": "Tooltip: Enter your insurance policy number as shown on your policy document",
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:452"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From *",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: The start date of your insurance policy coverage period",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:480"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To *",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: The end date of your insurance policy coverage period",
+            "validation": {
+              "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:493"
+          },
+          {
+            "key": "companyName",
+            "label": "Company Name *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter company name",
+            "helpText": "Tooltip: Enter the full legal name of your company as shown on the insurance policy",
+            "validation": {
+              "message": "Company name is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:506"
+          },
+          {
+            "key": "address",
+            "label": "Address *",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter full address",
+            "helpText": "Tooltip: Enter your complete business address including street, city, state, and postal code",
+            "validation": {
+              "message": "Address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:532"
+          },
+          {
+            "key": "phone",
+            "label": "Phone *",
+            "type": "phone",
+            "required": true,
+            "placeholder": "Enter phone number",
+            "helpText": "Tooltip: Enter your primary business phone number where we can reach you regarding this claim. PhoneInput (libphonenumber, default NG): when valid the stored value is replaced by the international format (e.g. '+234 803 123 4567'); shows 'Please enter a valid phone number' inline while invalid.",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:559"
+          },
+          {
+            "key": "email",
+            "label": "Email *",
+            "type": "email",
+            "required": true,
+            "placeholder": "Enter email address",
+            "helpText": "Tooltip: Enter your business email address for claim correspondence and updates",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "createEmailValidation()"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:589"
+          },
+          {
+            "key": "businessType",
+            "label": "Business Type",
+            "type": "text",
+            "required": false,
+            "placeholder": "Enter type of business",
+            "helpText": "Tooltip: Describe the nature of your business (e.g., manufacturing, retail, logistics, etc.)",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:616"
+          }
+        ]
+      },
+      {
+        "id": "loss-goods-details",
+        "title": "Loss Details & Goods Information",
+        "fields": [
+          {
+            "key": "dateOfLoss",
+            "label": "Date of Loss *",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: Enter the exact date when the loss or damage to your goods occurred",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation()"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:651"
+          },
+          {
+            "key": "timeOfLoss",
+            "label": "Time of Loss *",
+            "type": "time",
+            "required": true,
+            "helpText": "Tooltip: Enter the approximate time when the loss occurred (24-hour format)",
+            "validation": {
+              "message": "Time of loss is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:663"
+          },
+          {
+            "key": "placeOfOccurrence",
+            "label": "Place of Occurrence *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Where did the loss occur?",
+            "helpText": "Tooltip: Specify the exact location where the loss or damage occurred (city, state, landmark, etc.)",
+            "validation": {
+              "message": "Place of occurrence is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:690"
+          },
+          {
+            "key": "descriptionOfGoods",
+            "label": "Description of Goods Concerned *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the goods involved",
+            "helpText": "Tooltip: Provide a detailed description of the goods that were lost or damaged, including type, model, brand, etc.",
+            "validation": {
+              "message": "Description of goods is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:716"
+          },
+          {
+            "key": "numberOfPackages",
+            "label": "Number of Packages *",
+            "type": "number",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "Enter number",
+            "helpText": "Tooltip: Enter the total number of packages, boxes, containers, or units that were being transported",
+            "validation": {
+              "min": 1,
+              "message": "Number of packages is required; min 1 (default 0 fails, yup default message)"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:743"
+          },
+          {
+            "key": "totalWeight",
+            "label": "Total Weight *",
+            "type": "number",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "Enter weight",
+            "helpText": "Tooltip: Enter the total weight of all goods being transported and select the appropriate unit",
+            "validation": {
+              "min": 0,
+              "message": "Total weight is required (default 0 already satisfies it)"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:774"
+          },
+          {
+            "key": "weightUnits",
+            "label": "(unit select beside Total Weight)",
+            "type": "select",
+            "required": false,
+            "defaultValue": "kg",
+            "options": [
+              {
+                "value": "kg",
+                "label": "kg"
+              },
+              {
+                "value": "lbs",
+                "label": "lbs"
+              },
+              {
+                "value": "tons",
+                "label": "tons"
+              }
+            ],
+            "helpText": "Not in yup schema; always has default 'kg'.",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:792"
+          },
+          {
+            "key": "totalValue",
+            "label": "Total Value (₦) *",
+            "type": "currency",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "Enter total value",
+            "helpText": "Tooltip: Enter the total monetary value of all goods being transported in Nigerian Naira. Effectively computed: a watch effect overwrites it with sum(goodsItems.quantity * goodsItems.value) on every form change (0 when there are no items). Also displayed as 'Total Value: ₦…' under Goods Items.",
+            "validation": {
+              "min": 0,
+              "message": "Total value is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:822"
+          },
+          {
+            "key": "goodsPackaging",
+            "label": "How Goods were packed *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe packaging method",
+            "helpText": "Tooltip: Describe how the goods were packaged (e.g., cardboard boxes, wooden crates, plastic wrap, etc.)",
+            "validation": {
+              "message": "Goods packaging description is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:854"
+          },
+          {
+            "key": "goodsItems",
+            "label": "Goods Items",
+            "type": "repeater",
+            "required": false,
+            "minItems": 0,
+            "defaultValue": [],
+            "helpText": "Button 'Add Item' (adds {quantity:1, description:'', value:0}); cards 'Item {n}' with delete button. No min/max. Field errors are NOT rendered under these inputs (plain register, no FormMessage) - only via toast.",
+            "children": [
+              {
+                "key": "quantity",
+                "label": "Quantity *",
+                "type": "number",
+                "required": true,
+                "placeholder": "Enter quantity",
+                "helpText": "Tooltip: Enter the quantity of this specific item",
+                "validation": {
+                  "min": 1,
+                  "message": "Quantity is required / Quantity must be at least 1"
+                },
+                "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:910"
+              },
+              {
+                "key": "description",
+                "label": "Description *",
+                "type": "textarea",
+                "required": true,
+                "placeholder": "Enter description",
+                "helpText": "Tooltip: Enter a detailed description of this specific item including brand, model, specifications",
+                "validation": {
+                  "message": "Description is required"
+                },
+                "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:932"
+              },
+              {
+                "key": "value",
+                "label": "Value (₦) *",
+                "type": "currency",
+                "required": true,
+                "placeholder": "Enter value",
+                "helpText": "Tooltip: Enter the monetary value of this specific item in Nigerian Naira",
+                "validation": {
+                  "min": 0,
+                  "message": "Value is required / Value must be non-negative"
+                },
+                "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:952"
+              }
+            ],
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:877"
+          },
+          {
+            "key": "inspectionAddress",
+            "label": "Address where damaged goods can be inspected *",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter inspection address",
+            "helpText": "Tooltip: Enter the address where the damaged goods can be inspected by our claims assessor",
+            "validation": {
+              "message": "Inspection address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:987"
+          }
+        ]
+      },
+      {
+        "id": "circumstances-transportation",
+        "title": "Circumstances & Transportation",
+        "fields": [
+          {
+            "key": "lossCircumstances",
+            "label": "Circumstances of loss or damage *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Provide detailed circumstances of loss",
+            "helpText": "Tooltip: Provide a detailed explanation of how the loss occurred, including all relevant circumstances and events",
+            "validation": {
+              "message": "Loss circumstances are required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1020"
+          },
+          {
+            "key": "otherVehicleInvolved",
+            "label": "Was Another Vehicle Involved?",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Check this box if another vehicle was involved in the incident that caused the loss",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1046"
+          },
+          {
+            "key": "ownerName",
+            "label": "Owner Name *",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "otherVehicleInvolved",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "otherVehicleInvolved",
+              "op": "truthy"
+            },
+            "placeholder": "Enter owner's name",
+            "helpText": "Tooltip: Enter the name of the owner of the other vehicle involved in the incident",
+            "validation": {
+              "message": "Owner name is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1078"
+          },
+          {
+            "key": "ownerAddress",
+            "label": "Owner Address *",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "otherVehicleInvolved",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "otherVehicleInvolved",
+              "op": "truthy"
+            },
+            "placeholder": "Enter owner's address",
+            "helpText": "Tooltip: Enter the full address of the owner of the other vehicle",
+            "validation": {
+              "message": "Owner address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1102"
+          },
+          {
+            "key": "witnessName",
+            "label": "Witness Name",
+            "type": "text",
+            "required": false,
+            "placeholder": "Enter witness name",
+            "helpText": "Tooltip: Enter the name of any witness to the incident",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1131"
+          },
+          {
+            "key": "witnessAddress",
+            "label": "Witness Address",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Enter witness address",
+            "helpText": "Tooltip: Enter the full address of the witness",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1155"
+          },
+          {
+            "key": "policeStationAdvised",
+            "label": "Address of Police Station advised of incident",
+            "type": "text",
+            "required": false,
+            "placeholder": "Name and Address",
+            "helpText": "Tooltip: Enter the name of the police station that was notified about the incident",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1182"
+          },
+          {
+            "key": "dateReportedToPolice",
+            "label": "Date Reported to Police",
+            "type": "date",
+            "required": false,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: Enter the date when the incident was reported to the police",
+            "validation": {
+              "message": "yup.date nullable/notRequired; 'Please select a valid date' on bad type. No future check."
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1209"
+          },
+          {
+            "key": "dispatchAddress",
+            "label": "Address from which Goods were dispatched *",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter dispatch address",
+            "helpText": "Tooltip: Enter the address from where the goods were dispatched or picked up",
+            "validation": {
+              "message": "Dispatch address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1221"
+          },
+          {
+            "key": "dispatchDate",
+            "label": "Date Dispatched *",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: Enter the date when the goods were dispatched or picked up for transport",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation()"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1248"
+          },
+          {
+            "key": "consigneeName",
+            "label": "Consignee Name *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter consignee name",
+            "helpText": "Tooltip: Enter the name of the person or company who was to receive the goods",
+            "validation": {
+              "message": "Consignee name is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1261"
+          },
+          {
+            "key": "consigneeAddress",
+            "label": "Consignee Address *",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter consignee address",
+            "helpText": "Tooltip: Enter the full address where the goods were to be delivered",
+            "validation": {
+              "message": "Consignee address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1285"
+          },
+          {
+            "key": "isOwnerOfGoods",
+            "label": "Are You The Owner of The Goods?",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Check this box if you are the legal owner of the goods that were lost or damaged",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1312"
+          },
+          {
+            "key": "howAndByWhomWereGoodsTransported",
+            "label": "How and By Whom Were Goods Transported *",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "truthy"
+            },
+            "placeholder": "Describe transportation method and provider",
+            "helpText": "Tooltip: Describe the transportation method used and provide details about the transport company or carrier",
+            "validation": {
+              "message": "Transportation details are required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1344"
+          },
+          {
+            "key": "transporterInsurerName",
+            "label": "Name of Insurer *",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "truthy"
+            },
+            "placeholder": "Enter transporter's insurer name",
+            "helpText": "Tooltip: Enter the name of the insurance company that covers the transporter",
+            "validation": {
+              "message": "Transporter insurer name is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1368"
+          },
+          {
+            "key": "transporterInsurerAddress",
+            "label": "Address of Insurer *",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "truthy"
+            },
+            "placeholder": "Enter transporter's insurer address",
+            "helpText": "Tooltip: Enter the full address of the insurance company that covers the transporter",
+            "validation": {
+              "message": "Transporter insurer address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1392"
+          },
+          {
+            "key": "goodsOwnerName",
+            "label": "Goods Owner Name *",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "falsy"
+            },
+            "placeholder": "Enter goods owner name",
+            "helpText": "Tooltip: Enter the name of the person or company who owns the goods",
+            "validation": {
+              "message": "Goods owner name is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1422"
+          },
+          {
+            "key": "goodsOwnerAddress",
+            "label": "Goods Owner Address *",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "falsy"
+            },
+            "placeholder": "Enter goods owner address",
+            "helpText": "Tooltip: Enter the full address of the goods owner",
+            "validation": {
+              "message": "Goods owner address is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1446"
+          },
+          {
+            "key": "goodsOwnerInsurer",
+            "label": "Goods Owner Insurer *",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "isOwnerOfGoods",
+              "op": "falsy"
+            },
+            "placeholder": "Enter goods owner insurer details",
+            "helpText": "Tooltip: Enter the name of the insurance company that covers the goods owner",
+            "validation": {
+              "message": "Goods owner insurer details are required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1470"
+          },
+          {
+            "key": "goodsSoundOnReceipt",
+            "label": "Were the Goods in sound condition when received? *",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Confirm whether the goods were in good condition when they were received for transport. yup.boolean().required() - false satisfies it, so unticked (= No) is accepted.",
+            "validation": {
+              "message": "Please confirm if goods were sound on receipt"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1498"
+          },
+          {
+            "key": "checkedByDriver",
+            "label": "Were they checked by your driver? *",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Confirm whether the driver checked the goods before transport. boolean().required() - false accepted.",
+            "validation": {
+              "message": "Please confirm if goods were checked by driver"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1535"
+          },
+          {
+            "key": "vehicleRegistrationNumber",
+            "label": "Registered letters and number of your vehicle concerned *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter vehicle registration number",
+            "helpText": "Tooltip: Enter the registration/license plate number of the vehicle used for transport",
+            "validation": {
+              "message": "Vehicle registration number is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1572"
+          },
+          {
+            "key": "loadedByYouOrStaff",
+            "label": "Did you or your employees load or unload the vehicle? *",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Confirm whether you or your staff loaded the goods onto the transport vehicle. boolean().required() - false accepted.",
+            "validation": {
+              "message": "Please confirm who loaded the goods"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1598"
+          },
+          {
+            "key": "receiptGiven",
+            "label": "If so, was a receipt given? *",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "showWhen": {
+              "field": "loadedByYouOrStaff",
+              "op": "truthy"
+            },
+            "helpText": "Tooltip: Confirm if a receipt was given when the goods were loaded by you or your staff. Required-when-loaded but false accepted.",
+            "validation": {
+              "message": "Please confirm if receipt was given"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1636"
+          },
+          {
+            "key": "carriageConditionDocument",
+            "label": "What condition or carriage do you use (Please attach a specimen-copy)",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".doc",
+                ".docx",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10,
+              "message": "Carriage condition document is required / 'Please upload a valid document' or shared policy reason (isAllowedFile)"
+            },
+            "helpText": "Tooltip: Upload a document showing the terms and conditions of carriage. This should be a specimen copy of your standard carriage conditions. Maximum file size: 3MB. File object kept in the form value and replaced by the uploaded gs:// URL at submit. No remove button.",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1674"
+          },
+          {
+            "key": "claimMadeAgainstYou",
+            "label": "Has a claim been made against you by the owner? *",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Tooltip: Confirm if any claim has been made against you regarding this loss. boolean().required() - false accepted.",
+            "validation": {
+              "message": "Please confirm if claim was made against you"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1710"
+          },
+          {
+            "key": "claimDateReceived",
+            "label": "Date Received *",
+            "type": "date",
+            "required": false,
+            "requiredWhen": {
+              "field": "claimMadeAgainstYou",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "claimMadeAgainstYou",
+              "op": "truthy"
+            },
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: Enter the date when you received the claim made against you",
+            "validation": {
+              "message": "Claim date is required / 'Please select a valid date'. No future check."
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1749"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "dataPrivacyNotice",
+            "label": "Data Privacy Notice",
+            "type": "static",
+            "required": false,
+            "helpText": "We collect and process your personal data in accordance with applicable data protection laws. Your information will be used to process your insurance claim and may be shared with relevant third parties including adjusters, investigators, and other insurers as necessary for claim processing. You have rights regarding your personal data including access, correction, and deletion subject to legal and contractual requirements.",
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1766"
+          },
+          {
+            "key": "declarationAgreed",
+            "label": "I agree to the data privacy notice and declaration above *",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "helpText": "Tooltip: You must agree to the data privacy notice and declaration to proceed with your claim",
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1790"
+          },
+          {
+            "key": "signatureOfPolicyholder",
+            "label": "Signature of Policyholder *",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as digital signature",
+            "helpText": "Tooltip: Type your full legal name as it appears on your identification document to serve as your digital signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1827"
+          },
+          {
+            "key": "dateSigned",
+            "label": "Date Signed *",
+            "type": "date",
+            "required": true,
+            "defaultValue": "new Date() at page load",
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Tooltip: The date when you are signing this claim form (defaults to today's date). Editable.",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation()"
+            },
+            "sourceRef": "src/pages/claims/GoodsInTransitClaim.tsx:1854"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree that this declaration shall form the basis of the contract between me/us and the Company. 3. I/We undertake to inform the Company of any other insurance covering the same risk. 4. I/We authorize the Company to obtain any information from any person, organization or entity that the Company deems necessary to evaluate this claim.",
+      "requiresSignature": true,
+      "requiresDate": true,
+      "checkboxes": [
+        "I agree to the data privacy notice and declaration above *"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Submit button 'Submit Goods In Transit Claim' -> full yup validation -> 'Review Your Claim' dialog (Policy/Insured/Loss/Goods Items summary + CompleteFormReview; buttons 'Edit Claim' / 'Submit Claim') -> uploads carriageConditionDocument (POST /api/public/upload, path 'goods-in-transit-claims/<ts>-<name>') and overwrites the File value with its gs:// URL -> useAuthRequiredSubmit (guest name+email or sign-in). POST /api/submit-form formType 'Goods In Transit Claim' -> goods-in-transit-claims; backend adds ticketId (GIT), timestamps, submittedBy, userUid, status 'pending', claim block. Customer confirmation email; staff email to genaccidentclaims@nem-insurance.com + assigned staff. SuccessModal title 'Goods In Transit Claim Submitted!' with default message (none passed); while submitting it shows 'Submitting Form...' / 'Your goods in transit claim is being processed and submitted...'. Draft key 'goodsInTransitClaim'. No PDF on submit; admin FormViewer PDF from formMappings 'goods-in-transit-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "goods-in-transit-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/GoodsInTransitClaim.tsx",
+      "src/components/common/PhoneInput.tsx",
+      "src/utils/phoneController.ts",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/config/filePolicy.ts",
+      "src/components/ui/form.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/CompleteFormReview.tsx",
+      "src/components/common/SuccessModal.tsx",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "src/services/fileService.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminGoodsInTransitClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "LIKELY BLOCKING BUG: the 'Review Your Claim' dialog renders {watchedValues.periodOfCoverFrom}, {periodOfCoverTo} and {dateOfLoss} directly as React children. DatePicker stores Date objects, and React throws 'Objects are not valid as a React child (found: [object Date])' (verified with react-dom/server in this repo). The app-level ErrorBoundary would replace the page when the dialog opens, so the claim cannot be submitted from the UI. Not reproduced in a browser.",
+      "stepFieldMappings has 5 entries (0-4) but there are only 4 steps. Next on step 3 ('Circumstances & Transportation') validates only mapping[2] (circumstances/dispatch/consignee). mapping[3] (owner/transport/vehicle/carriage document/claim-against-you fields, which are on that same step) belongs to the last step index, which has Submit instead of Next, so those fields are only checked by the full-schema Submit from the Declaration step - their errors appear on a step the user is no longer viewing (toast only). mapping[4] is never used.",
+      "Asterisked checkbox questions goodsSoundOnReceipt, checkedByDriver, loadedByYouOrStaff, receiptGiven, claimMadeAgainstYou use yup.boolean().required(); false satisfies required, so leaving them unticked (= 'No') is accepted. They are single checkboxes, not Yes/No choices.",
+      "totalValue looks like an editable required input but a watch effect overwrites it with sum(quantity*value) of goodsItems on every change - with no goods items it is forced to 0; whatever the user types is discarded.",
+      "totalWeight 'required' is satisfied by default 0; numberOfPackages default 0 fails min(1) with yup's default message ('numberOfPackages must be greater than or equal to 1').",
+      "Goods item inputs use plain register without FormMessage, so their validation errors are not displayed inline (only in the toast). '' becomes 0 via setValueAs Number, so an empty quantity fails 'Quantity must be at least 1'.",
+      "Carriage document tooltip says 'Maximum file size: 3MB' but FileUpload is given no maxSize, so the shared 10 MB policy applies.",
+      "This form uses different declaration keys and text from the other claim forms: a single 'declarationAgreed' checkbox for data privacy + declaration (no agreeToDataPrivacy/declarationTrue), 'signatureOfPolicyholder' instead of 'signature', and a saved 'dateSigned'. Data privacy and declaration wording differ from every other claim form (no NDPA 2023 text; declaration points 2-4 differ).",
+      "Admin mapping 'goods-in-transit-claims' uses keys the form never writes: howGoodsPacked (form: goodsPackaging), circumstancesOfLoss (lossCircumstances), otherVehicleOwnerName/otherVehicleOwnerAddress (ownerName/ownerAddress), vehicleRegistration (vehicleRegistrationNumber), goodsInSoundCondition (goodsSoundOnReceipt), staffLoadedUnloaded (loadedByYouOrStaff), agreeToDataPrivacy (declarationAgreed). These always show N/A in FormViewer/PDF.",
+      "Form fields missing from the admin mapping (not shown in FormViewer/PDF/table): witnessName, witnessAddress, policeStationAdvised, dateReportedToPolice, howAndByWhomWereGoodsTransported, transporterInsurerName, transporterInsurerAddress, goodsOwnerName, goodsOwnerAddress, goodsOwnerInsurer, carriageConditionDocument, claimDateReceived, declarationAgreed, dateSigned.",
+      "Admin mapping section title typo 'Paerticulars of Goods' and totalValue listed twice (Loss Details and Paerticulars of Goods). Mapping conditionals compare otherVehicleInvolved to the string 'true' while the form stores a boolean - UNSURE whether FormViewer's shouldShowField then hides ownerName fields.",
+      "Phone value is silently reformatted to international format by PhoneInput (e.g. '+234 803 123 4567') before storage, unlike other claim forms that store what was typed.",
+      "Hidden branch values (owner vs carrier details, other-vehicle owner, receipt) are not cleared when toggles change and are submitted.",
+      "The confirm button submits watchedValues (raw values) and is disabled on the page's own isSubmitting (never set) rather than the hook's authSubmitting.",
+      "Dead code: local success screen ('Claim Submitted Successfully!' / 'Submit Another Claim'), DatePickerField component, uploadedFiles used only for the carriage document.",
+      "Legacy /admin/claims/goods-in-transit (AdminClaimsTable) queries collection 'goodsInTransitClaims', not 'goods-in-transit-claims' where submissions are written, so GIT claims never appear there.",
+      "Labels embed a literal ' *' in FormLabel text and an info icon; recorded verbatim."
+    ]
+  }
+}

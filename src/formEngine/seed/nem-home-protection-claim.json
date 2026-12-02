@@ -1,0 +1,698 @@
+{
+  "formId": "nem-home-protection-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "nem-home-protection-claim",
+    "title": "NEM Home Protection Policy",
+    "category": "claims",
+    "audience": "individual",
+    "route": "/claims/nem-home-protection",
+    "collection": "nem-home-protection-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-information",
+        "title": "Section 1: Policy Information",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:320"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover: From",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "createFromDateValidation() (src/utils/validation.ts:1113)",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:323"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover: To",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "createToDateValidation(); no check that To >= From",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:324"
+          }
+        ]
+      },
+      {
+        "id": "insured-details",
+        "title": "Section 2: Insured Details",
+        "fields": [
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "select",
+            "required": false,
+            "placeholder": "Select title",
+            "options": [
+              {
+                "value": "mr",
+                "label": "Mr"
+              },
+              {
+                "value": "mrs",
+                "label": "Mrs"
+              },
+              {
+                "value": "miss",
+                "label": "Miss"
+              },
+              {
+                "value": "ms",
+                "label": "Ms"
+              },
+              {
+                "value": "dr",
+                "label": "Dr"
+              },
+              {
+                "value": "prof",
+                "label": "Prof"
+              },
+              {
+                "value": "chief",
+                "label": "Chief"
+              },
+              {
+                "value": "other",
+                "label": "Other"
+              }
+            ],
+            "helpText": "FormSelect stores option.toLowerCase() as the value",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:336"
+          },
+          {
+            "key": "surname",
+            "label": "Surname",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Surname is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:339"
+          },
+          {
+            "key": "firstName",
+            "label": "First Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "First name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:340"
+          },
+          {
+            "key": "otherName",
+            "label": "Other Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:341"
+          },
+          {
+            "key": "dateOfBirth",
+            "label": "Date of Birth",
+            "type": "date",
+            "required": false,
+            "helpText": "yup.date() (optional); stored as a Date (ISO string in JSON), unlike the other dates which are cast to strings",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:345"
+          },
+          {
+            "key": "gender",
+            "label": "Gender",
+            "type": "select",
+            "required": false,
+            "placeholder": "Select gender",
+            "options": [
+              {
+                "value": "male",
+                "label": "Male"
+              },
+              {
+                "value": "female",
+                "label": "Female"
+              }
+            ],
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:346"
+          },
+          {
+            "key": "companyName",
+            "label": "Name of the Company (if Applicable)",
+            "type": "text",
+            "required": false,
+            "helpText": "Backend validateFormSubmission limits formData.companyName to 200 chars",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:349"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "maxLength": 2500,
+              "message": "Address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:350"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "minLength": 10,
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "Keypress filter [0-9+-()\\s]. Backend also checks formData.phone against /^[\\d\\s\\+\\-\\(\\)]+$/",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:351-363"
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "helpText": "createEmailValidation() makes it REQUIRED even though the UI shows no asterisk and it is not in the step-2 field mapping (see discrepancies)",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:364"
+          }
+        ]
+      },
+      {
+        "id": "details-of-loss",
+        "title": "Section 3: Details of Loss",
+        "fields": [
+          {
+            "key": "lossAddress",
+            "label": "Full Address of premises where the loss occurred",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Include description and situation of the premises",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Loss address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:375"
+          },
+          {
+            "key": "perilType",
+            "label": "Type of Peril",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select peril type",
+            "options": [
+              {
+                "value": "fire",
+                "label": "Fire"
+              },
+              {
+                "value": "flood",
+                "label": "Flood"
+              },
+              {
+                "value": "water",
+                "label": "Water"
+              },
+              {
+                "value": "storm",
+                "label": "Storm"
+              },
+              {
+                "value": "lightning",
+                "label": "Lightning"
+              },
+              {
+                "value": "explosion",
+                "label": "Explosion"
+              },
+              {
+                "value": "accident",
+                "label": "Accident"
+              }
+            ],
+            "validation": {
+              "message": "Peril type is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:377-385"
+          },
+          {
+            "key": "dateOfLoss",
+            "label": "Date of Loss",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Uses createFromDateValidation(), so the error text says 'Start date ...'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:388"
+          },
+          {
+            "key": "timeOfLoss",
+            "label": "Time of Loss",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Time of loss is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:389"
+          },
+          {
+            "key": "medicalCertificateRequired",
+            "label": "If domestic accident leading to medical expenses, please fill the attached Certificate of Medical Attendant",
+            "type": "checkbox",
+            "required": false,
+            "showWhen": {
+              "field": "perilType",
+              "op": "in",
+              "value": [
+                "flood",
+                "water",
+                "accident"
+              ]
+            },
+            "helpText": "No certificate or attachment is actually provided/collected",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:392-405"
+          },
+          {
+            "key": "extentOfDamage",
+            "label": "Extent of Damage by the Peril",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the extent and nature of damage to the property",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Extent of damage is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:407"
+          },
+          {
+            "key": "propertyInterest",
+            "label": "Your interest in the Property",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select property interest",
+            "options": [
+              {
+                "value": "owner",
+                "label": "Owner"
+              },
+              {
+                "value": "owner-agent",
+                "label": "Owner Agent"
+              },
+              {
+                "value": "trustee",
+                "label": "Trustee"
+              },
+              {
+                "value": "mortgagor",
+                "label": "Mortgagor"
+              },
+              {
+                "value": "other",
+                "label": "Other"
+              }
+            ],
+            "otherSpecifyField": "propertyInterestOther",
+            "validation": {
+              "message": "Property interest is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:409-415"
+          },
+          {
+            "key": "propertyInterestOther",
+            "label": "Please state other interest",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "propertyInterest",
+              "op": "eq",
+              "value": "other"
+            },
+            "placeholder": "Describe your interest in the property",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:417-419"
+          },
+          {
+            "key": "isSoleOwner",
+            "label": "Are you the sole owner of the property damaged?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select option",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Sole owner status is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:421-424"
+          },
+          {
+            "key": "otherOwnerName",
+            "label": "Name of other owners",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "isSoleOwner",
+              "op": "eq",
+              "value": "no"
+            },
+            "placeholder": "Enter names of other owners",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:428"
+          },
+          {
+            "key": "otherOwnerPhone",
+            "label": "Phone Number of other owners",
+            "type": "phone",
+            "required": false,
+            "showWhen": {
+              "field": "isSoleOwner",
+              "op": "eq",
+              "value": "no"
+            },
+            "placeholder": "Enter phone number",
+            "helpText": "Keypress filter [0-9+-()\\s]; no yup validation",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:429-441"
+          },
+          {
+            "key": "otherOwnerAddress",
+            "label": "Address of other owners",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "isSoleOwner",
+              "op": "eq",
+              "value": "no"
+            },
+            "placeholder": "Enter address of other owners",
+            "validation": {
+              "maxLength": 2500
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:442"
+          },
+          {
+            "key": "hasOtherInsurance",
+            "label": "Is there any other insurance cover against this loss?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select option",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Other insurance status is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:446-449"
+          },
+          {
+            "key": "otherInsurerName",
+            "label": "Name of other Insurers",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": "yes"
+            },
+            "placeholder": "Enter name of other insurers",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:453"
+          },
+          {
+            "key": "otherInsurerAddress",
+            "label": "Address of other Insurers",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": "yes"
+            },
+            "placeholder": "Enter address of other insurers",
+            "validation": {
+              "maxLength": 2500
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:454"
+          },
+          {
+            "key": "destroyedPropertyItems",
+            "label": "Detail of Property Destroyed",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "defaultValue": [],
+            "validation": {
+              "min": 1,
+              "message": "At least one property item is required"
+            },
+            "helpText": "Button 'Add Property Item'; each row card titled 'Property Item {n}' with a delete button. Empty state: 'No property items added yet' / 'Click \"Add Property Item\" to add items'. New rows default to { itemDescription: '', costOfItem: '', dateOfPurchase: new Date(), valueAtTimeOfLoss: '' }. Min-1 test is skipped while lossAddress is empty (lossAddress is itself required). No max.",
+            "children": [
+              {
+                "key": "itemDescription",
+                "label": "Item Description",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Item description is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:498"
+              },
+              {
+                "key": "costOfItem",
+                "label": "Cost of the Item (₦)",
+                "type": "currency",
+                "required": true,
+                "placeholder": "e.g., 50000",
+                "validation": {
+                  "message": "Cost of item is required"
+                },
+                "helpText": "Plain text; no numeric validation",
+                "verification": null,
+                "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:499"
+              },
+              {
+                "key": "dateOfPurchase",
+                "label": "Date of Purchase",
+                "type": "date",
+                "required": true,
+                "defaultValue": "today (new Date() when the row is added)",
+                "validation": {
+                  "maxDate": "today",
+                  "message": "Start date is required / Start date cannot be in the future"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:500"
+              },
+              {
+                "key": "valueAtTimeOfLoss",
+                "label": "Value at the Time of Loss (₦)",
+                "type": "currency",
+                "required": true,
+                "placeholder": "e.g., 45000",
+                "validation": {
+                  "message": "Value at time of loss is required"
+                },
+                "helpText": "Plain text; no numeric validation",
+                "verification": null,
+                "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:501"
+              }
+            ],
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:61-76,459-505"
+          }
+        ]
+      },
+      {
+        "id": "declaration-signature",
+        "title": "Section 4: Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:516-523"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy policy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:525-545"
+          },
+          {
+            "key": "declarationText",
+            "label": "Declaration",
+            "type": "static",
+            "required": false,
+            "helpText": "See declaration.text",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:547-554"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I/We declare that the statements above are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:556-576"
+          },
+          {
+            "key": "signature",
+            "label": "Full Name (Digital Signature)",
+            "type": "signature",
+            "required": true,
+            "validation": {
+              "message": "Signature is required"
+            },
+            "helpText": "Typed full name in a text input",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:578"
+          },
+          {
+            "key": "signatureDate",
+            "label": "(not shown) signature date",
+            "type": "datetime",
+            "required": false,
+            "helpText": "Set to new Date() in onFinalSubmit; not a visible input",
+            "verification": null,
+            "sourceRef": "src/pages/claims/NEMHomeProtectionClaim.tsx:295-300"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I/We declare that the statements above are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Same pipeline as other claims: MultiStepForm step validation -> handleSubmit(full yup) -> onFinalSubmit adds signatureDate, status='processing', formType='NEM Home Protection Claim' -> summary dialog -> confirmSubmit -> guest identity dialog if not signed in -> POST /api/submit-form -> Firestore 'nem-home-protection-claims' (ticket prefix 'NHP', policyRisk 'Home Protection', FIRE_MARINE unit mailbox). Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status='pending', claim lifecycle block, idempotencyKeyHash. Confirmation email goes to the signed-in/guest account email (req.user.email takes precedence over formData.email). Staff notification to unit mailbox + assigned staff (fallback role 'claims'). No PDF at submit; admin PDF via FormViewer. Draft key 'nemHomeProtectionClaim'. Success modal: 'Claim Submitted Successfully!' / 'Your NEM Home Protection claim has been submitted and is being processed. You will receive a confirmation email shortly.'"
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "nem-home-protection-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/NEMHomeProtectionClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/DatePicker.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminNEMHomeProtectionClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "email is REQUIRED by validation (createEmailValidation() -> .required('Email is required')) but the UI shows no asterisk, and 'email' is not in stepFieldMappings[1], so 'Next' passes without it and the final Submit fails on a field two steps back.",
+      "destroyedPropertyItems (min 1 item, each with 4 required sub-fields) is required by the schema and has an asterisk, but it is not in stepFieldMappings[2]; 'Next' on Details of Loss does not check it. It only blocks at the final Submit, on an earlier step.",
+      "title select includes 'Other' but no 'please specify' field.",
+      "medicalCertificateRequired checkbox label talks about a 'domestic accident' and 'the attached Certificate of Medical Attendant', yet it is shown for perilType flood/water/accident and no certificate is attached or collected. Admin viewer/PDF show it only when perilType === 'flood' (formMappings.ts conditional), hiding it for water/accident.",
+      "Select values are stored lower-cased ('mr', 'male', 'owner-agent', 'yes') while labels are capitalised; the admin viewer shows the raw stored value.",
+      "Dates: periodOfCoverFrom/To, dateOfLoss and each item's dateOfPurchase are validated with yup.string(), so they are submitted as Date.toString() text; dateOfBirth is yup.date() and is submitted as an ISO timestamp. Inconsistent storage formats in the same document.",
+      "dateOfPurchase defaults to today when a row is added, so the 'required' check can never fail on a fresh row (it silently records today's date).",
+      "dateOfLoss reuses createFromDateValidation, so its error messages read 'Start date is required' / 'Start date cannot be in the future'.",
+      "No check that periodOfCoverTo >= periodOfCoverFrom, nor that dateOfLoss falls within the cover period.",
+      "Cost/value fields are free text with no numeric validation.",
+      "Stale values: changing isSoleOwner/hasOtherInsurance/propertyInterest/perilType back does not clear the hidden dependent fields; they are still stored.",
+      "Client sends status='processing'; backend stores status='pending'.",
+      "Admin table (AdminUnifiedTable via formMappings) excludes signature, agreeToDataPrivacy, declarationTrue and the System Information section; signatureDate and ticketId are not in the mapping so FormViewer and the table do not show them.",
+      "Admin table bug (AdminUnifiedTable.tsx:654-670): any column whose key contains 'to'/'end'/'from'/'cover'/... is rendered with formatDate. 'gender' (contains 'end'), 'extentOfDamage' and 'propertyInterestOther' (contain 'to') are therefore shown as 'N/A' in the admin table even when filled. FormViewer shows them correctly.",
+      "formMappings title is 'NEM Home Protection Policy Claim'; page header is 'NEM Home Protection Policy' / 'Claim Form'; formType stored is 'NEM Home Protection Claim'. Admin table title 'NEM Home Protection Claims'.",
+      "formMappings label for signature is 'Signature' and declarationTrue is 'Declaration Confirmed' vs form labels 'Full Name (Digital Signature)' / 'I/We declare that the statements above are true'.",
+      "Phone inputs have an HTML pattern attribute that is not enforced.",
+      "No file uploads on this form."
+    ]
+  }
+}

@@ -1,0 +1,935 @@
+{
+  "formId": "employers-liability-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "employers-liability-claim",
+    "title": "Employers Liability Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/employers-liability",
+    "collection": "employers-liability-claims",
+    "storageFolder": "employers-liability-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Information",
+        "description": "Sub-headings 'Policy Information' and 'Insured Information'.",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "helpText": "Enter your employers liability insurance policy number",
+            "defaultValue": "",
+            "verification": null,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:555"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:565"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:566"
+          },
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Client: Name is required. Server: Name must be 2-100 characters"
+            },
+            "helpText": "Enter the insured person's name",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:579"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Address is required"
+            },
+            "helpText": "Enter the insured's full address",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:590"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "Enter contact phone number",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:602"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "helpText": "Enter email address for correspondence",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:613"
+          }
+        ]
+      },
+      {
+        "id": "injured-injury",
+        "title": "Injured Party & Injury Details",
+        "description": "Sub-headings 'Injured Party Information' and 'Injury Information'.",
+        "fields": [
+          {
+            "key": "injuredPartyName",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Injured party name is required"
+            },
+            "helpText": "Enter the injured party's full name",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:643"
+          },
+          {
+            "key": "injuredPartyAge",
+            "label": "Age",
+            "type": "number",
+            "required": true,
+            "validation": {
+              "message": "Injured party age is required (default 0 passes)"
+            },
+            "helpText": "Enter the age of the injured party",
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:654"
+          },
+          {
+            "key": "injuredPartyAddress",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Injured party address is required"
+            },
+            "helpText": "Enter the injured party's address",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:666"
+          },
+          {
+            "key": "averageMonthlyEarnings",
+            "label": "State Injured Party's average monthly earnings",
+            "type": "currency",
+            "required": true,
+            "validation": {
+              "message": "Average monthly earnings is required (default 0 passes)"
+            },
+            "helpText": "Enter the average monthly earnings in Naira",
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:678"
+          },
+          {
+            "key": "occupation",
+            "label": "Indicate Occupation in which he/she is employed",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Occupation is required"
+            },
+            "helpText": "Enter the occupation/job title",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:689"
+          },
+          {
+            "key": "isInDirectEmployment",
+            "label": "Is the Injured Party in your direct employment",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Direct employment field is required (default false passes)"
+            },
+            "defaultValue": false,
+            "helpText": "Select stores the STRING 'true'/'false'; default is boolean false.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:698"
+          },
+          {
+            "key": "dateOfEmployment",
+            "label": "Date of Employment",
+            "type": "date",
+            "required": true,
+            "showWhen": {
+              "field": "isInDirectEmployment",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "isInDirectEmployment",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Date of employment is required / 'dateOfEmployment is invalid' when hidden"
+            },
+            "helpText": "required=true because the validation always requires it (see discrepancies); showWhen as coded compares to boolean true, which the select never produces.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:703"
+          },
+          {
+            "key": "maritalStatus",
+            "label": "Injured Person's Marital Status",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select marital status",
+            "options": [
+              {
+                "value": "Single",
+                "label": "Single"
+              },
+              {
+                "value": "Married",
+                "label": "Married"
+              },
+              {
+                "value": "Divorced",
+                "label": "Divorced"
+              },
+              {
+                "value": "Widowed",
+                "label": "Widowed"
+              }
+            ],
+            "validation": {
+              "message": "Marital status is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:707"
+          },
+          {
+            "key": "numberOfChildren",
+            "label": "Number of Children",
+            "type": "number",
+            "required": true,
+            "validation": {
+              "message": "Number of children is required (default 0 passes)"
+            },
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:715"
+          },
+          {
+            "key": "agesOfChildren",
+            "label": "Ages of Children",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "e.g., 5, 8, 12",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:716"
+          },
+          {
+            "key": "previousAccidents",
+            "label": "Has the injured party been previously involved in any accident",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Previous accidents field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:719"
+          },
+          {
+            "key": "previousAccidentsDetails",
+            "label": "Previous Accidents Details",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "previousAccidents",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "previousAccidents",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Details required for previous accidents"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:724"
+          },
+          {
+            "key": "natureOfInjuries",
+            "label": "Please state the full nature of the injuries sustained",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "If incident occurred in connection with any machinery, provide details of machinery involved",
+            "validation": {
+              "message": "Nature of injuries is required"
+            },
+            "helpText": "Describe the nature and extent of injuries, including any machinery involved",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:739"
+          },
+          {
+            "key": "personInChargeName",
+            "label": "Name of Person In Charge",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:753"
+          },
+          {
+            "key": "personInChargePosition",
+            "label": "Position of Person In Charge",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:754"
+          }
+        ]
+      },
+      {
+        "id": "accident-medical",
+        "title": "Accident & Medical Details",
+        "description": "Sub-headings 'Accident Information' and 'Medical Information'.",
+        "fields": [
+          {
+            "key": "accidentDate",
+            "label": "Accident Date",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:775"
+          },
+          {
+            "key": "accidentTime",
+            "label": "Time",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Accident time is required"
+            },
+            "helpText": "Enter the time when the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:780"
+          },
+          {
+            "key": "accidentPlace",
+            "label": "Place",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Accident place is required"
+            },
+            "helpText": "Describe the location where the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:792"
+          },
+          {
+            "key": "dateReported",
+            "label": "Date Reported",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:801"
+          },
+          {
+            "key": "reportedBy",
+            "label": "Reported By",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Reported by is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:802"
+          },
+          {
+            "key": "dateStoppedWork",
+            "label": "Date Injured Party Stopped Work",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:805"
+          },
+          {
+            "key": "workDescription",
+            "label": "Description of Work Engaged In",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Work description is required"
+            },
+            "helpText": "Describe the work being performed when the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:810"
+          },
+          {
+            "key": "howAccidentOccurred",
+            "label": "How the Accident Occurred",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "How accident occurred is required"
+            },
+            "helpText": "Provide a detailed description of how the accident happened",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:821"
+          },
+          {
+            "key": "soberOrIntoxicated",
+            "label": "Sober or Intoxicated",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select condition",
+            "options": [
+              {
+                "value": "sober",
+                "label": "Sober"
+              },
+              {
+                "value": "intoxicated",
+                "label": "Intoxicated"
+              }
+            ],
+            "validation": {
+              "message": "Sober or intoxicated field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:829"
+          },
+          {
+            "key": "receivingTreatment",
+            "label": "Receiving Treatment",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Receiving treatment field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:842"
+          },
+          {
+            "key": "hospitalName",
+            "label": "Hospital Name",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Hospital name required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:849"
+          },
+          {
+            "key": "hospitalAddress",
+            "label": "Hospital Address",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Hospital address required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:850"
+          },
+          {
+            "key": "doctorName",
+            "label": "Name of Doctor",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:855"
+          },
+          {
+            "key": "doctorAddress",
+            "label": "Address of Doctor",
+            "type": "textarea",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:856"
+          }
+        ]
+      },
+      {
+        "id": "claims-admin",
+        "title": "Claims Administration",
+        "description": "Sub-headings 'Disablement Information', 'Witnesses', 'Other Insurers', 'Statement of Earnings (Past 12 Months)'.",
+        "fields": [
+          {
+            "key": "totallyDisabled",
+            "label": "Totally Disabled?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Totally disabled field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:876"
+          },
+          {
+            "key": "dateStoppedWorking",
+            "label": "Date Stopped Working",
+            "type": "date",
+            "required": true,
+            "showWhen": {
+              "field": "totallyDisabled",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "totallyDisabled",
+              "op": "eq",
+              "value": "yes"
+            },
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Date stopped working required / 'dateStoppedWorking is invalid' when hidden"
+            },
+            "helpText": "required=true because validation always requires it even when hidden (see discrepancies).",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:881"
+          },
+          {
+            "key": "estimatedDuration",
+            "label": "Estimated Duration of Disablement",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:885"
+          },
+          {
+            "key": "ableToDoAnyDuties",
+            "label": "Able to Do Any Duties?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Able to do any duties field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:887"
+          },
+          {
+            "key": "dutiesDetails",
+            "label": "Duties Details",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "ableToDoAnyDuties",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "ableToDoAnyDuties",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Duties details required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:892"
+          },
+          {
+            "key": "claimMadeOnYou",
+            "label": "Has Any Claim Been Made on You?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Claim made on you field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:896"
+          },
+          {
+            "key": "witnesses",
+            "label": "Witnesses",
+            "type": "repeater",
+            "required": false,
+            "minItems": 0,
+            "defaultValue": [],
+            "helpText": "'Add Witness' button; cards titled 'Witness N' with delete button.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:905",
+            "children": [
+              {
+                "key": "name",
+                "label": "Witness Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Witness name is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:936"
+              },
+              {
+                "key": "address",
+                "label": "Witness Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Witness address is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:937"
+              },
+              {
+                "key": "phone",
+                "label": "Witness Phone",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Witness phone is required (no format check; plain text input)"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:938"
+              }
+            ]
+          },
+          {
+            "key": "otherInsurerName",
+            "label": "Other Insurer Name",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:950"
+          },
+          {
+            "key": "otherInsurerAddress",
+            "label": "Other Insurer Address",
+            "type": "textarea",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:951"
+          },
+          {
+            "key": "otherInsurerPolicyNumber",
+            "label": "Policy Number",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:952"
+          },
+          {
+            "key": "earnings",
+            "label": "Statement of Earnings (Past 12 Months)",
+            "type": "table",
+            "required": false,
+            "minItems": 12,
+            "maxItems": 12,
+            "defaultValue": "12 rows; monthEnding pre-filled 'MM/YYYY' for last 12 months (oldest first); numbers 0",
+            "helpText": "Columns 'Month Ending' | 'Wages & Bonus' | 'Plus Monthly Allowances'. Empty number cells fail yup.number() and block the step.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:957",
+            "children": [
+              {
+                "key": "monthEnding",
+                "label": "Month Ending",
+                "type": "text",
+                "required": false,
+                "placeholder": "MM/YYYY",
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:975"
+              },
+              {
+                "key": "wagesAndBonus",
+                "label": "Wages & Bonus",
+                "type": "currency",
+                "required": false,
+                "placeholder": "0",
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:982"
+              },
+              {
+                "key": "monthlyAllowances",
+                "label": "Plus Monthly Allowances",
+                "type": "currency",
+                "required": false,
+                "placeholder": "0",
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:989"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy policy",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1018"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I declare that the information given is true",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree that statements are true"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1050"
+          },
+          {
+            "key": "declarationAdditionalInfo",
+            "label": "I agree to provide additional information",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to provide additional information"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1072"
+          },
+          {
+            "key": "declarationDocuments",
+            "label": "I agree to submit required documents",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to submit documents"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1094"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1118"
+          },
+          {
+            "key": "signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input showing new Date().toLocaleDateString(); not registered, NOT saved.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1120"
+          },
+          {
+            "key": "supportingDocuments",
+            "label": "Upload Supporting Documents",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".pdf"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Section label 'File Uploads'. Single file uploaded on final submit to 'employers-liability-claims/<Date.now()>-<filename>' via /api/public/upload; gs:// URL saved under 'supportingDocuments'. Not persisted in draft.",
+            "sourceRef": "src/pages/claims/EmployersLiabilityClaim.tsx:1129"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy policy",
+        "I declare that the information given is true",
+        "I agree to provide additional information",
+        "I agree to submit required documents"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Page h1 'Employers Liability Claim Form', subtitle 'Submit your employers liability insurance claim with all required details'. Final button 'Submit Employers Liability Claim' -> full yup validation -> dialog 'Confirm Your Submission' (Important Notice) -> 'Submit Claim' -> upload supportingDocuments -> handleSubmitWithAuth(finalData, 'Employers Liability Claim') -> POST /api/submit-form (guest name+email or sign-in). Backend: collection 'employers-liability-claims', ticket prefix EML, unit GEN_ACCIDENT_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim block, idempotencyKeyHash. Customer confirmation email (greets formData.name) + staff notification. No PDF at submit. Draft key 'employersLiabilityClaim'. SuccessModal 'Employers Liability Claim Submitted Successfully!' / 'Your employers liability claim has been received and is being processed. You will receive updates via email and SMS.' Admin: /admin/employers-liability-claims (AdminUnifiedTable), detail /admin/form/employers-liability-claims/:id (FormViewer). No legacy /admin/claims/employers-liability route found (AdminClaimsTable still loads this collection)."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "employers-liability-claim/phone: phone rule \"validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$; keypress filter [\\d+\\-()\\s]\" stored as pattern ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ + at least 10 digits (validatePhone)."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/EmployersLiabilityClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/config/filePolicy.ts",
+      "src/services/fileService.ts",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminEmployersLiabilityClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "CRITICAL (form cannot be completed): dateOfEmployment uses createFromDateValidation() whose custom 'from-date-valid' test fails on empty values even after .notRequired(), so it is ALWAYS required. It is only rendered when watchedValues.isInDirectEmployment === true (boolean), but the Yes/No Select stores the STRING 'true'/'false' (default boolean false). The field therefore never renders, and step 2 'Injured Party & Injury Details' fails with 'dateOfEmployment is invalid' (No / untouched) or 'Date of employment is required' (Yes). Verified against yup 1.6.1.",
+      "CRITICAL: dateStoppedWorking has the same createFromDateValidation().when(...) problem: it is required even when 'Totally Disabled?' is 'no' (hidden), so step 4 'Claims Administration' cannot be passed unless the user selects 'yes' and enters a date.",
+      "isInDirectEmployment is saved as string 'true'/'false' (or boolean false if untouched) because submission uses raw watch() values; formMappings types it as boolean.",
+      "injuredPartyAge, averageMonthlyEarnings, numberOfChildren default to 0 which satisfies required; asterisks shown but 0 accepted; no min/max.",
+      "earnings table: clearing a number cell fails yup.number() with a raw type error that blocks the step (no asterisk).",
+      "supportingDocuments is saved but not in formMappings: not shown in admin table or FormViewer; only PDF attachment list names it.",
+      "declarationAdditionalInfo and declarationDocuments are not in formMappings (not shown in FormViewer).",
+      "FormViewer director-flattening bug hides 'email' and 'occupation' in FormViewer.",
+      "formMappings has no conditionals on hospitalName/hospitalAddress/dateStoppedWorking/dutiesDetails, so FormViewer shows them as N/A when not applicable; dateOfEmployment conditional is value 'true' (string), which would match the string the select stores.",
+      "Key 'name' is subject to server-side length check 2-100 (HTTP 400 otherwise) and drives the email greeting.",
+      "Witness phone is a plain text input with no format validation.",
+      "Success message promises 'updates via email and SMS'; no SMS is sent on submit.",
+      "signatureDate (disabled 'Date' showing toLocaleDateString) not saved.",
+      "Admin labels differ (e.g. 'Time' -> 'Accident Time'; 'Place' -> 'Accident Place'; 'Date Injured Party Stopped Work' -> 'Date Stopped Work'; 'Description of Work Engaged In' -> 'Work Description'; 'Has Any Claim Been Made on You?' -> 'Claim Made on You'; 'Policy Number' (other insurer) -> 'Other Insurer Policy Number'). formMappings types address fields as 'text'.",
+      "Unused imports/dead state: AuthRequiredSubmit, addDoc, useAuth().user, showSuccess/isSubmitting state; FormDatePicker component defined but unused.",
+      "Server-side validation only checks generic formData.email/phone/name formats; no required checks."
+    ]
+  }
+}

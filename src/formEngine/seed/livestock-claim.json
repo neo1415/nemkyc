@@ -1,0 +1,337 @@
+{
+  "formId": "livestock-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "livestock-claim",
+    "title": "Livestock Insurance",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/livestock",
+    "collection": "livestock-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured-details",
+        "title": "Policy & Insured Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy Number is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:243"
+          },
+          {
+            "key": "nameOfInsured",
+            "label": "Name of the Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Name of the Insured is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:244"
+          },
+          {
+            "key": "farmNameAndAddress",
+            "label": "Name and Address of the Farm",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and Address of the Farm is required"
+            },
+            "helpText": "Footer text '2500 characters max' (maxLength enforced on the textarea).",
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:245"
+          },
+          {
+            "key": "phoneNumber",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern. Keypress filter [0-9+-() space].",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:246"
+          },
+          {
+            "key": "lossDateFrom",
+            "label": "From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Grouped under label 'Date and period of Loss *'.",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:262"
+          },
+          {
+            "key": "lossDateTo",
+            "label": "To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Grouped under 'Date and period of Loss *'.",
+            "validation": {
+              "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'. Future dates allowed; no To>=From check."
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:263"
+          }
+        ]
+      },
+      {
+        "id": "cause-of-loss",
+        "title": "Cause of Loss",
+        "fields": [
+          {
+            "key": "causeOfDeath",
+            "label": "Cause of death as confirmed by a Veterinary Surgeon. Please tick the box that best describes the cause of death.",
+            "type": "radio",
+            "required": true,
+            "options": [
+              {
+                "value": "Fire",
+                "label": "Fire"
+              },
+              {
+                "value": "Lightning",
+                "label": "Lightning"
+              },
+              {
+                "value": "Windstorm Damage",
+                "label": "Windstorm Damage"
+              },
+              {
+                "value": "Flood",
+                "label": "Flood"
+              },
+              {
+                "value": "Outbreak of Pest and Disease",
+                "label": "Outbreak of Pest and Disease"
+              },
+              {
+                "value": "Accident",
+                "label": "Accident"
+              },
+              {
+                "value": "Other cause of loss not listed",
+                "label": "Other cause of loss not listed"
+              }
+            ],
+            "otherSpecifyField": "otherCauseExplanation",
+            "validation": {
+              "message": "Cause of death is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:276"
+          },
+          {
+            "key": "diseaseSpecification",
+            "label": "Please specify disease/pest",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Outbreak of Pest and Disease"
+            },
+            "showWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Outbreak of Pest and Disease"
+            },
+            "placeholder": "Specify the disease or pest",
+            "validation": {
+              "message": "Please specify disease/pest"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:308"
+          },
+          {
+            "key": "otherCauseExplanation",
+            "label": "If others, please explain",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Other cause of loss not listed"
+            },
+            "showWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Other cause of loss not listed"
+            },
+            "placeholder": "Describe the cause of loss",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Please explain the cause"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:317"
+          }
+        ]
+      },
+      {
+        "id": "claim-details",
+        "title": "Claim Details",
+        "fields": [
+          {
+            "key": "vetSurgeonDetails",
+            "label": "Name and address of Veterinary Surgeon",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Provide the veterinary surgeon's name and address",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and address of Veterinary Surgeon is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:334"
+          },
+          {
+            "key": "claimEstimate",
+            "label": "Claim estimate (Naira)",
+            "type": "currency",
+            "required": true,
+            "placeholder": "e.g., 500000",
+            "helpText": "Plain text input (type=text); stored as a string; no numeric validation.",
+            "validation": {
+              "message": "Claim estimate is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:341"
+          },
+          {
+            "key": "previousLossParticulars",
+            "label": "Have you ever suffered a loss? If so, give full particulars",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Describe any previous losses (optional)",
+            "validation": {
+              "maxLength": 2500
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:349"
+          },
+          {
+            "key": "contactDetailsAtLossPremises",
+            "label": "Contact details at loss premises",
+            "type": "text",
+            "required": false,
+            "placeholder": "Phone number or contact person at the farm (optional)",
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:355"
+          }
+        ]
+      },
+      {
+        "id": "data-privacy-declaration",
+        "title": "Section 4: Data Privacy Policy & Declaration",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:370"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy policy"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:379"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I/We declare that the statements above are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:410"
+          },
+          {
+            "key": "signature",
+            "label": "Full Name (Digital Signature)",
+            "type": "signature",
+            "required": true,
+            "validation": {
+              "message": "Full Name (Digital Signature) is required"
+            },
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:432"
+          },
+          {
+            "key": "signatureDate",
+            "label": "(not shown) signature date",
+            "type": "datetime",
+            "required": false,
+            "helpText": "Not an input: set to new Date() in onFinalSubmit and saved.",
+            "sourceRef": "src/pages/claims/LivestockClaim.tsx:210"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I/We declare that the statements above are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Page header: CardTitle 'Livestock Insurance' with description 'Claim Form'. Submit (default button text 'Submit') -> full yup validation (handleSubmit wrapped twice) -> onFinalSubmit adds signatureDate, status 'processing', formType 'Livestock Insurance Claim' -> useEnhancedFormSubmit: summary dialog (FormSummaryDialog with sections Policy & Insured Details / Cause of Loss / Claim Details / Data Privacy Policy & Declaration + Important Notice) -> confirm -> guest identity (name+email) or signed-in submit. POST /api/submit-form -> livestock-claims; backend adds ticketId, timestamps, submittedBy, userUid, status 'pending', claim block. Customer confirmation email; staff email to specialriskclaims@nem-insurance.com + assigned staff. Success modal 'Claim Submitted Successfully!' / 'Your Livestock insurance claim has been submitted and is being processed. You will receive a confirmation email shortly.' Draft key 'livestockClaim'. No file uploads, no PDF on submit; admin FormViewer can download a PDF from formMappings 'livestock-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "livestock-claim/phoneNumber: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/LivestockClaim.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/FormSummaryDialog.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminLivestockClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "Step 2 ('Cause of Loss') Next only validates causeOfDeath; the conditionally-required diseaseSpecification / otherCauseExplanation are only enforced at final Submit (error toast from the last step). Step 3 Next only validates vetSurgeonDetails and claimEstimate.",
+      "Hidden conditional values (diseaseSpecification / otherCauseExplanation typed before changing causeOfDeath) are not cleared and are submitted.",
+      "claimEstimate is a free-text string with no numeric validation; summary prefixes it with '₦'.",
+      "No ordering check lossDateTo >= lossDateFrom; lossDateTo may be in the future.",
+      "Label 'If others, please explain' (form) vs admin mapping 'Please explain the cause'; 'Date and period of Loss' group label vs mapping 'Loss Period From/To'.",
+      "signatureDate is saved but not listed in the admin mapping or the custom admin table; agreeToDataPrivacy/declarationTrue/signature are not in the custom table (they are in the FormViewer mapping).",
+      "AdminLivestockClaimsTable is a bespoke table (not AdminUnifiedTable): it updates status directly with updateDoc (bypasses the claim lifecycle block used elsewhere), orders by 'timestamp', and has its own CSV export. FormViewer/PDF use formMappings 'livestock-claims' where causeOfDeath is type 'select' without options.",
+      "Client sends status 'processing'; backend overwrites with 'pending'.",
+      "Backend greeting name: submitterName uses formData.name/insuredFirstName/companyName/firstName+lastName - none exist here (nameOfInsured), so confirmation emails fall back to the account display name or 'Valued Customer'. Backend formData.phone check does not apply (key is phoneNumber).",
+      "Ticket prefix: 'Livestock Insurance Claim' is not in server.js FORM_TYPE_PREFIXES (which only adds KYC/CDD configs), so runtime ticket ids use the default 'GEN-xxxxxxxx'; customerFormPolicy's 'LIV' is unused.",
+      "useAuthRequiredSubmit is imported but unused (dead import); this form uses useEnhancedFormSubmit like Motor.",
+      "'Name of the Insured' is free text; no NIN/BVN/CAC verification of the insured on this form."
+    ]
+  }
+}

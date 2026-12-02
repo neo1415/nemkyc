@@ -1,0 +1,932 @@
+{
+  "formId": "combined-gpa-employers-liability-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "combined-gpa-employers-liability-claim",
+    "title": "Combined GPA & Employers Liability Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/combined-gpa-employers-liability",
+    "collection": "combined-gpa-employers-liability-claims",
+    "storageFolder": "combined-gpa-employers-liability-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Details",
+        "description": "Two bordered boxes: 'Policy Details' and 'Insured Details'.",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "helpText": "Enter your combined GPA & employers liability insurance policy number",
+            "defaultValue": "",
+            "verification": null,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:525"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:535"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:540"
+          },
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Client: Name is required. Server (validateFormSubmission formData.name): Name must be 2-100 characters"
+            },
+            "helpText": "Enter the insured person's name",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:557"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Address is required"
+            },
+            "helpText": "Enter the insured's full address",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:568"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "Enter contact phone number",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:580"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "helpText": "Enter email address for correspondence",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:603"
+          }
+        ]
+      },
+      {
+        "id": "injured-party-injury",
+        "title": "Injured Party & Injury Details",
+        "description": "Two bordered boxes: 'Injured Party Details' and 'Injury Details'.",
+        "fields": [
+          {
+            "key": "injuredPartyName",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Injured party name is required"
+            },
+            "helpText": "Enter the injured party's full name",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:633"
+          },
+          {
+            "key": "injuredPartyAge",
+            "label": "Age",
+            "type": "number",
+            "required": true,
+            "validation": {
+              "message": "Injured party age is required (default 0 passes; empty fails as NaN)"
+            },
+            "helpText": "Enter the age of the injured party",
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:644"
+          },
+          {
+            "key": "injuredPartyAddress",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Injured party address is required"
+            },
+            "helpText": "Enter the injured party's address",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:656"
+          },
+          {
+            "key": "averageMonthlyEarnings",
+            "label": "Average Monthly Earnings",
+            "type": "currency",
+            "required": true,
+            "validation": {
+              "message": "Average monthly earnings is required (default 0 passes)"
+            },
+            "helpText": "Enter the average monthly earnings in Naira",
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:668"
+          },
+          {
+            "key": "occupation",
+            "label": "Occupation",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Occupation is required"
+            },
+            "helpText": "Enter the occupation/job title",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:679"
+          },
+          {
+            "key": "dateOfEmployment",
+            "label": "Date of Employment",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:688"
+          },
+          {
+            "key": "durationEmployed",
+            "label": "How long has the person been continuously employed by you?",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:694"
+          },
+          {
+            "key": "notDirectlyEmployed",
+            "label": "If Injured Party is not directly employed",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:696"
+          },
+          {
+            "key": "employerName",
+            "label": "Employer Name",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "notDirectlyEmployed",
+              "op": "truthy"
+            },
+            "requiredWhen": {
+              "field": "notDirectlyEmployed",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Employer name required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:707"
+          },
+          {
+            "key": "employerAddress",
+            "label": "Employer Address",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "notDirectlyEmployed",
+              "op": "truthy"
+            },
+            "requiredWhen": {
+              "field": "notDirectlyEmployed",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Employer address required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:708"
+          },
+          {
+            "key": "maritalStatus",
+            "label": "Marital Status",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select marital status",
+            "options": [
+              {
+                "value": "Single",
+                "label": "Single"
+              },
+              {
+                "value": "Married",
+                "label": "Married"
+              },
+              {
+                "value": "Divorced",
+                "label": "Divorced"
+              },
+              {
+                "value": "Widowed",
+                "label": "Widowed"
+              }
+            ],
+            "validation": {
+              "message": "Marital status is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:712"
+          },
+          {
+            "key": "previousAccidents",
+            "label": "Previous Accidents",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Previous accidents field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:719"
+          },
+          {
+            "key": "previousAccidentsDetails",
+            "label": "Previous Accidents Details",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "previousAccidents",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "previousAccidents",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Details required for previous accidents"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:724"
+          },
+          {
+            "key": "natureOfInjuries",
+            "label": "Nature of Injuries",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Nature of injuries is required"
+            },
+            "helpText": "Describe the nature and extent of injuries",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:739"
+          },
+          {
+            "key": "machineryInvolved",
+            "label": "If Machinery is Involved, Please include details",
+            "type": "textarea",
+            "required": false,
+            "helpText": "Describe any machinery involved in the incident",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:750"
+          }
+        ]
+      },
+      {
+        "id": "accident",
+        "title": "Accident Details",
+        "fields": [
+          {
+            "key": "accidentDate",
+            "label": "Accident Date",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:772"
+          },
+          {
+            "key": "accidentTime",
+            "label": "Time",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Accident time is required"
+            },
+            "helpText": "Enter the time when the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:781"
+          },
+          {
+            "key": "accidentPlace",
+            "label": "Where did the accident occur ?",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Accident place is required"
+            },
+            "helpText": "Describe the location where the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:793"
+          },
+          {
+            "key": "dateReported",
+            "label": "Date Accident was Reported",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:802"
+          },
+          {
+            "key": "dateTimeStoppedWork",
+            "label": "Date/Time Stopped Work",
+            "type": "datetime",
+            "required": true,
+            "validation": {
+              "message": "Date/time stopped work is required"
+            },
+            "helpText": "input type=datetime-local; no future/past check.",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:808"
+          },
+          {
+            "key": "workAtTime",
+            "label": "State fully the work upon which the injured party was engaged at the time of the incident",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Work at time is required"
+            },
+            "helpText": "Describe the work being performed when the accident occurred",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:814"
+          },
+          {
+            "key": "howItOccurred",
+            "label": "Describe how the accident occurred",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "How it occurred is required"
+            },
+            "helpText": "Provide a detailed description of how the accident happened",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:825"
+          }
+        ]
+      },
+      {
+        "id": "medical-other",
+        "title": "Medical & Other Information",
+        "description": "Bordered boxes: 'Medical Information', 'Witnesses', 'Other Insurers', 'Statement of Earnings'.",
+        "fields": [
+          {
+            "key": "receivingTreatment",
+            "label": "Is the Injured Party receiving medical attention ?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Receiving treatment field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:848"
+          },
+          {
+            "key": "hospitalName",
+            "label": "Hospital Name",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Hospital name required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:855"
+          },
+          {
+            "key": "hospitalAddress",
+            "label": "Hospital Address",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Hospital address required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:856"
+          },
+          {
+            "key": "stillInHospital",
+            "label": "Still in Hospital?",
+            "type": "select",
+            "required": false,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "showWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "receivingTreatment",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Still in hospital field required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:858"
+          },
+          {
+            "key": "dischargeDate",
+            "label": "Discharge Date",
+            "type": "date",
+            "required": false,
+            "placeholder": "DD/MM/YYYY",
+            "showWhen": {
+              "all": [
+                {
+                  "field": "receivingTreatment",
+                  "op": "eq",
+                  "value": "yes"
+                },
+                {
+                  "field": "stillInHospital",
+                  "op": "eq",
+                  "value": "no"
+                }
+              ]
+            },
+            "requiredWhen": {
+              "field": "stillInHospital",
+              "op": "eq",
+              "value": "no"
+            },
+            "validation": {
+              "message": "Discharge date required (yup.date; no past/future check)"
+            },
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:863"
+          },
+          {
+            "key": "ableToDoduties",
+            "label": "Is the Injured Party able to carry out any part of his duties ?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Able to do duties field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:873"
+          },
+          {
+            "key": "dutiesDetails",
+            "label": "Duties Details",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "ableToDoduties",
+              "op": "eq",
+              "value": "yes"
+            },
+            "requiredWhen": {
+              "field": "ableToDoduties",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Duties details required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:878"
+          },
+          {
+            "key": "dateNatureResumedWork",
+            "label": "Date and Nature of Resumed Work",
+            "type": "textarea",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:882"
+          },
+          {
+            "key": "doctorName",
+            "label": "Name of Doctor",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Doctor name is required"
+            },
+            "helpText": "Enter the name of the attending doctor",
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:887"
+          },
+          {
+            "key": "totallyDisabled",
+            "label": "Is the Injured Party totally disabled?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Totally disabled field is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:895"
+          },
+          {
+            "key": "estimatedDuration",
+            "label": "How long is disablement likely to last?",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "totallyDisabled",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:900"
+          },
+          {
+            "key": "witnesses",
+            "label": "Witnesses",
+            "type": "repeater",
+            "required": false,
+            "minItems": 0,
+            "defaultValue": [],
+            "helpText": "'Add Witness' button; each card titled 'Witness N' with a delete button. No empty-state text.",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:907",
+            "children": [
+              {
+                "key": "name",
+                "label": "Witness Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Witness name is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:939"
+              },
+              {
+                "key": "address",
+                "label": "Witness Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Witness address is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:940"
+              },
+              {
+                "key": "phone",
+                "label": "Witness Phone",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "message": "Witness phone is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:941"
+              }
+            ]
+          },
+          {
+            "key": "otherInsurerName",
+            "label": "Other Insurer Name",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:965"
+          },
+          {
+            "key": "otherInsurerAddress",
+            "label": "Other Insurer Address",
+            "type": "textarea",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:966"
+          },
+          {
+            "key": "otherInsurerPolicyNumber",
+            "label": "Policy Number",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:967"
+          },
+          {
+            "key": "earnings",
+            "label": "Statement of Earnings",
+            "type": "table",
+            "required": false,
+            "minItems": 12,
+            "maxItems": 12,
+            "defaultValue": "12 rows; monthEnding pre-filled 'MM/YYYY' for the last 12 months (oldest first, current month last); wagesAndBonus 0; monthlyAllowances 0",
+            "helpText": "Fixed 12-row table, columns 'Month Ending' | 'Wages & Bonus' | 'Plus Monthly Allowances'. Cells are not individually required, but number cells cleared to empty fail yup.number() (NaN type error) and block the step.",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:972",
+            "children": [
+              {
+                "key": "monthEnding",
+                "label": "Month Ending",
+                "type": "text",
+                "required": false,
+                "placeholder": "MM/YYYY",
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:990"
+              },
+              {
+                "key": "wagesAndBonus",
+                "label": "Wages & Bonus",
+                "type": "currency",
+                "required": false,
+                "placeholder": "0",
+                "validation": {
+                  "message": "must be a number if not empty-string (yup.number)"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:997"
+              },
+              {
+                "key": "monthlyAllowances",
+                "label": "Plus Monthly Allowances",
+                "type": "currency",
+                "required": false,
+                "placeholder": "0",
+                "validation": {
+                  "message": "must be a number if not empty-string (yup.number)"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1004"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1034"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I agree that statements are true",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree that statements are true"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1065"
+          },
+          {
+            "key": "declarationAdditionalInfo",
+            "label": "I agree to provide additional information",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to provide additional information"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1087"
+          },
+          {
+            "key": "declarationDocuments",
+            "label": "I agree to submit required documents",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to submit documents"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1109"
+          },
+          {
+            "key": "signature",
+            "label": "Signature of policyholder (digital signature)",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1132"
+          },
+          {
+            "key": "signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input showing today's date; not registered, NOT saved.",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1134"
+          },
+          {
+            "key": "supportingDocuments",
+            "label": "Upload Supporting Documents",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".pdf"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Section label 'File Uploads'. Single file. Uploaded on final submit via POST /api/public/upload to 'combined-gpa-employers-liability-claims/<Date.now()>-<filename>'; the returned gs:// URL is saved under key 'supportingDocuments'. Held in React state only (not in the draft).",
+            "sourceRef": "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx:1139"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I agree that statements are true",
+        "I agree to provide additional information",
+        "I agree to submit required documents"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Page h1 'Combined GPA & Employers Liability Claim Form', subtitle 'Submit your combined GPA & employers liability insurance claim with all required details'. Final 'Submit' -> full yup validation -> dialog 'Confirm Your Submission' with 'Important Notice: Please review all information carefully before submitting. Once submitted, you cannot modify your details.' + CompleteFormReview -> 'Submit Claim' -> upload supportingDocuments (if any) -> handleSubmitWithAuth(finalData, 'Combined GPA Employers Liability Claim') -> POST /api/submit-form (guest name+email or sign-in). Backend claim config: collection 'combined-gpa-employers-liability-claims', ticket prefix CGE, unit GEN_ACCIDENT_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim block, idempotencyKeyHash. Customer confirmation email greets formData.name; staff notification email. No PDF at submit; admin client-side PDF. Draft key 'combinedGPAEmployersLiabilityClaim'. SuccessModal title 'Combined GPA & Employers Liability Claim Submitted!'. Admin: /admin/combined-gpa-employers-liability-claims (AdminUnifiedTable), legacy /admin/claims/combined-gpa-employers (AdminClaimsTable), detail /admin/form/combined-gpa-employers-liability-claims/:id (FormViewer)."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "combined-gpa-employers-liability-claim/phone: phone rule \"validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$; keypress filter [0-9+\\-()\\s]\" stored as pattern ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ + at least 10 digits (validatePhone).",
+    "combined-gpa-employers-liability-claim/witnesses[].phone: note \"keypress filter [0-9+\\-()\\s] only; no format/length validation\" was not a rule; no pattern applied (keypress filter only)."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/CombinedGPAEmployersLiabilityClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/config/filePolicy.ts",
+      "src/services/fileService.ts",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminCombinedGPAEmployersLiabilityClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "supportingDocuments (the only file upload) is saved but is NOT in formMappings, so it is not shown in the admin table or in FormViewer (FormViewer only renders mapped fields). Only the PDF's attachment list (collectPdfAttachmentLabels) would name it.",
+      "declarationAdditionalInfo and declarationDocuments are validated and saved but not in formMappings (not shown in FormViewer).",
+      "formMappings conditional for dutiesDetails uses dependsOn 'ableToDoDuties' (capital D) but the stored key is 'ableToDoduties', so dutiesDetails is NEVER shown in FormViewer or the PDF.",
+      "formMappings conditionals for employerName/employerAddress compare to string 'true' but notDirectlyEmployed is stored as boolean: FormViewer never shows them (PDF generator does coerce 'true').",
+      "FormViewer director-flattening bug: 'email' and 'occupation' are treated as flat director fields, so a synthetic 'directors' array is built and the insured's email and the injured party's occupation are hidden in FormViewer.",
+      "Key 'name' is checked server-side (validateFormSubmission: formData.name length 2-100) — a 1-character or >100-character name is rejected with HTTP 400 even though the client only requires non-empty. 'name' is also used as the greeting in the confirmation email.",
+      "Label/key mismatch: the key 'ableToDoduties' has a typo (Doduties).",
+      "Label typos/spacing kept verbatim: 'Where did the accident occur ?', 'Is the Injured Party receiving medical attention ?', 'Is the Injured Party able to carry out any part of his duties ?'.",
+      "injuredPartyAge and averageMonthlyEarnings default to 0 which satisfies yup.number().required(); asterisk shown but 0 accepted; no min/max on age.",
+      "earnings table: numbers default 0; clearing a cell to empty makes yup.number() fail with a raw 'earnings[i].wagesAndBonus must be a `number` type...' error that blocks the step although no asterisk is shown.",
+      "dischargeDate requiredWhen only checks stillInHospital === 'no'; if the user picks receivingTreatment 'yes' -> stillInHospital 'no' then switches receivingTreatment to 'no', the hidden dischargeDate stays required and blocks the step.",
+      "estimatedDuration is shown only when totallyDisabled === 'yes' but is never required.",
+      "Witness phone has no format/length validation (only required).",
+      "signatureDate shown (disabled, today) but not registered/saved.",
+      "Dead code: an inline success screen (showSuccess branch) with 'Email: claims@neminsurance.com', 'Phone: +234 1 280 0000', 'Address: 32 Adeola Odeku Street, Victoria Island, Lagos' never renders because showSuccess is never set to true. Unused imports (AuthRequiredSubmit, addDoc, useAuth.user).",
+      "Admin labels differ from form labels (e.g. 'Name' (injured party) -> 'Injured Party Name'; 'Age' -> 'Injured Party Age'; 'How long has the person been continuously employed by you?' -> 'Employment Duration'; 'If Injured Party is not directly employed' -> 'Not Directly Employed'; 'Time' -> 'Accident Time'; 'Name of Doctor' -> 'Doctor Name'; 'Policy Number' (other insurer) -> 'Other Insurer Policy Number').",
+      "Values saved from watch() (raw): edited numbers stored as strings; dischargeDate etc. as ISO strings.",
+      "Server-side validation only checks generic formData.email/phone/name formats; no required checks server-side.",
+      "Legacy admin route /admin/claims/combined-gpa-employers (AdminClaimsTable) ignores formType prop and calls createdAt?.toDate() on a string; UNSURE it renders."
+    ]
+  }
+}

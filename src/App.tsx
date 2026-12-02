@@ -38,6 +38,7 @@ const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }
 
 // Admin Dashboard & Pages
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
+const FormPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/FormPreview')) : null;
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
@@ -735,6 +736,8 @@ function App() {
             </SuperAdminRoute>
           } />
              
+             {FormPreview && <Route path="dev/forms" element={<FormPreview />} />}
+             {FormPreview && <Route path="dev/forms/:formId" element={<FormPreview />} />}
              <Route path="unauthorized" element={<Unauthorized />} />
              <Route path="*" element={<NotFound />} />
             </Route>

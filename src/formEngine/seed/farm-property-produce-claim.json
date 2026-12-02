@@ -1,0 +1,317 @@
+{
+  "formId": "farm-property-produce-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "farm-property-produce-claim",
+    "title": "Farm Property and Produce Insurance",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/farm-property-produce",
+    "collection": "farm-property-produce-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured-details",
+        "title": "Policy & Insured Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy Number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:247"
+          },
+          {
+            "key": "nameOfInsured",
+            "label": "Name of the Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Name of the Insured is required"
+            },
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:248"
+          },
+          {
+            "key": "phoneNumber",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:249"
+          },
+          {
+            "key": "farmAddress",
+            "label": "Address of the farm where damage occurred (if loss or damage occurred in transit please indicate)",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "maxLength": 2500,
+              "message": "Address of the farm where damage occurred is required"
+            },
+            "helpText": "Shows '2500 characters max'.",
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:261"
+          },
+          {
+            "key": "dateOfIncident",
+            "label": "Date of the incident",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:266"
+          }
+        ]
+      },
+      {
+        "id": "cause-of-loss",
+        "title": "Cause of Loss",
+        "fields": [
+          {
+            "key": "causeOfLoss",
+            "label": "What is the cause of the damage or loss? Please tick the box that best describes the cause of your loss.",
+            "type": "radio",
+            "required": true,
+            "options": [
+              {
+                "value": "Fire",
+                "label": "Fire"
+              },
+              {
+                "value": "Lightning",
+                "label": "Lightning"
+              },
+              {
+                "value": "Windstorm",
+                "label": "Windstorm"
+              },
+              {
+                "value": "Aircraft",
+                "label": "Aircraft"
+              },
+              {
+                "value": "Burglary/Housebreaking",
+                "label": "Burglary/Housebreaking"
+              },
+              {
+                "value": "Flood",
+                "label": "Flood"
+              },
+              {
+                "value": "Explosion",
+                "label": "Explosion"
+              },
+              {
+                "value": "Earthquake and Explosion",
+                "label": "Earthquake and Explosion"
+              },
+              {
+                "value": "Impact",
+                "label": "Impact"
+              }
+            ],
+            "validation": {
+              "message": "Cause of loss is required"
+            },
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:277"
+          },
+          {
+            "key": "additionalLossDetails",
+            "label": "Please provide additional details explaining how the damage or loss to your property or agricultural produce occurred",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the circumstances and extent of the loss",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Additional details explaining the damage or loss is required"
+            },
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:308"
+          }
+        ]
+      },
+      {
+        "id": "property-lost-damaged",
+        "title": "Property Lost or Damaged",
+        "fields": [
+          {
+            "key": "damagedItems",
+            "label": "Detail of items lost or damaged",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one damaged item is required"
+            },
+            "defaultValue": [],
+            "helpText": "'Add Item' button; cards 'Item N' with trash button. Empty state: 'No damaged items added yet' / 'Click \"Add Item\" to add damaged items'.",
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:324",
+            "children": [
+              {
+                "key": "itemDescription",
+                "label": "Description of the item lost or damaged",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "maxLength": 500,
+                  "message": "Description of the item is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:364"
+              },
+              {
+                "key": "numberOrQuantity",
+                "label": "Number or Quantity (where appropriate)",
+                "type": "number",
+                "required": true,
+                "placeholder": "e.g., 50",
+                "validation": {
+                  "min": 0,
+                  "message": "Number or Quantity is required / Must be a positive number (yup .positive(): 0 rejected; HTML min=0 step=0.01)"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:370"
+              },
+              {
+                "key": "valueBeforeLoss",
+                "label": "Value immediately before the Loss occurred (₦)",
+                "type": "currency",
+                "required": true,
+                "placeholder": "e.g., 50000",
+                "validation": {
+                  "message": "Value immediately before the Loss occurred is required (free text; no numeric check)"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:379"
+              },
+              {
+                "key": "salvageValue",
+                "label": "Value of Salvage (₦)",
+                "type": "currency",
+                "required": true,
+                "placeholder": "e.g., 5000",
+                "validation": {
+                  "message": "Value of Salvage is required (free text; no numeric check)"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:386"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "data-privacy-declaration",
+        "title": "Section 4: Data Privacy Policy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to data privacy policy"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:421"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I/We declare that the statements above are true",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:452"
+          },
+          {
+            "key": "signature",
+            "label": "Full Name (Digital Signature)",
+            "type": "signature",
+            "required": true,
+            "validation": {
+              "message": "Full Name (Digital Signature) is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:474"
+          },
+          {
+            "key": "signatureDate",
+            "label": "(not shown)",
+            "type": "static",
+            "required": false,
+            "helpText": "Not rendered; set to new Date() in onFinalSubmit and saved.",
+            "sourceRef": "src/pages/claims/FarmPropertyProduceClaim.tsx:212"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I/We declare that the statements above are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Card header 'Farm Property and Produce Insurance' / 'Claim Form'. Uses useEnhancedFormSubmit (not useAuthRequiredSubmit): final 'Submit' -> yup validation -> onFinalSubmit adds signatureDate (new Date()), status 'processing', formType -> FormSummaryDialog (custom summary + 'Important Notice') -> confirmSubmit -> guest identity dialog (name+email) or signed-in -> POST /api/submit-form with formType 'Farm Property and Produce Insurance Claim'. Backend: collection 'farm-property-produce-claims', ticket prefix FPP, unit SPECIAL_RISK_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim block, idempotencyKeyHash. Customer confirmation email goes to the signed-in/guest account email (form has no email field) and greets the account display name; staff notification email. No PDF at submit. Draft key 'farmPropertyProduceClaim'. SuccessModal 'Claim Submitted Successfully!' / 'Your Farm Property and Produce insurance claim has been submitted and is being processed. You will receive a confirmation email shortly.' Admin: /admin/farm-property-produce-claims (custom AdminFarmPropertyProduceClaimsTable: columns Actions, Created At, Policy Number, Name of Insured, Phone Number, Farm Address, Date of Incident, Cause of Loss, Additional Loss Details, Damaged Items, Status (inline select), Submitted At, Submitted By), detail /admin/form/farm-property-produce-claims/:id (FormViewer)."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "farm-property-produce-claim/phoneNumber: phone rule \"validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$; keypress filter [0-9+\\-()\\s]\" stored as pattern ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ + at least 10 digits (validatePhone)."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/FarmPropertyProduceClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/FormSummaryDialog.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminFarmPropertyProduceClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "numberOrQuantity label says '(where appropriate)' but it is required and must be > 0 (yup .positive()); the default 0 of a new row fails with 'Must be a positive number'. HTML min='0' allows 0 in the browser.",
+      "valueBeforeLoss and salvageValue are monetary but are free-text strings with no numeric validation.",
+      "No email field: the confirmation email goes to the account / guest email; the email greeting falls back to the account display name (no name/companyName key).",
+      "This form submits the yup-CAST data (formMethods.handleSubmit), unlike the other claim forms which submit raw watch() values: numberOrQuantity is saved as a number, and dateOfIncident (a Date coerced by yup.string()) is saved as a Date.toString() string such as 'Wed Dec 02 2026 00:00:00 GMT+0100 (...)', not ISO. UNSURE how admin date formatting handles every browser locale.",
+      "signatureDate is saved (new Date()) but not rendered on the form and not in formMappings (not shown to admins).",
+      "FormViewer director-flattening bug: 'phoneNumber' is in the flat-director key list, so FormViewer synthesises a 'directors' array and hides the insured's phone number. The custom admin table does show it.",
+      "Step title 'Section 4: Data Privacy Policy & Declaration' carries a 'Section 4' prefix unlike the other steps.",
+      "Summary dialog shows '₦Not provided' when a value is missing (currency symbol prepended to placeholder).",
+      "Custom admin table changes status directly via updateDoc on 'farm-property-produce-claims' (inline select), bypassing the claim lifecycle transitions used in FormViewer. UNSURE whether that is intended.",
+      "Not included in the legacy AdminClaimsTable collection list.",
+      "Server-side validation only checks generic formData keys (phone key here is 'phoneNumber', so the server phone regex does NOT apply)."
+    ]
+  }
+}

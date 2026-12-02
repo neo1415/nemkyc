@@ -1,0 +1,601 @@
+{
+  "formId": "corporate-kyc",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "corporate-kyc",
+    "title": "Corporate KYC Form",
+    "category": "kyc",
+    "audience": "corporate",
+    "route": "/kyc/corporate",
+    "collection": "corporate-kyc-form",
+    "storageFolder": "corporate-kyc",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "company",
+        "title": "Company Information",
+        "description": "Step 1 of 4. Next is blocked by yup rules for the step and (signed-in only) by a live CAC registry mismatch on insured / dateOfIncorporationRegistration / officeAddress / natureOfBusiness (Next disabled, toast 'Please correct highlighted fields').",
+        "fields": [
+          {
+            "key": "insured",
+            "label": "Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Insured field is required"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.companyName",
+            "helpText": "This is the company name. Signed-in: autofilled (if empty) and compared live with registry 'name' (normalised, legal suffixes stripped, word-overlap similarity >= 0.8 required). Guest submit check: similarity < 0.5 = mismatch (blocked), 0.5-0.8 = warning toast only.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:607-636"
+          },
+          {
+            "key": "officeAddress",
+            "label": "Office Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "message": "Office address is required"
+            },
+            "verification": "cac",
+            "helpText": "Textarea. Signed-in: compared live with registry 'address' (similarity >= 0.8 or it is flagged and blocks Next). Guest submit check: address similarity < 0.3 is only a warning.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:639-668"
+          },
+          {
+            "key": "ownershipOfCompany",
+            "label": "Ownership of Company",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select Ownership Of Company",
+            "options": [
+              {
+                "value": "Nigerian",
+                "label": "Nigerian"
+              },
+              {
+                "value": "Foreign",
+                "label": "Foreign"
+              },
+              {
+                "value": "Both",
+                "label": "Both"
+              }
+            ],
+            "validation": {
+              "message": "Ownership of company is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:670-680"
+          },
+          {
+            "key": "contactPerson",
+            "label": "Name of Contact Person",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Contact person is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:683-687"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:688-692"
+          },
+          {
+            "key": "incorporationState",
+            "label": "Incorporation State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "message": "Incorporation state is required"
+            },
+            "verification": null,
+            "helpText": "Free-text input.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:696-700"
+          },
+          {
+            "key": "dateOfIncorporationRegistration",
+            "label": "Date of Incorporation/Registration",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Date of incorporation is required / Date cannot be in the future / Please select a valid date"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.registrationDate",
+            "helpText": "Signed-in: autofilled if empty and compared live (same calendar day). Guest submit check: different calendar day = mismatch (blocked).",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:703-716"
+          },
+          {
+            "key": "cacNumber",
+            "label": "CAC/RC Number",
+            "type": "cac",
+            "required": true,
+            "validation": {
+              "pattern": "^[A-Za-z0-9]+$",
+              "message": "CAC/RC number is required / CAC/RC number must contain only letters and numbers"
+            },
+            "verification": "cac",
+            "helpText": "Enter your CAC and press Tab to auto-fill. It will be checked again when you submit.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:718-773"
+          },
+          {
+            "key": "contactPersonNo",
+            "label": "Contact Person Mobile Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Contact person mobile is required / Invalid phone number format / Phone number cannot exceed 15 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:776-781"
+          },
+          {
+            "key": "emailAddress",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:782-787"
+          },
+          {
+            "key": "natureOfBusiness",
+            "label": "Business Type/Occupation",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Business type is required"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.typeOfEntity",
+            "helpText": "Signed-in: autofilled with the registry entity type (e.g. a legal form, not a business activity) and compared live with 'typeOfEntity' (similarity >= 0.8, blocks Next). Not part of the guest submit check.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:790-819"
+          },
+          {
+            "key": "estimatedTurnover",
+            "label": "Estimated Turnover",
+            "type": "select",
+            "required": true,
+            "placeholder": "Annual Income Range",
+            "options": [
+              {
+                "value": "Less Than 10 Million",
+                "label": "Less Than 10 Million"
+              },
+              {
+                "value": "11 Million - 50 Million",
+                "label": "11 Million - 50 Million"
+              },
+              {
+                "value": "51 Million - 200 Million",
+                "label": "51 Million - 200 Million"
+              },
+              {
+                "value": "More Than 200 Million",
+                "label": "More Than 200 Million"
+              }
+            ],
+            "validation": {
+              "message": "Estimated turnover is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:821-832"
+          }
+        ]
+      },
+      {
+        "id": "directors",
+        "title": "Director Information",
+        "description": "Step 2. Repeater of 'Director N' cards; 'Add Another Director' button, 'Remove' shown only when more than one. Next validates the whole 'directors' array via yup. Live NIN mismatches on directors are displayed but do NOT block Next or submit.",
+        "fields": [
+          {
+            "key": "directors",
+            "label": "Director",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one director is required"
+            },
+            "verification": null,
+            "helpText": "No maximum. Directors 1-3 (index 0-2) get NIN autofill + live comparison for signed-in users; director 4+ get none. Director NINs are never checked at submit (submit-time check uses only the company CAC number).",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:74-129,839-1151",
+            "children": [
+              {
+                "key": "firstName",
+                "label": "First Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "First name is required"
+                },
+                "verification": "nin",
+                "autofillFrom": "nin.firstName",
+                "helpText": "Live compare (signed-in, directors 1-3 only), display-only.",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:859-871"
+              },
+              {
+                "key": "middleName",
+                "label": "Middle Name",
+                "type": "text",
+                "required": false,
+                "verification": null,
+                "autofillFrom": "nin.middleName",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:872-876"
+              },
+              {
+                "key": "lastName",
+                "label": "Last Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Last name is required"
+                },
+                "verification": "nin",
+                "autofillFrom": "nin.lastName",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:877-889"
+              },
+              {
+                "key": "dob",
+                "label": "Date of Birth",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "message": "Date of birth is required / Director must be at least 18 years old / Please select a valid date"
+                },
+                "verification": "nin",
+                "autofillFrom": "nin.dateOfBirth",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:893-905"
+              },
+              {
+                "key": "placeOfBirth",
+                "label": "Place of Birth",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Place of birth is required"
+                },
+                "verification": null,
+                "helpText": "Not autofilled (registry birthstate goes to a stray 'birthstate' key instead).",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:906-910"
+              },
+              {
+                "key": "nationality",
+                "label": "Nationality",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Nationality is required"
+                },
+                "verification": null,
+                "helpText": "Free text (Individual KYC uses a select for the same concept).",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:914-918"
+              },
+              {
+                "key": "country",
+                "label": "Country",
+                "type": "country",
+                "required": true,
+                "validation": {
+                  "message": "Country is required"
+                },
+                "verification": null,
+                "helpText": "Free text.",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:919-923"
+              },
+              {
+                "key": "occupation",
+                "label": "Occupation",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Occupation is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:927-931"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "validation": {
+                  "message": "Email is required / Please enter a valid email"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:932-937"
+              },
+              {
+                "key": "phoneNumber",
+                "label": "Phone Number",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]+$",
+                  "maxLength": 15,
+                  "message": "Phone number is required / Invalid phone number format / Phone number cannot exceed 15 characters"
+                },
+                "verification": null,
+                "autofillFrom": "nin.phoneNumber",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:941-946"
+              },
+              {
+                "key": "NINNumber",
+                "label": "NIN (National Identification Number)",
+                "type": "nin",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11,
+                  "message": "NIN is required / NIN must contain only numbers / NIN must be exactly 11 digits"
+                },
+                "verification": "nin",
+                "helpText": "Enter NIN and press Tab to auto-fill. It will be checked again when you submit.",
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:947-1053"
+              },
+              {
+                "key": "idType",
+                "label": "ID Type",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select ID Type",
+                "options": [
+                  {
+                    "value": "National ID",
+                    "label": "National ID"
+                  },
+                  {
+                    "value": "Driver's License",
+                    "label": "Driver's License"
+                  },
+                  {
+                    "value": "International Passport",
+                    "label": "International Passport"
+                  },
+                  {
+                    "value": "Voters Card",
+                    "label": "Voters Card"
+                  }
+                ],
+                "validation": {
+                  "message": "ID type is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1057-1068"
+              },
+              {
+                "key": "idNumber",
+                "label": "Identification Number",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Identification number is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1069-1073"
+              },
+              {
+                "key": "issuingBody",
+                "label": "Issuing Body",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Issuing body is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1077-1081"
+              },
+              {
+                "key": "issuedDate",
+                "label": "Issued Date",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today",
+                  "message": "Issued date is required / Issued date cannot be in the future"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1085-1089"
+              },
+              {
+                "key": "expiryDate",
+                "label": "Expiry Date",
+                "type": "date",
+                "required": false,
+                "validation": {
+                  "minDate": "tomorrow",
+                  "message": "Expiry date cannot be in the past or present (only when given)"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1090-1094"
+              },
+              {
+                "key": "sourceOfIncome",
+                "label": "Source of Income",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select Source of Income",
+                "options": [
+                  {
+                    "value": "Salary",
+                    "label": "Salary"
+                  },
+                  {
+                    "value": "Business Income",
+                    "label": "Business Income"
+                  },
+                  {
+                    "value": "Investment",
+                    "label": "Investment"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "otherSpecifyField": "sourceOfIncomeOther",
+                "validation": {
+                  "message": "Income source is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1097-1108"
+              },
+              {
+                "key": "sourceOfIncomeOther",
+                "label": "Please specify",
+                "type": "text",
+                "required": false,
+                "requiredWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "showWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "validation": {
+                  "message": "Please specify income source"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1110-1118"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "verification",
+        "title": "Verification Upload",
+        "description": "Step 3. Heading 'CAC Document Verification', info box 'Upload Your CAC Certificate' / 'Upload a clear photo of your Certificate of Incorporation or Company Registration Certificate. Your document is processed securely and verified locally—no data is stored by third parties. This document will be automatically verified against the company information you provided in the form.' No validation on this step (stepFieldMappings[2] = []).",
+        "fields": [
+          {
+            "key": "cacDocument",
+            "label": "Upload Your CAC Certificate",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5
+            },
+            "verification": null,
+            "helpText": "Document AI compares company name, CAC/RC number and incorporation date (all critical); officeAddress and director names are passed but not compared. Result is advisory only on this form: a 'failed' status is shown in the component but blocks nothing (onStatusChange is a no-op, step has no isValid, and 'Corporate KYC' is not in VERIFIED_DOCUMENT_REQUIREMENTS). Uploaded at submit to corporate-kyc/<uuid>/<ts>_<name>; saved as gs:// URL.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1176-1232"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1258-1276"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "helpText": "Single-line typed name.",
+            "sourceRef": "src/pages/kyc/CorporateKYC.tsx:1278-1283"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Same pipeline as Individual KYC (useEnhancedFormSubmit, formType 'Corporate KYC', ticket prefix CKY). Submit-time identity check runs only when the CAC autofill state is not 'success' (always for guests): POST /api/autofill/verify-cac {rc_number: cacNumber, match:{companyName: insured, registrationDate: calendar day of dateOfIncorporationRegistration, address: officeAddress}}. Company-name similarity < 0.5 or different incorporation day -> VerificationMismatchModal, nothing saved; name similarity 0.5-0.8 or address similarity < 0.3 -> warning toasts, saved with verified:true. Provider unavailable -> saved with verified:false, reviewRequired:true, reviewReasons ['CAC check not completed (<reason>)']. Undefined top-level values are stripped before upload (sanitizeData). Server sets status 'pending', ticketId, submittedBy etc. Confirmation email to submitter, notification to 'compliance' role (+admin variants). Success modal 'KYC Form Submitted Successfully!'. Admin: /admin/kyc/corporate -> CorporateKYCTable (collection corporate-kyc-form); detail /admin/form/corporate-kyc-form/:id -> CorporateKYCViewer (has its own PDF export). Draft key formDraft_corporateKYC."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/kyc/CorporateKYC.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useAutoFill.ts",
+      "src/services/autoFill/FieldMapper.ts",
+      "src/utils/autoFill/fieldMatching.ts",
+      "src/hooks/useRealtimeVerificationValidation.ts",
+      "src/utils/realtimeFieldMatching.ts",
+      "src/config/realtimeValidationConfig.ts",
+      "src/utils/identityFormatValidator.ts",
+      "src/components/gemini/DocumentUploadSection.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/DatePicker.tsx",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "apps/backend/src/lib/identityMatch.cjs",
+      "src/pages/admin/AdminCorporateKYCTable.tsx",
+      "src/pages/admin/CorporateKYCTable.tsx",
+      "src/pages/admin/CorporateKYCViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/pages/kyc/CorporateKYC.tsx.bak"
+    ],
+    "discrepancies": [
+      "CAC format: the inline check (validateCACFormat) shows red 'CAC/RC number must start with \"RC\"' / 'must have digits after \"RC\"', but yup only requires /^[A-Za-z0-9]+$/, so e.g. '1234567' or 'BN123' submits fine despite the inline error. The autofill trigger accepts [A-Za-z0-9-/].",
+      "Live CAC check (signed-in) is stricter than the submit check: officeAddress and natureOfBusiness must reach 0.8 word-overlap similarity or Next is blocked, whereas at submit address is only a warning (< 0.3) and natureOfBusiness is not compared at all.",
+      "Signed-in users whose CAC autofill reached 'success' skip the submit-time CAC check entirely; no 'verified' flag is written.",
+      "Autofill writes stray keys that get saved: 'companyStatus' (top level, from CAC) and per director 'gender', 'birthstate', 'birthlga' (from NIN) because findFormField falls back to a virtual input. Director placeOfBirth is never autofilled (fallback unreachable). Verified with jsdom run of FieldMapper.",
+      "Director NIN live checks (directors 1-3, signed-in) are display-only; they never block Next or submit, and director NINs are never verified for guests.",
+      "Directors appended with 'Add Another Director' carry an extra empty key BVNNumber:'' (not in the first director's defaults and never rendered), so stored director objects have inconsistent shapes.",
+      "CAC certificate upload is optional and its verification result never blocks anything on this form, although the copy says it 'will be automatically verified'.",
+      "Summary dialog checks cacDocument.startsWith('http') but uploads return gs:// URLs, so it always shows 'No document uploaded'.",
+      "Admin CorporateKYCTable is built for the legacy schema (see CorporateKYC.tsx.bak): columns branchOffice, incorporationNumber, BVNNumber, NINNumber, premiumPaymentSource, local*/foreign* bank fields, director1/2 EmployersName/EmployersPhone/ResidentialAddress/TaxID/BVN and companyNameVerificationDoc are never written by the current form; it shows only directors 1 and 2 (a 3rd+ director is invisible in the table) and has no column for cacDocument or agreeToDataPrivacy.",
+      "CorporateKYCViewer also reads legacy flat keys (firstName2, dob2, BVNNumber, verificationDoc, companyNameVerificationDoc, taxIDNo) alongside directors[]; it does read cacDocument.",
+      "formMappings 'corporate-kyc-form' uses keys email (form: emailAddress), taxIdNo, BVNNumber, verificationDocumentType, verificationDocument (form: cacDocument) - not written by the form.",
+      "src/pages/kyc/CorporateKYC.tsx.bak is a UTF-16 backup of an older version (branchOffice, BVN, premium payment source, local/foreign bank accounts, director employer/residential/tax fields). It is not imported or routed anywhere; dead file.",
+      "Field labelled 'Insured' is the company name; summary labels it 'Insured' and the live indicator calls it 'Company Name'.",
+      "Estimated Turnover select placeholder reads 'Annual Income Range'.",
+      "Declaration copy refers to 'the claim shall be forfeited' / 'settlement of claim' on a KYC form.",
+      "MultiStepForm renders its own <form> inside the page's <form ref={formRef}> (nested forms)."
+    ]
+  }
+}

@@ -1,0 +1,878 @@
+{
+  "formId": "fire-special-perils-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "fire-special-perils-claim",
+    "title": "Fire and Special Perils Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/fire-special-perils",
+    "collection": "fire-special-perils-claims",
+    "storageFolder": "fire-special-perils-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Details",
+        "description": "Sub-groups: 'Policy Information' (Enter your policy details); 'Insured Information' (Enter your personal/company details). An instructions dialog 'Please Read Carefully Before Filling the Form' opens on page load (see postSubmit.notes).",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "placeholder": "Enter policy number",
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:539"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:541"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'. No To>=From check."
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:542"
+          },
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter full name",
+            "validation": {
+              "message": "Name is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:551"
+          },
+          {
+            "key": "companyName",
+            "label": "Company Name (If applicable)",
+            "type": "text",
+            "required": false,
+            "placeholder": "Enter company name (optional)",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:552"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select title",
+            "options": [
+              {
+                "value": "Mr",
+                "label": "Mr"
+              },
+              {
+                "value": "Mrs",
+                "label": "Mrs"
+              },
+              {
+                "value": "Ms",
+                "label": "Ms"
+              },
+              {
+                "value": "Dr",
+                "label": "Dr"
+              },
+              {
+                "value": "Chief",
+                "label": "Chief"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ],
+            "validation": {
+              "message": "Title is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:556"
+          },
+          {
+            "key": "dateOfBirth",
+            "label": "Date of Birth",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today-18y",
+              "message": "createDOBValidation(): 'Date of birth is required' / 'Date of birth cannot be in the future' / 'You must be at least 18 years old to submit a claim'"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:564"
+          },
+          {
+            "key": "gender",
+            "label": "Gender",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select gender",
+            "options": [
+              {
+                "value": "Male",
+                "label": "Male"
+              },
+              {
+                "value": "Female",
+                "label": "Female"
+              }
+            ],
+            "validation": {
+              "message": "Gender is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:565"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter full address",
+            "helpText": "Textarea, N/2500 counter not enforced.",
+            "validation": {
+              "message": "Address is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:571"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "placeholder": "Enter phone number",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:574"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "placeholder": "Enter email address",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "createEmailValidation()"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:575"
+          }
+        ]
+      },
+      {
+        "id": "loss-premises",
+        "title": "Loss Details & Premises Information",
+        "description": "Sub-groups: 'Loss Information' (Provide details about the incident); 'Premises Usage Information' (Details about how the premises were being used).",
+        "fields": [
+          {
+            "key": "premisesAddress",
+            "label": "Full Address of Premises Involved",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter complete address of affected premises",
+            "validation": {
+              "message": "Premises address is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:592"
+          },
+          {
+            "key": "premisesPhone",
+            "label": "Premises Telephone",
+            "type": "phone",
+            "required": true,
+            "placeholder": "Enter premises phone number",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:594"
+          },
+          {
+            "key": "dateOfOccurrence",
+            "label": "Date of Occurrence",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:597"
+          },
+          {
+            "key": "timeOfOccurrence",
+            "label": "Time of Occurrence",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Time of occurrence is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:598"
+          },
+          {
+            "key": "incidentDescription",
+            "label": "Incident Description",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe what happened and the resultant damage",
+            "validation": {
+              "message": "Incident description is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:601"
+          },
+          {
+            "key": "causeOfFire",
+            "label": "Cause of Fire",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the cause of fire. Include any suspicious circumstances if cause is undiscovered",
+            "validation": {
+              "message": "Cause of fire is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:603"
+          },
+          {
+            "key": "premisesUsedAsPerPolicy",
+            "label": "Was the premises used as per policy?",
+            "type": "yesno",
+            "required": false,
+            "defaultValue": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "helpText": "Rendered as two checkboxes (Yes / No) acting as a toggle; stored as boolean. Asterisk shown but yup.boolean() has no required; value can never be empty because default is true.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:611"
+          },
+          {
+            "key": "premisesUsageDetails",
+            "label": "If No, Please Provide Details",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "premisesUsedAsPerPolicy",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "premisesUsedAsPerPolicy",
+              "op": "eq",
+              "value": false
+            },
+            "placeholder": "Explain how the premises was being used differently from the policy",
+            "validation": {
+              "message": "Details required when premises not used as per policy"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:633"
+          },
+          {
+            "key": "purposeOfPremises",
+            "label": "Purpose Premises Was Being Used For",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the purpose for which the premises was being used",
+            "validation": {
+              "message": "Purpose of premises is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:636"
+          },
+          {
+            "key": "unallowedRiskIntroduced",
+            "label": "Had any element of risk been introduced which was not allowed in the Policy ?",
+            "type": "yesno",
+            "required": false,
+            "defaultValue": false,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "helpText": "Two checkboxes acting as Yes/No toggle; boolean. No asterisk.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:639"
+          },
+          {
+            "key": "unallowedRiskDetails",
+            "label": "Please Explain",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "unallowedRiskIntroduced",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "unallowedRiskIntroduced",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "Describe the unallowed risk element",
+            "validation": {
+              "message": "Details required when unallowed risk introduced"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:661"
+          },
+          {
+            "key": "measuresWhenFireDiscovered",
+            "label": "Measures Taken When Fire Was Discovered",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe what actions were taken when the fire was discovered",
+            "validation": {
+              "message": "Measures taken when fire was discovered is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:664"
+          }
+        ]
+      },
+      {
+        "id": "property-insurance-items",
+        "title": "Property, Insurance & Items Lost",
+        "description": "Sub-groups: 'Property Ownership Details' (Information about property ownership); 'Other Insurance Information' (Details about any other insurance policies); 'Valuation Information' (Property valuation and previous claim details); 'Itemized List of Lost/Damaged Property' (List all items that were lost or damaged).",
+        "fields": [
+          {
+            "key": "soleOwner",
+            "label": "Are you the sole owner of the property damaged or destroyed ?",
+            "type": "yesno",
+            "required": false,
+            "defaultValue": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "helpText": "Two checkboxes as Yes/No toggle; boolean; asterisk shown but not validated (always has a value).",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:681"
+          },
+          {
+            "key": "otherOwnersName",
+            "label": "Name of Other Owners",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "placeholder": "Enter names of other owners",
+            "validation": {
+              "message": "Other owners name required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:704"
+          },
+          {
+            "key": "otherOwnersAddress",
+            "label": "Address of Other Owners",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "showWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "placeholder": "Enter address of other owners",
+            "validation": {
+              "message": "Other owners address required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:705"
+          },
+          {
+            "key": "hasOtherInsurance",
+            "label": "At the time of occurrence, were there any other existing insurance covers on the said Property with any other Insurer, whether effected by the Claimant or by any other person ?",
+            "type": "yesno",
+            "required": false,
+            "defaultValue": false,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "helpText": "Two checkboxes as Yes/No toggle; boolean; asterisk shown but not validated.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:715"
+          },
+          {
+            "key": "otherInsuranceName",
+            "label": "Name of Other Insurer",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "Enter name of other insurance company",
+            "validation": {
+              "message": "Other insurance name required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:738"
+          },
+          {
+            "key": "otherInsuranceAddress",
+            "label": "Address of Other Insurer",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "hasOtherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "Enter address of other insurance company",
+            "validation": {
+              "message": "Other insurance address required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:739"
+          },
+          {
+            "key": "premisesContentsValue",
+            "label": "At the time of Occurrence, what amount would you value the total contents of the Premises? (₦)",
+            "type": "currency",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "0.00",
+            "validation": {
+              "min": 0,
+              "message": "Value must be positive / Premises contents value is required (valueAsNumber; empty -> NaN type error)"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:748"
+          },
+          {
+            "key": "hasPreviousClaim",
+            "label": "Have you previously claimed against any insurer in respect of risks covered by this policy?",
+            "type": "yesno",
+            "required": false,
+            "defaultValue": false,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "helpText": "Two checkboxes as Yes/No toggle; boolean; asterisk shown but not validated.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:751"
+          },
+          {
+            "key": "previousClaimDate",
+            "label": "Date of Loss",
+            "type": "date",
+            "required": true,
+            "requiredWhen": {
+              "field": "hasPreviousClaim",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "hasPreviousClaim",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation().when(hasPreviousClaim): the base custom test fails on empty values even in the notRequired branch, so an empty value ALWAYS fails with 'previousClaimDate is invalid' (see discrepancies)."
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:774"
+          },
+          {
+            "key": "previousClaimAmount",
+            "label": "Amount of Loss (₦)",
+            "type": "currency",
+            "required": false,
+            "requiredWhen": {
+              "field": "hasPreviousClaim",
+              "op": "eq",
+              "value": true
+            },
+            "showWhen": {
+              "field": "hasPreviousClaim",
+              "op": "eq",
+              "value": true
+            },
+            "defaultValue": 0,
+            "placeholder": "0.00",
+            "validation": {
+              "min": 0,
+              "message": "Amount must be positive / Previous claim amount required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:775"
+          },
+          {
+            "key": "itemsLost",
+            "label": "Itemized List of Lost/Damaged Property",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "defaultValue": [
+              {
+                "sn": 1,
+                "description": "",
+                "costPrice": 0,
+                "dateOfPurchase": "",
+                "estimatedValueAtOccurrence": 0,
+                "valueOfSalvage": 0,
+                "netAmountClaimed": 0
+              }
+            ],
+            "validation": {
+              "message": "At least one item must be added"
+            },
+            "helpText": "Cards titled 'Item {n}'; delete (trash icon) only when >1 item; button 'Add Another Item'. sn renumbered on removal. No maximum.",
+            "children": [
+              {
+                "key": "sn",
+                "label": "(hidden) serial number",
+                "type": "number",
+                "required": false,
+                "helpText": "Auto-assigned 1..n, not shown as an input.",
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:498"
+              },
+              {
+                "key": "description",
+                "label": "Description",
+                "type": "textarea",
+                "required": true,
+                "placeholder": "Describe the item",
+                "validation": {
+                  "message": "Description is required"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:801"
+              },
+              {
+                "key": "costPrice",
+                "label": "Cost Price (₦)",
+                "type": "currency",
+                "required": true,
+                "defaultValue": 0,
+                "placeholder": "0.00",
+                "validation": {
+                  "min": 0,
+                  "message": "Cost price must be positive / Cost price is required"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:804"
+              },
+              {
+                "key": "dateOfPurchase",
+                "label": "Date of Purchase",
+                "type": "date",
+                "required": true,
+                "placeholder": "DD/MM/YYYY",
+                "validation": {
+                  "maxDate": "today",
+                  "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:805"
+              },
+              {
+                "key": "estimatedValueAtOccurrence",
+                "label": "Estimated Value at Occurrence (₦)",
+                "type": "currency",
+                "required": true,
+                "defaultValue": 0,
+                "placeholder": "0.00",
+                "validation": {
+                  "min": 0,
+                  "message": "Estimated value must be positive / Estimated value is required"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:806"
+              },
+              {
+                "key": "valueOfSalvage",
+                "label": "Value of Salvage (₦)",
+                "type": "currency",
+                "required": false,
+                "defaultValue": 0,
+                "placeholder": "0.00",
+                "validation": {
+                  "min": 0,
+                  "message": "Salvage value must be positive (empty -> NaN type error)"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:810"
+              },
+              {
+                "key": "netAmountClaimed",
+                "label": "Net Amount Claimed (₦)",
+                "type": "currency",
+                "required": false,
+                "defaultValue": 0,
+                "helpText": "Read-only, auto-computed = estimatedValueAtOccurrence - valueOfSalvage.",
+                "validation": {
+                  "min": 0,
+                  "message": "Net amount must be positive"
+                },
+                "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:812"
+              }
+            ],
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:782"
+          }
+        ]
+      },
+      {
+        "id": "documents-declaration",
+        "title": "Documents & Declaration",
+        "description": "Sub-group 'Required Documents' (Upload the required supporting documents), then Data Privacy / Declaration.",
+        "fields": [
+          {
+            "key": "fireBrigadeReport",
+            "label": "Fire Brigade Report *",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Shows 'This document is required to proceed' while empty, but nothing blocks submission. No remove button (onFileRemove not passed).",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:846"
+          },
+          {
+            "key": "pictureOfLoss{n}",
+            "label": "Pictures of Loss *",
+            "type": "files",
+            "required": false,
+            "minItems": 1,
+            "validation": {
+              "accept": [
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Each slot labelled 'Picture {n}'; 'Add More Pictures' button; trash button when >1 slot. Each file stored under its own flat key pictureOfLoss1, pictureOfLoss2, ... The form value 'picturesOfLoss' is only an array of '' placeholders (default ['']) and is also saved.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:857"
+          },
+          {
+            "key": "policeReport",
+            "label": "Police Report *",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Shows 'This document is required to proceed' while empty, but nothing blocks submission.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:911"
+          },
+          {
+            "key": "additionalDocument{n}",
+            "label": "Additional Documents",
+            "type": "files",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png",
+                ".doc",
+                ".docx"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Slots 'Additional Document {n}'; 'Add Document' button; trash button on every slot. Files stored under additionalDocument1, additionalDocument2, ...; form value 'additionalDocuments' is an array of '' placeholders (default ['']) and is also saved.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:922"
+          },
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:978"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:987"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I declare that the above statements are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must confirm the declaration is true"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:1018"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:1038"
+          },
+          {
+            "key": "_displayOnly_place",
+            "label": "Place",
+            "type": "static",
+            "required": false,
+            "defaultValue": "Nigeria",
+            "helpText": "Disabled input fixed to 'Nigeria'; not saved.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:1042"
+          },
+          {
+            "key": "_displayOnly_signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input with today's UTC date (YYYY-MM-DD); not saved.",
+            "sourceRef": "src/pages/claims/FireSpecialPerilsClaim.tsx:1046"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I declare that the above statements are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "On load an instructions dialog 'Please Read Carefully Before Filling the Form' / 'INSTRUCTIONS TO BE OBSERVED IN COMPLETING THIS FORM' shows sections ADVICE OF FIRE, DOCUMENTS TO BE SUBMITTED, CAUSE OF FIRE, BUILDINGS:, CONTENTS: (list 1-4 and STOCK-IN-TRADE note) with a 'Continue' button (verbatim text at FireSpecialPerilsClaim.tsx:1101-1138). Submit button 'Submit Fire Special Perils Claim' -> full yup validation -> dialog 'Confirm Your Fire Special Perils Claim Submission' (Policy Number, Insured Name, Important Notice, CompleteFormReview) -> 'Submit Claim' uploads files in uploadedFiles (POST /api/public/upload path 'fire-special-perils-claims/<ts>-<name>'), merges URLs under fireBrigadeReport, policeReport, pictureOfLoss{n}, additionalDocument{n}, then useAuthRequiredSubmit (guest name+email or sign-in). POST /api/submit-form formType 'Fire Special Perils Claim' -> fire-special-perils-claims; backend adds ticketId, timestamps, submittedBy, userUid, status 'pending', claim block. Customer confirmation email; staff email to fire&marineclaims@nem-insurance.com + assigned staff. Success modal 'Fire Special Perils Claim Submitted Successfully!' / 'Your fire special perils claim has been received and is being processed. You will receive updates via email and SMS.' Draft key 'fireSpecialPerilsClaim'. No PDF on submit; admin FormViewer downloads a PDF from formMappings 'fire-special-perils-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "fire-special-perils-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10.",
+    "fire-special-perils-claim/premisesPhone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/FireSpecialPerilsClaim.tsx",
+      "src/components/common/FormSection.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/config/filePolicy.ts",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/CompleteFormReview.tsx",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "src/services/fileService.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminFireSpecialPerilsClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "BLOCKING BUG: previousClaimDate = createFromDateValidation().when('hasPreviousClaim', {otherwise: notRequired}). The base custom test returns false for empty values, so with hasPreviousClaim=false (default) and the hidden date empty, yup fails with 'previousClaimDate is invalid' (verified with yup 1.6.1). previousClaimDate is in step 3's field list, so 'Next' on 'Property, Insurance & Items Lost' is blocked unless the user ticks Yes, picks a date and ticks No again (the stale date is then submitted).",
+      "Fire Brigade Report *, Pictures of Loss * and Police Report * are labelled required and show 'This document is required to proceed', but nothing validates them; the claim can be submitted with no documents.",
+      "Yes/No questions (premisesUsedAsPerPolicy, soleOwner, hasOtherInsurance, hasPreviousClaim, unallowedRiskIntroduced) are pairs of checkboxes, not radios; unticking 'Yes' sets No and unticking 'No' sets Yes. They have asterisks (except unallowedRiskIntroduced) but yup.boolean() is not required - always pre-filled by defaults (true/false/true/false/false).",
+      "Files: picturesOfLoss and additionalDocuments in Firestore are arrays of '' placeholders; the real URLs are under flat keys pictureOfLoss1..N / additionalDocument1..N. Removing a middle picture/document slot deletes uploadedFiles[key{index+1}] without renumbering, so later files shift slots, display under the wrong slot, and a hidden file can still be uploaded. FormViewer reconstructs files by scanning key1, key2... and stops at the first gap, so files after a removed slot are not shown.",
+      "FileUpload components are given no onFileRemove, so a selected file cannot be removed (only replaced). Helper text gives no size; shared policy 10 MB applies.",
+      "Files are uploaded only when 'Submit Claim' is clicked in the confirm dialog (after validation), not before.",
+      "netAmountClaimed is auto-computed and may be negative (salvage > estimate), which fails min(0) 'Net amount must be positive' on a read-only input whose error is not rendered.",
+      "An effect calls formMethods.trigger() (whole form) whenever an item's net amount changes, surfacing errors for untouched fields on other steps.",
+      "Clearing any number input (valueAsNumber) yields NaN, which fails the number type check even for optional valueOfSalvage.",
+      "Title select includes 'Other' but there is no 'please specify' field.",
+      "Place ('Nigeria') and Date shown on declaration step are display-only and not saved; admin mapping uses createdAt as 'Signature Date'.",
+      "Hidden conditional values (other owners, other insurer, previous claim, premises usage details) are not cleared when the toggle flips back and are submitted.",
+      "A local 'Claim Submitted Successfully!' screen with 'For claims status enquiries, call 01 448 9570' is dead code (showSuccess never set true).",
+      "Success modal mentions SMS updates; no SMS is sent.",
+      "Client sends status 'processing'; backend overwrites with 'pending'.",
+      "Admin mapping 'fire-special-perils-claims': declarationTrue is missing from the Declaration & Signature section; File Uploads lists picturesOfLoss/additionalDocuments (rendered via the numbered-key scan); labels differ from the form (e.g. 'Premises Phone' vs 'Premises Telephone', 'Cause of Fire' etc.); title 'Fire and Special Perils Claim'. System Information types submittedBy as 'date'.",
+      "AdminUnifiedTable excludes keys containing 'sn' from columns; itemsLost child 'sn' irrelevant at top level, but array columns show the raw items. Table hides file fields, signature, agreeToDataPrivacy, declarationTrue.",
+      "Legacy /admin/claims/fire-special-perils (AdminClaimsTable) queries collection 'fireSpecialPerilsClaims', which is not where submissions are written (fire-special-perils-claims) - fire claims never appear there. It also ignores formType.",
+      "Ticket prefix: runtime ids are 'FIR-xxxxxxxx' (server.js FORM_TYPE_PREFIXES); customerFormPolicy's 'FSP' is unused for ticket generation.",
+      "Typos/spacing kept verbatim: 'Had any element of risk been introduced which was not allowed in the Policy ?', 'Are you the sole owner of the property damaged or destroyed ?', '...by any other person ?' (space before '?')."
+    ]
+  }
+}

@@ -1,0 +1,813 @@
+{
+  "formId": "corporate-cdd",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "corporate-cdd",
+    "title": "Corporate CDD Form",
+    "category": "cdd",
+    "audience": "corporate",
+    "route": "/cdd/corporate",
+    "collection": "corporate-kyc",
+    "storageFolder": "corporate-cdd",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "company",
+        "title": "Company Info",
+        "description": "Card header 'Corporate CDD Form' / 'Customer Due Diligence form for Corporate Entities'. Reached from /cdd after answering 'No, I am not NAICOM approved'.",
+        "fields": [
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Company name is required / must be at least 2 characters / cannot exceed 100 characters"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.companyName",
+            "helpText": "Submit check: name similarity with CAC registry < 0.5 = mismatch (blocked), 0.5-0.8 = warning. Autofilled (if empty) for signed-in users after the CAC field blur.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:550-555"
+          },
+          {
+            "key": "registeredCompanyAddress",
+            "label": "Registered Company Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "minLength": 10,
+              "maxLength": 500,
+              "message": "Registered address is required / Address must be at least 10 characters / Address cannot exceed 500 characters"
+            },
+            "verification": "cac",
+            "helpText": "Submit check: address similarity < 0.3 = warning only.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:557-561"
+          },
+          {
+            "key": "incorporationNumber",
+            "label": "Incorporation Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 6,
+              "maxLength": 20,
+              "message": "Incorporation number is required / must be at least 6 characters / cannot exceed 20 characters"
+            },
+            "verification": null,
+            "helpText": "Not verified (the cacNumber field is the one checked).",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:565-569"
+          },
+          {
+            "key": "incorporationState",
+            "label": "Incorporation State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 50,
+              "message": "Incorporation state is required / State must be at least 2 characters / State cannot exceed 50 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:571-575"
+          },
+          {
+            "key": "dateOfIncorporationRegistration",
+            "label": "Date of Incorporation/Registration",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Date of incorporation is required / Date cannot be in the future / Please select a valid date"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.registrationDate",
+            "helpText": "Submit check: different calendar day from CAC registry = mismatch (blocked).",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:579-582"
+          },
+          {
+            "key": "cacNumber",
+            "label": "CAC Number",
+            "type": "cac",
+            "required": true,
+            "validation": {
+              "pattern": "^[A-Za-z0-9]+$",
+              "message": "CAC number is required / CAC number must contain only letters and numbers"
+            },
+            "verification": "cac",
+            "helpText": "VerifiedIdentifierField: 'Enter the CAC/RC number; verification starts when you leave this field.' On blur calls /api/autofill/verify-cac; signed-in users get autofill (companyName, dateOfIncorporationRegistration, natureOfBusiness, stray companyStatus); guests' request lacks match details and is refused (error line shown). Binding check at final submit for everyone.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:584"
+          },
+          {
+            "key": "natureOfBusiness",
+            "label": "Nature of Business",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "minLength": 10,
+              "maxLength": 500,
+              "message": "Nature of business is required / must be at least 10 characters / cannot exceed 500 characters"
+            },
+            "verification": null,
+            "autofillFrom": "cac.typeOfEntity",
+            "helpText": "Autofill puts the registry entity type here (often shorter than the 10-character minimum).",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:586-591"
+          },
+          {
+            "key": "companyLegalForm",
+            "label": "Company Type",
+            "type": "select",
+            "required": true,
+            "placeholder": "Choose Company Type",
+            "options": [
+              {
+                "value": "Sole Proprietor",
+                "label": "Sole Proprietor"
+              },
+              {
+                "value": "Unlimited Liability Company",
+                "label": "Unlimited Liability Company"
+              },
+              {
+                "value": "Limited Liability Company",
+                "label": "Limited Liability Company"
+              },
+              {
+                "value": "Public Limited Company",
+                "label": "Public Limited Company"
+              },
+              {
+                "value": "Joint Venture",
+                "label": "Joint Venture"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ],
+            "otherSpecifyField": "companyLegalFormOther",
+            "validation": {
+              "message": "Company type is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:594-599"
+          },
+          {
+            "key": "companyLegalFormOther",
+            "label": "Please specify",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "Other"
+            },
+            "showWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "Other"
+            },
+            "validation": {
+              "maxLength": 100,
+              "message": "Please specify other company type"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:601-608"
+          },
+          {
+            "key": "emailAddress",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "maxLength": 100,
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:612-617"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "maxLength": 200,
+              "message": "Website is required / Please enter a valid website URL (yup .url(): needs a scheme such as https://)"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:619-623"
+          },
+          {
+            "key": "taxIdentificationNumber",
+            "label": "Tax Identification Number",
+            "type": "tin",
+            "required": false,
+            "validation": {
+              "pattern": "^[\\d\\-]+$",
+              "maxLength": 20,
+              "message": "Tax ID must contain only numbers and dashes / cannot exceed 20 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:628-631"
+          },
+          {
+            "key": "telephoneNumber",
+            "label": "Telephone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Telephone number is required / Invalid phone number format / Phone number cannot exceed 15 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:633-637"
+          }
+        ]
+      },
+      {
+        "id": "directors",
+        "title": "Directors Info",
+        "description": "Heading 'Directors' with 'Add Director' button; each card 'Director N' with 'Remove' when more than one.",
+        "fields": [
+          {
+            "key": "directors",
+            "label": "Director",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one director is required"
+            },
+            "verification": null,
+            "helpText": "No maximum. No NIN autofill or NIN verification for directors on this form.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:195-286,642-850",
+            "children": [
+              {
+                "key": "firstName",
+                "label": "First Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50,
+                  "message": "First name is required / at least 2 / max 50"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:679-683"
+              },
+              {
+                "key": "middleName",
+                "label": "Middle Name",
+                "type": "text",
+                "required": false,
+                "validation": {
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:684-688"
+              },
+              {
+                "key": "lastName",
+                "label": "Last Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50,
+                  "message": "Last name is required / at least 2 / max 50"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:689-694"
+              },
+              {
+                "key": "dob",
+                "label": "Date of Birth",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "message": "Date of birth is required / Must be at least 18 years old"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:698-702"
+              },
+              {
+                "key": "placeOfBirth",
+                "label": "Place Of Birth",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 100,
+                  "message": "Place of birth is required / at least 2 / max 100"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:703-708"
+              },
+              {
+                "key": "nationality",
+                "label": "Nationality",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "maxLength": 50,
+                  "message": "Nationality is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:712-717"
+              },
+              {
+                "key": "country",
+                "label": "Country",
+                "type": "country",
+                "required": true,
+                "validation": {
+                  "maxLength": 50,
+                  "message": "Country is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:718-723"
+              },
+              {
+                "key": "occupation",
+                "label": "Occupation",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 100,
+                  "message": "Occupation is required / at least 2 / max 100"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:727-732"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "validation": {
+                  "maxLength": 100,
+                  "message": "Email is required / Please enter a valid email"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:733-739"
+              },
+              {
+                "key": "phoneNumber",
+                "label": "Phone Number",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]+$",
+                  "maxLength": 15,
+                  "message": "Phone number is required / Invalid phone number format"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:743-748"
+              },
+              {
+                "key": "BVNNumber",
+                "label": "BVN",
+                "type": "bvn",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11,
+                  "message": "BVN is required / only numbers / exactly 11 digits"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:749-754"
+              },
+              {
+                "key": "NINNumber",
+                "label": "NIN (National Identification Number)",
+                "type": "nin",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11,
+                  "message": "NIN is required / only numbers / exactly 11 digits"
+                },
+                "verification": null,
+                "helpText": "Plain input: format check only, never verified.",
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:758-763"
+              },
+              {
+                "key": "employersName",
+                "label": "Employers Name",
+                "type": "text",
+                "required": false,
+                "validation": {
+                  "maxLength": 100
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:764-768"
+              },
+              {
+                "key": "employersPhoneNumber",
+                "label": "Employers Phone Number",
+                "type": "phone",
+                "required": false,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]*$",
+                  "maxLength": 15,
+                  "message": "Invalid phone number format"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:772-776"
+              },
+              {
+                "key": "residentialAddress",
+                "label": "Residential Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "minLength": 10,
+                  "maxLength": 500,
+                  "message": "Residential address is required / at least 10 / max 500"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:779-784"
+              },
+              {
+                "key": "taxIDNumber",
+                "label": "Tax ID Number",
+                "type": "tin",
+                "required": false,
+                "validation": {
+                  "maxLength": 20
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:786-790"
+              },
+              {
+                "key": "idType",
+                "label": "ID Type",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose Identification Type",
+                "options": [
+                  {
+                    "value": "International Passport",
+                    "label": "International Passport"
+                  },
+                  {
+                    "value": "NIMC",
+                    "label": "NIMC"
+                  },
+                  {
+                    "value": "Driver's Licence",
+                    "label": "Driver's Licence"
+                  },
+                  {
+                    "value": "Voters Card",
+                    "label": "Voters Card"
+                  }
+                ],
+                "validation": {
+                  "message": "ID type is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:793-799"
+              },
+              {
+                "key": "idNumber",
+                "label": "Identification Number",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 1,
+                  "maxLength": 50,
+                  "message": "Identification number is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:800-805"
+              },
+              {
+                "key": "issuingBody",
+                "label": "Issuing Body",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 100,
+                  "message": "Issuing body is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:806-811"
+              },
+              {
+                "key": "issuedDate",
+                "label": "Issued Date",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today",
+                  "message": "Issued date is required / Date cannot be in the future"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:815-819"
+              },
+              {
+                "key": "expiryDate",
+                "label": "Expiry Date",
+                "type": "date",
+                "required": false,
+                "validation": {
+                  "minDate": "tomorrow",
+                  "message": "Expiry date cannot be in the past"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:820-823"
+              },
+              {
+                "key": "sourceOfIncome",
+                "label": "Source of Income",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose Income Source",
+                "options": [
+                  {
+                    "value": "Salary or Business Income",
+                    "label": "Salary or Business Income"
+                  },
+                  {
+                    "value": "Investments or Dividends",
+                    "label": "Investments or Dividends"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "otherSpecifyField": "sourceOfIncomeOther",
+                "validation": {
+                  "message": "Source of income is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:827-833"
+              },
+              {
+                "key": "sourceOfIncomeOther",
+                "label": "Please specify",
+                "type": "text",
+                "required": false,
+                "requiredWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "showWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "validation": {
+                  "maxLength": 100,
+                  "message": "Please specify other income source"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/CorporateCDD.tsx:835-841"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Account Details",
+        "description": "Sub-headings 'Local Account Details' and 'Foreign Account Details (Optional)'.",
+        "fields": [
+          {
+            "key": "bankName",
+            "label": "Bank Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Bank name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:859-863"
+          },
+          {
+            "key": "accountNumber",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 10,
+              "maxLength": 10,
+              "message": "Account number is required / must contain only numbers / must be at least 10 digits / must be exactly 10 digits"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:865-869"
+          },
+          {
+            "key": "bankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Bank branch is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:874-878"
+          },
+          {
+            "key": "accountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Account opening date is required / Date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:880-883"
+          },
+          {
+            "key": "bankName2",
+            "label": "Bank Name",
+            "type": "text",
+            "required": false,
+            "validation": {
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:891-894"
+          },
+          {
+            "key": "accountNumber2",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": false,
+            "validation": {
+              "pattern": "^[\\d\\-]*$",
+              "maxLength": 30,
+              "message": "Account number must contain only numbers and dashes"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:896-899"
+          },
+          {
+            "key": "bankBranch2",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": false,
+            "validation": {
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:904-907"
+          },
+          {
+            "key": "accountOpeningDate2",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:909-911"
+          }
+        ]
+      },
+      {
+        "id": "uploads",
+        "title": "Document Uploads",
+        "fields": [
+          {
+            "key": "cac",
+            "label": "Upload Your CAC Certificate",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "CAC Certificate upload is required"
+            },
+            "verification": null,
+            "helpText": "Document AI compares companyName, rcNumber (cacNumber || incorporationNumber) and registrationDate (all critical); the registered address is passed but not compared. Submit gate ('CAC certificate'): failed or still processing blocks; inconclusive -> cacReviewRequired + reviewRequired. Writes cacVerificationStatus / cacVerification.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:922-931"
+          },
+          {
+            "key": "identification",
+            "label": "Means of Identification for Director 1",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Identification document upload is required"
+            },
+            "verification": null,
+            "helpText": "Compared with director 1 first/middle/last name only. Same gate ('Director 1 identification'). Writes identificationVerificationStatus / identificationVerification.",
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:933-942"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:966-984"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "minLength": 3,
+              "maxLength": 100,
+              "message": "Digital signature is required / at least 3 / max 100"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/CorporateCDD.tsx:986-992"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Button 'Submit Corporate CDD' -> yup -> all Dates (nested too) to ISO -> files to Storage corporate-cdd/<uuid>/<ts>_<name> saved under 'cac' and 'identification' (gs:// URLs) -> document gate -> review dialog -> confirm -> guest dialog if needed -> CAC check ALWAYS (identifier = cacNumber; match companyName, registrationDate = dateOfIncorporationRegistration, address = registeredCompanyAddress). Mismatch stops submission; unavailable -> verified:false + reviewRequired. POST /api/submit-form formType 'Corporate CDD' -> collection corporate-kyc, ticket prefix CCD, status 'pending'. Confirmation + compliance notification emails. Success modal 'Corporate CDD Submitted Successfully!' / 'Your Corporate CDD form has been submitted successfully.' Admin: /admin/cdd/corporate -> CorporateCDDTable -> row opens /admin/corporate-cdd/:id (CorporateCDDViewer). Draft key formDraft_corporateCDD."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/cdd/CorporateCDD.tsx",
+      "src/components/common/VerifiedIdentifierField.tsx",
+      "src/components/common/VerifiedDocumentUpload.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "apps/backend/src/lib/identityMatch.cjs",
+      "src/pages/admin/AdminCorporateCDDTable.tsx",
+      "src/pages/admin/CorporateCDDTable.tsx",
+      "src/pages/admin/CorporateCDDViewer.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "NO MISMATCH MODAL: VerificationMismatchModal is not rendered; a submit-time CAC mismatch silently closes the review dialog and nothing is saved or explained.",
+      "Two company identifiers: 'Incorporation Number' (incorporationNumber, min 6 chars, never verified) and 'CAC Number' (cacNumber, verified). Only cacNumber is sent to the registry.",
+      "Director NINs are plain inputs (format only) - never autofilled or verified on this form, unlike Corporate KYC.",
+      "CAC autofill (signed-in) writes the registry entity type into natureOfBusiness, which has a 10-character minimum, and writes a stray 'companyStatus' key.",
+      "Live CAC mismatch checking inside VerifiedIdentifierField has no visible output and never blocks.",
+      "Website is required and must be a full URL with scheme (yup .url()); 'www.example.com' is rejected.",
+      "Collection 'corporate-kyc' is shared with NAICOM Corporate CDD. Generic FormViewer maps collection 'corporate-kyc' to the legacy Corporate KYC mapping (insured/officeAddress/branchOffice...) unless data.naicomField/typeOfEntity==='naicom', so /admin/form/corporate-kyc/:id would show mostly blank fields; AdminUnifiedTable maps it to 'corporate-cdd' instead. The CDD table itself links to /admin/corporate-cdd/:id (CorporateCDDViewer).",
+      "CorporateCDDTable shows only directors 1-2, no companyLegalFormOther, no director sourceOfIncomeOther, no document, signature or verification columns.",
+      "CorporateCDDViewer does not read companyLegalFormOther, signature or agreeToDataPrivacy; it also reads legacy flat keys (firstName2, localBankName...).",
+      "Copy refers to 'claim' in the declaration.",
+      "CDD chooser lists 'Business registration details' and 'Bank account information'; matches, but promises nothing about director ID beyond director 1 (only director 1 ID is collected)."
+    ]
+  }
+}

@@ -1,0 +1,653 @@
+{
+  "formId": "rent-assurance-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "rent-assurance-claim",
+    "title": "Rent Assurance Policy Claim Form",
+    "category": "claims",
+    "audience": "individual",
+    "route": "/claims/rent-assurance",
+    "collection": "rent-assurance-claims",
+    "storageFolder": "rent-assurance-claims/",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Details",
+        "description": "Sub-headings: 'Policy Details', 'Insured Details'",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter policy number",
+            "helpText": "Tooltip: Enter your rent assurance policy number",
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:410-424"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "From *",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Group label 'Period of Cover *'. The asterisk is literal text in the label; the DatePicker 'required' prop is not set.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:426-432"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "To *",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "Group label 'Period of Cover *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:433-436"
+          },
+          {
+            "key": "nameOfInsured",
+            "label": "Name of Insured (Tenant)",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter full name",
+            "helpText": "Tooltip: Enter the tenant's full name",
+            "validation": {
+              "message": "Name of insured is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:448-462"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter full address",
+            "helpText": "Tooltip: Enter the tenant's full residential address",
+            "validation": {
+              "message": "Address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:464-478"
+          },
+          {
+            "key": "age",
+            "label": "Age",
+            "type": "number",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "Enter age",
+            "validation": {
+              "min": 1,
+              "message": "Age is required / Age must be valid"
+            },
+            "helpText": "onChange stores Number(value); empty input becomes 0 and fails min(1). No max, decimals allowed.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:481-488"
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter email address",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:489-495"
+          },
+          {
+            "key": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter phone number",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "minLength": 10,
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "Keypress filter [0-9+-()\\s]",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:496-509"
+          },
+          {
+            "key": "nameOfLandlord",
+            "label": "Name of Landlord",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter landlord's name",
+            "validation": {
+              "message": "Name of landlord is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:513-518"
+          },
+          {
+            "key": "addressOfLandlord",
+            "label": "Address of Landlord",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter landlord's address",
+            "validation": {
+              "message": "Address of landlord is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:519-524"
+          },
+          {
+            "key": "livingAtPremisesFrom",
+            "label": "From",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Group label 'How long has insured been living at premises *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:527-530"
+          },
+          {
+            "key": "livingAtPremisesTo",
+            "label": "To",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "Group label 'How long has insured been living at premises *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:531"
+          }
+        ]
+      },
+      {
+        "id": "claim-beneficiary",
+        "title": "Claim & Beneficiary Details",
+        "description": "Sub-headings: 'Claim Information', 'Beneficiary Details'",
+        "fields": [
+          {
+            "key": "periodOfDefaultFrom",
+            "label": "From",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Group label 'Period of Default *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:552-555"
+          },
+          {
+            "key": "periodOfDefaultTo",
+            "label": "To",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "Group label 'Period of Default *'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:556"
+          },
+          {
+            "key": "amountDefaulted",
+            "label": "Amount Defaulted (₦)",
+            "type": "currency",
+            "required": false,
+            "defaultValue": 0,
+            "placeholder": "Enter amount",
+            "validation": {
+              "min": 0,
+              "message": "Amount defaulted is required"
+            },
+            "helpText": "Schema says required().min(0) but the default is 0 and an emptied input becomes Number('') = 0, so the check never fails: effectively NOT required. Stored as a number.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:561-568"
+          },
+          {
+            "key": "rentDueDate",
+            "label": "Rent Due Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "Uses createFromDateValidation, so a future due date is rejected with 'Start date ...' messages",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:569"
+          },
+          {
+            "key": "rentPaymentFrequency",
+            "label": "Frequency of Rent Payment",
+            "type": "select",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Select payment frequency",
+            "options": [
+              {
+                "value": "yearly",
+                "label": "Yearly"
+              },
+              {
+                "value": "half-yearly",
+                "label": "Half-yearly"
+              },
+              {
+                "value": "biannually",
+                "label": "Biannually"
+              },
+              {
+                "value": "other",
+                "label": "Other"
+              }
+            ],
+            "otherSpecifyField": "rentPaymentFrequencyOther",
+            "validation": {
+              "message": "Rent payment frequency is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:572-582"
+          },
+          {
+            "key": "rentPaymentFrequencyOther",
+            "label": "Specify Other Frequency",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "rentPaymentFrequency",
+              "op": "eq",
+              "value": "other"
+            },
+            "showWhen": {
+              "field": "rentPaymentFrequency",
+              "op": "eq",
+              "value": "other"
+            },
+            "defaultValue": "",
+            "placeholder": "Enter payment frequency",
+            "validation": {
+              "message": "Please specify the frequency"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:584-591"
+          },
+          {
+            "key": "causeOfInabilityToPay",
+            "label": "Cause of Inability to Pay",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Explain the cause of inability to pay rent",
+            "validation": {
+              "message": "Cause of inability to pay is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:593-599"
+          },
+          {
+            "key": "nameOfBeneficiary",
+            "label": "Name of Beneficiary (Landlord)",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter beneficiary's name",
+            "helpText": "Tooltip: Enter the landlord's name as beneficiary",
+            "validation": {
+              "message": "Name of beneficiary is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:609-623"
+          },
+          {
+            "key": "beneficiaryAge",
+            "label": "Age",
+            "type": "number",
+            "required": true,
+            "defaultValue": 0,
+            "placeholder": "Enter age",
+            "validation": {
+              "min": 1,
+              "message": "Beneficiary age is required / (yup default) beneficiaryAge must be greater than or equal to 1"
+            },
+            "helpText": "onChange stores Number(value); 0 fails min(1)",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:626-633"
+          },
+          {
+            "key": "beneficiaryOccupation",
+            "label": "Occupation",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter occupation",
+            "validation": {
+              "message": "Beneficiary occupation is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:634-639"
+          },
+          {
+            "key": "beneficiaryAddress",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter full address",
+            "validation": {
+              "message": "Beneficiary address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:642-647"
+          },
+          {
+            "key": "beneficiaryEmail",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter email address",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:650-656"
+          },
+          {
+            "key": "beneficiaryPhone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Enter phone number",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "minLength": 10,
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:657-670"
+          }
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "File Uploads",
+        "fields": [
+          {
+            "key": "rentAgreement",
+            "label": "Rent Agreement",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10,
+              "message": "Rent agreement is required / Please upload the rent agreement to proceed."
+            },
+            "helpText": "Required by validateStep('documents') when pressing Next (not by yup). Kept in component state, uploaded on final 'Submit Form' via POST /api/public/upload; stored as gs:// URL. Size cap = shared MAX_FILE_SIZE_MB (10).",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:378-393,684-702"
+          },
+          {
+            "key": "demandNote",
+            "label": "Demand Note",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:704-709"
+          },
+          {
+            "key": "quitNotice",
+            "label": "Quit Notice",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:711-716"
+          },
+          {
+            "key": "claimsEnquiryNote",
+            "label": "For claims status enquiries, call 01 448 9570",
+            "type": "static",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:718-722"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Privacy and Declaration",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:732-739"
+          },
+          {
+            "key": "declarationName",
+            "label": "(inline, no label) Declaration name",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Declaration name",
+            "validation": {
+              "message": "Declaration name is required"
+            },
+            "helpText": "Fill-in-the-blank inside the declaration sentence: 'I ____'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:745-750"
+          },
+          {
+            "key": "declarationPlace",
+            "label": "(inline, no label) Place",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Place",
+            "validation": {
+              "message": "Declaration place is required"
+            },
+            "helpText": "'of ____'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:751-756"
+          },
+          {
+            "key": "declarationAmount",
+            "label": "(inline, no label) Amount",
+            "type": "currency",
+            "required": false,
+            "defaultValue": 0,
+            "placeholder": "Amount",
+            "validation": {
+              "min": 0,
+              "message": "Declaration amount is required / Declaration amount must be a number / Amount must be valid"
+            },
+            "helpText": "'amounting in all to N ____'. Schema says required, but default 0 (and emptied input -> 0) passes min(0): effectively NOT required.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:757-763"
+          },
+          {
+            "key": "declarationDayMonth",
+            "label": "(inline, no label) Day/Month",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Day/Month",
+            "validation": {
+              "message": "Declaration day/month is required"
+            },
+            "helpText": "'Dated this ____'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:766-771"
+          },
+          {
+            "key": "declarationDate",
+            "label": "(inline, no label) Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "helpText": "'Date of [calendar]' popover button showing 'Date' when empty",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:772-801"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy policy",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to the data privacy policy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:822-842"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Type your full name as digital signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:845-850"
+          },
+          {
+            "key": "(display only) date",
+            "label": "Date: {today, toLocaleDateString()}",
+            "type": "static",
+            "required": false,
+            "helpText": "Not stored",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:852-854"
+          },
+          {
+            "key": "declarationStatement",
+            "label": "(not shown) composed declaration sentence",
+            "type": "text",
+            "required": false,
+            "helpText": "Built in handleSubmit: `I ${declarationName} of ${declarationPlace} do hereby warrant the truth of the answers and particulars given on this form, and that I have withheld no material information and I hereby claim for loss as set out in the Schedule hereto, amounting in all to N${declarationAmount}. Dated this ${declarationDayMonth} Date of ${format(declarationDate,'PPP')}`",
+            "verification": null,
+            "sourceRef": "src/pages/claims/RentAssuranceClaim.tsx:336"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "I [declarationName] of [declarationPlace] do hereby warrant the truth of the answers and particulars given on this form, and that I have withheld no material information and I hereby claim for loss as set out in the Schedule hereto, amounting in all to N[declarationAmount].\nDated this [declarationDayMonth] Date of [declarationDate]",
+      "requiresSignature": true,
+      "requiresDate": true,
+      "checkboxes": [
+        "I agree to the data privacy policy"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Step validation uses validateStep(stepId) with id-keyed stepFieldMappings, plus the rentAgreement file check on 'documents'. Final 'Submit Rent Assurance Claim' runs full yup handleSubmit -> 'Confirm Your Submission' dialog (CompleteFormReview of watch() values; buttons 'Review Again' / 'Submit Form') -> handleSubmit(watchedValues) RAW values -> upload rentAgreement/demandNote/quitNotice via /api/public/upload -> add declarationStatement, status='processing', formType='Rent Assurance Claim' -> useAuthRequiredSubmit (guest identity dialog if signed out) -> POST /api/submit-form -> Firestore 'rent-assurance-claims' (ticket prefix 'RAC', policyRisk 'Rent Assurance Policy', FIRE_MARINE unit). Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status='pending', claim lifecycle, idempotencyKeyHash. Confirmation email to account email; staff email to unit + assigned staff. No SMS is sent by /api/submit-form. No PDF at submit; admin PDF (DynamicPDFGenerator has a rentAssuranceNote special case). Draft key 'rentAssuranceClaim'. Success modal: 'Form Submitted Successfully!' / 'Your form has been received and is being processed. You will receive updates via email and SMS.' (formType prop 'Custom Form')."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "rent-assurance-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10.",
+    "rent-assurance-claim/beneficiaryPhone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/RentAssuranceClaim.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/services/fileService.ts",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminRentAssuranceClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "Key mismatch: the form stores the composed sentence as 'declarationStatement' but formMappings['rent-assurance-claims'] lists 'writtenDeclaration', so FormViewer/PDF/admin table show 'Written Declaration: N/A' and never show declarationStatement.",
+      "amountDefaulted and declarationAmount are marked required (asterisk on amountDefaulted; yup .required()) but default to 0 and an emptied input becomes 0, which passes .min(0). They are effectively optional and may be stored as 0.",
+      "rentDueDate and declarationDate use createFromDateValidation: future dates are rejected and errors read 'Start date is required' / 'Start date cannot be in the future'.",
+      "Rent frequency options 'Half-yearly' and 'Biannually' mean the same thing (both offered as separate values).",
+      "Success modal promises 'updates via email and SMS'; no SMS is sent by the submit endpoint. UNSURE whether SMS is sent anywhere else for this collection.",
+      "Success modal passes formType='Custom Form' instead of the rent assurance form type.",
+      "Period of Cover DatePickers have the asterisk typed into the label text ('From *', 'To *') rather than the required prop; other date pickers use the prop.",
+      "No declarationTrue checkbox on this form (unlike the other claim forms); the declaration is the fill-in sentence only. No signatureDate is stored; the shown 'Date:' is display-only.",
+      "Submitted values are RAW watch() values: dates are Date objects (ISO UTC strings in JSON); age/beneficiaryAge/amountDefaulted/declarationAmount are numbers (custom onChange).",
+      "Files are only checked at the 'documents' step. If the user later signs in mid-submit, files are stripped from the pending payload and the user is asked to re-attach (useAuthRequiredSubmit).",
+      "Admin table (AdminUnifiedTable) date-formats 'causeOfInabilityToPay' (key contains 'to') so it shows 'N/A'. File fields are excluded from the table. formMappings System Information marks submittedBy as type 'date'.",
+      "formMappings labels for declaration inputs ('Declaration Name', 'Declaration Place', ...) differ from the inline placeholders on the form.",
+      "No age upper bound, no integer check on ages; email and phone validated twice (insured + beneficiary) with the same helpers.",
+      "Data privacy wording in this form uses bold numerals ('i.', 'ii.', 'iii.') - same text as other forms."
+    ]
+  }
+}

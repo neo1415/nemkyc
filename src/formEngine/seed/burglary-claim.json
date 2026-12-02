@@ -1,0 +1,771 @@
+{
+  "formId": "burglary-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "burglary-claim",
+    "title": "Burglary, Housebreaking and Larceny Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/burglary",
+    "collection": "burglary-claims",
+    "storageFolder": "burglary-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy",
+        "title": "Policy Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "defaultValue": "",
+            "verification": null,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:462"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:465"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "End date is required / Enter a valid end date (past allowed; no check vs From)"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:466"
+          }
+        ]
+      },
+      {
+        "id": "insured",
+        "title": "Insured Details",
+        "fields": [
+          {
+            "key": "nameOfInsured",
+            "label": "Name of Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Name of insured is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:479"
+          },
+          {
+            "key": "companyName",
+            "label": "Company Name (Optional)",
+            "type": "text",
+            "required": false,
+            "validation": {
+              "maxLength": 200,
+              "message": "Server-side only: Company name too long (>200)"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:480"
+          },
+          {
+            "key": "title",
+            "label": "Title",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select title",
+            "options": [
+              {
+                "value": "Mr",
+                "label": "Mr"
+              },
+              {
+                "value": "Mrs",
+                "label": "Mrs"
+              },
+              {
+                "value": "Chief",
+                "label": "Chief"
+              },
+              {
+                "value": "Dr",
+                "label": "Dr"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ],
+            "validation": {
+              "message": "Title is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:484"
+          },
+          {
+            "key": "dateOfBirth",
+            "label": "Date of Birth",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today-18y",
+              "message": "Date of birth is required / Date of birth cannot be in the future / age must be >= 18 (createDOBValidation)"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:492"
+          },
+          {
+            "key": "gender",
+            "label": "Gender",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select gender",
+            "options": [
+              {
+                "value": "Male",
+                "label": "Male"
+              },
+              {
+                "value": "Female",
+                "label": "Female"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ],
+            "validation": {
+              "message": "Gender is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:494"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Address is required"
+            },
+            "defaultValue": "",
+            "helpText": "Counter '/2500' display only.",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:501"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:504"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:505"
+          }
+        ]
+      },
+      {
+        "id": "loss",
+        "title": "Details of Loss",
+        "fields": [
+          {
+            "key": "premisesAddress",
+            "label": "Full address of premises involved",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Premises address is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:517"
+          },
+          {
+            "key": "premisesTelephone",
+            "label": "Telephone",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:518"
+          },
+          {
+            "key": "dateOfTheft",
+            "label": "Date of theft",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:521"
+          },
+          {
+            "key": "timeOfTheft",
+            "label": "Time",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Time of theft is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:522"
+          },
+          {
+            "key": "howEntryEffected",
+            "label": "Give full details of how entry was affected",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "How entry was effected is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:525"
+          },
+          {
+            "key": "roomsEntered",
+            "label": "Which rooms were entered?",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Rooms entered is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:526"
+          },
+          {
+            "key": "premisesOccupied",
+            "label": "Were the premises occupied at time of loss?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if premises occupied"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:528"
+          },
+          {
+            "key": "lastOccupiedDate",
+            "label": "state date and hour they were last occupied?",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "premisesOccupied",
+              "op": "eq",
+              "value": false
+            },
+            "requiredWhen": {
+              "field": "premisesOccupied",
+              "op": "eq",
+              "value": false
+            },
+            "validation": {
+              "message": "Last occupied date required"
+            },
+            "helpText": "Free-text input (not a date picker).",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:565"
+          },
+          {
+            "key": "suspicions",
+            "label": "Do your suspicions rest upon anyone?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if you have suspicions"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:571"
+          },
+          {
+            "key": "suspicionName",
+            "label": "Name",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "suspicions",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "suspicions",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Name required"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:608"
+          },
+          {
+            "key": "policeInformed",
+            "label": "Have you informed the Police?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if police informed"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:613"
+          },
+          {
+            "key": "policeDate",
+            "label": "Date of notification",
+            "type": "date",
+            "required": true,
+            "showWhen": {
+              "field": "policeInformed",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "policeInformed",
+              "op": "eq",
+              "value": true
+            },
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "Police date required / Start date is required / Start date cannot be in the future; when hidden the leftover test yields 'policeDate is invalid'"
+            },
+            "helpText": "required=true because the validation effectively ALWAYS requires it, even when hidden (see discrepancies).",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:652"
+          },
+          {
+            "key": "policeStation",
+            "label": "Station address",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "policeInformed",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "policeInformed",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Police station required"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:653"
+          },
+          {
+            "key": "totalContentsValue",
+            "label": "At the time of loss, what amount would you value the total contents of your premises?",
+            "type": "currency",
+            "required": true,
+            "validation": {
+              "message": "Total contents value is required (default 0 passes)"
+            },
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:661"
+          },
+          {
+            "key": "sumInsuredFirePolicy",
+            "label": "What is the sum insured under your fire policy?",
+            "type": "currency",
+            "required": true,
+            "validation": {
+              "message": "Sum insured under fire policy is required (default 0 passes)"
+            },
+            "defaultValue": 0,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:662"
+          },
+          {
+            "key": "fireInsurerName",
+            "label": "Fire policy insurer name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Fire insurer name is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:666"
+          },
+          {
+            "key": "fireInsurerAddress",
+            "label": "Fire policy insurer address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Fire insurer address is required"
+            },
+            "defaultValue": "",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:667"
+          },
+          {
+            "key": "soleOwner",
+            "label": "Are you the sole owner of the property stolen?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if sole owner"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:671"
+          },
+          {
+            "key": "ownerDetails",
+            "label": "If not, give name(s) and address(es) of owner(s)",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "requiredWhen": {
+              "field": "soleOwner",
+              "op": "eq",
+              "value": false
+            },
+            "validation": {
+              "message": "Owner details required"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:708"
+          },
+          {
+            "key": "otherInsurance",
+            "label": "a) Is there any other insurance cover against this loss?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if other insurance exists"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:713"
+          },
+          {
+            "key": "otherInsurerDetails",
+            "label": "If YES, provide name and address of Insurers",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "otherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "otherInsurance",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Other insurer details required"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:750"
+          },
+          {
+            "key": "previousLoss",
+            "label": "Have you ever sustained a previous loss by burglary or theft?",
+            "type": "yesno",
+            "required": true,
+            "options": [
+              {
+                "value": "true",
+                "label": "Yes"
+              },
+              {
+                "value": "false",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if previous loss occurred"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:755"
+          },
+          {
+            "key": "previousLossDetails",
+            "label": "If yes, give details",
+            "type": "textarea",
+            "required": false,
+            "showWhen": {
+              "field": "previousLoss",
+              "op": "eq",
+              "value": true
+            },
+            "requiredWhen": {
+              "field": "previousLoss",
+              "op": "eq",
+              "value": true
+            },
+            "validation": {
+              "message": "Previous loss details required"
+            },
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:792"
+          }
+        ]
+      },
+      {
+        "id": "property",
+        "title": "Property Details",
+        "description": "Heading 'PLEASE COMPLETE WITH FULLEST PARTICULARS', then 'Property Items' with 'Add Item' button.",
+        "fields": [
+          {
+            "key": "propertyItems",
+            "label": "Property Items",
+            "type": "repeater",
+            "required": false,
+            "minItems": 0,
+            "defaultValue": [],
+            "helpText": "Rows titled 'Item N' with 'Remove' button. Empty state: 'No property items added yet. Click \"Add Item\" to add property details.'",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:807",
+            "children": [
+              {
+                "key": "description",
+                "label": "Description",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Description is required"
+                },
+                "defaultValue": "",
+                "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:841"
+              },
+              {
+                "key": "costPrice",
+                "label": "Cost Price of Property or Articles Stolen (₦)",
+                "type": "currency",
+                "required": true,
+                "validation": {
+                  "message": "Cost price is required"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:844"
+              },
+              {
+                "key": "dateOfPurchase",
+                "label": "Date of Purchase",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today",
+                  "message": "Start date is required / Start date cannot be in the future"
+                },
+                "defaultValue": "new Date() (today) when row added",
+                "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:845"
+              },
+              {
+                "key": "estimatedValue",
+                "label": "Estimated value at time of loss",
+                "type": "currency",
+                "required": true,
+                "validation": {
+                  "message": "Estimated value is required"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:849"
+              },
+              {
+                "key": "netAmountClaimed",
+                "label": "Net amount claimed",
+                "type": "currency",
+                "required": true,
+                "validation": {
+                  "message": "Net amount claimed is required"
+                },
+                "defaultValue": 0,
+                "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:850"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:880"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I agree that statements are true",
+            "type": "checkbox",
+            "required": true,
+            "validation": {
+              "message": "You must agree that statements are true"
+            },
+            "defaultValue": false,
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:911"
+          },
+          {
+            "key": "signature",
+            "label": "Signature of policyholder (digital signature)",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "defaultValue": "",
+            "helpText": "Typed name text input.",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:933"
+          },
+          {
+            "key": "signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input showing today's date; not registered, NOT saved.",
+            "sourceRef": "src/pages/claims/BurglaryClaimForm.tsx:935"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I agree that statements are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Page header: icon, h1 'Burglary, Housebreaking and Larceny Claim Form', subtitle 'Submit your burglary insurance claim with all required details and supporting documents.', card title 'Burglary Insurance Claim', card description 'Complete all sections to submit your burglary claim'. Final button 'Submit Burglary Claim' -> full yup validation -> review dialog 'Review Your Burglary Claim Submission' (Policy Number, Name, Email, Premises, 'For claims status enquiries, call 01 448 9570', CompleteFormReview) -> 'Submit Claim' -> handleSubmitWithAuth(finalData, 'Burglary Claim') -> POST /api/submit-form (guest name+email or sign-in). Backend: claim config 'Burglary Claim' -> collection 'burglary-claims', ticket prefix BUR, unit FIRE_MARINE_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim lifecycle block, idempotencyKeyHash. Customer confirmation email; staff notification email to Fire & Marine unit mailbox + claim staff. No PDF at submit; admin client-side PDF from FormViewer. Draft key 'burglaryClaimForm'. Success modal 'Burglary Claim Submitted!'. Admin: /admin/burglary-claims (AdminUnifiedTable 'burglary-claims'), legacy /admin/claims/burglary (AdminClaimsTable), detail /admin/form/burglary-claims/:id (FormViewer)."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "burglary-claim/dateOfBirth: date limit \"today minus 18 years\" stored as \"today-18y\".",
+    "burglary-claim/phone: phone rule \"validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$; keypress filter [\\d+\\-()\\s]\" stored as pattern ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ + at least 10 digits (validatePhone).",
+    "burglary-claim/premisesTelephone: phone rule \"validatePhone (same as phone)\" stored as pattern ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ + at least 10 digits (validatePhone)."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/BurglaryClaimForm.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminBurglaryClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx",
+      "src/utils/pdfFieldPolicy.ts"
+    ],
+    "discrepancies": [
+      "CRITICAL: policeDate uses createFromDateValidation() (required + a 'from-date-valid' test that returns false for empty values) and only removes the 'required' test via .notRequired() when policeInformed is false. The custom test still runs, so when police were NOT informed (the default) the hidden policeDate fails with 'policeDate is invalid' and the 'Details of Loss' step cannot be completed (verified with yup 1.6.1). In practice the user must tick 'Yes' and enter a notification date to proceed.",
+      "All Yes/No booleans (premisesOccupied, suspicions, policeInformed, soleOwner, otherInsurance, previousLoss) default to false so their 'required' never blocks; 'No' is pre-selected. Labels carry a hard-coded '*'.",
+      "Because premisesOccupied and soleOwner default to false, lastOccupiedDate and ownerDetails are visible AND required from the start.",
+      "totalContentsValue, sumInsuredFirePolicy and propertyItems numbers default to 0, which passes required; no min, negatives allowed. Values saved from watch() so edited numbers are stored as strings.",
+      "Schema comment says 'Same validation structure as Motor Claim' and JSX has placeholder comments ('Add remaining boolean sections following same pattern...').",
+      "Label typo kept verbatim: 'Give full details of how entry was affected' (should be 'effected'); 'state date and hour they were last occupied?' starts lowercase. lastOccupiedDate is free text though it asks for a date and hour.",
+      "Subtitle promises 'supporting documents' but there is no file upload; uploadedFiles/upload loop (Storage 'burglary-claims/<timestamp>-<name>') is dead code.",
+      "signatureDate: disabled 'Date' input not registered, NOT saved; the admin mapping lists 'signatureDate' (Signature Date) which will therefore always be N/A/empty.",
+      "declarationTrue is validated and saved but not in the admin formMappings (not shown in FormViewer; excluded from admin table columns; PDF footer handles it).",
+      "Admin labels differ from form labels: 'Telephone' -> 'Premises Telephone'; 'Time' -> 'Time of Theft'; 'Name' -> 'Suspicion Name'; 'Station address' -> 'Police Station'; sole-owner question -> 'Sole Owner'; 'If not, give name(s)...' -> 'Owner Details'; total contents question -> 'Total Contents Value'; 'Fire policy insurer name/address' -> 'Fire Insurer Name/Address'; 'If yes, give details' -> 'Previous Loss Details'.",
+      "Admin mapping has no conditionals for burglary, so FormViewer shows all conditional fields (as N/A when empty).",
+      "FormViewer treats 'email' as a flat director field: the insured's email is hidden in FormViewer (a synthetic 'directors' array is created and 'email' removed). Visible in admin table and PDF.",
+      "Email greeting: backend submitterName = formData.name || insuredFirstName || companyName || ...; nameOfInsured is not used, so the confirmation email says 'Dear <companyName>' if a company name was entered, else falls back to the user's display name / 'Valued Customer'.",
+      "isSubmitting state used for the review dialog's 'Submit Claim' button is never set (authSubmitting is used elsewhere); button is not disabled during submit (double-click protection relies on backend idempotency).",
+      "Server-side validation only checks generic formData.email/phone/name/companyName formats; no required checks.",
+      "Legacy admin route /admin/claims/burglary (AdminClaimsTable) ignores its formType prop and calls createdAt?.toDate() on a string createdAt; UNSURE it renders."
+    ]
+  }
+}

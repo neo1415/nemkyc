@@ -1,0 +1,862 @@
+{
+  "formId": "partners-cdd",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "partners-cdd",
+    "title": "Partners CDD Form",
+    "category": "cdd",
+    "audience": "partner",
+    "route": "/cdd/partners",
+    "collection": "partnersCDD",
+    "storageFolder": "partners-cdd",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "company",
+        "title": "Company Information",
+        "description": "Card header 'Partners CDD Form' / 'Customer Due Diligence form for Partners'. Reached from /cdd after 'No, I am not NAICOM approved'. Next validates stepFieldMappings[0], which omits 'nin' (company NIN is only enforced at final Submit).",
+        "fields": [
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Company name is required"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.companyName",
+            "helpText": "Submit check vs CAC registry name: < 0.5 similarity = mismatch (blocked), < 0.8 = warning.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:484-487"
+          },
+          {
+            "key": "registeredAddress",
+            "label": "Registered Company Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "message": "Registered address is required"
+            },
+            "verification": "cac",
+            "helpText": "Textarea (counter /500, not enforced by schema). Submit check: address similarity < 0.3 = warning only.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:490-494"
+          },
+          {
+            "key": "city",
+            "label": "City",
+            "type": "city",
+            "required": true,
+            "validation": {
+              "message": "City is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:497-501"
+          },
+          {
+            "key": "state",
+            "label": "State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "message": "State is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:502-506"
+          },
+          {
+            "key": "country",
+            "label": "Country",
+            "type": "country",
+            "required": true,
+            "validation": {
+              "message": "Country is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:507-511"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "helpText": "Key 'email' is also what the backend uses for the submitter/audit email fallback and is checked by the backend's formData.email isEmail rule.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:515-520"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Website is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:521-525"
+          },
+          {
+            "key": "contactPersonName",
+            "label": "Contact Person Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Contact person name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:529-533"
+          },
+          {
+            "key": "contactPersonNumber",
+            "label": "Contact Person Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Contact person number is required / Invalid phone number format / cannot exceed 15 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:534-539"
+          },
+          {
+            "key": "taxId",
+            "label": "Tax Identification Number",
+            "type": "tin",
+            "required": true,
+            "validation": {
+              "message": "Tax ID is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:543-547"
+          },
+          {
+            "key": "vatRegistrationNumber",
+            "label": "VAT Registration Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "VAT registration number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:548-552"
+          },
+          {
+            "key": "incorporationNumber",
+            "label": "Incorporation/RC Number",
+            "type": "cac",
+            "required": true,
+            "validation": {
+              "message": "Incorporation number is required"
+            },
+            "verification": "cac",
+            "helpText": "VerifiedIdentifierField (CAC): 'Enter the CAC/RC number; verification starts when you leave this field.' Blur lookup; signed-in autofill (companyName only, plus stray keys); guests' blur lookup refused. This is the identifier sent to the registry at final submit (no cacNumber field on this form). No format rule beyond required.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:556"
+          },
+          {
+            "key": "incorporationDate",
+            "label": "Date of Incorporation",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Incorporation date is required / Date cannot be in the future"
+            },
+            "verification": "cac",
+            "helpText": "Submit check: different calendar day = mismatch (blocked). Not autofilled (autofill targets 'dateOfIncorporationRegistration', which does not exist here).",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:557-561"
+          },
+          {
+            "key": "incorporationState",
+            "label": "Incorporation State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "message": "Incorporation state is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:562-566"
+          },
+          {
+            "key": "businessNature",
+            "label": "Nature of Business",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Business nature is required"
+            },
+            "verification": null,
+            "helpText": "Counter /1000 shown, not enforced.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:569-574"
+          },
+          {
+            "key": "bvn",
+            "label": "BVN",
+            "type": "bvn",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 11,
+              "maxLength": 11,
+              "message": "BVN is required / BVN must contain only numbers / BVN must be exactly 11 digits"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:577-582"
+          },
+          {
+            "key": "nin",
+            "label": "NIN (National Identification Number)",
+            "type": "nin",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 11,
+              "maxLength": 11,
+              "message": "NIN is required / NIN must contain only numbers / NIN must be exactly 11 digits"
+            },
+            "verification": null,
+            "helpText": "Company-level NIN; plain input, never verified; not checked on Next, only at final Submit.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:583-588"
+          }
+        ]
+      },
+      {
+        "id": "directors",
+        "title": "Directors Information",
+        "description": "Heading 'Directors' + add button; cards 'Director N' with remove when more than one.",
+        "fields": [
+          {
+            "key": "directors",
+            "label": "Director",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one director is required"
+            },
+            "verification": null,
+            "helpText": "No maximum. Director NINs/BVNs are format-only.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:182-235,594-815",
+            "children": [
+              {
+                "key": "title",
+                "label": "Title",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select title",
+                "options": [
+                  {
+                    "value": "Mr",
+                    "label": "Mr"
+                  },
+                  {
+                    "value": "Mrs",
+                    "label": "Mrs"
+                  },
+                  {
+                    "value": "Chief",
+                    "label": "Chief"
+                  },
+                  {
+                    "value": "Dr",
+                    "label": "Dr"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "validation": {
+                  "message": "Title is required"
+                },
+                "verification": null,
+                "helpText": "No 'specify' field for Other.",
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:655-660"
+              },
+              {
+                "key": "gender",
+                "label": "Gender",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select gender",
+                "options": [
+                  {
+                    "value": "Male",
+                    "label": "Male"
+                  },
+                  {
+                    "value": "Female",
+                    "label": "Female"
+                  }
+                ],
+                "validation": {
+                  "message": "Gender is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:662-667"
+              },
+              {
+                "key": "firstName",
+                "label": "First Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "First name is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:672-675"
+              },
+              {
+                "key": "middleName",
+                "label": "Middle Name",
+                "type": "text",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:677-679"
+              },
+              {
+                "key": "lastName",
+                "label": "Last Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Last name is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:681-684"
+              },
+              {
+                "key": "dateOfBirth",
+                "label": "Date of Birth",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "message": "Date of birth is required / Must be at least 18 years old"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:689-692"
+              },
+              {
+                "key": "placeOfBirth",
+                "label": "Place of Birth",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Place of birth is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:694-697"
+              },
+              {
+                "key": "nationality",
+                "label": "Nationality",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Nationality is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:699-702"
+              },
+              {
+                "key": "country",
+                "label": "Country",
+                "type": "country",
+                "required": true,
+                "validation": {
+                  "message": "Country is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:707-710"
+              },
+              {
+                "key": "occupation",
+                "label": "Occupation",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Occupation is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:712-715"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "validation": {
+                  "message": "Email is required / Please enter a valid email"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:717-721"
+              },
+              {
+                "key": "phoneNumber",
+                "label": "Phone Number",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]+$",
+                  "maxLength": 15
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:726-730"
+              },
+              {
+                "key": "bvn",
+                "label": "BVN",
+                "type": "bvn",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:732-736"
+              },
+              {
+                "key": "nin",
+                "label": "NIN (National Identification Number)",
+                "type": "nin",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:741-745"
+              },
+              {
+                "key": "employerName",
+                "label": "Employer's Name",
+                "type": "text",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:747-749"
+              },
+              {
+                "key": "residentialAddress",
+                "label": "Residential Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Residential address is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:753-757"
+              },
+              {
+                "key": "idType",
+                "label": "ID Type",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose ID Type",
+                "options": [
+                  {
+                    "value": "international-passport",
+                    "label": "International Passport"
+                  },
+                  {
+                    "value": "nimc",
+                    "label": "NIMC"
+                  },
+                  {
+                    "value": "drivers",
+                    "label": "Driver's License"
+                  },
+                  {
+                    "value": "voters",
+                    "label": "Voters Card"
+                  }
+                ],
+                "validation": {
+                  "message": "ID type is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:761-766"
+              },
+              {
+                "key": "identificationNumber",
+                "label": "Identification Number",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Identification number is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:768-771"
+              },
+              {
+                "key": "issuedDate",
+                "label": "Issued Date",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:776-779"
+              },
+              {
+                "key": "expiryDate",
+                "label": "Expiry Date",
+                "type": "date",
+                "required": false,
+                "validation": {
+                  "minDate": "tomorrow"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:781-783"
+              },
+              {
+                "key": "issuingBody",
+                "label": "Issuing Body",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Issuing body is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:785-788"
+              },
+              {
+                "key": "incomeSource",
+                "label": "Source of Income",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose Income Source",
+                "options": [
+                  {
+                    "value": "salary",
+                    "label": "Salary or Business Income"
+                  },
+                  {
+                    "value": "investments",
+                    "label": "Investments or Dividends"
+                  },
+                  {
+                    "value": "other",
+                    "label": "Other (please specify)"
+                  }
+                ],
+                "otherSpecifyField": "incomeSourceOther",
+                "validation": {
+                  "message": "Income source is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:792-796"
+              },
+              {
+                "key": "incomeSourceOther",
+                "label": "Please specify other income source",
+                "type": "text",
+                "required": false,
+                "requiredWhen": {
+                  "field": "directors[].incomeSource",
+                  "op": "eq",
+                  "value": "other"
+                },
+                "showWhen": {
+                  "field": "directors[].incomeSource",
+                  "op": "eq",
+                  "value": "other"
+                },
+                "validation": {
+                  "message": "Please specify income source"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/PartnersCDD.tsx:800-805"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "accounts",
+        "title": "Account Details",
+        "description": "'Local Account Details' and 'Foreign Account Details (Optional)'.",
+        "fields": [
+          {
+            "key": "localAccountNumber",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": true,
+            "validation": {
+              "message": "Account number is required (no digit/length rule)"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:821-824"
+          },
+          {
+            "key": "localBankName",
+            "label": "Bank Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Bank name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:826-829"
+          },
+          {
+            "key": "localBankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Bank branch is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:834-837"
+          },
+          {
+            "key": "localAccountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:839-842"
+          },
+          {
+            "key": "foreignAccountNumber",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:850-852"
+          },
+          {
+            "key": "foreignBankName",
+            "label": "Bank Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:854-856"
+          },
+          {
+            "key": "foreignBankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:861-863"
+          },
+          {
+            "key": "foreignAccountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:865-867"
+          }
+        ]
+      },
+      {
+        "id": "uploads",
+        "title": "Document Uploads",
+        "fields": [
+          {
+            "key": "certificateOfIncorporation",
+            "label": "Certificate of Incorporation",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Certificate of Incorporation is required"
+            },
+            "verification": null,
+            "helpText": "Document AI (cac) compares companyName, rcNumber=incorporationNumber and registrationDate=incorporationDate (all critical); address=registeredAddress is passed but not compared. Submit gate ('certificate of incorporation').",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:879-888"
+          },
+          {
+            "key": "directorId1",
+            "label": "Identification Means for Director 1",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Director 1 ID is required"
+            },
+            "verification": null,
+            "helpText": "Compared with director 1 names. Submit gate ('Director 1 identification').",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:890-899"
+          },
+          {
+            "key": "directorId2",
+            "label": "Identification Means for Director 2 (Optional)",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5
+            },
+            "verification": null,
+            "helpText": "Optional; if uploaded it goes through the same gate ('Director 2 identification'). Compared with director 2 names (blank if only one director).",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:901-911"
+          },
+          {
+            "key": "cacStatusReport",
+            "label": "CAC Status Report",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "CAC Status Report is required"
+            },
+            "verification": null,
+            "helpText": "Checked as a CAC document vs company details. Submit gate ('CAC status report').",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:913-922"
+          },
+          {
+            "key": "vatRegistrationLicense",
+            "label": "VAT Registration License (Optional)",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".pdf"
+              ],
+              "maxSizeMB": 10
+            },
+            "verification": null,
+            "helpText": "Plain FileUpload, no verification.",
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:924-948"
+          },
+          {
+            "key": "taxClearanceCertificate",
+            "label": "Tax Clearance Certificate (Optional)",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".pdf"
+              ],
+              "maxSizeMB": 10
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:950-975"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:1004-1023"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/PartnersCDD.tsx:1025-1030"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Button 'Submit Partners CDD'. Files to partners-cdd/<uuid>/<ts>_<name>, saved under their field keys. Document gate (certificateOfIncorporation, directorId1, directorId2 if present, cacStatusReport). CAC check ALWAYS at confirm with identifier = incorporationNumber and match {companyName, registrationDate = incorporationDate, address = registeredAddress}; mismatch stops submission, unavailable -> verified:false + reviewRequired. POST /api/submit-form formType 'Partners CDD' -> collection partnersCDD, ticket prefix PCD, status 'pending'. Emails: confirmation + compliance notification. Success modal 'Partners CDD Submitted Successfully!' / 'Your Partners CDD form has been submitted successfully.' Admin: /admin/cdd/partners -> AdminPartnersCDDTable (AdminUnifiedTable, mapping 'partners-kyc'); detail /admin/form/partnersCDD/:id -> generic FormViewer ('partners-kyc' mapping). Draft key formDraft_partners-cdd."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/cdd/PartnersCDD.tsx",
+      "src/components/common/VerifiedIdentifierField.tsx",
+      "src/components/common/VerifiedDocumentUpload.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminPartnersCDDTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/pages/admin/PartnersCDDViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "NO MISMATCH MODAL: VerificationMismatchModal is not rendered; a submit-time CAC mismatch silently aborts with no message.",
+      "Company-level 'nin' (NIN for a company) is required by yup but missing from stepFieldMappings[0], so Next passes with it empty/invalid and the error only surfaces at final Submit (MultiStepForm toast) on a different step.",
+      "Directors schema/defaults include employerPhone and taxIdNumber, but no inputs render for them; they are always saved as ''. ",
+      "Local account number has no numeric/length validation (other CDD forms require exactly/at most 10 digits).",
+      "Key naming differs from every other CDD form: email (not emailAddress), taxId, bvn/nin (lowercase), businessNature, incorporationDate, registeredAddress, directors[].dateOfBirth/nin/bvn/incomeSource/identificationNumber, local*/foreign* bank keys.",
+      "CAC autofill (signed-in) fills companyName (via the 'insured' alias) but writes registration date, entity type and status to stray keys dateOfIncorporationRegistration, natureOfBusiness, companyStatus (virtual inputs) instead of incorporationDate/businessNature; these extra keys are saved. Verified with a jsdom run of FieldMapper against this form's field ids.",
+      "PartnersCDDViewer reads Firestore collection 'partners-kyc', but submissions go to 'partnersCDD'; current submissions are only visible through the generic FormViewer/AdminUnifiedTable using the 'partners-kyc' mapping, which has no company 'nin' key and no verification flags.",
+      "Optional VAT / tax clearance pickers have no onFileRemove handler (removing the file in the picker does not clear the form value) and are never verified; they accept up to 10 MB while verified uploads cap at 5 MB.",
+      "Director title 'Other' has no specify field.",
+      "CDD chooser lists 'Partnership agreement' as required; the form has no such upload. 'Tax clearance certificate' is optional here.",
+      "Declaration text refers to a 'claim'."
+    ]
+  }
+}

@@ -1,6 +1,12 @@
 import { isFieldRequired, isFieldVisible, isSectionVisible } from './conditions';
 import type { Answers, Field, FormSchema, Section } from './types';
 
+/** Legacy option lists are either {value,label} objects or plain strings. */
+export function normaliseOptions(field: Field): { value: string; label: string }[] {
+  const raw = (field.options ?? []) as unknown[];
+  return raw.map(o => (typeof o === 'string' ? { value: o, label: o } : (o as { value: string; label: string })));
+}
+
 export type FieldError = { path: string; key: string; label: string; message: string };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -71,11 +77,12 @@ export function checkValue(f: Field, v: unknown, now = new Date()): string | nul
     }
   }
 
-  if ((f.type === 'select' || f.type === 'radio') && f.options?.length && typeof str === 'string') {
-    if (!f.options.some(o => o.value === str)) return 'Choose one of the options';
+  const opts = normaliseOptions(f);
+  if ((f.type === 'select' || f.type === 'radio') && opts.length && typeof str === 'string') {
+    if (!opts.some(o => o.value === str)) return 'Choose one of the options';
   }
-  if (f.type === 'multiselect' && f.options?.length && Array.isArray(v)) {
-    if (v.some(x => !f.options!.some(o => o.value === x))) return 'Choose from the options';
+  if (f.type === 'multiselect' && opts.length && Array.isArray(v)) {
+    if (v.some(x => !opts.some(o => o.value === x))) return 'Choose from the options';
   }
   return null;
 }

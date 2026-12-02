@@ -1,0 +1,667 @@
+{
+  "formId": "money-insurance-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "money-insurance-claim",
+    "title": "Money Insurance Claim Form",
+    "category": "claims",
+    "audience": "corporate",
+    "route": "/claims/money-insurance",
+    "collection": "money-insurance-claims",
+    "storageFolder": "money-insurance-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy",
+        "title": "Policy Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:486"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:489"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'. No To>=From check."
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:490"
+          }
+        ]
+      },
+      {
+        "id": "insured",
+        "title": "Insured Details",
+        "fields": [
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Company name is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:502"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "message": "Address is required"
+            },
+            "helpText": "Textarea with N/2500 counter (not enforced).",
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:503"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern. Input type tel with keypress filter [0-9+-() space] (applied because name contains 'phone').",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:506"
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "createEmailValidation()"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:507"
+          }
+        ]
+      },
+      {
+        "id": "loss",
+        "title": "Details of Loss",
+        "fields": [
+          {
+            "key": "lossDate",
+            "label": "When did it happen?",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'; step check: 'Loss date is required'"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:520"
+          },
+          {
+            "key": "lossTime",
+            "label": "Time",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Loss time is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:521"
+          },
+          {
+            "key": "lossLocation",
+            "label": "Where did it happen?",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Loss location is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:524"
+          },
+          {
+            "key": "moneyLocation",
+            "label": "Was the money in transit or locked in a safe?",
+            "type": "select",
+            "required": true,
+            "defaultValue": "safe",
+            "placeholder": "Select location",
+            "options": [
+              {
+                "value": "transit",
+                "label": "In Transit"
+              },
+              {
+                "value": "safe",
+                "label": "Locked in Safe"
+              }
+            ],
+            "validation": {
+              "message": "Money location is required (oneOf transit|safe)"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:526"
+          },
+          {
+            "key": "discovererName",
+            "label": "Name of person who discovered loss",
+            "type": "text",
+            "required": true,
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "in",
+              "value": [
+                "transit",
+                "safe"
+              ]
+            },
+            "validation": {
+              "message": "Name of person who discovered loss is required"
+            },
+            "helpText": "Rendered in both the 'Transit Loss Details' and 'Safe Loss Details' boxes (same key). Always required by schema.",
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:538"
+          },
+          {
+            "key": "discovererPosition",
+            "label": "Position",
+            "type": "text",
+            "required": false,
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:539"
+          },
+          {
+            "key": "discovererSalary",
+            "label": "Salary (₦)",
+            "type": "currency",
+            "required": false,
+            "defaultValue": 0,
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "validation": {
+              "min": 0,
+              "message": "Salary must be positive (yup.number; an emptied input becomes NaN and fails the number type check)"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:540"
+          },
+          {
+            "key": "policeEscort",
+            "label": "Was there a police escort?",
+            "type": "select",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Police escort information is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:543"
+          },
+          {
+            "key": "amountAtStart",
+            "label": "How much was in the employee's possession at the commencement of the journey? (₦)",
+            "type": "currency",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "defaultValue": 0,
+            "validation": {
+              "min": 0,
+              "message": "Amount must be positive / Amount at journey start is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:549"
+          },
+          {
+            "key": "disbursements",
+            "label": "What disbursement were made by him during the journey? (₦)",
+            "type": "currency",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "defaultValue": 0,
+            "validation": {
+              "min": 0,
+              "message": "Disbursements must be positive / Disbursements information is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:550"
+          },
+          {
+            "key": "doubtIntegrity",
+            "label": "Have you any reason to doubt the integrity of the employee?",
+            "type": "select",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "transit"
+            },
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Integrity information is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:553"
+          },
+          {
+            "key": "integrityExplanation",
+            "label": "Explanation",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "all": [
+                {
+                  "field": "moneyLocation",
+                  "op": "eq",
+                  "value": "transit"
+                },
+                {
+                  "field": "doubtIntegrity",
+                  "op": "eq",
+                  "value": "yes"
+                }
+              ]
+            },
+            "showWhen": {
+              "all": [
+                {
+                  "field": "moneyLocation",
+                  "op": "eq",
+                  "value": "transit"
+                },
+                {
+                  "field": "doubtIntegrity",
+                  "op": "eq",
+                  "value": "yes"
+                }
+              ]
+            },
+            "validation": {
+              "message": "Explanation required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:559"
+          },
+          {
+            "key": "safeType",
+            "label": "Was the safe bricked into wall or standing free?",
+            "type": "select",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "safe"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "safe"
+            },
+            "placeholder": "Select option",
+            "options": [
+              {
+                "value": "bricked",
+                "label": "Bricked into wall"
+              },
+              {
+                "value": "standing",
+                "label": "Standing free"
+              }
+            ],
+            "validation": {
+              "message": "Safe type is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:572"
+          },
+          {
+            "key": "keyholders",
+            "label": "Names, positions, salaries of employees in charge of keys *",
+            "type": "repeater",
+            "required": false,
+            "requiredWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "safe"
+            },
+            "showWhen": {
+              "field": "moneyLocation",
+              "op": "eq",
+              "value": "safe"
+            },
+            "minItems": 1,
+            "defaultValue": [
+              {
+                "name": "",
+                "position": "",
+                "salary": 0
+              }
+            ],
+            "validation": {
+              "message": "At least one keyholder is required (min 1 when moneyLocation=safe)"
+            },
+            "helpText": "Items titled 'Keyholder {n}'; 'Remove' shown only when more than 1; button 'Add Keyholder'. One empty keyholder auto-added while moneyLocation=safe and list is empty. No maximum.",
+            "children": [
+              {
+                "key": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Keyholder name is required"
+                },
+                "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:598"
+              },
+              {
+                "key": "position",
+                "label": "Position",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Position is required"
+                },
+                "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:599"
+              },
+              {
+                "key": "salary",
+                "label": "Salary (₦)",
+                "type": "currency",
+                "required": true,
+                "defaultValue": 0,
+                "validation": {
+                  "min": 0,
+                  "message": "Salary must be positive / Salary is required"
+                },
+                "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:600"
+              }
+            ],
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:577"
+          }
+        ]
+      },
+      {
+        "id": "general",
+        "title": "Additional loss Information",
+        "fields": [
+          {
+            "key": "howItHappened",
+            "label": "How did it happen?",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "How it happened is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:636"
+          },
+          {
+            "key": "policeNotified",
+            "label": "Have police been notified?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Police notification status is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:638"
+          },
+          {
+            "key": "policeStation",
+            "label": "Police Station",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "policeNotified",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "policeNotified",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "message": "Police station details required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:644"
+          },
+          {
+            "key": "previousLoss",
+            "label": "Have you ever sustained a previous loss coming within the scope of the policy?",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select yes or no",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Previous loss status is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:647"
+          },
+          {
+            "key": "lossAmount",
+            "label": "What is the amount of loss? (₦)",
+            "type": "currency",
+            "required": true,
+            "defaultValue": 0,
+            "validation": {
+              "min": 0,
+              "message": "Loss amount must be positive / Loss amount is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:653"
+          },
+          {
+            "key": "lossDescription",
+            "label": "What did it consist of?",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Loss description is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:654"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:666"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:675"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I declare that the above statements are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must confirm the declaration is true"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:706"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:728"
+          },
+          {
+            "key": "_displayOnly_signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input showing today's date (new Date().toISOString().split('T')[0], i.e. UTC). Not registered with the form and NOT saved.",
+            "sourceRef": "src/pages/claims/MoneyInsuranceClaim.tsx:732"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I declare that the above statements are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Submit button text 'Submit Money Insurance Claim'. Final click runs the full yup schema; then a 'Confirm Your Submission' dialog (Important Notice: 'Please review all information carefully before submitting. Once submitted, you cannot modify your details.') renders CompleteFormReview of all non-empty values; buttons 'Review Again' / 'Submit Claim'. Submit uses useAuthRequiredSubmit: guest gives name+email (backend provisions account + set-password email) or signs in (payload parked in sessionStorage and resumed). POST /api/submit-form formType 'Money Insurance Claim' -> money-insurance-claims; backend adds ticketId (prefix MON), timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim lifecycle block. Customer confirmation email; staff email to genaccidentclaims@nem-insurance.com + staff assigned to the collection. Success modal 'Money Insurance Claim Submitted Successfully!' / 'Your money insurance claim has been received and is being processed. You will receive updates via email and SMS.' Draft key 'moneyInsuranceClaim'. No PDF on submit; admin FormViewer can download a PDF built from formMappings 'money-insurance-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "money-insurance-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/MoneyInsuranceClaim.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/CompleteFormReview.tsx",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "src/services/fileService.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/src/middleware/validation.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminMoneyInsuranceClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "MultiStepForm uses validateStep INSTEAD of stepFieldMappings when validateStep is passed; validateStep only checks the 'loss' step and returns true for all others. So Policy Details, Insured Details, Additional loss Information and Declaration steps are NOT validated on 'Next' - errors surface only at the final submit (as a toast, on fields that are on earlier steps).",
+      "The confirm button submits watchedValues (raw form values), not the yup-cast data. Numeric inputs are registered without valueAsNumber, so discovererSalary, amountAtStart, disbursements, lossAmount and keyholders[].salary are saved as strings once typed (numbers 0 if untouched) - mixed types in Firestore. Dates are Date objects.",
+      "Clearing an optional number input (e.g. discovererSalary) yields '' which yup.number() casts to NaN and rejects with a type error, so an 'optional' salary field blocks submission if emptied.",
+      "discovererPosition and discovererSalary have .when('moneyLocation') branches that are notRequired in both cases (dead conditional). The admin mapping places discovererPosition/discovererSalary under 'If loss was in transit' only, consistent with UI.",
+      "validateStep('loss') duplicates yup with different messages (e.g. 'Discoverer name is required', 'Employee integrity information is required', 'Keyholder N name is required') and does not check numeric validity; two toasts appear on failure (custom 'Required Fields Missing' plus MultiStepForm's generic one).",
+      "When moneyLocation switches from safe to transit, the auto-added keyholders entry is not removed and is submitted; transit-only values typed before switching to safe are also submitted. Hidden values are never cleared.",
+      "Keyholders group label hard-codes a literal ' *' in the label text rather than the required-asterisk span.",
+      "A 'Date' field is displayed (today's date, UTC ISO) but is not part of the form and not saved; admin mapping 'Declaration & Signature' lists signatureDate which is therefore always N/A.",
+      "No file upload UI exists although uploadedFiles/uploadFile code paths are present (dead code); storageFolder 'money-insurance-claims' is never used.",
+      "Client sends status:'processing'; backend overwrites with 'pending'.",
+      "Admin mapping section titles/labels: 'Details of Loss' lossDate labelled 'Date' (form: 'When did it happen?'), lossTime 'Time'; signature labelled 'Signature of policyholder (digital signature)' vs form 'Digital Signature'; declarationTrue 'I agree that statements are true' vs form 'I declare that the above statements are true'. discovererName appears twice in the mapping (transit and safe sections).",
+      "Admin mapping title is 'Money Insurance Claims' (plural) vs page title 'Money Insurance Claim Form' and formType 'Money Insurance Claim'.",
+      "Success modal says updates via 'email and SMS' - no SMS sending exists in the submit path (emails only).",
+      "Page claims to serve companies (Company Name) - audience recorded as corporate based on 'Company Name' label; UNSURE whether individuals also use it.",
+      "Legacy /admin/claims/money-insurance uses AdminClaimsTable which ignores formType and shows Claimant from nameOfInsured/insuredName/companyName (companyName works here)."
+    ]
+  }
+}
