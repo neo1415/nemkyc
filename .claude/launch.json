@@ -8,6 +8,13 @@
       "port": 3005
     },
     {
+      "name": "frontend-api3002",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "3006", "--strictPort"],
+      "env": { "VITE_API_BASE_URL": "http://localhost:3002" },
+      "port": 3006
+    },
+    {
       "name": "backend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev:backend"],

@@ -1,0 +1,223 @@
+﻿Proposal: Turning NEM Forms into a
+Digital Claims and Customer Intelligence
+Platform
+1. Executive Summary
+NEM Forms currently helps the company collect customer KYC, CDD, and claims information
+digitally. This is already useful, but the platform can become much more valuable.
+The proposal is to expand NEM Forms from a form-filling platform into a full digital claims and
+customer intelligence platform.
+This will allow customers and policyholders to submit claims, upload pictures and videos of
+damage, provide supporting documents, and receive clearer updates. Internally, NEM staff will
+be able to view the submitted claim, review the customer’s KYC/CDD record, confirm policy
+details, see uploaded evidence, and use AI-assisted assessment to support faster claims
+review.
+The goal is not to replace claims officers. The goal is to help them work faster, reduce missing
+documents, improve customer experience, detect suspicious claims earlier, and create a clear
+audit trail from submission to review.
+This can position NEM as a more modern, responsive, and customer-friendly insurer.
+2. The Current Situation
+NEM Forms already captures important customer information such as KYC, CDD, and claims
+forms. There is also an existing administrative dashboard where submitted records can be
+reviewed.
+However, the platform is still underused compared to its potential.
+At the moment, the system functions mainly as a reporting and form submission tool. Customers
+submit information, staff review it, and the process continues outside the platform.
+This means NEM Forms is not yet deeply connected to the full insurance journey.
+The next opportunity is to connect the customer journey properly:
+
+--- page 1 ---
+Customer identity → proposal form → policy details → claim notification → damage evidence →
+claims review → settlement decision → salvage or recovery where applicable.
+3. The Opportunity
+Insurance customers often become frustrated when claims take too long, when documents are
+missing, or when they do not know what stage their claim is in.
+For the company, slow claims processing also creates internal pressure. Claims officers may
+need to chase customers for documents, confirm policy details manually, review pictures
+manually, and escalate suspicious cases without enough structured information.
+By improving NEM Forms, NEM can create a smoother claims process for both customers and
+staff.
+The platform can help NEM:
+1. Receive claims faster.
+2. Collect better evidence at the point of submission.
+3. Reduce incomplete claims.
+4. Match claims with KYC, CDD, proposal, and policy records.
+5. Use AI-assisted assessment to support review.
+6. Flag suspicious or inconsistent claims.
+7. Improve customer updates.
+8. Keep a proper audit trail.
+4. Proposed Solution
+The proposal is to upgrade NEM Forms into a Digital Claims and Customer Intelligence
+Platform.
+This platform will have five main parts:
+A. Customer Data Layer
+This will handle KYC, CDD, NIN remediation, and other customer information updates.
+Where customer records are incomplete, NEM can upload a list of affected customers and send
+secure links for them to update or verify their information.
+This means NEM Forms can continue supporting customer data cleanup and compliance.
+B. Proposal and Policy Intake Layer
+
+--- page 2 ---
+The platform can be expanded to include proposal forms.
+Once proposal forms are added, the system can begin to connect customer identity, submitted
+proposal details, and policy information.
+Over time, the platform can either connect to NEM’s core insurance system or allow controlled
+import of policy records where direct integration is not immediately available.
+This will help staff confirm whether a claim relates to an active policy, what type of cover applies,
+and what documents are required.
+C. Claims Submission Layer
+Customers will be able to submit claims digitally.
+The claims flow can guide the customer step by step, depending on the type of claim.
+For example, for a motor claim, the customer may be asked to provide:
+● Policy number
+● Vehicle details
+● Incident date and location
+● Driver details
+● Description of incident
+● Photos of the damaged areas
+● Video evidence where required
+● Police report or other supporting documents
+● Repair estimate where applicable
+For non-motor claims, the form can be adjusted based on the asset type, such as property,
+equipment, goods, or other insured assets.
+D. Evidence and AI-Assisted Assessment Layer
+This is where the platform becomes much more powerful.
+When a customer uploads pictures or videos, the system can assist claims staff by preparing an
+assessment report.
+The AI-assisted report can include:
+● What asset appears in the image or video
+● Visible damaged areas
+● Severity estimate
+● Whether the uploaded evidence is clear enough
+● Whether more images or documents are needed
+
+--- page 3 ---
+● Possible mismatch between the customer’s statement and the visible evidence
+● Signs that may require further investigation
+● Estimated repair or replacement range, where sufficient pricing data is available
+● Confidence level of the assessment
+The system can also use the customer’s written explanation and, where possible, the narration
+in the video to prepare a clearer claim summary for staff.
+This should not be presented as the final decision. It should be presented as a decision-support
+tool.
+The final decision remains with NEM’s claims officers and management.
+E. Internal Review and Audit Layer
+NEM staff will have a dashboard where they can review each claim.
+The dashboard can show:
+● Customer profile
+● KYC/CDD status
+● Policy or proposal details
+● Claim form
+● Uploaded evidence
+● AI-assisted assessment
+● Missing document checklist
+● Fraud or inconsistency flags
+● Internal comments
+● Approval status
+● Audit history
+This creates a stronger internal process because every important action is recorded.
+5. How the Customer Journey Would Work
+A customer has an accident or loss.
+Instead of waiting, calling several people, or physically visiting an office first, the customer
+receives or opens a secure NEM claim link.
+The customer fills the claim form, uploads required documents, takes photos or videos of the
+damage, and submits.
+The system checks whether the form is complete.
+
+--- page 4 ---
+If information is missing, the customer is told what to provide.
+Once submitted, the claim appears on the staff dashboard.
+The platform prepares a structured summary for the claims team.
+The system also reviews the evidence and highlights visible damage, possible inconsistencies,
+missing documents, and the next action needed.
+A claims officer then reviews the claim with better information and can decide whether to
+approve, request more documents, escalate, assign inspection, or proceed with settlement
+review.
+6. Why This Is Important for NEM
+This upgrade gives NEM both operational and strategic value.
+Faster claims handling
+Claims officers spend less time chasing basic information and more time making decisions.
+Better customer experience
+Customers can submit claims more easily and get clearer guidance on what is required.
+Fewer incomplete claims
+The system can force required fields and documents before submission.
+Better fraud visibility
+Suspicious patterns, unclear evidence, mismatched information, or repeated claim behaviour
+can be flagged earlier.
+Stronger compliance
+KYC, CDD, claim records, uploaded documents, and staff actions can be properly stored and
+audited.
+Better use of existing investment
+NEM Forms already exists. This proposal builds on what has already been created instead of
+starting from zero.
+
+--- page 5 ---
+Better connection between departments
+Customer data, claims, underwriting, policy records can become more connected over time.
+7. Suggested Implementation Approach
+This should be done in phases.
+Phase 1: Improve the Existing Claims Module
+● Make claims submission easier.
+● Add better document upload.
+● Add photo and video upload.
+● Add claim status tracking.
+● Add internal review dashboard improvements.
+● Add missing document checklist.
+● Add customer notifications.
+Phase 2: Add AI-Assisted Claim Review
+● Generate claim summaries.
+● Review uploaded images and videos.
+● Identify visible damage.
+● Highlight unclear evidence.
+● Flag possible inconsistencies.
+● Provide severity and confidence levels.
+● Prepare internal assessment reports for claims officers.
+Phase 3: Connect KYC, CDD, Proposal, and Policy Records
+● Link customer records with proposal forms.
+● Link proposal/policy numbers to claims.
+● Allow policy record import where direct core system integration is not yet available.
+● Later connect to the core insurance system through approved APIs or controlled data
+access.
+Phase 4: Add Fraud and Risk Intelligence
+● Flag repeated claim patterns.
+● Flag mismatch between incident description and evidence.
+● Flag suspicious timing, duplicate submissions, or unusual customer behaviour.
+● Keep these as internal risk indicators, not automatic rejection decisions.
+
+--- page 6 ---
+8. Important Safeguards
+The platform should be designed carefully because it will handle sensitive customer and claims
+data.
+The following safeguards are important:
+● Secure login for staff
+● Role-based access control
+● Audit logs
+● Data encryption
+● Proper customer consent
+● NDPA-aligned data handling
+● Clear separation between AI recommendation and human decision
+● Internal approval before any final claims action
+● Evidence retention policy
+● Ability to export reports for compliance or management review
+9. What Approval Is Needed
+The first approval needed is not to replace the company’s core insurance system.
+The first approval needed is to expand NEM Forms into a stronger claims and customer
+intelligence platform.
+This can begin with a pilot focused on claims submission, evidence upload, internal review, and
+AI-assisted assessment.
+Once the pilot proves value, NEM can then decide how deeply to connect it to proposal forms,
+policy records, the core insurance system, and salvage operations.
+10. Conclusion
+NEM Forms already has the foundation. It captures customer and claim-related information, and
+it already has a dashboard for internal review.
+The next step is to make it more useful to the business.
+By expanding NEM Forms into a digital claims and customer intelligence platform, NEM can
+improve claims speed, customer experience, documentation quality, fraud visibility, and internal
+efficiency.
+This is not just a technology upgrade. It is an opportunity to make claims handling more modern,
+more transparent, and more useful to both customers and NEM staff.
+
+--- page 7 ---
+
+
+--- page 8 ---
+
