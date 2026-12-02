@@ -10,12 +10,17 @@ import { getGuestSessionHeaders } from '../../utils/guestSession';
  * company mail filters quarantine Firebase's noreply@…firebaseapp.com sender. Falls back to
  * Firebase's email only when the backend cannot send. A 400 (bad address) is shown as is.
  */
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string, timeoutMs = 12000): Promise<void> {
+  // A backend that cannot reach its mail server must not keep the person waiting: after the
+  // timeout, Firebase's own email is sent instead.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(`${API_BASE_URL}/api/public/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await getGuestSessionHeaders()) },
       body: JSON.stringify({ email }),
+      signal: controller.signal,
     });
     if (response.ok) return;
     if (response.status === 400) {
@@ -24,6 +29,8 @@ export async function requestPasswordReset(email: string): Promise<void> {
     }
   } catch (error) {
     if (error instanceof Error && /valid email/i.test(error.message)) throw error;
+  } finally {
+    clearTimeout(timer);
   }
   await sendPasswordResetEmail(auth, email);
 }
