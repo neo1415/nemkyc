@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1000px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav on" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+      <div class="row between"><div class="col" style="gap: 4px"><h1>Good morning, Chinedu</h1><span class="muted">Claims officer · Motor &amp; Smart products</span></div><span class="small muted">Updated 09:14 WAT</span></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div class="card kpi"><span class="small muted">Assigned to me</span><span class="v">12</span><span class="d" style="color: #a35a00">3 over 5-day target</span></div>
+        <div class="card kpi"><span class="small muted">Waiting on customer</span><span class="v">5</span><span class="d muted">oldest 9 days</span></div>
+        <div class="card kpi"><span class="small muted">New, unassigned</span><span class="v">8</span><span class="d muted">since yesterday</span></div>
+        <div class="card kpi"><span class="small muted">My tickets</span><span class="v">3</span><span class="d" style="color: #b42318">1 past 1-day reply target</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+        <section class="card" style="grid-column: span 8; overflow: hidden">
+          <div class="row between" style="padding: 18px 20px"><h3>Do next</h3><div class="row" style="gap: 6px"><span class="filter on">Mine</span><span class="filter">Team</span></div></div>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Reference</th><th>Customer</th><th>Type</th><th>Why it's here</th><th>Age</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="mono">MOT-004798</td><td>Ibrahim Musa</td><td>Motor</td><td><span class="badge b-bad">Past target</span> estimate received</td><td>7 d</td><td><a class="btn btn-secondary btn-sm" href="AdminRecord.dc.html">Open</a></td></tr>
+              <tr><td class="mono">MOT-004812</td><td>Adaeze Okafor</td><td>Motor</td><td><span class="badge b-warn">Customer replied</span></td><td>2 d</td><td><a class="btn btn-secondary btn-sm" href="AdminRecord.dc.html">Open</a></td></tr>
+              <tr><td class="mono">STP-000340</td><td>Funke Adeyemi</td><td>Smart Traveller</td><td><span class="badge b-info">New</span></td><td>1 d</td><td><a class="btn btn-secondary btn-sm" href="AdminRecord.dc.html">Open</a></td></tr>
+              <tr><td class="mono">SGP-000102</td><td>Emeka Obi</td><td>Smart Gadget</td><td><span class="badge b-warn">Inspection due today</span></td><td>4 d</td><td><a class="btn btn-secondary btn-sm" href="AdminRecord.dc.html">Open</a></td></tr>
+            </tbody>
+          </table></div>
+        </section>
+        <aside style="grid-column: span 4; display: flex; flex-direction: column; gap: 16px">
+          <div class="card card-pad-sm col" style="gap: 10px"><b>Since you were last here</b><span class="small">Adaeze Okafor uploaded <b>estimate.pdf</b> · 08:52</span><span class="small">Ticket T-0198 assigned to you · 08:40</span><span class="small">Bisi reassigned MOT-004790 to Tunde · yesterday</span></div>
+          <div class="card card-pad-sm col" style="gap: 8px"><b>Shortcuts</b><span class="small"><span class="kbd">J</span> / <span class="kbd">K</span> next / previous row · <span class="kbd">A</span> assign to me · <span class="kbd">R</span> request info</span></div>
+        </aside>
+      </div>
+      <div class="note"><b>Role-aware home:</b> compliance officers see KYC/CDD to review and identity-collection lists; super admins see system health (failed emails, verification spend vs budget, open tickets). Today every staff role lands on the same analytics dashboard, whose numbers are wrong (see AdminAnalytics).</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

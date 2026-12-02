@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Individual KYC NIN check</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Form"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a><span class="muted">/ Individual KYC</span><div class="grow"></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved</span></nav>
+  <div style="max-width: 1180px; margin: 0 auto; padding: 40px; display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start">
+    <main style="flex: 999 1 560px; min-width: 0; max-width: 660px; display: flex; flex-direction: column; gap: 26px">
+      <span class="small muted strong">Step 1 of 5 · Confirm who you are</span>
+      <div class="col" style="gap: 8px"><h1>Start with your NIN</h1><p class="muted">We'll fill in your name, date of birth, gender and phone from NIMC, so you type less.</p></div>
+      <div class="field"><label class="label" for="nin">NIN (National Identification Number)</label><span class="hint">11 digits · dial *346# from the phone you registered with</span><input class="input is-ok mono" id="nin" value="1234 567 8901" style="font-size: 18px; letter-spacing: .06em"><span class="okmsg"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Verified with NIMC · 4 fields filled</span></div>
+      <div class="card card-pad col" style="gap: 16px; background: #fffaeb; border-color: #ecd98f">
+        <div class="row between"><b>From NIMC</b><button class="link-btn" type="button">Something's wrong?</button></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+          <div class="field"><label class="label" for="fn">First name</label><input class="input is-locked" id="fn" value="Adaeze"></div>
+          <div class="field"><label class="label" for="mn">Middle name</label><input class="input is-locked" id="mn" value="Chioma"></div>
+          <div class="field"><label class="label" for="ln">Last name</label><input class="input is-locked" id="ln" value="Okafor"></div>
+          <div class="field"><label class="label" for="gd">Gender</label><input class="input is-locked" id="gd" value="Female"></div>
+          <div class="field"><label class="label" for="db">Date of birth</label><input class="input is-locked" id="db" value="12 July 1991"></div>
+          <div class="field"><label class="label" for="ph">Mobile number</label><input class="input is-locked" id="ph" value="0803 412 5567"><span class="xs muted">You can change this one</span></div>
+        </div>
+        <span class="xs" style="color: #5e4800">Names and date of birth are locked to the NIMC record. If yours is wrong at NIMC, choose "Something's wrong?" — a staff member reviews it instead of the form rejecting you.</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+        <div class="field"><label class="label" for="tt">Title</label><select class="select" id="tt"><option>Mrs</option></select></div>
+        <div class="field"><label class="label" for="mm">Mother's maiden name</label><input class="input" id="mm" autocomplete="off"></div>
+      </div>
+      <div class="field"><label class="label" for="em">Email</label><input class="input" id="em" value="adaeze.okafor@gmail.com"></div>
+      <div class="row"><a class="btn btn-ghost" href="#">Back</a><div class="grow"></div><button class="btn btn-primary btn-lg" type="button">Continue</button></div>
+    </main>
+    <aside style="flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 16px">
+      <div class="card card-pad-sm col" style="gap: 10px">
+        <b>The 5 steps</b>
+        <div class="stepper"><span class="step cur"><span class="n">1</span>Confirm who you are</span><span class="step"><span class="n">2</span>Where you live &amp; work</span><span class="step"><span class="n">3</span>ID document &amp; income</span><span class="step"><span class="n">4</span>Bank accounts</span><span class="step"><span class="n">5</span>Upload, check &amp; sign</span></div>
+      </div>
+      <div class="note"><b>Fixes in this flow (inventory individual-kyc.json):</b><br>• NIN check runs for guests too (today only signed-in users get live checks).<br>• Date of birth autofills into the real <span class="mono">dateOfBirth</span> field (today it's written to a stray <span class="mono">dob</span> key).<br>• Matching runs on the server and fails closed: a missing or unparseable date is a mismatch, not a match (A-09).<br>• "Verified" is set by the server, never by the browser (A-08).<br>• Each lookup is tied to the form session and rate-limited; it returns only "match / mismatch" plus the fields to fill — never the full NIMC record (B-05).<br>• Wrong error copy removed ("at least 18 years old to submit a claim" on a KYC form).</div>
+      <div class="note"><b>All states</b> (typing, checking, matched, mismatch, NIMC down) are on <a href="FieldStates.dc.html">Field states</a>.</div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

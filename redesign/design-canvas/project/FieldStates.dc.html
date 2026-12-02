@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field states and verification</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 56px 64px; box-sizing: border-box">
+  <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+    <div class="col" style="gap: 8px">
+      <span class="eyebrow">States</span>
+      <h1>Every state a field can be in</h1>
+      <p class="muted" style="max-width: 900px">States are drawn for one text field and apply to all types. Identity fields check with the provider when the last digit is typed, and fill the matching fields for the person. A filled field is tinted gold and labelled "From NIMC" so it is clear where the data came from.</p>
+    </div>
+
+    <section class="card card-pad col" style="gap: 18px">
+      <h3>Generic states</h3>
+      <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+        <div class="field"><span class="xs muted strong">Empty</span><label class="label" for="s1">Vehicle registration</label><input class="input" id="s1" placeholder="e.g. LND 452 KJ"></div>
+        <div class="field"><span class="xs muted strong">Focus</span><label class="label" for="s2">Vehicle registration</label><input class="input is-focus" id="s2" value="LND 45"></div>
+        <div class="field"><span class="xs muted strong">Filled</span><label class="label" for="s3">Vehicle registration</label><input class="input" id="s3" value="LND 452 KJ"></div>
+        <div class="field"><span class="xs muted strong">Error</span><label class="label" for="s4">Vehicle registration</label><input class="input is-error" id="s4" value="LND" aria-invalid="true" aria-describedby="s4e"><span class="err" id="s4e"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Enter the full plate, like LND 452 KJ</span></div>
+        <div class="field"><span class="xs muted strong">Disabled</span><label class="label" for="s5">Vehicle registration</label><input class="input is-disabled" id="s5" value="LND 452 KJ" disabled></div>
+        <div class="field"><span class="xs muted strong">Filled for you</span><label class="label" for="s6">Vehicle registration</label><input class="input is-locked" id="s6" value="LND 452 KJ"><span class="xs" style="color: #7a5c00">From your policy · <button class="link-btn" type="button" style="font-size: 12px">Change</button></span></div>
+      </div>
+    </section>
+
+    <section class="col" style="gap: 16px">
+      <h2>NIN check with autofill — five states</h2>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+        <div class="card card-pad-sm col" style="gap: 10px">
+          <span class="badge b-neutral">1 · Typing</span>
+          <div class="field"><label class="label" for="n1">NIN</label><input class="input is-focus mono" id="n1" value="1234 567 8" style="font-size: 16px; letter-spacing: .06em"><span class="hint">11 digits · on your NIN slip or NIMC app · dial *346#</span></div>
+          <div class="why"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>CBN and NAICOM rules require us to confirm who you are. We check with NIMC and store it encrypted.</span></div>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 10px">
+          <span class="badge b-info">2 · Checking</span>
+          <div class="field"><label class="label" for="n2">NIN</label><input class="input mono" id="n2" value="1234 567 8901" style="font-size: 16px; letter-spacing: .06em"></div>
+          <div class="row small" style="color: #1d5fa8"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6"/></svg>Checking with NIMC… usually 2–5 seconds</div>
+          <div class="skeleton" style="height: 14px; width: 80%"></div><div class="skeleton" style="height: 14px; width: 60%"></div>
+          <span class="xs muted">You can keep filling other fields meanwhile.</span>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 10px; border-color: #bfe3cf">
+          <span class="badge b-ok">3 · Matched</span>
+          <div class="field"><label class="label" for="n3">NIN</label><input class="input is-ok mono" id="n3" value="1234 567 8901" style="font-size: 16px"></div>
+          <div class="alert alert-ok" style="padding: 10px 12px"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="small"><b>Verified.</b> We filled 4 fields from NIMC.</span></div>
+          <div class="field"><span class="xs" style="color: #7a5c00">From NIMC</span><input class="input is-locked" value="OKAFOR Adaeze Chioma" aria-label="Full name"></div>
+          <div class="field"><input class="input is-locked" value="12 / 07 / 1991" aria-label="Date of birth"></div>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 10px; border-color: #f3d6a6">
+          <span class="badge b-warn">4 · Doesn't match</span>
+          <div class="field"><label class="label" for="n4">NIN</label><input class="input mono" id="n4" value="1234 567 8901" style="font-size: 16px"></div>
+          <div class="alert alert-warn" style="padding: 10px 12px; flex-direction: column; gap: 6px"><b class="small">The date of birth you entered (12 07 1992) is different from NIMC's record.</b><span class="small">Check it and try again, or continue — a staff member will review it.</span></div>
+          <div class="row wrap" style="gap: 8px"><button class="btn btn-secondary btn-sm" type="button">Fix my date of birth</button><button class="btn btn-ghost btn-sm" type="button">Continue anyway</button></div>
+          <span class="xs muted">Never shows NIMC's value back (that would leak it). Matching is done on the server, not trusted from the browser.</span>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 10px">
+          <span class="badge b-bad">5 · Service down</span>
+          <div class="field"><label class="label" for="n5">NIN</label><input class="input mono" id="n5" value="1234 567 8901" style="font-size: 16px"></div>
+          <div class="alert alert-info" style="padding: 10px 12px; flex-direction: column; gap: 4px"><b class="small">NIMC isn't responding right now.</b><span class="small">Keep going — we'll check your NIN in the background and email you only if something's wrong.</span></div>
+          <span class="xs muted">Submission is never blocked by a provider outage; record is marked "Verification pending" for staff.</span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div class="card card-pad-sm col" style="gap: 8px"><h4>BVN</h4><div class="field"><label class="label" for="b1">BVN</label><input class="input mono" id="b1" value="2223 334 4455"><span class="hint">Dial *565*0# from the phone linked to your bank</span></div></div>
+        <div class="card card-pad-sm col" style="gap: 8px"><h4>CAC (RC / BN)</h4><div class="field"><label class="label" for="c1">CAC registration number</label><div class="row" style="gap: 8px"><div class="seg"><label class="on">RC</label><label>BN</label><label>IT</label></div><input class="input mono" id="c1" value="1234567"></div><span class="okmsg">Found: ACME LOGISTICS LIMITED · Active</span></div></div>
+        <div class="card card-pad-sm col" style="gap: 8px"><h4>TIN</h4><div class="field"><label class="label" for="t1">Tax ID (TIN) <span class="opt">(optional)</span></label><input class="input mono" id="t1" placeholder="12345678-0001"></div></div>
+      </div>
+    </section>
+
+    <section class="col" style="gap: 16px">
+      <h2>Uploads — file, files, camera</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div class="card card-pad-sm col" style="gap: 10px"><span class="badge b-neutral">Empty</span><span class="label">Police report</span>
+          <div class="upload" style="flex-direction: column; text-align: center; gap: 10px"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="row" style="gap: 8px"><button class="btn btn-secondary btn-sm" type="button">Take photo</button><button class="btn btn-secondary btn-sm" type="button">Choose file</button></div><span class="xs muted">PDF, JPG or PNG · up to 10 MB</span></div></div>
+        <div class="card card-pad-sm col" style="gap: 10px"><span class="badge b-info">Uploading</span><span class="label">Photos of the damage</span>
+          <div class="filerow"><span class="thumb"></span><div class="grow col" style="gap: 6px"><span class="small strong">IMG_2041.jpg</span><div class="progress"><span style="width: 64%"></span></div><span class="xs muted">Compressed 4.1 MB → 620 KB · 64%</span></div></div>
+          <div class="filerow"><span class="thumb"></span><div class="grow col" style="gap: 6px"><span class="small strong">IMG_2042.jpg</span><span class="xs muted">Waiting…</span></div></div></div>
+        <div class="card card-pad-sm col" style="gap: 10px"><span class="badge b-ok">Done</span><span class="label">Photos of the damage</span>
+          <div class="filerow"><span class="thumb"></span><div class="grow"><span class="small strong">IMG_2041.jpg</span><br><span class="xs muted">620 KB</span></div><button class="btn btn-ghost btn-sm" type="button">Remove</button></div>
+          <div class="filerow"><span class="thumb"></span><div class="grow"><span class="small strong">IMG_2042.jpg</span><br><span class="xs muted">540 KB</span></div><button class="btn btn-ghost btn-sm" type="button">Remove</button></div>
+          <button class="link-btn" type="button" style="align-self: flex-start">+ Add more photos</button></div>
+        <div class="card card-pad-sm col" style="gap: 10px"><span class="badge b-bad">Failed</span><span class="label">Police report</span>
+          <div class="filerow" style="border-color: #f4c7c1; background: #fdecea"><span class="thumb"></span><div class="grow"><span class="small strong">report.heic</span><br><span class="xs" style="color: #b42318">Connection dropped at 40%</span></div><button class="btn btn-secondary btn-sm" type="button">Retry</button></div>
+          <span class="xs muted">Upload never blocks "Continue": the file keeps retrying in the background, and the review page lists anything still missing.</span></div>
+      </div>
+    </section>
+
+    <section class="card card-pad col" style="gap: 14px">
+      <h3>Error summary (on Continue)</h3>
+      <div class="alert alert-bad" style="flex-direction: column; gap: 8px" role="alert"><b>Fix 2 things to continue</b><a href="#s4" style="color: #7a1a12">Enter the full vehicle plate, like LND 452 KJ</a><a href="#n4" style="color: #7a1a12">Choose whether anyone was injured</a></div>
+      <span class="small muted">Focus moves to this box; each link jumps to its field. Same pattern as GOV.UK (research-forms.md [40]). Raw keys like "totalIncapacityFrom is invalid" never reach the user.</span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1750}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

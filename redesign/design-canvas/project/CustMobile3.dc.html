@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help and tickets, mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="phone" style="font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <div class="mtop"><b>Help</b><div class="grow"></div><span class="avatar">AO</span></div>
+  <div class="mbody col" style="gap: 16px">
+    <div class="search" style="width: 100%; background: #fff; border: 1.5px solid #d6cbc9"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search help</div>
+    <div class="card card-pad-sm col" style="gap: 12px">
+      <b>Raise a ticket</b>
+      <div class="field"><label class="label" for="mt">What's it about?</label><select class="select" id="mt"><option>A claim</option></select></div>
+      <div class="field"><label class="label" for="md">Tell us what's happening</label><textarea class="textarea" id="md" style="min-height: 90px"></textarea></div>
+      <button class="btn btn-secondary btn-sm" type="button" style="align-self: flex-start">Attach a screenshot</button>
+      <button class="btn btn-primary btn-block" type="button">Send ticket</button>
+    </div>
+    <b>My tickets</b>
+    <div class="card card-pad-sm row between"><span class="small"><b>T-0193 · Estimate upload</b><br><span class="muted">Bisi replied yesterday</span></span><span class="badge b-info">Replied</span></div>
+    <div class="card card-pad-sm row between"><span class="small"><b>T-0151 · Broker access</b><br><span class="muted">2 Feb</span></span><span class="badge b-ok">Solved</span></div>
+    <div class="card card-pad-sm col" style="gap: 8px">
+      <b>Call us</b>
+      <a class="btn btn-secondary btn-block" href="tel:+2348117935563">Claims · +234 811 793 5563</a>
+      <a class="btn btn-ghost btn-block" href="mailto:nemsupport@nem-insurance.com">Email support</a>
+    </div>
+  </div>
+  <nav class="tabbar" aria-label="Main"><a href="CustMobile1.dc.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9H3z"/></svg>Home</a><a href="CustMobile2.dc.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>Claims</a><a href="FormHubMobile.dc.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</a><a class="on" href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3 2.5V14M12 17h.01"/></svg>Help</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

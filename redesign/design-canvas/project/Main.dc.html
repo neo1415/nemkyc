@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEM Forms redesign — start here</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <header style="background: #3d1012; color: #fff; padding: 56px 64px 48px">
+    <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+      <div class="logo" style="color: #fff"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="NEM Insurance logo"><span>NEM Forms<small style="color: #c9a9aa">Redesign · December 2026</small></span></div>
+      <h1 style="color: #fff; font-size: 48px; max-width: 900px">One calm, fast place to file a claim, prove who you are, and see what happens next.</h1>
+      <p style="font-size: 18px; color: #ead9d9; max-width: 860px">Same burgundy and gold, same fields the insurer requires. What changes: how much is shown at once, who has to register, how staff find work, and a Form CMS so new forms no longer need a developer.</p>
+      <div class="row wrap" style="gap: 10px">
+        <span class="badge plain" style="background: rgba(255,210,63,.16); color: #ffd23f">59 screens · desktop + mobile</span>
+        <span class="badge plain" style="background: rgba(255,255,255,.1); color: #fff">Every field kept exactly as required today</span>
+        <span class="badge plain" style="background: rgba(255,255,255,.1); color: #fff">Sources: redesign/research-*.md</span>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 48px 64px 64px; display: flex; flex-direction: column; gap: 48px">
+    <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col">
+        <span class="eyebrow">Customers</span>
+        <h3>No account before you submit</h3>
+        <p class="muted">Today a returning customer is stopped with "account already exists" on their second form. New flow: fill as a guest, confirm your email with a 6-digit code, and the submission links to your account automatically. Forced sign-up is a top-3 cause of abandonment in Baymard's checkout research (research-claims-ai.md [1][2]).</p>
+      </div>
+      <div class="card card-pad col">
+        <span class="eyebrow">Forms</span>
+        <h3>Less on screen, nothing removed</h3>
+        <p class="muted">Follow-ups appear only after "Yes" or "Other", steps hold about 7 fields, the right keyboard opens for every field, drafts save automatically, and a "check your answers" page comes before the declaration (research-forms.md principles 1, 4, 10, 11, 16, 17).</p>
+      </div>
+      <div class="card card-pad col">
+        <span class="eyebrow">Staff</span>
+        <h3>One workspace instead of 63 pages</h3>
+        <p class="muted">A sidebar grouped by job (Work · Records · Insights · Admin), one submissions table for every form, a claims queue with deadlines, analytics that say exactly what each number counts, settings, an audit log and support tickets.</p>
+      </div>
+    </section>
+
+    <section class="col" style="gap: 16px">
+      <h2>What the audit found that the design fixes</h2>
+      <div class="card" style="overflow: hidden">
+        <table class="tbl">
+          <thead><tr><th>Problem today (evidence in redesign/audit + redesign/inventory)</th><th>Where it shows up</th><th>Fixed on board</th></tr></thead>
+          <tbody>
+            <tr><td style="white-space: normal">Several claim forms can't be submitted: hidden, optional dates are still validated (Employers Liability, Burglary, Fire, Public Liability, all 5 Smart forms)</td><td>Claim forms</td><td><a href="ClaimConditional.dc.html">Conditional patterns</a></td></tr>
+            <tr><td style="white-space: normal">Admins can't see some answers: viewer compares "true" to true, drops email/phone as "director" fields, wrong keys on Goods in Transit</td><td>Submission viewer, PDF</td><td><a href="AdminRecord.dc.html">Submission detail</a></td></tr>
+            <tr><td style="white-space: normal">Analytics ignore filters, use only the end month, mix collections, hard-code ₦100 per call and 0 ms response time</td><td>Analytics</td><td><a href="AdminAnalytics.dc.html">Analytics</a></td></tr>
+            <tr><td style="white-space: normal">Any new user can make themselves a broker; MFA off for every role; NIN lookups open to any signed-in account</td><td>Sign-up, roles</td><td><a href="AdminUsers.dc.html">Users &amp; roles</a>, <a href="AuthStates.dc.html">Auth</a></td></tr>
+            <tr><td style="white-space: normal">Every submission is numbered "GEN-…" for 11+ claim types; failed submits close the dialog silently</td><td>Success, errors</td><td><a href="ClaimDialogs.dc.html">Dialogs &amp; errors</a></td></tr>
+            <tr><td style="white-space: normal">Landing page downloads 1.2 MB of JavaScript (377 KB gzipped) before showing anything; a Firebase error shows a blank white page</td><td>Everywhere</td><td><a href="CustStates.dc.html">States</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="col" style="gap: 16px">
+      <h2>Map of this canvas</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="Foundations.dc.html"><span class="eyebrow">1</span><h4>Foundations &amp; fields</h4><span class="small muted">Colour, type, every field type and state, navigation</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="Landing.dc.html"><span class="eyebrow">2</span><h4>Public site &amp; sign-in</h4><span class="small muted">Landing, all-forms hub, sign-in by code, broker, reset, 2-step</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="ClaimStart.dc.html"><span class="eyebrow">3</span><h4>Filing a claim</h4><span class="small muted">Start, steps, Yes/No/Other reveals, uploads, review, success, errors</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="KycNin.dc.html"><span class="eyebrow">4</span><h4>KYC / CDD / identity</h4><span class="small muted">NIN and CAC checks with autofill, mismatch, provider down</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="CustDash.dc.html"><span class="eyebrow">5</span><h4>Customer dashboard</h4><span class="small muted">Next steps, claim tracker, drafts, support tickets</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="AdminOverview.dc.html"><span class="eyebrow">6</span><h4>Staff workspace</h4><span class="small muted">Queue, records, analytics, identity, users, audit, settings, tickets</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="CmsList.dc.html"><span class="eyebrow">7</span><h4>Form CMS</h4><span class="small muted">Import a PDF, edit on the page, rules, publish, versions</span></a>
+        <a class="card card-pad-sm col" style="text-decoration: none; gap: 6px" href="Emails.dc.html"><span class="eyebrow">8</span><h4>Emails &amp; PDFs</h4><span class="small muted">Receipts, codes, status updates, ticket alerts, record PDF</span></a>
+      </div>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col">
+        <h3>Design rules used on every board</h3>
+        <ol class="small" style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: #463a3b">
+          <li>One column, labels above fields, hints before the field not after the error.</li>
+          <li>Mark the few optional fields "(optional)"; required is the default. Asterisks kept only where staff screens need density.</li>
+          <li>Check fixed-length IDs (NIN 11, BVN 11, phone) when the last digit is typed; everything else on Continue.</li>
+          <li>Every error says what to do: "Enter the date the police were told, like 14 03 2026".</li>
+          <li>Burgundy is for actions and the current step; gold only for highlights and the brand bar, never body text on white.</li>
+          <li>Tap targets 44 px or larger; 16 px inputs so phones don't zoom; works on a ₦100k Android over 3G.</li>
+        </ol>
+      </div>
+      <div class="card card-pad col">
+        <h3>Build order (what I can build now vs. what needs your yes)</h3>
+        <div class="col small" style="gap: 8px">
+          <div class="row" style="align-items: flex-start"><span class="badge b-ok">Build now</span><span>Form CMS + field components, all 40+ existing forms migrated losslessly, guest submit with email code, drafts, claim tracker, tickets that email super admins, email templates, analytics fixes, security fixes.</span></div>
+          <div class="row" style="align-items: flex-start"><span class="badge b-warn">Needs approval</span><span>AI damage assessment, AI claim summaries and fraud flags, proposal/policy intake, paid AI for PDF→form extraction, a Supabase move.</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

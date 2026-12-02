@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer empty, loading and error states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">States</span><h1>Empty, loading, error, not found</h1><p class="muted">Today any Firebase error shows a blank white page with no message, and slow chunks show a bare "Loading...". Each state below has a next step.</p></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 12px; align-items: flex-start">
+        <span class="badge b-neutral">First visit — nothing yet</span>
+        <h3>Nothing here yet</h3>
+        <p class="small muted">When you file a claim or complete a form, you'll follow it here.</p>
+        <div class="row" style="gap: 8px"><a class="btn btn-primary btn-sm" href="ClaimStart.dc.html">Make a claim</a><a class="btn btn-secondary btn-sm" href="FormHub.dc.html">Verify identity</a></div>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-info" style="align-self: flex-start">Loading (skeleton)</span>
+        <div class="skeleton" style="height: 22px; width: 50%"></div>
+        <div class="skeleton" style="height: 72px"></div>
+        <div class="skeleton" style="height: 72px"></div>
+        <span class="xs muted">Shapes match the real layout, so nothing jumps. App shell paints in &lt;1 s on 3G once the bundle is split (1.2 MB today).</span>
+      </div>
+      <div class="card card-pad col" style="gap: 12px; align-items: flex-start">
+        <span class="badge b-bad">Couldn't load</span>
+        <h3>We couldn't load your claims</h3>
+        <p class="small muted">Check your connection. Your saved drafts are safe.</p>
+        <button class="btn btn-secondary btn-sm" type="button">Try again</button>
+        <span class="xs muted">Error reference: DASH-4F21</span>
+      </div>
+      <div class="card card-pad col" style="gap: 12px; align-items: flex-start">
+        <span class="badge b-bad">App crashed (error boundary)</span>
+        <div class="logo"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</div>
+        <h3>Something went wrong on our side</h3>
+        <p class="small muted">Your answers are saved. Reload the page to continue. If it happens again, call +234 811 793 5563.</p>
+        <button class="btn btn-primary btn-sm" type="button">Reload</button>
+      </div>
+      <div class="card card-pad col" style="gap: 12px; align-items: flex-start">
+        <span class="badge b-neutral">404</span>
+        <h3>We can't find that page</h3>
+        <p class="small muted">The link may be old. Try one of these:</p>
+        <div class="row wrap" style="gap: 8px"><a class="filter" href="FormHub.dc.html">All forms</a><a class="filter" href="CustClaim.dc.html">Track a claim</a><a class="filter" href="CustSupport.dc.html">Help</a></div>
+      </div>
+      <div class="card card-pad col" style="gap: 12px; align-items: flex-start">
+        <span class="badge b-warn">Not allowed</span>
+        <h3>You don't have access to this</h3>
+        <p class="small muted">You're signed in as adaeze.okafor@gmail.com. If you think you should have access, ask your NEM contact.</p>
+        <div class="row" style="gap: 8px"><a class="btn btn-secondary btn-sm" href="CustDash.dc.html">Go to my home</a><button class="btn btn-ghost btn-sm" type="button">Switch account</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

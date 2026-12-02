@@ -1,0 +1,66 @@
+{
+  "id": "auth-signin",
+  "title": "Sign In",
+  "category": "auth",
+  "audience": "any",
+  "route": "/auth/signin (also /signin)",
+  "collection": "(none written by the page; Firebase Auth sign-in + backend token exchange; reads userroles/users)",
+  "storageFolder": null,
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "signin",
+      "title": "Sign In",
+      "description": "Card description 'Enter your credentials to access your account'. Errors appear in a red alert and a toast; they are also persisted in sessionStorage 'authError' and re-shown after redirects. Links: 'Don't have an account? Sign up' (/auth/signup), 'Forgot password?' (/auth/reset-password). Separator 'Or continue with' + 'Sign in with Google' (Firebase popup; creates a userroles doc with role 'default' if missing).",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "placeholder": "Enter your email",
+          "validation": {
+            "message": "Please enter both email and password. / Please enter a valid email address."
+          },
+          "helpText": "Client check is only 'contains @'. Firebase errors are translated: wrong credentials 'The email or password you entered is incorrect. Please try again.', disabled, too-many-requests, network, etc.",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignIn.tsx:228-238,329-343"
+        },
+        {
+          "key": "password",
+          "label": "Password",
+          "type": "password",
+          "required": true,
+          "placeholder": "Enter your password",
+          "validation": {
+            "message": "Please enter both email and password."
+          },
+          "helpText": "PasswordInput (show/hide toggle).",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignIn.tsx:228-232,345-358"
+        }
+      ]
+    }
+  ],
+  "declaration": null,
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "Button 'Sign In' ('Signing in...'). AuthContext.signIn: Firebase signInWithEmailAndPassword -> backend token exchange; if Firebase reports MFA enrolled it throws 'MFA is enrolled on this account. Please contact support to have it removed.' Redirect priority: mustChangePassword -> /auth/password-reset; pending submission in sessionStorage -> that form page; safe ?redirect= path; broker -> /admin/identity (upload dialog open); admin/super admin/compliance/claims/other admin roles -> /admin; everyone else -> /dashboard."
+  },
+  "sourceFiles": [
+    "src/pages/auth/SignIn.tsx",
+    "src/contexts/AuthContext.tsx",
+    "src/components/auth/MFAModal.tsx",
+    "src/components/auth/EmailVerificationModal.tsx",
+    "src/hooks/useAuthRequiredSubmit.ts"
+  ],
+  "discrepancies": [
+    "All MFA and email-verification checks in AuthContext.signIn are commented out, so the MFAModal and EmailVerificationModal mounted on this page never open; accounts with Firebase MFA enrolled cannot sign in at all.",
+    "After 'await signIn()' the page reads mfaRequired/mfaEnrollmentRequired/emailVerificationRequired from the render closure (pre-sign-in values), so those branches could not work even if re-enabled.",
+    "Two routes (/signin and /auth/signin) render the same page.",
+    "Google sign-in creates the profile in 'userroles' directly from the client; email/password sign-up creates it through the backend."
+  ]
+}

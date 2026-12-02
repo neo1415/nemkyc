@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Publish and versions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1200px; display: flex; flex-direction: column">
+  <header class="topbar" style="gap: 12px"><a class="icon-btn" href="CmsList.dc.html" aria-label="Back to forms"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><div class="col" style="gap: 0"><b>Motor claim</b><span class="xs muted">Claims · draft of v5 · live version v4</span></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Draft saved</span><div class="grow"></div><a class="btn btn-secondary" href="CmsEditor.dc.html">Back to editing</a></header><nav class="tabs" style="padding: 0 28px; background: #fff" aria-label="Editor"><a class="tab" href="CmsEditor.dc.html">Build</a><a class="tab" href="CmsLogic.dc.html">Logic &amp; checks</a><a class="tab on" href="CmsPublish.dc.html" aria-current="page">Publish</a></nav>
+
+  <div style="max-width: 1180px; margin: 0 auto; padding: 32px 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; width: 100%; box-sizing: border-box">
+    <section style="grid-column: span 7; display: flex; flex-direction: column; gap: 16px">
+      <h2>What changes in v5</h2>
+      <div class="card" style="overflow: hidden">
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th>Field</th><th>Change</th></tr></thead><tbody>
+<tr><td><span class="badge b-ok plain">Added</span></td><td>Dashcam footage (upload)</td><td>Optional · video up to 50 MB</td></tr>
+<tr><td><span class="badge b-warn plain">Changed</span></td><td>Where did it happen?</td><td>Help text added</td></tr>
+<tr><td><span class="badge b-warn plain">Changed</span></td><td>Date of last service</td><td>Required → required only when shown</td></tr>
+<tr><td><span class="badge b-bad plain">Removed</span></td><td>Fax number</td><td>Old answers kept and still shown on old claims</td></tr>
+</tbody></table></div>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <b>Before it goes live</b>
+        <span class="small okmsg"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>All checks pass</span>
+        <span class="small okmsg"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>512 past Motor claims still open correctly with v5</span>
+        <span class="small okmsg"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Tried on phone and desktop by Daniel O.</span>
+        <span class="small">38 customers have Motor drafts open. They finish on v4; new starts get v5.</span>
+        <div class="field"><label class="label" for="pn">Note for the change log</label><input class="input" id="pn" value="Dashcam upload; fixed service date blocking submit"></div>
+        <div class="row" style="gap: 8px"><button class="btn btn-primary" type="button">Publish now</button><button class="btn btn-secondary" type="button">Schedule…</button><button class="btn btn-ghost" type="button">Ask Bisi to approve</button></div>
+        <span class="xs muted">KYC, CDD and NFIU forms need a second person (compliance) to approve before publishing.</span>
+      </div>
+    </section>
+    <aside style="grid-column: span 5; display: flex; flex-direction: column; gap: 16px">
+      <h2>Versions</h2>
+      <div class="card" style="padding: 6px">
+        <div class="row" style="gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eee6e4"><b class="mono">v4</b><span class="grow small">Fixed hidden date bug<br><span class="xs muted">31 Mar · Daniel O.</span></span><span class="badge b-ok">Live</span></div><div class="row" style="gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eee6e4"><b class="mono">v3</b><span class="grow small">Added recovery questions<br><span class="xs muted">12 Feb · Daniel O.</span></span><button class="link-btn" type="button">Restore</button></div><div class="row" style="gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eee6e4"><b class="mono">v2</b><span class="grow small">Reworded declaration<br><span class="xs muted">9 Jan · Bisi A.</span></span><button class="link-btn" type="button">Restore</button></div><div class="row" style="gap: 12px; padding: 12px 14px; border-bottom: 1px solid #eee6e4"><b class="mono">v1</b><span class="grow small">Moved from code; matched old form<br><span class="xs muted">2 Jan · migration</span></span><button class="link-btn" type="button">Restore</button></div>
+      </div>
+      <span class="xs muted">Each submission records the version it was filled on, so a record always shows the questions that customer actually saw. Restoring makes a new version; nothing is overwritten.</span>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

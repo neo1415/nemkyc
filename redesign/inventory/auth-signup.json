@@ -1,0 +1,148 @@
+{
+  "id": "auth-signup",
+  "title": "Create Account",
+  "category": "auth",
+  "audience": "individual",
+  "route": "/auth/signup (also /signup)",
+  "collection": "Firebase Auth user + userroles/<uid> + loginMetadata/<uid> (written by backend POST /api/register)",
+  "storageFolder": null,
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "signup",
+      "title": "Create Account",
+      "description": "Card description 'Sign up to access insurance forms and services'. All client checks run on submit; field errors show under each input and the first error also in the top alert. Link 'Already have an account? Sign in'. 'Sign up with Google' uses the same Google popup as sign-in.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Full Name",
+          "type": "text",
+          "required": true,
+          "placeholder": "Enter your full name",
+          "validation": {
+            "minLength": 2,
+            "maxLength": 100,
+            "message": "Full name is required / Name must be at least 2 characters"
+          },
+          "helpText": "maxLength 100 is enforced only by the backend ('Display name must be 2-100 characters').",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:218-223,361-378"
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "placeholder": "Enter your email",
+          "validation": {
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+            "message": "Email is required / Please enter a valid email address"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:225-230,380-397"
+        },
+        {
+          "key": "dateOfBirth",
+          "label": "Date of Birth",
+          "type": "date",
+          "required": true,
+          "validation": {
+            "maxDate": "today minus 18 years",
+            "message": "Date of birth is required / You must be at least 18 years old to register"
+          },
+          "helpText": "Native date input; hint 'You must be at least 18 years old'. Backend only checks ISO-8601 format (no age check). Saved as userroles.dateOfBirth.",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:244-258,399-421"
+        },
+        {
+          "key": "password",
+          "label": "Password",
+          "type": "password",
+          "required": true,
+          "placeholder": "Create a strong password",
+          "validation": {
+            "minLength": 12,
+            "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&]).{12,}$",
+            "message": "Password is required / Password does not meet the requirements"
+          },
+          "helpText": "Requirements panel (shown on focus until all met): 'Password must contain:' 'At least 12 characters', 'One uppercase letter (A-Z)', 'One lowercase letter (a-z)', 'One number (0-9)', 'One special character (@$!%*?&)'. Backend /api/register enforces the same (min 12, /(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])/).",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:232-237,441-459"
+        },
+        {
+          "key": "confirmPassword",
+          "label": "Confirm Password",
+          "type": "password",
+          "required": true,
+          "placeholder": "Confirm your password",
+          "validation": {
+            "message": "Passwords do not match"
+          },
+          "helpText": "Live feedback 'Passwords do not match' / 'Passwords match'.",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:239-242,461-482"
+        },
+        {
+          "key": "notificationPreference",
+          "label": "Notification Preference",
+          "type": "radio",
+          "required": false,
+          "options": [
+            "Email",
+            "SMS"
+          ],
+          "defaultValue": "email",
+          "helpText": "Option values 'email' / 'sms'. Never sent to the backend.",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:484-499"
+        },
+        {
+          "key": "phone",
+          "label": "Phone Number",
+          "type": "phone",
+          "required": false,
+          "requiredWhen": {
+            "field": "notificationPreference",
+            "op": "eq",
+            "value": "sms"
+          },
+          "showWhen": {
+            "field": "notificationPreference",
+            "op": "eq",
+            "value": "sms"
+          },
+          "placeholder": "Enter your phone number",
+          "validation": {
+            "message": "Phone number is required for SMS notifications"
+          },
+          "helpText": "No format check. Never sent to the backend.",
+          "verification": null,
+          "sourceRef": "src/pages/auth/SignUp.tsx:260-263,501-520"
+        }
+      ]
+    }
+  ],
+  "declaration": null,
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "Button 'Create Account' ('Creating account...'). POST /api/register {email, password, displayName, role:'user', dateOfBirth, userType:''}; backend always assigns role 'default', creates the Firebase Auth user with emailVerified:false, writes userroles and loginMetadata, logs an audit event. No email of any kind is sent. The page then waits 500 ms, signs in, and redirects: pending submission -> that form; admin roles -> /admin; otherwise '/' (home)."
+  },
+  "sourceFiles": [
+    "src/pages/auth/SignUp.tsx",
+    "src/services/authService.ts",
+    "src/config/constants.ts",
+    "src/contexts/AuthContext.tsx",
+    "apps/backend/src/routes/auth.cjs"
+  ],
+  "discrepancies": [
+    "Notification Preference and Phone Number are collected and validated but never sent or stored.",
+    "No verification email is sent (backend creates emailVerified:false and sends nothing; AuthContext.signUp, which would send one, is not used by this page).",
+    "A 'Form Submitted Successfully!' dialog ('Your {submittedFormType} has been submitted successfully...' with 'Go to Dashboard' / 'Back to Form') is rendered but showSuccess is never set: dead UI.",
+    "User Type radio (Regular User / Broker) is commented out; userType is always ''.",
+    "Age 18+ rule is client-only; the backend accepts any ISO date.",
+    "Redirect after sign-up goes to '/' while sign-in sends regular users to '/dashboard'."
+  ]
+}

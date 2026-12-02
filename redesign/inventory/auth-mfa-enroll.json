@@ -1,0 +1,76 @@
+{
+  "id": "auth-mfa-enroll",
+  "title": "Multi-Factor Authentication",
+  "category": "auth",
+  "audience": "staff",
+  "route": "/auth/mfa/enroll",
+  "collection": "(Firebase Auth multi-factor enrollment on the signed-in user)",
+  "storageFolder": null,
+  "authRequired": true,
+  "sections": [
+    {
+      "id": "phone",
+      "title": "Multi-Factor Authentication",
+      "description": "Description 'Your role requires additional security. Please set up MFA to continue.' Footer 'Need help? Contact your administrator'. Invisible reCAPTCHA in #recaptcha-container.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "phoneNumber",
+          "label": "Phone Number",
+          "type": "phone",
+          "required": true,
+          "placeholder": "+2348141252812",
+          "validation": {
+            "message": "Firebase error text, prefixed 'Failed to enroll in MFA: '"
+          },
+          "verification": "phone-otp",
+          "helpText": "Input auto-prefixes '+' and turns a leading '+0' into '+234'. Hint 'Enter with country code. For Nigeria: +234 followed by your number (e.g., +2348141252812)'. Button 'Send Verification Code' ('Sending...') sends an SMS through Firebase PhoneAuthProvider; toast 'Verification code sent!'. Requires AuthContext.firebaseUser, else 'User not authenticated'.",
+          "sourceRef": "src/components/auth/MFAEnrollment.tsx:61-80,123-151"
+        }
+      ]
+    },
+    {
+      "id": "code",
+      "title": "Verification Code",
+      "description": "Shown after the code is sent. Buttons 'Back' and 'Verify Code' ('Verifying...').",
+      "showWhen": {
+        "field": "codeSent",
+        "op": "truthy"
+      },
+      "fields": [
+        {
+          "key": "verificationCode",
+          "label": "Verification Code",
+          "type": "text",
+          "required": true,
+          "placeholder": "123456",
+          "validation": {
+            "maxLength": 6,
+            "message": "Firebase error text, prefixed 'Failed to verify MFA enrollment: '"
+          },
+          "verification": "phone-otp",
+          "helpText": "Hint 'Enter the 6-digit code sent to {phoneNumber}'. Not restricted to digits. On success Firebase enrolls the factor ('Phone Number'), token is re-exchanged, toast 'MFA enrollment successful!'.",
+          "sourceRef": "src/components/auth/MFAEnrollment.tsx:82-98,158-173"
+        }
+      ]
+    }
+  ],
+  "declaration": null,
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "No navigation after success; the user stays on the page."
+  },
+  "sourceFiles": [
+    "src/components/auth/MFAEnrollment.tsx",
+    "src/contexts/AuthContext.tsx",
+    "src/components/auth/MFAHelper.tsx",
+    "src/App.tsx"
+  ],
+  "discrepancies": [
+    "Effectively unreachable/dead: MFA checks in AuthContext.signIn are commented out, MFAHelper (the only code that navigates here) is not used anywhere, and signIn refuses accounts that have MFA enrolled ('MFA is enrolled on this account. Please contact support to have it removed.'). Enrolling here would therefore lock the user out of sign-in.",
+    "Route is not wrapped in ProtectedRoute; signed-out visitors see the form and only get 'User not authenticated' after pressing Send.",
+    "No redirect or next step after successful enrollment."
+  ]
+}

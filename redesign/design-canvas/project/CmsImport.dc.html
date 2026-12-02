@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Import a document</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+    <div class="col" style="gap: 8px"><span class="eyebrow">Form CMS</span><h1>Start a form from an existing document</h1><p class="muted" style="max-width: 900px">Upload the Word or PDF form NEM already uses. We propose sections and fields; you check every one before it becomes a draft. Without AI, fillable PDFs and Word tables are read by rules; scanned or free-layout documents need the AI option, which needs your approval (paid service, data leaves NEM).</p></div>
+    <div class="card card-pad row" style="gap: 20px">
+      <div class="upload grow"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="grow"><b>Marine_Cargo_Claim_Form_2024.pdf</b><br><span class="small muted">4 pages · fillable PDF · read with rules (no AI)</span></div><span class="badge b-ok">Read</span></div>
+      <div class="col" style="gap: 4px; width: 260px"><b class="small">Result</b><span class="small">22 fields in 4 sections</span><span class="small" style="color: #a35a00">5 need your check</span></div>
+    </div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: #fff; border: 1px solid #eee6e4; border-radius: 16px; overflow: hidden">
+      <div class="col" style="gap: 10px; padding: 20px; background: #f3eeec">
+        <span class="xs muted strong">SOURCE · page 1</span>
+        <div style="background: #fff; border-radius: 6px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.08); font-family: Georgia, serif; font-size: 13px; line-height: 1.9">
+          <b>MARINE CARGO CLAIM FORM</b><br>
+          1. Name of Insured: ____________________<br>
+          <span style="background: #fff1c2; outline: 2px solid #e0a800; border-radius: 2px">2. Bill of Lading No.: ______________</span><br>
+          3. Vessel / Flight: ____________________<br>
+          4. Date of arrival: ___ / ___ / ______<br>
+          5. Was the cargo surveyed? Yes ☐ No ☐<br>
+          &nbsp;&nbsp;&nbsp;If yes, surveyor's name: ____________<br>
+          6. Nature of loss: Shortage ☐ Damage ☐ Total loss ☐
+        </div>
+      </div>
+      <div class="col" style="gap: 10px; padding: 20px">
+        <span class="xs muted strong">PROPOSED FIELDS · section 1 of 4</span>
+        <div class="card card-pad-sm row" style="gap: 10px"><span class="badge b-ok plain">OK</span><span class="grow small"><b>Name of insured</b> · Short text · required</span><button class="link-btn" type="button">Edit</button></div>
+        <div class="card card-pad-sm col" style="gap: 8px; border: 2px solid #e0a800">
+          <div class="row" style="gap: 10px"><span class="badge b-warn plain">Check</span><span class="grow small"><b>Bill of lading number</b> · Short text</span></div>
+          <span class="xs muted">Required or optional? The document doesn't say.</span>
+          <div class="seg"><label class="on">Required</label><label>Optional</label></div>
+        </div>
+        <div class="card card-pad-sm row" style="gap: 10px"><span class="badge b-ok plain">OK</span><span class="grow small"><b>Date of arrival</b> · Date (day / month / year)</span><button class="link-btn" type="button">Edit</button></div>
+        <div class="card card-pad-sm col" style="gap: 6px"><div class="row" style="gap: 10px"><span class="badge b-ok plain">OK</span><span class="grow small"><b>Was the cargo surveyed?</b> · Yes / No</span></div><span class="small" style="padding-left: 46px">↳ <b>Surveyor's name</b> · <span class="badge b-brand plain">Shown when "surveyed" = Yes</span></span></div>
+        <div class="card card-pad-sm row" style="gap: 10px"><span class="badge b-warn plain">Check</span><span class="grow small"><b>Nature of loss</b> · One choice? Or several?</span><button class="link-btn" type="button">Decide</button></div>
+        <div class="row" style="gap: 8px; margin-top: 8px"><span class="small muted">Click a field to see where it came from in the document.</span><div class="grow"></div><button class="btn btn-primary" type="button" disabled>Create draft (5 to check)</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

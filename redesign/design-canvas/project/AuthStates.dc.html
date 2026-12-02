@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign-up and account flows</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">Accounts</span><h1>Sign-up, broker, reset, 2-step</h1><p class="muted" style="max-width: 900px">Each panel is drawn at phone width; on desktop the same card sits centred beside the burgundy panel from the Sign in board. Account creation moves to <i>after</i> the first submission (research-claims-ai.md synthesis 1).</p></div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-brand plain">A · Create account (optional)</span>
+        <h3>Keep track of your claim</h3>
+        <p class="small muted">Your email is already confirmed. Add a name and you're done — no password needed.</p>
+        <div class="field"><label class="label" for="a1">Full name</label><input class="input" id="a1" value="Adaeze Okafor" autocomplete="name"></div>
+        <div class="field"><label class="label" for="a2">Password <span class="opt">(optional)</span></label><input class="input" id="a2" type="password" autocomplete="new-password"><span class="hint">At least 10 characters. Or skip and sign in with a code.</span></div>
+        <div class="row" style="align-items: flex-start"><span class="box"></span><span class="small">Text me claim updates on 0803 412 5567</span></div>
+        <button class="btn btn-primary btn-block" type="button">Create account</button>
+        <span class="xs muted">No "confirm password", no character rules (NIST 800-63B; research-claims-ai.md [4]). Role is always "customer" — set on the server, never from the form.</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-gold plain">B · Broker application</span>
+        <h3>Apply for a broker account</h3>
+        <div class="field"><label class="label" for="b1">Firm name</label><input class="input" id="b1" value="Lagoon Insurance Brokers Ltd"></div>
+        <div class="field"><label class="label" for="b2">NAICOM licence number</label><input class="input mono" id="b2" value="NAICOM/BR/0412"></div>
+        <div class="field"><label class="label" for="b3">Work email</label><input class="input" id="b3" value="ops@lagoonbrokers.ng"></div>
+        <button class="btn btn-primary btn-block" type="button">Send application</button>
+        <div class="alert alert-info" style="padding: 12px"><span class="small"><b>Then:</b> "Application received. Compliance reviews within 2 working days; you'll get an email." Until approved the account is a customer account. Fixes audit A-01/B-01 (self-assigned broker role).</span></div>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-neutral plain">C · Reset password</span>
+        <h3>Reset your password</h3>
+        <div class="field"><label class="label" for="c1">Email address</label><input class="input" id="c1" value="adaeze.okafor@gmail.com"></div>
+        <button class="btn btn-primary btn-block" type="button">Send reset link</button>
+        <hr class="divider">
+        <div class="alert alert-ok" style="padding: 12px"><span class="small"><b>Sent state:</b> "If an account exists for that email, a link is on its way. It works for 1 hour." — same message either way.</span></div>
+        <div class="field"><label class="label" for="c2">New password</label><input class="input is-focus" id="c2" type="password" value="••••••••••••"><div class="progress"><span style="width: 75%; background: #1b7a4b"></span></div><span class="hint">Strong. Show password <button class="link-btn" type="button" style="font-size: 13px">Show</button></span></div>
+        <button class="btn btn-primary btn-block" type="button">Save and sign in</button>
+        <span class="xs muted">Two reset pages exist today (/auth/password-reset and /auth/reset-password); merged into one.</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-info plain">D · 2-step for staff</span>
+        <h3>Set up your authenticator</h3>
+        <p class="small muted">Required for claims, compliance and admin roles. Scan with Google Authenticator or Microsoft Authenticator.</p>
+        <div style="width: 148px; height: 148px; align-self: center; border-radius: 12px; background: repeating-conic-gradient(#1d1516 0 25%, #fff 0 50%) 0 0/18px 18px; border: 8px solid #fff; box-shadow: 0 0 0 1px #e7dfdd" role="img" aria-label="QR code placeholder"></div>
+        <span class="xs muted" style="text-align: center">Can't scan? Key: <span class="mono">JBSW Y3DP EHPK 3PXP</span></span>
+        <div class="field"><label class="label" for="d1">6-digit code from the app</label><input class="input mono" id="d1" value="502 118" inputmode="numeric" autocomplete="one-time-code"></div>
+        <button class="btn btn-primary btn-block" type="button">Turn on 2-step</button>
+        <span class="xs muted">Then: 10 single-use backup codes to download. Passkey offered as an alternative. MFA is disabled in code today for every role (A-02, B-02).</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-warn plain">E · Email already has an account</span>
+        <h3>Confirm it's you to submit</h3>
+        <p class="small muted">You already have an NEM account with this email. Enter the code we just sent and your claim is submitted to that account — nothing you typed is lost.</p>
+        <div class="field"><label class="label" for="e1">6-digit code</label><input class="input mono is-focus" id="e1" value="73" inputmode="numeric"></div>
+        <button class="btn btn-primary btn-block" type="button">Confirm and submit claim</button>
+        <span class="xs muted">Replaces today's 409 "ACCOUNT_EXISTS — please sign in", which throws the customer out of a finished form (A §registration wall).</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-neutral plain">F · 2-step on sign-in</span>
+        <h3>Enter your 2-step code</h3>
+        <div class="field"><label class="label" for="f1">Code from your authenticator app</label><input class="input mono" id="f1" inputmode="numeric" autocomplete="one-time-code"></div>
+        <div class="row" style="align-items: flex-start"><span class="box on"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span><span class="small">Trust this device for 30 days</span></div>
+        <button class="btn btn-primary btn-block" type="button">Verify</button>
+        <button class="link-btn" type="button" style="align-self: flex-start">Use a backup code</button>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-bad plain">G · Locked / disabled</span>
+        <h3>Too many attempts</h3>
+        <p class="small muted">For your security, sign-in is paused for 15 minutes. You can still file a claim without signing in.</p>
+        <a class="btn btn-secondary btn-block" href="ClaimStart.dc.html">File a claim</a>
+        <hr class="divider">
+        <p class="small"><b>Disabled account:</b> "This account has been turned off. Contact NEM support." — and every open session ends immediately (today disabling doesn't end sessions, B-21).</p>
+      </div>
+
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-ok plain">H · Session ending</span>
+        <h3>Still there?</h3>
+        <p class="small muted">You'll be signed out in 2 minutes. Your draft is saved either way.</p>
+        <div class="row" style="gap: 8px"><button class="btn btn-primary" type="button">Stay signed in</button><button class="btn btn-ghost" type="button">Sign out</button></div>
+        <span class="xs muted">Shown 2 min before staff idle timeout (30 min). Customers aren't timed out mid-form; drafts survive tab close.</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

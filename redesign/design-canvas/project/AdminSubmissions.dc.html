@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All submissions</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1050px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav on" href="AdminSubmissions.dc.html" aria-current="page">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Submissions</h1><p class="muted">One table for all 45 forms. Replaces the separate table page per form.</p></div><div class="row" style="gap: 8px"><button class="btn btn-secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Export CSV</button></div></div>
+      <div class="card" style="overflow: hidden">
+        <div class="row wrap" style="gap: 8px; padding: 16px 20px; border-bottom: 1px solid #eee6e4">
+          <div class="search" style="width: 300px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search name, reference, email</div>
+          <select class="select" aria-label="Form type" style="width: 200px"><option>All claim forms (26)</option></select>
+          <select class="select" aria-label="Status" style="width: 160px"><option>Any status</option></select>
+          <select class="select" aria-label="Date range" style="width: 190px"><option>1 Mar – 31 Mar 2026</option></select>
+          <span class="filter on">Assigned to me</span><span class="filter">Unassigned</span><span class="filter">Past target</span>
+          <div class="grow"></div><button class="link-btn" type="button">Columns</button>
+        </div>
+        <div class="row" style="gap: 12px; padding: 10px 20px; background: #fbf3f3"><b class="small">3 selected</b><button class="btn btn-secondary btn-sm" type="button">Assign to…</button><button class="btn btn-secondary btn-sm" type="button">Change status</button><button class="btn btn-secondary btn-sm" type="button">Export selected</button></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th>Reference</th><th>Customer</th><th>Form</th><th>Status</th><th>Assigned</th><th>Submitted</th><th>Age</th></tr></thead><tbody>
+<tr class="sel"><td><input type="checkbox" checked aria-label="Select MOT-004812"></td><td><span class="mono">MOT-004812</span></td><td>Adaeze Okafor</td><td>Motor</td><td><span class="badge b-warn">Waiting on customer</span></td><td>Chinedu A.</td><td>14 Mar</td><td>18 d</td></tr>
+<tr class="sel"><td><input type="checkbox" checked aria-label="Select MOT-004798"></td><td><span class="mono">MOT-004798</span></td><td>Ibrahim Musa</td><td>Motor</td><td><span class="badge b-bad">Past target</span></td><td>Chinedu A.</td><td>12 Mar</td><td>20 d</td></tr>
+<tr class="sel"><td><input type="checkbox" checked aria-label="Select FIR-000218"></td><td><span class="mono">FIR-000218</span></td><td>Bello Trading Ltd</td><td>Fire &amp; Special Perils</td><td><span class="badge b-info">In review</span></td><td>Tunde O.</td><td>11 Mar</td><td>21 d</td></tr>
+<tr><td><input type="checkbox" aria-label="Select STP-000340"></td><td><span class="mono">STP-000340</span></td><td>Funke Adeyemi</td><td>Smart Traveller</td><td><span class="badge b-neutral">New</span></td><td><span class="muted">—</span></td><td>31 Mar</td><td>1 d</td></tr>
+<tr><td><input type="checkbox" aria-label="Select BUR-000077"></td><td><span class="mono">BUR-000077</span></td><td>Kemi Bankole</td><td>Burglary</td><td><span class="badge b-ok">Approved</span></td><td>Bisi A.</td><td>2 Mar</td><td>—</td></tr>
+<tr><td><input type="checkbox" aria-label="Select GIT-000045"></td><td><span class="mono">GIT-000045</span></td><td>Hassan Logistics</td><td>Goods in Transit</td><td><span class="badge b-bad">Declined</span></td><td>Tunde O.</td><td>1 Mar</td><td>—</td></tr>
+</tbody></table></div>
+        <div class="row between" style="padding: 14px 20px"><span class="small muted">Showing 1–25 of 312 · sorted by age, oldest first</span><div class="row" style="gap: 8px"><button class="btn btn-secondary btn-sm" type="button" disabled>Previous</button><button class="btn btn-secondary btn-sm" type="button">Next</button></div></div>
+      </div>
+      <div class="note"><b>Fixes:</b> server-side paging and filters (today's tables load the whole collection then truncate at 1,000 rows); references are real per-form prefixes (today every ticket is GEN-); filters live in the URL so a view can be shared; personal data columns (NIN, BVN, account numbers) are off by default and never exported without the compliance role.</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

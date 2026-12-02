@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analytics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1300px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav on" href="AdminAnalytics.dc.html" aria-current="page">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Analytics</h1><p class="muted">Every number says where it comes from and when it was counted.</p></div><div class="row" style="gap: 8px"><select class="select" aria-label="Range" style="width: 210px"><option>1 Jan – 31 Mar 2026</option></select><select class="select" aria-label="Area" style="width: 170px"><option>Claims</option><option>KYC / CDD</option><option>Verification spend</option></select><button class="btn btn-secondary" type="button">Export</button></div></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div class="card kpi"><span class="small muted">Claims received</span><span class="v">1,284</span><span class="d" style="color: #1b7a4b">+9% vs Oct–Dec</span></div>
+        <div class="card kpi"><span class="small muted">Median time to decision</span><span class="v">8.5 days</span><span class="d muted">from complete documents</span></div>
+        <div class="card kpi"><span class="small muted">Started but not sent</span><span class="v">31%</span><span class="d muted">drafts abandoned &gt; 30 days</span></div>
+        <div class="card kpi"><span class="small muted">NIN/CAC checks</span><span class="v">₦412,600</span><span class="d muted">2,063 calls · actual billed rate</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+        <section class="card card-pad col" style="grid-column: span 7; gap: 14px">
+          <div class="row between"><h3>Claims by product</h3><span class="xs muted">Counted from claims_* collections · 09:00 today</span></div>
+          <div class="row small" style="gap: 10px"><span style="width: 150px">Motor</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 100%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">512</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Smart Traveller</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 42%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">214</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Fire &amp; Special Perils</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 23%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">118</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Burglary</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 19%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">96</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Goods in Transit</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 16%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">81</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Smart Gadget</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 15%; height: 14px; border-radius: 4px; background: #9e3234"></span></span><span class="mono" style="width: 44px; text-align: right">77</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">Other 20 forms</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 36%; height: 14px; border-radius: 4px; background: #c9a9aa"></span></span><span class="mono" style="width: 44px; text-align: right">186</span></div>
+        </section>
+        <section class="card card-pad col" style="grid-column: span 5; gap: 14px">
+          <h3>Where people stop</h3>
+          <span class="small muted">Motor claim, by step (started = 100%)</span>
+          <div class="row small" style="gap: 10px"><span style="width: 150px">1 · Policy &amp; you</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 100%; height: 14px; border-radius: 4px; background: #1b7a4b"></span></span><span class="mono" style="width: 44px; text-align: right">100</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">2 · Accident</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 86%; height: 14px; border-radius: 4px; background: #1b7a4b"></span></span><span class="mono" style="width: 44px; text-align: right">86</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">3 · Vehicle</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 79%; height: 14px; border-radius: 4px; background: #1b7a4b"></span></span><span class="mono" style="width: 44px; text-align: right">79</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">4 · Documents</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 58%; height: 14px; border-radius: 4px; background: #a35a00"></span></span><span class="mono" style="width: 44px; text-align: right">58</span></div><div class="row small" style="gap: 10px"><span style="width: 150px">5 · Review</span><span style="flex: 1; background: #f3eeec; border-radius: 4px; height: 14px"><span style="display: block; width: 54%; height: 14px; border-radius: 4px; background: #1b7a4b"></span></span><span class="mono" style="width: 44px; text-align: right">54</span></div>
+          <span class="xs muted">Biggest drop is uploads. Photos fail on mobile above 10 MB (we now compress on device).</span>
+        </section>
+      </div>
+      <section class="card card-pad col" style="gap: 12px">
+        <h3>What was wrong with the old numbers</h3>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Old dashboard</th><th>Problem (audit ref)</th><th>Now</th></tr></thead><tbody>
+<tr><td>Date filter</td><td>Never sent to the server; only the end month was used</td><td>Full range, sent and shown on every chart</td></tr>
+<tr><td>Verification cost</td><td>Hard-coded ₦100 per call; response time hard-coded 0 ms</td><td>Billed rate per provider from settings; real timings</td></tr>
+<tr><td>Counts</td><td>Truncated at 1,000 / 10,000 documents; several collections not counted</td><td>Server-side aggregate counts over every form collection</td></tr>
+<tr><td>Status breakdown</td><td>Free-text statuses counted separately by spelling</td><td>One status list (see Claims queue)</td></tr>
+</tbody></table></div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proposal intake</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+    <div class="col" style="gap: 8px"><span class="eyebrow">Needs your approval</span><h1>Buy or renew cover online: proposal intake</h1></div>
+    <div class="alert alert-warn"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div class="col small" style="gap: 4px"><b>Design only. Needs your approval before anything is built.</b><span>You reserved proposal intake. It reuses the Form CMS and identity checks, so it is mostly configuration, but it changes underwriting work and pricing exposure. Nigerian rules prohibit misleading sales and dark patterns for insurtechs.</span></div></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 12px"><span class="badge b-brand plain" style="align-self: flex-start">1 · Customer</span><h3>Tell us what to cover</h3><span class="small muted">Same form engine as claims: guest-first, drafts, NIN/CAC check, documents. Built in the CMS from the existing proposal PDFs (Import).</span><div class="field"><label class="label" for="fi1">What do you want to insure?</label><select class="select" id="fi1"><option>Shop or office (Fire &amp; Burglary)</option></select></div><div class="field"><label class="label" for="fi2">Estimated value of contents</label><div class="affix"><span>₦</span><input class="input" id="fi2" value="12,500,000"></div></div></div>
+      <div class="card card-pad col" style="gap: 12px"><span class="badge b-brand plain" style="align-self: flex-start">2 · Underwriter</span><h3>Underwriting queue</h3><span class="small muted">Same queue and record view as claims, with stages Received → Assessing → Quote sent → Accepted / Declined.</span><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ref</th><th>Risk</th><th>Stage</th></tr></thead><tbody>
+<tr><td>PRO-0031</td><td>Fire · Ikeja shop</td><td><span class="badge b-info">Assessing</span></td></tr>
+<tr><td>PRO-0030</td><td>Motor · fleet of 6</td><td><span class="badge b-warn">Survey</span></td></tr>
+</tbody></table></div></div>
+      <div class="card card-pad col" style="gap: 12px"><span class="badge b-brand plain" style="align-self: flex-start">3 · Customer</span><h3>Your quote</h3><span class="small muted">Price set by a person, with what is and isn't covered in plain words. Accept, ask a question, or decline; no countdown timers or pre-ticked add-ons.</span><div class="card card-pad-sm col" style="gap: 6px; background: #faf7f5"><b>₦187,500 a year</b><span class="xs muted">Fire &amp; Special Perils + Burglary · excess ₦25,000</span></div><button class="btn btn-primary" type="button" style="align-self: flex-start">Accept quote</button></div>
+    </div>
+    <div class="note"><b>Not included:</b> automatic pricing or scoring of individuals. If ever proposed it would need its own approval and fairness review.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

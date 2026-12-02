@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim submitted</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Main"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a><div class="grow"></div><a class="btn btn-ghost btn-sm" href="CustSupport.dc.html">Help</a></nav>
+  <main style="max-width: 1000px; margin: 0 auto; padding: 48px 40px 72px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px">
+    <div style="grid-column: span 7; display: flex; flex-direction: column; gap: 24px">
+      <div class="card" style="padding: 32px; display: flex; flex-direction: column; gap: 16px; background: #e8f5ee; border-color: #bfe3cf">
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: #1b7a4b; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h1>Claim submitted</h1>
+        <div class="col" style="gap: 4px"><span class="small" style="color: #0f4d2f">Your reference</span><span class="mono" style="font-size: 22px; font-weight: 700; color: #0f4d2f">NEM-MOT-2026-004812</span></div>
+        <p style="color: #0f4d2f">We've emailed a copy to adaeze.okafor@gmail.com and texted 0803 412 5567.</p>
+        <div class="row wrap" style="gap: 10px"><button class="btn btn-secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>Download receipt (PDF)</button><a class="btn btn-ghost" href="CustClaim.dc.html">Track this claim</a></div>
+      </div>
+      <div class="card card-pad col" style="gap: 16px">
+        <h2>What happens next</h2>
+        <div class="tl">
+          <div class="tl-i done"><span class="tl-d"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Received</b> <span class="small muted">· just now</span></div></div>
+          <div class="tl-i cur"><span class="tl-d"></span><div><b>A claims officer reviews it</b><br><span class="small muted">Within 2 working days. They'll call if anything is missing.</span></div></div>
+          <div class="tl-i"><span class="tl-d"></span><div><b>Inspection</b><br><span class="small muted">An assessor may arrange to see the vehicle.</span></div></div>
+          <div class="tl-i"><span class="tl-d"></span><div><b>Decision and payment</b><br><span class="small muted">We'll explain the decision in writing.</span></div></div>
+        </div>
+        <span class="xs muted">Timelines per claim type come from Settings → Claim stages, set by NEM's claims team (research-claims-ai.md: NIIRA 2025 deadlines to be confirmed by compliance).</span>
+      </div>
+    </div>
+    <aside style="grid-column: span 5; display: flex; flex-direction: column; gap: 16px">
+      <div class="card card-pad col" style="gap: 14px; border: 2px solid #9e3234">
+        <span class="badge b-brand plain" style="align-self: flex-start">Optional</span>
+        <h3>Save this to an account</h3>
+        <p class="small muted">Your email is already confirmed, so it takes one step:</p>
+        <div class="col small" style="gap: 8px"><span>✓ See every claim's progress in one place</span><span>✓ Send missing documents without email</span><span>✓ Next forms fill in your details for you</span></div>
+        <div class="field"><label class="label" for="nm">Your name</label><input class="input" id="nm" value="Adaeze Okafor"></div>
+        <a class="btn btn-primary btn-block" href="CustDash.dc.html">Create my account</a>
+        <button class="link-btn" type="button" style="align-self: center">No thanks</button>
+      </div>
+      <div class="card card-pad-sm col" style="gap: 8px"><b class="small">How did that go?</b><div class="row" style="gap: 6px"><button class="btn btn-secondary btn-sm" type="button">Easy</button><button class="btn btn-secondary btn-sm" type="button">OK</button><button class="btn btn-secondary btn-sm" type="button">Hard</button></div><span class="xs muted">One-tap CSAT feeds the analytics "form friction" chart.</span></div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

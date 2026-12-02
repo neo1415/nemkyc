@@ -1,0 +1,746 @@
+{
+  "id": "corporate-nfiu",
+  "title": "Corporate NFIU Form",
+  "category": "nfiu",
+  "audience": "corporate",
+  "route": "/nfiu/corporate",
+  "collection": "corporate-nfiu-form",
+  "storageFolder": "corporate-nfiu",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "company",
+      "title": "Company Info",
+      "description": "Card header 'Corporate NFIU Form' / 'NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit'. Step 1 of 5. Next is blocked by the yup rules for this step and, for signed-in users only, by any live CAC mismatch (toast 'Please correct highlighted fields' / 'The following fields need correction: ...').",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "insured",
+          "label": "Insured",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 100,
+            "message": "Company name is required / Company name must be at least 2 characters / Company name cannot exceed 100 characters"
+          },
+          "verification": "cac",
+          "autofillFrom": "cac.companyName",
+          "helpText": "Signed-in only: live compare vs CAC 'name' (>=0.8 word overlap after company-name normalisation); mismatch blocks Next on this step. Submit-time CAC check sends it as match.companyName (similarity <0.5 = mismatch, <0.8 = warning). Indicator label 'Company Name'.",
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:148-151,743-775"
+        },
+        {
+          "key": "officeAddress",
+          "label": "Office Address",
+          "type": "textarea",
+          "required": true,
+          "validation": {
+            "minLength": 10,
+            "maxLength": 500,
+            "message": "Office address is required / Address must be at least 10 characters / Address cannot exceed 500 characters"
+          },
+          "verification": "cac",
+          "helpText": "Not autofilled. Signed-in only: live compare vs CAC 'address' (>=0.8 word overlap); a mismatch blocks Next, although the submit-time check treats address similarity <0.3 as a warning only.",
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:152-155,777-810"
+        },
+        {
+          "key": "ownershipOfCompany",
+          "label": "Ownership of Company",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Nigerian",
+            "Foreign",
+            "Both"
+          ],
+          "placeholder": "Select Ownership",
+          "validation": {
+            "message": "Ownership of company is required"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:156,812-818"
+        },
+        {
+          "key": "website",
+          "label": "Website",
+          "type": "text",
+          "required": false,
+          "validation": {
+            "maxLength": 200,
+            "message": "Please enter a valid website URL / Website cannot exceed 200 characters"
+          },
+          "helpText": "Validated with new URL(value), so a scheme is required: 'www.example.com' fails.",
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:157-168,820-824"
+        },
+        {
+          "key": "incorporationNumber",
+          "label": "CAC/Incorporation Number",
+          "type": "cac",
+          "required": true,
+          "validation": {
+            "minLength": 6,
+            "maxLength": 20,
+            "message": "Incorporation number is required / Incorporation number must be at least 6 characters / Incorporation number cannot exceed 20 characters"
+          },
+          "verification": "cac",
+          "helpText": "Help text: signed-in 'Enter CAC number and press Tab to auto-fill'; guest 'CAC will be verified when you submit'. Signed-in: on blur of a valid identifier, CAC autofill runs (spinner/check/error icon; '<n> fields auto-filled' and ' (from cache)') and the live field comparison starts. Guests: nothing on blur; at submit POST /api/autofill/verify-cac with match {companyName: insured, registrationDate: dateOfIncorporationRegistration (ISO), address: officeAddress}. Mismatch -> VerificationMismatchModal, nothing saved. Provider unavailable -> saved with verified:false, reviewRequired:true. The check is skipped entirely when signed-in autofill status is 'success'. No format rule (no RC prefix check).",
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:169-172,826-893"
+        },
+        {
+          "key": "incorporationState",
+          "label": "State of Incorporation",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 50,
+            "message": "Incorporation state is required / State must be at least 2 characters / State cannot exceed 50 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:173-176,894-899"
+        },
+        {
+          "key": "dateOfIncorporationRegistration",
+          "label": "Date of Incorporation",
+          "type": "date",
+          "required": true,
+          "validation": {
+            "maxDate": "today",
+            "message": "Date of incorporation is required / Date cannot be in the future / Please select a valid date"
+          },
+          "verification": "cac",
+          "autofillFrom": "cac.registrationDate",
+          "helpText": "yup.date(); sanitizeData saves it as an ISO string. Signed-in: live same-day compare vs CAC registrationDate (indicator label 'Incorporation Date'); mismatch blocks Next. Submit-time: different day = mismatch. The CAC document check does NOT compare it (matcher reads incorporationDate/registrationDate, and this form passes raw values).",
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:177-185,902-915"
+        },
+        {
+          "key": "contactPersonNo",
+          "label": "Company Contact Number",
+          "type": "phone",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d+$",
+            "maxLength": 15,
+            "message": "Contact number is required / Phone number must contain only digits / Phone number cannot exceed 15 digits"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:186-189,917-922"
+        },
+        {
+          "key": "businessTypeOccupation",
+          "label": "Business Type/Occupation",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 100,
+            "message": "Business type is required / Business type must be at least 2 characters / Business type cannot exceed 100 characters"
+          },
+          "verification": "cac",
+          "autofillFrom": "cac.typeOfEntity",
+          "helpText": "Autofilled with the CAC entity type (e.g. a company-type string), not the business activity. Signed-in: live compare vs CAC typeOfEntity (>=0.8 word overlap); a user-typed business description that differs blocks Next on this step.",
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:190-193,924-954"
+        },
+        {
+          "key": "taxIDNo",
+          "label": "Tax Identification Number",
+          "type": "tin",
+          "required": true,
+          "validation": {
+            "pattern": "^[\\d\\-]+$",
+            "maxLength": 20,
+            "message": "Tax ID is required / Tax ID must contain only numbers and dashes / Tax ID cannot exceed 20 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:194-197,956-961"
+        },
+        {
+          "key": "emailAddress",
+          "label": "Email Address of the Company",
+          "type": "email",
+          "required": true,
+          "validation": {
+            "maxLength": 100,
+            "message": "Email is required / Please enter a valid email"
+          },
+          "helpText": "FieldMapper's doc comment says CAC email maps here, but no email mapping exists in code; not autofilled.",
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:198-201,963-969"
+        },
+        {
+          "key": "premiumPaymentSource",
+          "label": "Premium Payment Source",
+          "type": "select",
+          "required": true,
+          "options": [
+            "Salary or Business Income",
+            "Investments or Dividends",
+            "Other"
+          ],
+          "otherSpecifyField": "premiumPaymentSourceOther",
+          "placeholder": "Choose Payment Source",
+          "validation": {
+            "message": "Premium payment source is required"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:202,971-977"
+        },
+        {
+          "key": "premiumPaymentSourceOther",
+          "label": "Please specify other payment source",
+          "type": "text",
+          "required": false,
+          "requiredWhen": {
+            "field": "premiumPaymentSource",
+            "op": "eq",
+            "value": "Other"
+          },
+          "showWhen": {
+            "field": "premiumPaymentSource",
+            "op": "eq",
+            "value": "Other"
+          },
+          "validation": {
+            "maxLength": 100,
+            "message": "Please specify other payment source"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:203-207,979-986"
+        }
+      ]
+    },
+    {
+      "id": "directors",
+      "title": "Directors Info",
+      "description": "Step 2 of 5. Live NIN comparisons here never block.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "directors",
+          "label": "Director",
+          "type": "repeater",
+          "required": true,
+          "minItems": 1,
+          "validation": {
+            "min": 1,
+            "message": "At least one director is required"
+          },
+          "helpText": "Heading 'Directors', button 'Add Director', cards 'Director {n}' with 'Remove' when more than one. No maximum. Next validates the whole 'directors' array.",
+          "children": [
+            {
+              "key": "firstName",
+              "label": "First Name",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 50,
+                "message": "First name is required / First name must be at least 2 characters / First name cannot exceed 50 characters"
+              },
+              "verification": "nin",
+              "autofillFrom": "nin.firstName",
+              "helpText": "Directors 1-3, signed-in only: live compare vs NIN firstName; display-only, never blocks.",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:212-215,1026-1039"
+            },
+            {
+              "key": "middleName",
+              "label": "Middle Name",
+              "type": "text",
+              "required": false,
+              "validation": {
+                "maxLength": 50,
+                "message": "Middle name cannot exceed 50 characters"
+              },
+              "verification": null,
+              "autofillFrom": "nin.middleName",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:216-217,1040-1044"
+            },
+            {
+              "key": "lastName",
+              "label": "Last Name",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 50,
+                "message": "Last name is required / Last name must be at least 2 characters / Last name cannot exceed 50 characters"
+              },
+              "verification": "nin",
+              "autofillFrom": "nin.lastName",
+              "helpText": "Live compare, display-only (directors 1-3, signed-in).",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:218-221,1045-1058"
+            },
+            {
+              "key": "dob",
+              "label": "Date of Birth",
+              "type": "date",
+              "required": true,
+              "validation": {
+                "message": "Date of birth is required / Must be at least 18 years old / Please select a valid date"
+              },
+              "verification": "nin",
+              "autofillFrom": "nin.dateOfBirth",
+              "helpText": "yup.date(), saved as ISO string. Live same-day compare vs NIN birthdate, display-only. Unlike Individual KYC/NFIU, the 'dob' key here matches FieldMapper so NIN DOB autofill does land in this field.",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:222-230,1061-1075"
+            },
+            {
+              "key": "placeOfBirth",
+              "label": "Place Of Birth",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 100,
+                "message": "Place of birth is required / Place of birth must be at least 2 characters / Place of birth cannot exceed 100 characters"
+              },
+              "verification": null,
+              "autofillFrom": null,
+              "helpText": "Not autofilled: FieldMapper finds a virtual 'birthstate' field first, so the placeOfBirth fallback is unreachable (confirmed in jsdom).",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:231-234,1076-1081"
+            },
+            {
+              "key": "nationality",
+              "label": "Nationality",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "maxLength": 50,
+                "message": "Nationality is required"
+              },
+              "verification": null,
+              "helpText": "Free text (maxLength 50 on input only).",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:235,1085-1090"
+            },
+            {
+              "key": "country",
+              "label": "Country",
+              "type": "text",
+              "required": false,
+              "validation": {
+                "maxLength": 50,
+                "message": "Country cannot exceed 50 characters"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:236-237,1091-1095"
+            },
+            {
+              "key": "occupation",
+              "label": "Occupation",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 100,
+                "message": "Occupation is required / Occupation must be at least 2 characters / Occupation cannot exceed 100 characters"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:238-241,1099-1104"
+            },
+            {
+              "key": "email",
+              "label": "Email",
+              "type": "email",
+              "required": true,
+              "validation": {
+                "maxLength": 100,
+                "message": "Email is required / Please enter a valid email"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:242-245,1105-1111"
+            },
+            {
+              "key": "phoneNumber",
+              "label": "Phone Number",
+              "type": "phone",
+              "required": true,
+              "validation": {
+                "pattern": "^\\d+$",
+                "maxLength": 15,
+                "message": "Phone number is required / Phone number must contain only digits / Phone number cannot exceed 15 digits"
+              },
+              "verification": null,
+              "autofillFrom": "nin.phoneNumber",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:246-249,1115-1120"
+            },
+            {
+              "key": "NINNumber",
+              "label": "NIN (National Identification Number)",
+              "type": "nin",
+              "required": true,
+              "validation": {
+                "pattern": "^\\d+$",
+                "minLength": 11,
+                "maxLength": 11,
+                "message": "NIN is required / NIN must contain only digits / NIN must be exactly 11 digits"
+              },
+              "verification": "nin",
+              "helpText": "Help text: signed-in 'Enter NIN and press Tab to auto-fill'; guest 'NIN will be verified when you submit' (untrue: director NINs are never checked at submit). Signed-in, directors 1-3 only: on blur NIN autofill (prefix directors.N.) + live compare of firstName/lastName/dob. Directors 4+ get nothing.",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:251-254,1121-1229"
+            },
+            {
+              "key": "residentialAddress",
+              "label": "Residential Address",
+              "type": "textarea",
+              "required": true,
+              "validation": {
+                "minLength": 10,
+                "maxLength": 500,
+                "message": "Residential address is required / Address must be at least 10 characters / Address cannot exceed 500 characters"
+              },
+              "verification": null,
+              "helpText": "Character counter shown.",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:255-258,1232-1237"
+            },
+            {
+              "key": "taxIDNumber",
+              "label": "Tax ID Number",
+              "type": "tin",
+              "required": false,
+              "validation": {
+                "pattern": "^[\\d\\-]*$",
+                "maxLength": 20,
+                "message": "Tax ID must contain only numbers and dashes / Tax ID cannot exceed 20 characters"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:259-261,1239-1243"
+            },
+            {
+              "key": "idType",
+              "label": "ID Type",
+              "type": "select",
+              "required": true,
+              "options": [
+                "International Passport",
+                "NIMC",
+                "Driver's Licence",
+                "Voters Card"
+              ],
+              "placeholder": "Choose Identification Type",
+              "validation": {
+                "message": "ID type is required"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:262,696-701,1246-1252"
+            },
+            {
+              "key": "idNumber",
+              "label": "Identification Number",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 1,
+                "maxLength": 50,
+                "message": "Identification number is required / Identification number cannot exceed 50 characters"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:263-266,1253-1258"
+            },
+            {
+              "key": "issuingBody",
+              "label": "Issuing Body",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "minLength": 2,
+                "maxLength": 100,
+                "message": "Issuing body is required / Issuing body must be at least 2 characters / Issuing body cannot exceed 100 characters"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:267-270,1259-1264"
+            },
+            {
+              "key": "issuedDate",
+              "label": "Issued Date",
+              "type": "date",
+              "required": true,
+              "validation": {
+                "maxDate": "today",
+                "message": "Issued date is required / Date cannot be in the future / Please select a valid date"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:271-279,1268-1272"
+            },
+            {
+              "key": "expiryDate",
+              "label": "Expiry Date",
+              "type": "date",
+              "required": false,
+              "validation": {
+                "minDate": "tomorrow",
+                "message": "Expiry date cannot be in the past / Please select a valid date"
+              },
+              "verification": null,
+              "helpText": "Must be after end of today when given.",
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:280-287,1273-1276"
+            },
+            {
+              "key": "sourceOfIncome",
+              "label": "Source of Income",
+              "type": "select",
+              "required": true,
+              "options": [
+                "Salary or Business Income",
+                "Investments or Dividends",
+                "Other"
+              ],
+              "otherSpecifyField": "sourceOfIncomeOther",
+              "placeholder": "Choose Income Source",
+              "validation": {
+                "message": "Source of income is required"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:288,1280-1286"
+            },
+            {
+              "key": "sourceOfIncomeOther",
+              "label": "Please specify",
+              "type": "text",
+              "required": false,
+              "requiredWhen": {
+                "field": "sourceOfIncome",
+                "op": "eq",
+                "value": "Other"
+              },
+              "showWhen": {
+                "field": "sourceOfIncome",
+                "op": "eq",
+                "value": "Other"
+              },
+              "validation": {
+                "maxLength": 100,
+                "message": "Please specify other income source"
+              },
+              "verification": null,
+              "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:289-293,1288-1295"
+            }
+          ],
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:210-295,991-1301"
+        }
+      ]
+    },
+    {
+      "id": "accounts",
+      "title": "Account Details",
+      "description": "Step 3 of 5. Sub-headings 'Naira Account Details (Required)' and 'Domiciliary Account Details (Optional)'.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "localBankName",
+          "label": "Bank Name",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 100,
+            "message": "Bank name is required / Bank name must be at least 2 characters / Bank name cannot exceed 100 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:298-301,1311-1316"
+        },
+        {
+          "key": "localAccountNumber",
+          "label": "Account Number",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "pattern": "^\\d+$",
+            "minLength": 10,
+            "maxLength": 10,
+            "message": "Account number is required / Account number must contain only digits / Account number must be exactly 10 digits"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:302-305,1317-1322"
+        },
+        {
+          "key": "localBankBranch",
+          "label": "Bank Branch",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "minLength": 2,
+            "maxLength": 100,
+            "message": "Bank branch is required / Bank branch must be at least 2 characters / Bank branch cannot exceed 100 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:306-309,1326-1331"
+        },
+        {
+          "key": "localAccountOpeningDate",
+          "label": "Account Opening Date",
+          "type": "date",
+          "required": true,
+          "validation": {
+            "maxDate": "today",
+            "message": "Account opening date is required / Date cannot be in the future / Please select a valid date"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:310-318,1332-1336"
+        },
+        {
+          "key": "foreignBankName",
+          "label": "Bank Name",
+          "type": "text",
+          "required": false,
+          "validation": {
+            "maxLength": 100,
+            "message": "Bank name cannot exceed 100 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:321-322,1343-1347"
+        },
+        {
+          "key": "foreignAccountNumber",
+          "label": "Account Number",
+          "type": "text",
+          "required": false,
+          "validation": {
+            "pattern": "^[\\d\\-]*$",
+            "maxLength": 30,
+            "message": "Account number must contain only numbers and dashes / Account number cannot exceed 30 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:323-325,1348-1352"
+        },
+        {
+          "key": "foreignBankBranch",
+          "label": "Bank Branch",
+          "type": "text",
+          "required": false,
+          "validation": {
+            "maxLength": 100,
+            "message": "Bank branch cannot exceed 100 characters"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:326-327,1355-1359"
+        },
+        {
+          "key": "foreignAccountOpeningDate",
+          "label": "Account Opening Date",
+          "type": "date",
+          "required": false,
+          "validation": {
+            "maxDate": "today",
+            "message": "Date cannot be in the future / Please select a valid date"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:328-335,1361-1364"
+        }
+      ]
+    },
+    {
+      "id": "uploads",
+      "title": "Document Uploads",
+      "description": "Step 4 of 5.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "verificationDocUrl",
+          "label": "Upload CAC Verification Document",
+          "type": "file",
+          "required": true,
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 5,
+            "message": "CAC verification document upload is required"
+          },
+          "helpText": "DocumentUploadSection documentType 'cac', formData = all watched values. Document AI compares company name (insured) and RC number (incorporationNumber), both critical; the incorporation date is not compared (key mismatch) and address is not compared. Result is advisory only: no onStatusChange and 'Corporate NFIU' is not in VERIFIED_DOCUMENT_REQUIREMENTS, so a 'failed' document still submits. Next on this step is blocked by toast 'Document Required' / 'Please upload the CAC verification document before proceeding.' if no file. Uploaded at submit to corporate-nfiu/<uuid>/<ts>_<name>; saved as gs:// URL.",
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:338-342,1370-1421"
+        }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Data Privacy & Declaration",
+      "description": "Step 5 of 5.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "agreeToDataPrivacy",
+          "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+          "type": "checkbox",
+          "required": true,
+          "validation": {
+            "message": "You must agree to data privacy"
+          },
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:345,1443-1463"
+        },
+        {
+          "key": "signature",
+          "label": "Digital Signature",
+          "type": "signature",
+          "required": true,
+          "placeholder": "Type your full name as signature",
+          "validation": {
+            "minLength": 3,
+            "maxLength": 100,
+            "message": "Digital signature is required / Signature must be at least 3 characters / Signature cannot exceed 100 characters"
+          },
+          "helpText": "Typed text input, not a drawn signature.",
+          "verification": null,
+          "sourceRef": "src/pages/nfiu/CorporateNFIU.tsx:346-349,1465-1471"
+        }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": [
+      "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+    ]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Button 'Submit Corporate NFIU'. onFinalSubmit: sanitizeData (Dates -> ISO), upload files, add status 'processing' + formType 'Corporate NFIU', then useEnhancedFormSubmit: summary dialog -> confirm -> guest identity dialog (guests) -> CAC check (skipped if signed-in autofill succeeded) with VerificationMismatchModal on mismatch; unavailable -> verified:false + reviewRequired. POST /api/submit-form -> collection corporate-nfiu-form via the backend keyword fallback ('corporate'+'nfiu'); not in CUSTOMER_FORM_CONFIGS or FORM_TYPE_PREFIXES, so ticket IDs are 'GEN-########'. Server sets status 'pending'. Confirmation email to the submitter, notification to compliance/admin roles. Success modal 'Corporate NFIU Submitted Successfully!' / 'Your Corporate NFIU form has been submitted successfully.' Error modal 'Submission Failed'. Draft auto-saved under formDraft_corporateNFIU and cleared on success. Admin: /admin/nfiu/corporate -> AdminCorporateNFIUTable; row view -> /admin/form/corporate-nfiu-form/:id -> FormViewer -> CorporateNFIUViewer. No PDF is generated on submit; admin PDF download (DynamicPDFGenerator) uses FORM_MAPPINGS 'corporate-nfiu-form'."
+  },
+  "sourceFiles": [
+    "src/pages/nfiu/CorporateNFIU.tsx",
+    "src/hooks/useEnhancedFormSubmit.ts",
+    "src/hooks/useAutoFill.ts",
+    "src/services/autoFill/FieldMapper.ts",
+    "src/hooks/useRealtimeVerificationValidation.ts",
+    "src/config/realtimeValidationConfig.ts",
+    "src/components/gemini/DocumentUploadSection.tsx",
+    "src/services/simpleVerificationMatcher.ts",
+    "src/services/fileService.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/server.js",
+    "apps/backend/src/lib/identityMatch.cjs",
+    "src/pages/admin/AdminCorporateNFIUTable.tsx",
+    "src/pages/admin/CorporateNFIUViewer.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/App.tsx",
+    "src/pages/nfiu/CorporateNFIU_fixed.tsx"
+  ],
+  "discrepancies": [
+    "src/pages/nfiu/CorporateNFIU_fixed.tsx is an empty (0-line) file, not imported or routed anywhere: dead code.",
+    "Director NINs are never checked at submit; only the company CAC is. The guest help text 'NIN will be verified when you submit' is therefore false.",
+    "Signed-in users whose CAC autofill reached 'success' skip the submit-time CAC check; no 'verified' flag is written.",
+    "CAC autofill writes a stray top-level 'companyStatus' key; NIN autofill writes stray directors[n].gender, birthstate and birthlga keys, and never fills placeOfBirth (confirmed with jsdom run of FieldMapper). Directors 4+ get no autofill or live checks.",
+    "businessTypeOccupation is autofilled from and live-compared with the CAC entity type (e.g. 'PRIVATE COMPANY LIMITED BY SHARES'), so a signed-in user who types the actual business activity is blocked from leaving step 1. officeAddress also blocks Next on <0.8 word overlap, while the submit-time check treats address as a warning only.",
+    "CAC document verification never blocks (no onStatusChange, not in VERIFIED_DOCUMENT_REQUIREMENTS) and does not compare the incorporation date because the form passes dateOfIncorporationRegistration while the matcher reads incorporationDate/registrationDate.",
+    "Summary dialog shows 'No document uploaded' for the CAC document because it checks startsWith('http') and uploads return gs:// URLs.",
+    "MultiStepForm renders its own <form> inside this page's <form ref={formRef}> (nested forms). An unused validateStep function (lines 711-724) duplicates the inline one.",
+    "CorporateNFIUViewer reads director.dateOfBirth but the form saves directors[n].dob, so director DOB shows blank for every new submission; it shows Employer Name/Phone and BVN Number (never collected), omits director country, all bank details, the CAC document, signature and the privacy checkbox.",
+    "AdminCorporateNFIUTable and its CSV show only directors 1-2 and include 'Director N BVN' columns for data the form never collects; header 'Contact Person Mobile' vs form label 'Company Contact Number'. It also merges legacy rows from 'formSubmissions'.",
+    "formMappings 'corporate-nfiu-form' lists all 25 form fields (used by the PDF/generic viewer), but the row view uses the dedicated CorporateNFIUViewer, so admin screens disagree on what is shown.",
+    "Declaration text mentions 'the claim shall be forfeited' / 'delay in settlement of claim' on a regulatory form.",
+    "website requires a URL scheme (new URL) with no hint; 'www.company.com' is rejected with 'Please enter a valid website URL'.",
+    "Not in backend CUSTOMER_FORM_CONFIGS: collection comes from the keyword fallback and the ticket prefix falls back to 'GEN'; COLLECTIONS_TO_CHECK for ticket uniqueness omits corporate-nfiu-form.",
+    "Ownership of Company uses fixed options Nigerian/Foreign/Both; Premium Payment Source and Source of Income share one option list (Salary or Business Income / Investments or Dividends / Other) - 'Salary' is an odd option for a company's premium source."
+  ]
+}

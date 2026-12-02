@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Identity update link</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">Identity collection · customer side</span><h1>"Please update your NIN" — the link page</h1><p class="muted" style="max-width: 960px">Customers on an identity list get an email or SMS from NEM with a personal link (<span class="mono">/verify/&lt;token&gt;</span>). Today one wrong attempt locks them out for good while the page still says attempts remain (B-06), and the NIN sent to the provider can differ from the one saved (B-07). Redesigned flow, panels at phone width:</p></div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-brand plain" style="align-self: flex-start">1 · Landing</span>
+        <div class="logo"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Insurance</div>
+        <h3>Hello Mr Bello, please confirm your NIN</h3>
+        <p class="small muted">NAICOM requires us to hold a verified NIN for policy <b>P/04/2023/FIR/00218</b>. It takes about 1 minute.</p>
+        <div class="why"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Not sure this is really NEM? Call +234 811 793 5563 and quote ref <b>IDL-0412</b>. We never ask for passwords or card PINs.</span></div>
+        <button class="btn btn-primary btn-block" type="button">Continue</button>
+      </div>
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-neutral plain" style="align-self: flex-start">2 · Enter NIN</span>
+        <div class="field"><label class="label" for="r1">Your NIN</label><input class="input mono" id="r1" value="2233 445 5667" style="font-size: 18px"><span class="hint">11 digits · dial *346#</span></div>
+        <div class="field"><span class="label">Date of birth</span><div class="row" style="gap: 8px"><input class="input" aria-label="Day" value="03" style="width: 64px"><input class="input" aria-label="Month" value="11" style="width: 64px"><input class="input" aria-label="Year" value="1978" style="width: 92px"></div></div>
+        <button class="btn btn-primary btn-block" type="button">Verify</button>
+        <span class="xs muted">3 attempts per link, shown honestly. The exact NIN checked is the one saved.</span>
+      </div>
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-warn plain" style="align-self: flex-start">2b · Didn't match</span>
+        <div class="alert alert-warn" style="flex-direction: column; gap: 6px"><b class="small">That didn't match NIMC's record.</b><span class="small">Check the NIN and date of birth. <b>2 attempts left.</b></span></div>
+        <div class="field"><label class="label" for="r2">Your NIN</label><input class="input mono" id="r2" value="2233 445 5667"></div>
+        <button class="btn btn-primary btn-block" type="button">Try again</button>
+        <button class="link-btn" type="button" style="align-self: flex-start">My details at NIMC are wrong</button>
+      </div>
+      <div class="card card-pad col" style="gap: 14px">
+        <span class="badge b-ok plain" style="align-self: flex-start">3 · Done</span>
+        <div style="width: 48px; height: 48px; border-radius: 50%; background: #1b7a4b; color: #fff; display: flex; align-items: center; justify-content: center"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2.5"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>Thank you — you're verified</h3>
+        <p class="small muted">Nothing else to do. This link now stops working.</p>
+      </div>
+    </div>
+    <h2>Link states</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad-sm col" style="gap: 8px"><span class="badge b-neutral">Expired</span><b>This link has expired</b><span class="small muted">Links last 14 days. Ask for a new one and we'll send it to the email and phone we have on file.</span><button class="btn btn-secondary btn-sm" type="button" style="align-self: flex-start">Send me a new link</button></div>
+      <div class="card card-pad-sm col" style="gap: 8px"><span class="badge b-ok">Already done</span><b>You've already verified</b><span class="small muted">Completed on 12 Mar 2026. No need to do anything.</span></div>
+      <div class="card card-pad-sm col" style="gap: 8px"><span class="badge b-bad">Locked after 3 tries</span><b>We'll help you finish this</b><span class="small muted">A compliance officer has been notified and will contact you within 2 working days. Or call +234 811 793 5563.</span></div>
+      <div class="card card-pad-sm col" style="gap: 8px"><span class="badge b-neutral">Not found</span><b>We can't find this link</b><span class="small muted">Check you copied the whole link from the email. Same message for any invalid token, so links can't be guessed.</span></div>
+    </div>
+    <div class="note"><b>Token rules:</b> 32 random bytes, stored hashed, 14-day expiry, single use, rate-limited per IP and per token; the page shows only the customer's title and surname and the policy number — never their stored NIN, phone or address.</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

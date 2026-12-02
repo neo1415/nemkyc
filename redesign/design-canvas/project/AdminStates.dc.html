@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+    <div class="col" style="gap: 8px"><span class="eyebrow">Staff states</span><h1>Empty, loading, error, no access</h1></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 10px; align-items: flex-start"><span class="badge b-ok">Queue empty</span><h3>You're all caught up</h3><p class="small muted">Nothing assigned to you. 8 new claims are unassigned.</p><a class="btn btn-secondary btn-sm" href="AdminClaimsQueue.dc.html">Pick up unassigned</a></div>
+      <div class="card card-pad col" style="gap: 10px; align-items: flex-start"><span class="badge b-neutral">No results</span><h3>No submissions match these filters</h3><p class="small muted">Form: Motor · Status: Declined · 1–7 Mar</p><button class="btn btn-secondary btn-sm" type="button">Clear filters</button></div>
+      <div class="card card-pad col" style="gap: 10px"><span class="badge b-info" style="align-self: flex-start">Loading table</span><div class="skeleton" style="height: 18px"></div><div class="skeleton" style="height: 18px"></div><div class="skeleton" style="height: 18px"></div><div class="skeleton" style="height: 18px; width: 70%"></div></div>
+      <div class="card card-pad col" style="gap: 10px; align-items: flex-start"><span class="badge b-bad">Provider down</span><h3>NIN checks are failing</h3><p class="small muted">VerifyData has returned errors for 12 minutes. Customers can still submit; checks retry automatically every 10 minutes.</p><a class="small strong" href="AdminSettings.dc.html">Provider settings</a></div>
+      <div class="card card-pad col" style="gap: 10px; align-items: flex-start"><span class="badge b-warn">No access</span><h3>This record is for compliance staff</h3><p class="small muted">KYC and CDD records hold NIN and BVN. Ask a super admin if you need access.</p></div>
+      <div class="card card-pad col" style="gap: 10px; align-items: flex-start"><span class="badge b-warn">Edited by someone else</span><h3>Bisi changed this record</h3><p class="small muted">Status changed to Inspection 1 min ago. Reload to see it before you save.</p><button class="btn btn-secondary btn-sm" type="button">Reload record</button></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

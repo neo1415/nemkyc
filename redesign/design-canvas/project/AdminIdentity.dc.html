@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Identity collection</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1150px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav on" href="AdminIdentity.dc.html" aria-current="page">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><span class="eyebrow">Compliance</span><h1>Identity collection</h1><p class="muted">Upload a list of policyholders missing NIN or CAC, send personal links, and track who has verified.</p></div><div class="row" style="gap: 8px"><button class="btn btn-secondary" type="button">Upload list (CSV / Excel)</button><button class="btn btn-primary" type="button">Send links…</button></div></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+        <div class="card kpi"><span class="small muted">On this list</span><span class="v">1,920</span><span class="d muted">Fire &amp; Engineering, Q1</span></div>
+        <div class="card kpi"><span class="small muted">Verified</span><span class="v">1,214</span><span class="d" style="color: #1b7a4b">63%</span></div>
+        <div class="card kpi"><span class="small muted">Link sent, not done</span><span class="v">598</span><span class="d muted">reminder in 2 days</span></div>
+        <div class="card kpi"><span class="small muted">Needs a person</span><span class="v">47</span><span class="d" style="color: #b42318">locked or no contact</span></div>
+      </div>
+      <div class="card" style="overflow: hidden">
+        <div class="row wrap" style="gap: 8px; padding: 16px 20px; border-bottom: 1px solid #eee6e4"><div class="search" style="width: 280px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search name or policy</div><span class="filter">All</span><span class="filter">Verified</span><span class="filter">Sent</span><span class="filter on">Needs a person</span><span class="filter">Not sent</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Policyholder</th><th>Policy</th><th>Type</th><th>Status</th><th>Attempts</th><th>Last contact</th><th></th></tr></thead><tbody>
+<tr><td>Mr Ade Bello</td><td><span class="mono">P/04/2023/FIR/00218</span></td><td>NIN</td><td><span class="badge b-bad">Locked · 3 tries</span></td><td>3 / 3</td><td>Email · 28 Mar</td><td><button class="btn btn-secondary btn-sm" type="button">Call &amp; resolve</button></td></tr>
+<tr><td>Okon Steel Ltd</td><td><span class="mono">P/05/2024/ENG/00071</span></td><td>CAC</td><td><span class="badge b-warn">Name mismatch</span></td><td>1 / 3</td><td>Email · 27 Mar</td><td><button class="btn btn-secondary btn-sm" type="button">Review</button></td></tr>
+<tr><td>Mrs Grace Eze</td><td><span class="mono">P/04/2023/FIR/00301</span></td><td>NIN</td><td><span class="badge b-neutral">No email or phone</span></td><td>—</td><td>—</td><td><button class="btn btn-secondary btn-sm" type="button">Add contact</button></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="note"><b>Fixes:</b> attempts are counted honestly and shown to the customer (B-06); the NIN verified is the NIN saved (B-07); links expire and are single-use; uploads accept the broker's spreadsheet as-is and map columns with a preview before anything is sent. Sending to real customers needs the owner's approval, so the first run is to a test list.</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

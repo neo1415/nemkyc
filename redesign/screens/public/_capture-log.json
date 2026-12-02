@@ -779,263 +779,525 @@
     ]
   },
   {
+    "role": "signed-out",
+    "route": "/verify/<valid-identity-token>",
+    "slug": "verify__valid-identity-token",
+    "patchedDates": false,
+    "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1449,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/verify/<token>",
+    "bodyTextLength": 1382,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
+  },
+  {
+    "role": "signed-out",
+    "route": "/verify/<valid-identity-token>",
+    "slug": "verify__valid-identity-token",
+    "patchedDates": false,
+    "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1387,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/verify/<token>",
+    "bodyTextLength": 1362,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
+  },
+  {
+    "role": "signed-out",
+    "route": "/verify/<valid-remediation-token>",
+    "slug": "verify__valid-remediation-token",
+    "patchedDates": false,
+    "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1379,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/verify/<token>",
+    "bodyTextLength": 1287,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
+  },
+  {
+    "role": "signed-out",
+    "route": "/verify/<valid-remediation-token>",
+    "slug": "verify__valid-remediation-token",
+    "patchedDates": false,
+    "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1431,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/verify/<token>",
+    "bodyTextLength": 1267,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
+  },
+  {
+    "role": "signed-out",
     "route": "/cdd/partners",
+    "slug": "cdd__partners",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 2084,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/partners",
-    "loadMs": 548,
-    "nextClicked": false,
-    "errors": [
-      "Failed to load resource: the server responded with a status of 404 (Not Found)"
-    ]
+    "bodyTextLength": 572,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/partners",
+    "slug": "cdd__partners",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1516,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/partners",
-    "loadMs": 675,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 552,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/naicom-partners",
+    "slug": "cdd__naicom-partners",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1411,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/naicom-partners",
-    "loadMs": 633,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 691,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/naicom-partners",
+    "slug": "cdd__naicom-partners",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1500,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/naicom-partners",
-    "loadMs": 633,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 671,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/individual",
+    "slug": "cdd__individual",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1562,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/individual",
-    "loadMs": 636,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 331,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/individual",
+    "slug": "cdd__individual",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1492,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/individual",
-    "loadMs": 609,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 311,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/agents",
+    "slug": "cdd__agents",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1411,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/agents",
-    "loadMs": 593,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 717,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/agents",
+    "slug": "cdd__agents",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1411,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/agents",
-    "loadMs": 611,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 697,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/brokers",
+    "slug": "cdd__brokers",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1412,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/brokers",
-    "loadMs": 623,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 694,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/cdd/brokers",
+    "slug": "cdd__brokers",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1318,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/cdd/brokers",
-    "loadMs": 607,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 674,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/config",
+    "slug": "demo__config",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1414,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/config",
-    "loadMs": 595,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 959,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/config",
+    "slug": "demo__config",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1385,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/config",
-    "loadMs": 617,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 939,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/verify/nin",
+    "slug": "demo__verify__nin",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1435,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/verify/nin",
-    "loadMs": 629,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 1046,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/verify/nin",
+    "slug": "demo__verify__nin",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1450,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/verify/nin",
-    "loadMs": 612,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 1026,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/verify/cac",
+    "slug": "demo__verify__cac",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1502,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/verify/cac",
-    "loadMs": 626,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 1183,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/demo/verify/cac",
+    "slug": "demo__verify__cac",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1536,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/demo/verify/cac",
-    "loadMs": 608,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 1163,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/verify/invalid-token-test",
+    "slug": "verify__invalid-token-test",
+    "patchedDates": false,
     "viewport": "desktop",
-    "finalUrl": "/verify/invalid-token-test",
-    "loadMs": 590,
-    "nextClicked": false,
     "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "failedRequests": [
+      "400 GET http://localhost:3002/api/remediation/verify/invalid-token-test"
+    ],
+    "extras": [],
+    "loadMs": 1540,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/verify/invalid-token-test",
+    "bodyTextLength": 325,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/verify/invalid-token-test",
+    "slug": "verify__invalid-token-test",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "failedRequests": [
+      "400 GET http://localhost:3002/api/remediation/verify/invalid-token-test"
+    ],
+    "extras": [],
+    "loadMs": 1383,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/verify/invalid-token-test",
-    "loadMs": 607,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 305,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/dashboard",
+    "slug": "dashboard",
+    "patchedDates": false,
     "viewport": "desktop",
-    "finalUrl": "/dashboard",
-    "loadMs": 612,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1415,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/auth/signin?redirect=%2Fdashboard",
+    "bodyTextLength": 213,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/dashboard",
+    "slug": "dashboard",
+    "patchedDates": false,
     "viewport": "mobile",
-    "finalUrl": "/dashboard",
-    "loadMs": 602,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1327,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/auth/signin?redirect=%2Fdashboard",
+    "bodyTextLength": 193,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/admin",
+    "slug": "admin",
+    "patchedDates": false,
     "viewport": "desktop",
-    "finalUrl": "/admin",
-    "loadMs": 591,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1540,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/auth/signin",
+    "bodyTextLength": 213,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/admin",
+    "slug": "admin",
+    "patchedDates": false,
     "viewport": "mobile",
-    "finalUrl": "/admin",
-    "loadMs": 611,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1393,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/auth/signin",
+    "bodyTextLength": 193,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/unauthorized",
+    "slug": "unauthorized",
+    "patchedDates": false,
     "viewport": "desktop",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1477,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/unauthorized",
-    "loadMs": 605,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 305,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/unauthorized",
+    "slug": "unauthorized",
+    "patchedDates": false,
     "viewport": "mobile",
+    "errors": [],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1488,
+    "stillLoadingAfter30s": false,
     "finalUrl": "/unauthorized",
-    "loadMs": 591,
-    "nextClicked": false,
-    "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+    "bodyTextLength": 285,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/this-route-does-not-exist",
+    "slug": "this-route-does-not-exist",
+    "patchedDates": false,
     "viewport": "desktop",
-    "finalUrl": "/this-route-does-not-exist",
-    "loadMs": 599,
-    "nextClicked": false,
     "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+      "404 Error: User attempted to access non-existent route: /this-route-does-not-exist"
+    ],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1384,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/this-route-does-not-exist",
+    "bodyTextLength": 91,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   },
   {
+    "role": "signed-out",
     "route": "/this-route-does-not-exist",
+    "slug": "this-route-does-not-exist",
+    "patchedDates": false,
     "viewport": "mobile",
-    "finalUrl": "/this-route-does-not-exist",
-    "loadMs": 604,
-    "nextClicked": false,
     "errors": [
-      "Firebase: Error (auth/invalid-api-key)."
-    ]
+      "404 Error: User attempted to access non-existent route: /this-route-does-not-exist"
+    ],
+    "failedRequests": [],
+    "extras": [],
+    "loadMs": 1250,
+    "stillLoadingAfter30s": false,
+    "finalUrl": "/this-route-does-not-exist",
+    "bodyTextLength": 71,
+    "blank": false,
+    "shot": true,
+    "recapturedWithEmulator": true
   }
 ]

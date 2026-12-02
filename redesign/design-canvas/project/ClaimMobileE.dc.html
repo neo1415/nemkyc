@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile resume a saved claim</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="phone" style="width: 390px; height: 844px; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <div class="mtop"><span class="logo" style="font-size: 15px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="" style="width: 28px; height: 28px">NEM Forms</span></div>
+  <div class="mbody" style="gap: 18px; padding-top: 28px">
+    <span class="eyebrow">Opened from your email</span>
+    <h1 style="font-size: 26px">Welcome back — your Motor claim is saved</h1>
+    <div class="card card-pad-sm col" style="gap: 10px">
+      <div class="row between"><b>Motor claim</b><span class="badge b-neutral">Draft</span></div>
+      <div class="progress"><span style="width: 58%"></span></div>
+      <span class="small muted">3 of 6 steps done · saved yesterday 18:20 · expires in 29 days</span>
+    </div>
+    <div class="why"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>To protect your answers, enter the code we just sent to a•••••@gmail.com.</span></div>
+    <div class="field"><label class="label" for="cd">6-digit code</label><input class="input mono" id="cd" inputmode="numeric" autocomplete="one-time-code" value="291 0"></div>
+    <button class="btn btn-primary btn-lg btn-block" type="button">Continue my claim</button>
+    <button class="link-btn" type="button" style="align-self: center">Delete this draft</button>
+    <div class="note"><b>Link states:</b> expired → "This draft has expired. Start a new claim — it takes about 12 minutes." · already submitted → "This claim was submitted on 15 Mar. Track it." · link opened on another device → still works after the code (drafts are stored on the server, not only in the browser as today).</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

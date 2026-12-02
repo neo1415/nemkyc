@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1200px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav on" href="AdminSettings.dc.html" aria-current="page">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><span class="eyebrow">Super admin</span><h1>Settings</h1></div></div>
+      <div style="display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start">
+        <nav class="col" style="gap: 2px" aria-label="Settings sections"><a class="nav" href="#" style="color: #9e3234; background: #f6e2e2">Notifications</a><a class="nav" href="#" style="color: #1d1516">Verification providers</a><a class="nav" href="#" style="color: #1d1516">Security</a><a class="nav" href="#" style="color: #1d1516">Data retention</a><a class="nav" href="#" style="color: #1d1516">Email templates</a><a class="nav" href="#" style="color: #1d1516">Branding</a></nav>
+        <div class="col" style="gap: 20px">
+          <section class="card card-pad col" style="gap: 14px">
+            <h3>Who gets emailed</h3>
+            <div class="field"><label class="label" for="s1">New support tickets</label><input class="input" id="s1" value="All super admins (3)"><span class="hint">Plus the person assigned. Complaints also go to complaints@nem-insurance.com.</span></div>
+            <div class="field"><label class="label" for="s2">New claims, by product</label><select class="select" id="s2"><option>Team inbox for each product (12 mapped)</option></select></div>
+            <label class="row small" style="gap: 8px"><input type="checkbox" checked> Daily summary to claims leads at 08:00 WAT</label>
+          </section>
+          <section class="card card-pad col" style="gap: 14px">
+            <h3>Verification providers</h3>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Check</th><th>Provider</th><th>Billed rate</th><th>Monthly budget</th><th>Status</th></tr></thead><tbody>
+<tr><td>NIN</td><td>VerifyData</td><td>₦200</td><td>₦600,000</td><td><span class="badge b-ok">Healthy · 1.3 s</span></td></tr>
+<tr><td>CAC</td><td>Datapro</td><td>₦350</td><td>₦250,000</td><td><span class="badge b-ok">Healthy · 2.1 s</span></td></tr>
+</tbody></table></div>
+            <span class="xs muted">Keys are stored in the server's secret manager and never shown here. Alert at 80% of budget.</span>
+          </section>
+          <section class="card card-pad col" style="gap: 14px">
+            <h3>Security</h3>
+            <label class="row between small"><span><b>Two-step sign-in for staff</b><br><span class="muted">Required. Today MFA is turned off in code.</span></span><span class="switch on" role="switch" aria-checked="true"></span></label>
+            <label class="row between small"><span><b>Sign staff out after inactivity</b><br><span class="muted">30 minutes</span></span><span class="switch on" role="switch" aria-checked="true"></span></label>
+            <label class="row between small"><span><b>Allow guest claims without an account</b><br><span class="muted">Tracked by reference and email code</span></span><span class="switch on" role="switch" aria-checked="true"></span></label>
+          </section>
+          <div class="sticky-foot" style="border-radius: 12px"><span class="small muted">2 unsaved changes</span><div class="grow"></div><button class="btn btn-ghost" type="button">Discard</button><button class="btn btn-primary" type="button">Save</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

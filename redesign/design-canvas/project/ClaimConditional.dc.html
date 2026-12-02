@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Conditional patterns</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">Dynamic questions</span><h1>Say Yes, and only then the follow-up appears</h1><p class="muted" style="max-width: 980px">Every conditional in the 40+ forms is one of these six patterns. Each is one rule in the Form CMS (<span class="mono">showWhen</span>). <b>Hidden fields are never validated and are cleared on submit</b> — that single rule unblocks Employers Liability, Burglary, Fire, Public Liability and the five Smart forms, which today reject hidden optional dates.</p></div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>1 · Yes → follow-ups</h3><span class="badge b-neutral plain mono">policeReported = yes</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+          <div class="col" style="gap: 10px"><span class="xs muted strong">ANSWERED "NO"</span><span class="label">Was the incident reported to the police?</span><div class="seg"><label>Yes</label><label class="on">No</label></div><span class="hint">Nothing else asked.</span></div>
+          <div class="col" style="gap: 10px"><span class="xs muted strong">ANSWERED "YES"</span><span class="label">Was the incident reported to the police?</span><div class="seg"><label class="on">Yes</label><label>No</label></div>
+            <div class="reveal col" style="gap: 12px"><div class="field"><label class="label" for="ps">Which police station?</label><input class="input" id="ps" value="Adekunle Police Division, Yaba"></div><div class="field"><span class="label">Police report <span class="opt">(optional now — add it later)</span></span><button class="btn btn-secondary btn-sm" type="button" style="align-self: flex-start">Take photo or choose file</button></div></div></div>
+        </div>
+        <span class="xs muted">Reveal slides down 160 ms; focus stays on the Yes button; screen readers hear "2 more questions added".</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>2 · Yes → a whole group</h3><span class="badge b-neutral plain mono">otherVehicleInvolved = yes</span></div>
+        <span class="label">Was another vehicle involved?</span><div class="seg"><label class="on">Yes</label><label>No</label></div>
+        <div class="reveal col" style="gap: 12px">
+          <b class="small">The other vehicle</b>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><div class="field"><label class="label" for="r1">Registration number</label><input class="input" id="r1" value="KJA 221 XY"></div><div class="field"><label class="label" for="r2">Make</label><input class="input" id="r2" value="Toyota Hiace"></div></div>
+          <b class="small">The other driver</b>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><div class="field"><label class="label" for="r3">Driver's name</label><input class="input" id="r3"></div><div class="field"><label class="label" for="r4">Driver's phone number</label><input class="input" id="r4"></div></div>
+          <span class="xs muted">+ Driver address · Injury or damage to the other vehicle · Photos of their damage</span>
+        </div>
+      </div>
+
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>3 · "Other" → please specify</h3><span class="badge b-neutral plain mono">otherSpecifyField</span></div>
+        <fieldset class="col" style="border: 0; padding: 0; margin: 0; gap: 8px"><legend class="label" style="margin-bottom: 8px">Your interest in the property</legend>
+          <div class="rcard"><span class="dot"></span>Owner</div><div class="rcard"><span class="dot"></span>Tenant</div><div class="rcard on"><span class="dot"></span>Other</div></fieldset>
+        <div class="field" style="margin-left: 32px"><label class="label" for="o1">Please specify</label><input class="input is-focus" id="o1" value="Mortgagee"></div>
+        <span class="xs muted">Fixes Yield Index and Multi-Perils Crop, where the "explain" field is wired to an option that doesn't exist, and Crop type "Other" with no specify box.</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>4 · "No" → explain</h3><span class="badge b-neutral plain mono">soleOwner = no</span></div>
+        <span class="label">Are you the sole owner of the items?</span><div class="seg"><label>Yes</label><label class="on">No</label></div>
+        <div class="reveal"><div class="field"><label class="label" for="so">Who else owns them?</label><textarea class="textarea" id="so" style="min-height: 72px">Co-owned with my business partner, Femi Ade.</textarea></div></div>
+        <span class="xs muted">Today "sole owner" defaults to No, so the explanation is visible and required before the person has answered (All Risk, Burglary).</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>5 · Ticked option → follow-up</h3><span class="badge b-neutral plain mono">causes contains pest</span></div>
+        <span class="label">What caused the loss? <span class="opt">Choose all that apply</span></span>
+        <div class="row"><span class="box on"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span>Pest or disease</div>
+        <div class="reveal" style="margin-left: 32px"><div class="field"><label class="label" for="pd">Which pest or disease?</label><input class="input" id="pd" value="Fall armyworm"></div></div>
+        <div class="row"><span class="box"></span>Flood</div>
+        <span class="xs muted">The schema gains a "contains" operator (inventory agents had to approximate it with "in"). Admin viewer and PDF use the same rule, so these answers stop disappearing for staff.</span>
+      </div>
+
+      <div class="card card-pad col" style="gap: 16px">
+        <div class="row between"><h3>6 · Honest-answer block</h3><span class="badge b-neutral plain mono">integrity questions</span></div>
+        <p class="small muted">Questions like previous claims or other insurance are asked together, each with Yes/No, <i>before</i> any follow-ups show. Visible follow-ups make people answer "No" to avoid extra work (research-forms.md principle 14).</p>
+        <div class="col" style="gap: 10px">
+          <div class="row between"><span class="small">Have you claimed before in the last 3 years?</span><div class="seg"><label>Yes</label><label>No</label></div></div>
+          <div class="row between"><span class="small">Is this vehicle insured with another company?</span><div class="seg"><label>Yes</label><label>No</label></div></div>
+          <div class="row between"><span class="small">Has your licence ever been suspended?</span><div class="seg"><label>Yes</label><label>No</label></div></div>
+        </div>
+        <span class="xs muted">Then: one follow-up page lists details only for the Yes answers.</span>
+      </div>
+    </div>
+    <div class="alert alert-warn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v5M12 18h.01"/></svg><span><b>Required means required.</b> Yes/No questions currently start pre-set to "No" and amounts start at 0, so "required" passes without an answer. In the new forms, nothing is pre-answered. Where today's forms <i>accidentally</i> accept blanks, the CMS migration keeps the current behaviour and flags it for you to confirm, so no field becomes stricter or looser without your say-so.</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1650}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motor claim step 3</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Form"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a><span class="muted">/ Motor claim</span><div class="grow"></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved 10:41</span><a class="btn btn-secondary btn-sm" href="ClaimDialogs.dc.html">Save and finish later</a></nav>
+  <div style="max-width: 1120px; margin: 0 auto; padding: 40px; display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start">
+    <aside style="flex: 1 1 240px; max-width: 260px; display: flex; flex-direction: column; gap: 16px">
+      <span class="small muted strong">Step 3 of 6 · about 7 minutes left</span>
+      <div class="progress"><span style="width: 42%"></span></div>
+      <nav class="stepper" aria-label="Steps">
+        <a class="step done" href="#"><span class="n">✓</span>About you</a>
+        <a class="step done" href="#"><span class="n">✓</span>Your vehicle &amp; policy</a>
+        <a class="step cur" href="#" aria-current="step"><span class="n">3</span>What happened</a>
+        <span class="step"><span class="n">4</span>Police &amp; other vehicle</span>
+        <span class="step"><span class="n">5</span>Witnesses &amp; photos</span>
+        <span class="step"><span class="n">6</span>Check &amp; sign</span>
+      </nav>
+      <div class="card card-pad-sm col" style="gap: 6px"><b class="small">Need help?</b><span class="xs muted">Claims line +234 811 793 5563, or <a href="CustSupport.dc.html">ask a question</a> — it opens without losing this page.</span></div>
+    </aside>
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; max-width: 640px">
+      <div class="col" style="gap: 8px"><h1>What happened</h1><p class="muted">Tell us where and when, then describe it in your own words.</p></div>
+      <div class="field"><label class="label" for="loc">Where did the incident occur?</label><span class="hint">A street, junction or landmark is fine</span><div class="affix"><input class="input" id="loc" value="Third Mainland Bridge, near Adekunle exit"><span class="suf"><button class="btn btn-ghost btn-sm" type="button">Use my location</button></span></div></div>
+      <div class="row wrap" style="gap: 20px; align-items: flex-start">
+        <div class="field"><span class="label" id="dl">Date of incident</span><span class="hint">For example, 14 03 2026</span>
+          <div class="row" style="gap: 10px" role="group" aria-labelledby="dl"><div class="field" style="width: 72px"><label class="xs muted" for="d">Day</label><input class="input" id="d" value="14"></div><div class="field" style="width: 72px"><label class="xs muted" for="m">Month</label><input class="input" id="m" value="03"></div><div class="field" style="width: 100px"><label class="xs muted" for="y">Year</label><input class="input" id="y" value="2026"></div></div></div>
+        <div class="field"><label class="label" for="t">Time of incident</label><span class="hint">Best guess is fine</span><input class="input" id="t" value="06:40" style="width: 140px; margin-top: 22px"></div>
+      </div>
+      <div class="field"><label class="label" for="desc">Full description of how the incident occurred</label><span class="hint">Which way were you going? What did the other vehicle or person do? What was damaged?</span><textarea class="textarea is-focus" id="desc" style="min-height: 168px">I was driving towards Ikeja in the middle lane at about 50 km/h. A BRT bus changed into my lane without indicating and hit my front right side. The bumper, headlamp and right wing are damaged; the car could still be driven.</textarea><div class="row between xs muted"><span>Write as much as you need</span><span>243 / 2,500</span></div></div>
+      <div class="sticky-foot" style="position: static; padding: 20px 0 0; background: transparent">
+        <a class="btn btn-ghost" href="#"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Back</a>
+        <div class="grow"></div>
+        <a class="btn btn-primary btn-lg" href="ClaimConditional.dc.html">Continue<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
+      </div>
+      <div class="note"><b>Same fields, regrouped.</b> Today's "Section 3: Incident Details" holds 17 fields including two hidden blocks. Split into "What happened" (4 fields) and "Police &amp; other vehicle" (2 questions, up to 10 follow-ups). Keys stay exactly <span class="mono">incidentLocation, incidentDate, incidentTime, incidentDescription</span> so existing records and the admin table keep working. The 2,500 limit is now enforced (today the counter doesn't stop typing).</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Support tickets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1150px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav on" href="AdminTickets.dc.html" aria-current="page">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Tickets</h1><p class="muted">From customers, brokers and staff. Super admins are emailed on every new ticket.</p></div></div>
+      <div style="display: grid; grid-template-columns: 380px 1fr; gap: 0; background: #fff; border: 1px solid #eee6e4; border-radius: 16px; overflow: hidden; min-height: 760px">
+        <div class="col" style="border-right: 1px solid #eee6e4">
+          <div class="row" style="gap: 6px; padding: 14px 16px; border-bottom: 1px solid #eee6e4"><span class="filter on">Open 3</span><span class="filter">Mine</span><span class="filter">Solved</span></div>
+          <a href="#" class="col" style="gap: 4px; padding: 14px 16px; background: #fbf3f3; border-left: 3px solid #9e3234; text-decoration: none; color: #1d1516"><div class="row between"><b class="small">T-0198 · Form won't submit</b><span class="badge b-bad">Past 1 day</span></div><span class="xs muted">Kemi Bankole · Burglary claim · 26 h</span></a>
+          <a href="#" class="col" style="gap: 4px; padding: 14px 16px; border-bottom: 1px solid #eee6e4; text-decoration: none; color: #1d1516"><div class="row between"><b class="small">T-0197 · Complaint: slow payout</b><span class="badge b-warn">Complaint</span></div><span class="xs muted">Hassan Logistics · 5 h</span></a>
+          <a href="#" class="col" style="gap: 4px; padding: 14px 16px; border-bottom: 1px solid #eee6e4; text-decoration: none; color: #1d1516"><div class="row between"><b class="small">T-0193 · Estimate upload</b><span class="badge b-info">Waiting on customer</span></div><span class="xs muted">Adaeze Okafor · 1 d</span></a>
+        </div>
+        <div class="col" style="padding: 24px; gap: 16px">
+          <div class="row between"><div class="col" style="gap: 4px"><h2>Form won't submit</h2><span class="small muted">T-0198 · Kemi Bankole · kemi.b@yahoo.com · category: A form isn't working</span></div><div class="row" style="gap: 8px"><select class="select" aria-label="Assignee" style="width: 170px"><option>Daniel O.</option></select><button class="btn btn-secondary" type="button">Mark solved</button></div></div>
+          <div class="card card-pad-sm col" style="gap: 6px; background: #faf7f5"><span class="xs muted">Attached automatically</span><span class="small mono">Page: /claims/burglary · step 3 · Chrome 131 Android · draft BUR-d-8812</span><span class="small">The Submit button does nothing. I have tried three times.</span></div>
+          <div class="alert alert-info"><span class="small"><b>Likely cause:</b> hidden optional "date of last inspection" fails validation (inventory: Burglary, Fire, Employers Liability, Public Liability, 5 Smart forms). Fixed by CMS migration; workaround: staff can submit the draft on her behalf.</span></div>
+          <div style="align-self: flex-end; max-width: 75%; background: #f6e2e2; border-radius: 14px 14px 4px 14px; padding: 12px 14px" class="small"><b>Daniel O.</b> · draft reply<br>Sorry about this, Kemi. It's a fault on our side…</div>
+          <div class="col" style="gap: 8px"><textarea class="textarea" aria-label="Reply" placeholder="Reply to Kemi (emailed to her)"></textarea><div class="row" style="gap: 8px"><button class="btn btn-primary" type="button">Send reply</button><button class="btn btn-ghost" type="button">Add internal note</button><div class="grow"></div><button class="link-btn" type="button">Submit her draft for her…</button></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; min-height: 900px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5">
+  <aside style="flex: 1 1 480px; background: #3d1012; color: #ead9d9; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px">
+    <a class="logo" href="Landing.dc.html" style="color: #fff"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a>
+    <div class="col" style="gap: 18px; max-width: 440px">
+      <h1 style="color: #ffd23f; font-size: 40px">Welcome back.</h1>
+      <p style="font-size: 17px">Track your claims, finish saved forms and download your receipts.</p>
+      <div class="col small" style="gap: 10px">
+        <div class="row"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #ffd23f"><path d="M20 6 9 17l-5-5"/></svg>No password needed — we can email you a code</div>
+        <div class="row"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #ffd23f"><path d="M20 6 9 17l-5-5"/></svg>Staff accounts always use a second step</div>
+      </div>
+    </div>
+    <span class="xs" style="color: #b08e8f">NEM Insurance Plc · NAICOM RIC 047</span>
+  </aside>
+  <main style="flex: 999 1 560px; display: flex; align-items: center; justify-content: center; padding: 48px 24px">
+    <div style="width: 420px; max-width: 100%; display: flex; flex-direction: column; gap: 22px">
+      <div class="col" style="gap: 6px"><h2>Sign in</h2><p class="muted">New here? You don't need an account to file a claim — <a href="ClaimStart.dc.html">start one now</a>.</p></div>
+      <div class="field"><label class="label" for="em">Email address</label><input class="input" id="em" type="email" autocomplete="email" value="adaeze.okafor@gmail.com"></div>
+      <button class="btn btn-primary btn-lg btn-block" type="button">Email me a sign-in code</button>
+      <div class="row" style="gap: 12px"><hr class="divider grow"><span class="xs muted">or</span><hr class="divider grow"></div>
+      <button class="btn btn-secondary btn-lg btn-block" type="button">Use my password</button>
+      <div class="note"><b>Flow.</b> Email first. If the address belongs to staff (claims, compliance, admin), the code option is hidden and the password + authenticator step is required. If no account exists we don't say so (prevents email discovery); the code email instead offers "Create your account". Code: 6 digits, 10 minutes, 5 tries, then a 15-minute pause.</div>
+      <p class="xs muted" style="text-align: center">Brokers: <a href="AuthStates.dc.html">apply for a broker account</a> · <a href="CustSupport.dc.html">Need help?</a></p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

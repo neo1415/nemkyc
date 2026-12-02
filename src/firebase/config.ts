@@ -1,8 +1,8 @@
 
 import { initializeApp } from 'firebase/app';
-import { getAuth, setPersistence, browserSessionPersistence } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { getAuth, setPersistence, browserSessionPersistence, connectAuthEmulator } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
+import { getStorage, connectStorageEmulator } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -30,6 +30,15 @@ setPersistence(auth, browserSessionPersistence)
   });
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+
+// Local development against the Firebase Local Emulator Suite (off unless explicitly enabled).
+// Use with a `demo-` project id so nothing can reach a real Firebase project.
+if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
+  const host = import.meta.env.VITE_FIREBASE_EMULATOR_HOST || '127.0.0.1';
+  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, host, 8080);
+  connectStorageEmulator(storage, host, 9199);
+}
 
 // Test Firebase connection
 console.log('Firebase initialized successfully');
