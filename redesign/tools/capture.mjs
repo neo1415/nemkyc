@@ -1,5 +1,7 @@
 // Usage: node capture.mjs <baseUrl> <outDir> <routesFile> [profileDir] [--headed]
-import { chromium } from 'playwright-core';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium; try { ({ chromium } = await import('playwright-core')); } catch { ({ chromium } = require('playwright')); }
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -8,7 +10,7 @@ const headed = process.argv.includes('--headed');
 const routes = fs.readFileSync(routesFile, 'utf8').split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#'));
 fs.mkdirSync(outDir, { recursive: true });
 
-const exe = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const exe = process.env.BROWSER || (process.platform === 'win32' ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : undefined);
 const ctx = profileDir
   ? await chromium.launchPersistentContext(profileDir, { executablePath: exe, headless: !headed, viewport: { width: 1440, height: 900 } })
   : await (await chromium.launch({ executablePath: exe, headless: !headed })).newContext({ viewport: { width: 1440, height: 900 } });

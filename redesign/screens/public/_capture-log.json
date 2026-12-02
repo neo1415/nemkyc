@@ -1,0 +1,1041 @@
+[
+  {
+    "route": "/",
+    "viewport": "desktop",
+    "finalUrl": "/",
+    "loadMs": 1189,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/",
+    "viewport": "mobile",
+    "finalUrl": "/",
+    "loadMs": 722,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "viewport": "desktop",
+    "finalUrl": "/signin",
+    "loadMs": 700,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/signin",
+    "viewport": "mobile",
+    "finalUrl": "/signin",
+    "loadMs": 699,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "viewport": "desktop",
+    "finalUrl": "/signup",
+    "loadMs": 779,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/signup",
+    "viewport": "mobile",
+    "finalUrl": "/signup",
+    "loadMs": 711,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/broker-signup",
+    "viewport": "desktop",
+    "finalUrl": "/auth/broker-signup",
+    "loadMs": 733,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/broker-signup",
+    "viewport": "mobile",
+    "finalUrl": "/auth/broker-signup",
+    "loadMs": 704,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/reset-password",
+    "viewport": "desktop",
+    "finalUrl": "/auth/reset-password",
+    "loadMs": 689,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/reset-password",
+    "viewport": "mobile",
+    "finalUrl": "/auth/reset-password",
+    "loadMs": 705,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/password-reset",
+    "viewport": "desktop",
+    "finalUrl": "/auth/password-reset",
+    "loadMs": 771,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/password-reset",
+    "viewport": "mobile",
+    "finalUrl": "/auth/password-reset",
+    "loadMs": 716,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/mfa/enroll",
+    "viewport": "desktop",
+    "finalUrl": "/auth/mfa/enroll",
+    "loadMs": 721,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/mfa/enroll",
+    "viewport": "mobile",
+    "finalUrl": "/auth/mfa/enroll",
+    "loadMs": 703,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/mfa/verify",
+    "viewport": "desktop",
+    "finalUrl": "/auth/mfa/verify",
+    "loadMs": 719,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/auth/mfa/verify",
+    "viewport": "mobile",
+    "finalUrl": "/auth/mfa/verify",
+    "loadMs": 738,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/claims",
+    "viewport": "desktop",
+    "finalUrl": "/claims",
+    "loadMs": 759,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/claims",
+    "viewport": "mobile",
+    "finalUrl": "/claims",
+    "loadMs": 750,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/claims/motor",
+    "viewport": "desktop",
+    "finalUrl": "/claims/motor",
+    "loadMs": 772,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/motor",
+    "viewport": "mobile",
+    "finalUrl": "/claims/motor",
+    "loadMs": 739,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/professional-indemnity",
+    "viewport": "desktop",
+    "finalUrl": "/claims/professional-indemnity",
+    "loadMs": 831,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/professional-indemnity",
+    "viewport": "mobile",
+    "finalUrl": "/claims/professional-indemnity",
+    "loadMs": 770,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/public-liability",
+    "viewport": "desktop",
+    "finalUrl": "/claims/public-liability",
+    "loadMs": 739,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/public-liability",
+    "viewport": "mobile",
+    "finalUrl": "/claims/public-liability",
+    "loadMs": 809,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/employers-liability",
+    "viewport": "desktop",
+    "finalUrl": "/claims/employers-liability",
+    "loadMs": 807,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/employers-liability",
+    "viewport": "mobile",
+    "finalUrl": "/claims/employers-liability",
+    "loadMs": 797,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/combined-gpa-employers-liability",
+    "viewport": "desktop",
+    "finalUrl": "/claims/combined-gpa-employers-liability",
+    "loadMs": 743,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/combined-gpa-employers-liability",
+    "viewport": "mobile",
+    "finalUrl": "/claims/combined-gpa-employers-liability",
+    "loadMs": 787,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/burglary",
+    "viewport": "desktop",
+    "finalUrl": "/claims/burglary",
+    "loadMs": 759,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/burglary",
+    "viewport": "mobile",
+    "finalUrl": "/claims/burglary",
+    "loadMs": 768,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/group-personal-accident",
+    "viewport": "desktop",
+    "finalUrl": "/claims/group-personal-accident",
+    "loadMs": 746,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/group-personal-accident",
+    "viewport": "mobile",
+    "finalUrl": "/claims/group-personal-accident",
+    "loadMs": 755,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/fire-special-perils",
+    "viewport": "desktop",
+    "finalUrl": "/claims/fire-special-perils",
+    "loadMs": 825,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/fire-special-perils",
+    "viewport": "mobile",
+    "finalUrl": "/claims/fire-special-perils",
+    "loadMs": 781,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/claims/rent-assurance",
+    "viewport": "desktop",
+    "finalUrl": "/claims/rent-assurance",
+    "loadMs": 751,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/rent-assurance",
+    "viewport": "mobile",
+    "finalUrl": "/claims/rent-assurance",
+    "loadMs": 807,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/money-insurance",
+    "viewport": "desktop",
+    "finalUrl": "/claims/money-insurance",
+    "loadMs": 755,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/money-insurance",
+    "viewport": "mobile",
+    "finalUrl": "/claims/money-insurance",
+    "loadMs": 772,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/goods-in-transit",
+    "viewport": "desktop",
+    "finalUrl": "/claims/goods-in-transit",
+    "loadMs": 789,
+    "nextClicked": true,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/goods-in-transit",
+    "viewport": "mobile",
+    "finalUrl": "/claims/goods-in-transit",
+    "loadMs": 780,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/contractors-plant-machinery",
+    "viewport": "desktop",
+    "finalUrl": "/claims/contractors-plant-machinery",
+    "loadMs": 837,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/contractors-plant-machinery",
+    "viewport": "mobile",
+    "finalUrl": "/claims/contractors-plant-machinery",
+    "loadMs": 750,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/all-risk",
+    "viewport": "desktop",
+    "finalUrl": "/claims/all-risk",
+    "loadMs": 776,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/all-risk",
+    "viewport": "mobile",
+    "finalUrl": "/claims/all-risk",
+    "loadMs": 743,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/fidelity-guarantee",
+    "viewport": "desktop",
+    "finalUrl": "/claims/fidelity-guarantee",
+    "loadMs": 745,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/fidelity-guarantee",
+    "viewport": "mobile",
+    "finalUrl": "/claims/fidelity-guarantee",
+    "loadMs": 789,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/smart-motorist-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/smart-motorist-protection",
+    "loadMs": 750,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/smart-motorist-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/smart-motorist-protection",
+    "loadMs": 739,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/smart-students-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/smart-students-protection",
+    "loadMs": 737,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/smart-students-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/smart-students-protection",
+    "loadMs": 750,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/smart-traveller-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/smart-traveller-protection",
+    "loadMs": 757,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/smart-traveller-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/smart-traveller-protection",
+    "loadMs": 751,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/smart-artisan-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/smart-artisan-protection",
+    "loadMs": 787,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/smart-artisan-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/smart-artisan-protection",
+    "loadMs": 757,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/smart-generation-z-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/smart-generation-z-protection",
+    "loadMs": 767,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/smart-generation-z-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/smart-generation-z-protection",
+    "loadMs": 772,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/nem-home-protection",
+    "viewport": "desktop",
+    "finalUrl": "/claims/nem-home-protection",
+    "loadMs": 722,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/nem-home-protection",
+    "viewport": "mobile",
+    "finalUrl": "/claims/nem-home-protection",
+    "loadMs": 757,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/farm-property-produce",
+    "viewport": "desktop",
+    "finalUrl": "/claims/farm-property-produce",
+    "loadMs": 753,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/farm-property-produce",
+    "viewport": "mobile",
+    "finalUrl": "/claims/farm-property-produce",
+    "loadMs": 773,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/livestock",
+    "viewport": "desktop",
+    "finalUrl": "/claims/livestock",
+    "loadMs": 771,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/livestock",
+    "viewport": "mobile",
+    "finalUrl": "/claims/livestock",
+    "loadMs": 769,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/poultry",
+    "viewport": "desktop",
+    "finalUrl": "/claims/poultry",
+    "loadMs": 762,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/poultry",
+    "viewport": "mobile",
+    "finalUrl": "/claims/poultry",
+    "loadMs": 738,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/fishery-fish-farm",
+    "viewport": "desktop",
+    "finalUrl": "/claims/fishery-fish-farm",
+    "loadMs": 746,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/fishery-fish-farm",
+    "viewport": "mobile",
+    "finalUrl": "/claims/fishery-fish-farm",
+    "loadMs": 728,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/yield-index-insurance",
+    "viewport": "desktop",
+    "finalUrl": "/claims/yield-index-insurance",
+    "loadMs": 752,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/yield-index-insurance",
+    "viewport": "mobile",
+    "finalUrl": "/claims/yield-index-insurance",
+    "loadMs": 751,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/claims/multi-perils-crop",
+    "viewport": "desktop",
+    "finalUrl": "/claims/multi-perils-crop",
+    "loadMs": 771,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/claims/multi-perils-crop",
+    "viewport": "mobile",
+    "finalUrl": "/claims/multi-perils-crop",
+    "loadMs": 800,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/kyc",
+    "viewport": "desktop",
+    "finalUrl": "/kyc",
+    "loadMs": 740,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/kyc",
+    "viewport": "mobile",
+    "finalUrl": "/kyc",
+    "loadMs": 733,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/kyc/individual",
+    "viewport": "desktop",
+    "finalUrl": "/kyc/individual",
+    "loadMs": 963,
+    "nextClicked": true,
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/kyc/individual",
+    "viewport": "mobile",
+    "finalUrl": "/kyc/individual",
+    "loadMs": 908,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/kyc/corporate",
+    "viewport": "desktop",
+    "finalUrl": "/kyc/corporate",
+    "loadMs": 850,
+    "nextClicked": true,
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/kyc/corporate",
+    "viewport": "mobile",
+    "finalUrl": "/kyc/corporate",
+    "loadMs": 902,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/nfiu",
+    "viewport": "desktop",
+    "finalUrl": "/nfiu",
+    "loadMs": 726,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/nfiu",
+    "viewport": "mobile",
+    "finalUrl": "/nfiu",
+    "loadMs": 729,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/nfiu/individual",
+    "viewport": "desktop",
+    "finalUrl": "/nfiu/individual",
+    "loadMs": 1079,
+    "nextClicked": true,
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/nfiu/individual",
+    "viewport": "mobile",
+    "finalUrl": "/nfiu/individual",
+    "loadMs": 938,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)",
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/nfiu/corporate",
+    "viewport": "desktop",
+    "finalUrl": "/nfiu/corporate",
+    "loadMs": 981,
+    "nextClicked": true,
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/nfiu/corporate",
+    "viewport": "mobile",
+    "finalUrl": "/nfiu/corporate",
+    "loadMs": 938,
+    "nextClicked": false,
+    "errors": [
+      "Failed to load resource: net::ERR_CONNECTION_REFUSED"
+    ]
+  },
+  {
+    "route": "/cdd",
+    "viewport": "desktop",
+    "finalUrl": "/cdd",
+    "loadMs": 789,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/cdd",
+    "viewport": "mobile",
+    "finalUrl": "/cdd",
+    "loadMs": 772,
+    "nextClicked": false,
+    "errors": []
+  },
+  {
+    "route": "/cdd/corporate",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/corporate",
+    "loadMs": 806,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/cdd/corporate",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/corporate",
+    "loadMs": 804,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/cdd/naicom-corporate",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/naicom-corporate",
+    "loadMs": 814,
+    "nextClicked": true,
+    "errors": []
+  },
+  {
+    "route": "/cdd/naicom-corporate",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/naicom-corporate",
+    "loadMs": 811,
+    "nextClicked": false,
+    "errors": [
+      "Decryption error: OperationError\n    at T2 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:14798)\n    at async H7 (http://localhost:4173/assets/index-Bf2c9OCE.js:48:15792)"
+    ]
+  },
+  {
+    "route": "/cdd/partners",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/partners",
+    "loadMs": 548,
+    "nextClicked": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "route": "/cdd/partners",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/partners",
+    "loadMs": 675,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/naicom-partners",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/naicom-partners",
+    "loadMs": 633,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/naicom-partners",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/naicom-partners",
+    "loadMs": 633,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/individual",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/individual",
+    "loadMs": 636,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/individual",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/individual",
+    "loadMs": 609,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/agents",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/agents",
+    "loadMs": 593,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/agents",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/agents",
+    "loadMs": 611,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/brokers",
+    "viewport": "desktop",
+    "finalUrl": "/cdd/brokers",
+    "loadMs": 623,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/cdd/brokers",
+    "viewport": "mobile",
+    "finalUrl": "/cdd/brokers",
+    "loadMs": 607,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/config",
+    "viewport": "desktop",
+    "finalUrl": "/demo/config",
+    "loadMs": 595,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/config",
+    "viewport": "mobile",
+    "finalUrl": "/demo/config",
+    "loadMs": 617,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/verify/nin",
+    "viewport": "desktop",
+    "finalUrl": "/demo/verify/nin",
+    "loadMs": 629,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/verify/nin",
+    "viewport": "mobile",
+    "finalUrl": "/demo/verify/nin",
+    "loadMs": 612,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/verify/cac",
+    "viewport": "desktop",
+    "finalUrl": "/demo/verify/cac",
+    "loadMs": 626,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/demo/verify/cac",
+    "viewport": "mobile",
+    "finalUrl": "/demo/verify/cac",
+    "loadMs": 608,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/verify/invalid-token-test",
+    "viewport": "desktop",
+    "finalUrl": "/verify/invalid-token-test",
+    "loadMs": 590,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/verify/invalid-token-test",
+    "viewport": "mobile",
+    "finalUrl": "/verify/invalid-token-test",
+    "loadMs": 607,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/dashboard",
+    "viewport": "desktop",
+    "finalUrl": "/dashboard",
+    "loadMs": 612,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/dashboard",
+    "viewport": "mobile",
+    "finalUrl": "/dashboard",
+    "loadMs": 602,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/admin",
+    "viewport": "desktop",
+    "finalUrl": "/admin",
+    "loadMs": 591,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/admin",
+    "viewport": "mobile",
+    "finalUrl": "/admin",
+    "loadMs": 611,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/unauthorized",
+    "viewport": "desktop",
+    "finalUrl": "/unauthorized",
+    "loadMs": 605,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/unauthorized",
+    "viewport": "mobile",
+    "finalUrl": "/unauthorized",
+    "loadMs": 591,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/this-route-does-not-exist",
+    "viewport": "desktop",
+    "finalUrl": "/this-route-does-not-exist",
+    "loadMs": 599,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  },
+  {
+    "route": "/this-route-does-not-exist",
+    "viewport": "mobile",
+    "finalUrl": "/this-route-does-not-exist",
+    "loadMs": 604,
+    "nextClicked": false,
+    "errors": [
+      "Firebase: Error (auth/invalid-api-key)."
+    ]
+  }
+]

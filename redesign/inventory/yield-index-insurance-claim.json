@@ -1,0 +1,631 @@
+{
+  "id": "yield-index-insurance-claim",
+  "title": "Yield Index Insurance",
+  "category": "claims",
+  "audience": "individual",
+  "route": "/claims/yield-index-insurance",
+  "collection": "yield-index-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured-details",
+      "title": "Policy & Insured Details",
+      "fields": [
+        {
+          "key": "policyNumber",
+          "label": "Policy Number",
+          "type": "policyNumber",
+          "required": true,
+          "validation": {
+            "message": "Policy Number is required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:324"
+        },
+        {
+          "key": "nameOfInsured",
+          "label": "Name of the Insured",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Name of the Insured is required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:325"
+        },
+        {
+          "key": "farmNameAndAddress",
+          "label": "Address of the Farm",
+          "type": "textarea",
+          "required": true,
+          "validation": {
+            "maxLength": 2500,
+            "message": "Name and Address of the Farm is required"
+          },
+          "helpText": "2500 characters max",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:326"
+        },
+        {
+          "key": "phoneNumber",
+          "label": "Phone Number",
+          "type": "phone",
+          "required": true,
+          "validation": {
+            "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+            "message": "'Phone number is required'; 'Phone number must contain at least 10 digits'; 'Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)'. Keypress filter allows only [0-9+\\-()\\s]."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:328"
+        },
+        {
+          "key": "lossDateFrom",
+          "label": "From",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Group label: 'Date and period of Loss *'",
+          "validation": {
+            "maxDate": "today",
+            "message": "'Start date is required'; 'Start date cannot be in the future'"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:343"
+        },
+        {
+          "key": "lossDateTo",
+          "label": "To",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Group label: 'Date and period of Loss *'",
+          "validation": {
+            "message": "'End date is required'; 'Enter a valid end date' (past and future dates allowed)"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:344"
+        }
+      ]
+    },
+    {
+      "id": "cause-of-loss",
+      "title": "Cause of Loss",
+      "fields": [
+        {
+          "key": "causeOfLoss",
+          "label": "Cause of loss. Please tick the box that best describes the cause of loss.",
+          "type": "multiselect",
+          "required": false,
+          "options": [
+            {
+              "value": "Fire",
+              "label": "Fire"
+            },
+            {
+              "value": "Lightning",
+              "label": "Lightning"
+            },
+            {
+              "value": "Explosion",
+              "label": "Explosion"
+            },
+            {
+              "value": "Aircraft damage",
+              "label": "Aircraft damage"
+            },
+            {
+              "value": "Windstorm Damage",
+              "label": "Windstorm Damage"
+            },
+            {
+              "value": "Flood",
+              "label": "Flood"
+            },
+            {
+              "value": "Outbreak of Pest and Disease",
+              "label": "Outbreak of Pest and Disease"
+            },
+            {
+              "value": "Drought",
+              "label": "Drought"
+            }
+          ],
+          "validation": {
+            "min": 1,
+            "message": "'At least one cause of loss is required' - only fires when the array exists and is empty (see discrepancies)"
+          },
+          "helpText": "Rendered as a list of checkboxes; stored as string[] of the option labels.",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:359"
+        },
+        {
+          "key": "pestDiseaseSpecification",
+          "label": "Please specify pest/disease",
+          "type": "text",
+          "required": false,
+          "showWhen": {
+            "field": "causeOfLoss",
+            "op": "in",
+            "value": [
+              "Outbreak of Pest and Disease"
+            ]
+          },
+          "requiredWhen": {
+            "field": "causeOfLoss",
+            "op": "in",
+            "value": [
+              "Outbreak of Pest and Disease"
+            ]
+          },
+          "placeholder": "Specify the pest or disease",
+          "validation": {
+            "message": "'Please specify pest/disease'. Condition is array-CONTAINS (causeOfLoss.includes(...)); spec has no 'contains' op so 'in' is used with that meaning."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:397"
+        },
+        {
+          "key": "otherCauseExplanation",
+          "label": "If others, please explain",
+          "type": "textarea",
+          "required": false,
+          "showWhen": {
+            "field": "causeOfLoss",
+            "op": "in",
+            "value": [
+              "Other cause of loss not listed"
+            ]
+          },
+          "requiredWhen": {
+            "field": "causeOfLoss",
+            "op": "in",
+            "value": [
+              "Other cause of loss not listed"
+            ]
+          },
+          "placeholder": "Describe the cause of loss",
+          "validation": {
+            "maxLength": 2500,
+            "message": "'Please explain the cause'. DEAD FIELD: the trigger option is not in the option list (see discrepancies)."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:406"
+        },
+        {
+          "key": "additionalLossDetails",
+          "label": "Please provide additional details explaining how the damage or loss to your crops occurred",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Provide detailed information about the loss",
+          "validation": {
+            "maxLength": 2500,
+            "message": "Additional loss details are required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:414"
+        }
+      ]
+    },
+    {
+      "id": "claim-details",
+      "title": "Stage 3 Loss Assessment",
+      "fields": [
+        {
+          "key": "cropType",
+          "label": "What type of crops were damaged",
+          "type": "radio",
+          "required": true,
+          "options": [
+            {
+              "value": "Rice",
+              "label": "Rice"
+            },
+            {
+              "value": "Maize",
+              "label": "Maize"
+            },
+            {
+              "value": "Cassava",
+              "label": "Cassava"
+            },
+            {
+              "value": "Yam",
+              "label": "Yam"
+            },
+            {
+              "value": "Sorghum",
+              "label": "Sorghum"
+            },
+            {
+              "value": "Millet",
+              "label": "Millet"
+            },
+            {
+              "value": "Wheat",
+              "label": "Wheat"
+            },
+            {
+              "value": "Other",
+              "label": "Other"
+            }
+          ],
+          "helpText": "If more than one type of crop please fill a different form for each of them",
+          "validation": {
+            "message": "Crop type is required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:431"
+        },
+        {
+          "key": "cropGrowthStage",
+          "label": "Crop Growth Stage",
+          "type": "radio",
+          "required": true,
+          "options": [
+            {
+              "value": "First Stage (Planting)",
+              "label": "First Stage (Planting)"
+            },
+            {
+              "value": "Second Stage (Flowering)",
+              "label": "Second Stage (Flowering)"
+            },
+            {
+              "value": "Third Stage (At maturity but before harvest time)",
+              "label": "Third Stage (At maturity but before harvest time)"
+            }
+          ],
+          "helpText": "Preceded by label: I/we hereby declare that the loss/damage occurred to the best of our knowledge at:",
+          "validation": {
+            "message": "Crop growth stage is required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:467"
+        },
+        {
+          "key": "costOfLandPreparation",
+          "label": "Cost of Land Preparation (₦)",
+          "type": "currency",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "placeholder": "e.g., 50000",
+          "validation": {
+            "message": "Cost of land preparation is required (only when stage is First or Second). Free text: type=\"text\", no numeric validation."
+          },
+          "helpText": "Inside box 'Stage 1 & 2 Cost Details'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:502"
+        },
+        {
+          "key": "costOfPlanting",
+          "label": "Cost of Planting (₦)",
+          "type": "currency",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "placeholder": "e.g., 30000",
+          "validation": {
+            "message": "Cost of planting is required (only when stage is First or Second). Free text: type=\"text\", no numeric validation."
+          },
+          "helpText": "Inside box 'Stage 1 & 2 Cost Details'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:509"
+        },
+        {
+          "key": "costOfHerbicides",
+          "label": "Cost of Herbicides (₦)",
+          "type": "currency",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "placeholder": "e.g., 20000",
+          "validation": {
+            "message": "Cost of herbicides is required (only when stage is First or Second). Free text: type=\"text\", no numeric validation."
+          },
+          "helpText": "Inside box 'Stage 1 & 2 Cost Details'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:516"
+        },
+        {
+          "key": "costOfFertilizer",
+          "label": "Cost of Fertilizer (₦)",
+          "type": "currency",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "placeholder": "e.g., 40000",
+          "validation": {
+            "message": "Cost of fertilizer is required (only when stage is First or Second). Free text: type=\"text\", no numeric validation."
+          },
+          "helpText": "Inside box 'Stage 1 & 2 Cost Details'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:523"
+        },
+        {
+          "key": "quantitySalvaged",
+          "label": "Quantity Salvaged",
+          "type": "text",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "in",
+            "value": [
+              "First Stage (Planting)",
+              "Second Stage (Flowering)"
+            ]
+          },
+          "placeholder": "e.g., 2 bags",
+          "validation": {
+            "message": "Quantity salvaged is required (only when stage is First or Second)"
+          },
+          "helpText": "Inside box 'Stage 1 & 2 Cost Details'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:531"
+        },
+        {
+          "key": "proportionOfLoss",
+          "label": "Proportion of Loss",
+          "type": "radio",
+          "required": false,
+          "requiredWhen": {
+            "field": "cropGrowthStage",
+            "op": "eq",
+            "value": "Third Stage (At maturity but before harvest time)"
+          },
+          "showWhen": {
+            "field": "cropGrowthStage",
+            "op": "eq",
+            "value": "Third Stage (At maturity but before harvest time)"
+          },
+          "options": [
+            {
+              "value": "Less than one-quarter",
+              "label": "Less than one-quarter"
+            },
+            {
+              "value": "About one-quarter of the crop",
+              "label": "About one-quarter of the crop"
+            },
+            {
+              "value": "About one-third of the crop",
+              "label": "About one-third of the crop"
+            },
+            {
+              "value": "About half of the crop",
+              "label": "About half of the crop"
+            },
+            {
+              "value": "More than half of the crop",
+              "label": "More than half of the crop"
+            }
+          ],
+          "validation": {
+            "message": "Proportion of loss is required (only when Third Stage)"
+          },
+          "helpText": "Inside box 'Stage 3 Loss Assessment'",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:548"
+        },
+        {
+          "key": "claimEstimate",
+          "label": "Claim estimate (Naira)",
+          "type": "currency",
+          "required": true,
+          "placeholder": "e.g., 500000",
+          "helpText": "Inside box 'General Claim Information'",
+          "validation": {
+            "message": "Claim estimate is required. Free text (type=\"text\"), no numeric validation."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:578"
+        },
+        {
+          "key": "estimatedAreaOfDamage",
+          "label": "Estimated Area of Damage (hectares)",
+          "type": "text",
+          "required": true,
+          "placeholder": "e.g., 5.5",
+          "validation": {
+            "message": "Estimated area of damage is required. Free text, no numeric validation."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:586"
+        },
+        {
+          "key": "numberOfFarmersAffected",
+          "label": "Number of Farmers Affected",
+          "type": "number",
+          "required": true,
+          "placeholder": "e.g., 10",
+          "validation": {
+            "min": 1,
+            "message": "'Number of farmers affected is required' / 'Must be at least 1'. An emptied input yields the raw yup typeError 'numberOfFarmersAffected must be a `number` type, but the final value was: `NaN` (cast from the value `\"\"`).'. HTML min=\"1\". Stored as a number (yup cast)."
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:594"
+        },
+        {
+          "key": "previousLossParticulars",
+          "label": "Previous Loss Particulars",
+          "type": "textarea",
+          "required": true,
+          "placeholder": "Provide details of any previous losses",
+          "validation": {
+            "maxLength": 2500,
+            "message": "Previous loss particulars are required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:603"
+        },
+        {
+          "key": "contactDetailsAtLossPremises",
+          "label": "Contact Details at Loss Premises",
+          "type": "text",
+          "required": true,
+          "placeholder": "Phone number or contact person at the farm",
+          "validation": {
+            "message": "Contact details at loss premises are required"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:610"
+        }
+      ]
+    },
+    {
+      "id": "data-privacy-declaration",
+      "title": "Data Privacy Policy & Declaration",
+      "fields": [
+        {
+          "key": "dataPrivacyNotice",
+          "label": "Data Privacy",
+          "type": "static",
+          "required": false,
+          "helpText": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:628 (display only, not stored)"
+        },
+        {
+          "key": "agreeToDataPrivacy",
+          "label": "I agree to the data privacy terms",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree to data privacy policy"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:638"
+        },
+        {
+          "key": "declarationNotice",
+          "label": "Declaration",
+          "type": "static",
+          "required": false,
+          "helpText": "Declaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:659 (display only, not stored)"
+        },
+        {
+          "key": "declarationTrue",
+          "label": "I/We declare that the statements above are true",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree to the declaration"
+          },
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:669"
+        },
+        {
+          "key": "signature",
+          "label": "Full Name (Digital Signature)",
+          "type": "signature",
+          "required": true,
+          "defaultValue": "",
+          "validation": {
+            "message": "Full Name (Digital Signature) is required"
+          },
+          "helpText": "Plain text input (typed full name).",
+          "sourceRef": "src/pages/claims/YieldIndexInsuranceClaim.tsx:689"
+        }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": [
+      "I agree to the data privacy terms",
+      "I/We declare that the statements above are true"
+    ]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Flow: Submit -> full yup validation -> FormSummaryDialog -> confirm -> guest identity dialog if not signed in -> POST /api/submit-form {formData, formType:'Yield Index Insurance Claim'} -> Firestore 'yield-index-claims' (transaction + idempotency record). Customer confirmation email '<formType> Submission Confirmation - Ticket #<id>'; staff email to specialriskclaims@nem-insurance.com plus claim staff for this collection (unit admin abimboladada@nem-insurance.com; fallback role 'claims'). No PDF at submit; admins download a PDF on demand from FormViewer (/admin/form/yield-index-claims/:id). Admin list: AdminYieldIndexClaimsTable at /admin/yield-index-claims. SuccessModal 'Claim Submitted Successfully!'. Draft cleared on success."
+  },
+  "sourceFiles": [
+    "src/pages/claims/YieldIndexInsuranceClaim.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "src/components/common/DatePicker.tsx",
+    "src/hooks/useEnhancedFormSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "src/App.tsx",
+    "src/pages/admin/AdminYieldIndexClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "apps/backend/server.js"
+  ],
+  "discrepancies": [
+    "causeOfLoss is NOT actually required on a fresh form: schema is yup.array().of(yup.string()).min(1) with no .required(), and defaultValues has no causeOfLoss, so an untouched (undefined) value passes both the step-2 trigger and the final submit (verified with yup 1.6.1). It only blocks if the user ticks and then unticks every box (empty array). The asterisk says required.",
+    "Dead conditional: otherCauseExplanation ('If others, please explain') and its yup .when() require causeOfLoss to include 'Other cause of loss not listed', but that option is not in causeOfLossOptions (Fire, Lightning, Explosion, Aircraft damage, Windstorm Damage, Flood, Outbreak of Pest and Disease, Drought). The field can never appear or be required. formMappings labels it 'Please explain the cause'.",
+    "cropType has an 'Other' option but there is no 'please specify' field.",
+    "Step-level validation gaps: stepFieldMappings step 1 lists only causeOfLoss and additionalLossDetails (not pestDiseaseSpecification); step 2 omits costOfLandPreparation, costOfPlanting, costOfHerbicides, costOfFertilizer, quantitySalvaged and proportionOfLoss. These conditional requirements are only enforced at the final 'Submit' on the declaration step, so the user is told about them after leaving the step.",
+    "Step 3 (id 'claim-details') is titled 'Stage 3 Loss Assessment' even though it contains crop type, growth stage, Stage 1&2 costs and general claim info; the inner Stage-3 box has the same heading. Summary dialog calls it 'Claim Details'.",
+    "Label vs message mismatch: field label 'Address of the Farm' but key farmNameAndAddress, required message 'Name and Address of the Farm is required', summary 'Farm Name and Address', admin table 'Farm Name & Address'.",
+    "Field label 'Claim estimate (Naira)' vs viewer 'Claim Estimate (Naira)'; viewer label for cropGrowthStage concatenates the pre-label: 'I/we hereby declare that the loss/damage occurred to the best of our knowledge at: Crop Growth Stage'.",
+    "Money/area fields (costOf*, claimEstimate, estimatedAreaOfDamage) are free-text inputs (type=\"text\") with no numeric validation; stored as strings.",
+    "numberOfFarmersAffected uses yup.number(): clearing the input produces the raw yup typeError message instead of 'Number of farmers affected is required'. Stored as a number.",
+    "Conditional fields are not cleared when the controlling choice changes (e.g. switch from First Stage to Third Stage keeps costOf* values; unticking 'Outbreak of Pest and Disease' keeps pestDiseaseSpecification), so stale values are submitted.",
+    "Dates: DatePicker stores a Date but schema is yup.string(); resolver returns cast values, so lossDateFrom/lossDateTo are submitted as Date.toString() strings (e.g. 'Mon Jan 05 2026 00:00:00 GMT+0100 (...)'), not ISO. No check that lossDateTo >= lossDateFrom; lossDateFrom cannot be in the future.",
+    "Client sets status:'processing' but server overwrites with 'pending'. Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, claim (lifecycle block), idempotencyKeyHash; client adds signatureDate and formType.",
+    "Ticket prefix: customerFormPolicy.cjs lists ticketPrefix 'YIX', but apps/backend/server.js FORM_TYPE_PREFIXES only includes CUSTOMER_FORM_CONFIGS (KYC/CDD), so the actual ticket is 'GEN-xxxxxxxx'.",
+    "No email field on this form: confirmation email goes to the signed-in/guest account email. submitterName falls back to account displayName / 'Valued Customer' (nameOfInsured is not used).",
+    "Error handling: page does not render showError/errorMessage from useEnhancedFormSubmit, so failed submissions are silent after the summary dialog closes.",
+    "MultiStepForm receives onSubmit={formMethods.handleSubmit(onFinalSubmit)} and itself wraps onSubmit in formMethods.handleSubmit, so validation runs twice (harmless). stepFieldMappings is passed alongside isSubmitting.",
+    "FormViewer bug: 'phoneNumber' is in FormViewer's flat-director key list, so organizeFieldsWithMapping synthesises a directors array and shouldShowField hides phoneNumber; the Phone Number row never appears in the admin submission viewer (admin table/CSV and PDF do show it).",
+    "FormViewer/PDF conditional bug: formMappings conditionals use strict equality. pestDiseaseSpecification has {dependsOn:'causeOfLoss', value:'Outbreak of Pest and Disease'} but causeOfLoss is an array, so it is never shown in viewer or PDF. costOfLandPreparation/costOfPlanting/costOfHerbicides/costOfFertilizer/quantitySalvaged depend on value 'First Stage (Planting)' only, so for 'Second Stage (Flowering)' claims these required values are hidden in the viewer and PDF.",
+    "formMappings puts additionalLossDetails in a separate 'Damage Description' section and lossDateFrom/To in 'Loss Period'; the form collects additionalLossDetails on the Cause of Loss step. formMappings marks signature editable:true here (Smart forms: false).",
+    "Admin table (AdminYieldIndexClaimsTable.tsx): no ticketId, signature, declarationTrue, agreeToDataPrivacy or signatureDate column; FormData interface types causeOfLoss as string though it is stored as string[] (rendered via String(), i.e. comma-joined). Status filter offers only All/Pending/Approved/Rejected.",
+    "Header shows CardTitle 'Yield Index Insurance' with CardDescription 'Claim Form'; claims list (ClaimsForms.tsx) calls it 'Yield Index Insurance Claim'. Success message: 'Your Yield Index insurance claim has been submitted...'.",
+    "No file uploads, no identity verification. Drafts auto-saved via useFormDraft('yieldIndexClaim').",
+    "Guests allowed (GuestIdentityDialog name+email; backend provisions account, emails set-password link; Turnstile guest session when enabled)."
+  ]
+}

@@ -1,0 +1,409 @@
+{
+  "id": "smart-artisan-protection-claim",
+  "title": "Smart Artisan Protection Claim Form",
+  "category": "claims",
+  "audience": "individual",
+  "route": "/claims/smart-artisan-protection",
+  "collection": "smart-artisan-protection-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-information",
+      "title": "Section 1: Policy Information",
+      "fields": [
+        {
+          "key": "policyNumber",
+          "label": "Policy Number",
+          "type": "policyNumber",
+          "required": true,
+          "validation": {
+            "message": "Policy number is required"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:292"
+        },
+        {
+          "key": "periodOfCoverFrom",
+          "label": "Period of Cover: From",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "maxDate": "today",
+            "message": "'Start date is required' if empty; 'Start date cannot be in the future' if after today (createFromDateValidation)"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:295"
+        },
+        {
+          "key": "periodOfCoverTo",
+          "label": "Period of Cover: To",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "message": "'End date is required' if empty; 'Enter a valid end date' if unparseable; past dates allowed (createToDateValidation)"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:296"
+        }
+      ]
+    },
+    {
+      "id": "insured-details",
+      "title": "Section 2: Insured Details",
+      "fields": [
+        {
+          "key": "nameOfInsured",
+          "label": "Insured Name",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Insured name is required"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:308"
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "type": "textarea",
+          "required": true,
+          "validation": {
+            "maxLength": 2500,
+            "message": "Address is required"
+          },
+          "helpText": "2500 characters max",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:309"
+        },
+        {
+          "key": "phone",
+          "label": "Phone",
+          "type": "phone",
+          "required": true,
+          "validation": {
+            "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+            "message": "'Phone number is required'; 'Phone number must contain at least 10 digits'; 'Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)'. Keypress filter only allows [0-9+\\-()\\s]. Server also requires /^[\\d\\s\\+\\-\\(\\)]+$/."
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:311"
+        },
+        {
+          "key": "email",
+          "label": "Email",
+          "type": "email",
+          "required": true,
+          "validation": {
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+            "message": "'Email is required'; 'Please enter a valid email address'. Server also runs isEmail() on formData.email."
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:323"
+        }
+      ]
+    },
+    {
+      "id": "details-of-loss",
+      "title": "Section 3: Details of Loss",
+      "fields": [
+        {
+          "key": "accidentDate",
+          "label": "Accident Date",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "maxDate": "today",
+            "message": "'Start date is required' if empty; 'Start date cannot be in the future' if after today (createFromDateValidation)"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:335"
+        },
+        {
+          "key": "accidentTime",
+          "label": "Accident Time",
+          "type": "time",
+          "required": true,
+          "validation": {
+            "message": "Accident time is required"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:336"
+        },
+        {
+          "key": "accidentLocation",
+          "label": "Place of Accident",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Place of accident is required"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:339"
+        },
+        {
+          "key": "accidentDescription",
+          "label": "Please describe incident",
+          "type": "textarea",
+          "required": true,
+          "validation": {
+            "maxLength": 2500,
+            "message": "Please describe incident is required"
+          },
+          "helpText": "2500 characters max",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:340"
+        },
+        {
+          "key": "injuryDescription",
+          "label": "Particulars of Injuries",
+          "type": "textarea",
+          "required": false,
+          "validation": {
+            "maxLength": 2500
+          },
+          "helpText": "2500 characters max",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:341"
+        },
+        {
+          "key": "witnesses",
+          "label": "Name and Address of Witnesses",
+          "type": "repeater",
+          "required": false,
+          "minItems": 0,
+          "defaultValue": [],
+          "helpText": "'Add Witness' button appends {name:'', address:''}; each row titled 'Witness N' with a trash-icon remove button. No max.",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:346",
+          "children": [
+            {
+              "key": "name",
+              "label": "Witness Name",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "message": "Witness name is required"
+              },
+              "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:373"
+            },
+            {
+              "key": "address",
+              "label": "Witness Address",
+              "type": "textarea",
+              "required": true,
+              "validation": {
+                "maxLength": 2500,
+                "message": "Witness address is required"
+              },
+              "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:374"
+            }
+          ]
+        },
+        {
+          "key": "doctorNameAddress",
+          "label": "Name and Address of Doctor in attendance",
+          "type": "textarea",
+          "required": false,
+          "validation": {
+            "maxLength": 2500
+          },
+          "helpText": "2500 characters max",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:381"
+        },
+        {
+          "key": "isUsualDoctor",
+          "label": "Is he your usual Doctor?",
+          "type": "select",
+          "required": false,
+          "showWhen": {
+            "field": "doctorNameAddress",
+            "op": "truthy"
+          },
+          "placeholder": "Select Yes or No",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes"
+            },
+            {
+              "value": "no",
+              "label": "No"
+            }
+          ],
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:384"
+        },
+        {
+          "key": "totalIncapacityFrom",
+          "label": "From",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Rendered under heading 'Total Incapacity Period'. No asterisk. See discrepancies: effectively required at final submit.",
+          "validation": {
+            "maxDate": "today",
+            "message": "Empty value fails with yup default '<key> is invalid' at final submit; future date: 'Start date cannot be in the future'"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:395"
+        },
+        {
+          "key": "totalIncapacityTo",
+          "label": "To",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Rendered under heading 'Total Incapacity Period'. No asterisk. See discrepancies.",
+          "validation": {
+            "message": "Empty value fails with yup default '<key> is invalid' at final submit"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:396"
+        },
+        {
+          "key": "partialIncapacityFrom",
+          "label": "From",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Rendered under heading 'Partial Incapacity Period'. No asterisk. See discrepancies.",
+          "validation": {
+            "maxDate": "today",
+            "message": "Empty value fails with yup default '<key> is invalid' at final submit; future date: 'Start date cannot be in the future'"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:403"
+        },
+        {
+          "key": "partialIncapacityTo",
+          "label": "To",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "helpText": "Rendered under heading 'Partial Incapacity Period'. No asterisk. See discrepancies.",
+          "validation": {
+            "message": "Empty value fails with yup default '<key> is invalid' at final submit"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:404"
+        },
+        {
+          "key": "otherInsurerName",
+          "label": "Name of any other insurers concerned with this accident",
+          "type": "text",
+          "required": false,
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:410"
+        },
+        {
+          "key": "otherInsurerAddress",
+          "label": "Address of any other insurers concerned with this accident",
+          "type": "textarea",
+          "required": false,
+          "validation": {
+            "maxLength": 2500
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:411"
+        },
+        {
+          "key": "otherInsurerPolicyNumber",
+          "label": "Policy number of any other insurers concerned with this accident",
+          "type": "text",
+          "required": false,
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:412"
+        }
+      ]
+    },
+    {
+      "id": "data-privacy-policy",
+      "title": "Section 4: Data Privacy Policy",
+      "fields": [
+        {
+          "key": "dataPrivacyNotice",
+          "label": "Data Privacy",
+          "type": "static",
+          "required": false,
+          "helpText": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:425 (display only, not stored)"
+        },
+        {
+          "key": "agreeToDataPrivacy",
+          "label": "I agree to the data privacy terms",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree to data privacy policy"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:435"
+        },
+        {
+          "key": "declarationNotice",
+          "label": "Declaration",
+          "type": "static",
+          "required": false,
+          "helpText": "Declaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:456 (display only, not stored)"
+        },
+        {
+          "key": "declarationTrue",
+          "label": "I/We declare that the statements above are true",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree to the declaration"
+          },
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:466"
+        },
+        {
+          "key": "signature",
+          "label": "Full Name (Digital Signature)",
+          "type": "signature",
+          "required": true,
+          "validation": {
+            "message": "Signature is required"
+          },
+          "helpText": "Plain text input (typed full name), not a drawn signature.",
+          "sourceRef": "src/pages/claims/SmartArtisanProtectionClaim.tsx:486"
+        }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": [
+      "I agree to the data privacy terms",
+      "I/We declare that the statements above are true"
+    ]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Flow: Submit Claim -> full yup validation -> FormSummaryDialog (summary + 'Important Notice') -> confirm -> guest identity dialog if not signed in -> POST /api/submit-form {formData, formType:'Smart Artisan Protection Claim'}. Server writes to Firestore 'smart-artisan-protection-claims' in a transaction with an idempotency record (form-submission-idempotency). Customer gets '<formType> Submission Confirmation - Ticket #<id>' email; staff email goes to unit mailbox genaccidentclaims@nem-insurance.com plus claim staff for this collection (fallback: 'claims' role). Unit admin per config: nathanielaina@nem-insurance.com. No PDF on submit; admins can download a PDF on demand from FormViewer (/admin/form/smart-artisan-protection-claims/:id) via DynamicPDFGenerator. SuccessModal: 'Claim Submitted Successfully!' / 'Your Smart Artisan Protection claim has been submitted and is being processed. You will receive a confirmation email shortly.' Draft cleared on success. Admin list: AdminSmartArtisanProtectionClaimsTable (route /admin/smart-artisan-protection-claims); viewer: src/pages/admin/FormViewer.tsx with FORM_MAPPINGS['smart-artisan-protection-claims']."
+  },
+  "sourceFiles": [
+    "src/pages/claims/SmartArtisanProtectionClaim.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "src/components/common/DatePicker.tsx",
+    "src/hooks/useEnhancedFormSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "src/App.tsx",
+    "src/pages/admin/AdminSmartArtisanProtectionClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "apps/backend/server.js"
+  ],
+  "discrepancies": [
+    "BLOCKING BUG: totalIncapacityFrom, totalIncapacityTo, partialIncapacityFrom, partialIncapacityTo are declared `createFromDateValidation().optional()` / `createToDateValidation().optional()`, show no asterisk and are absent from stepFieldMappings, but the shared custom test in src/utils/validation.ts (`if (!value) return false;`) still runs on undefined values, so the final 'Submit Claim' (formMethods.handleSubmit over the whole schema in MultiStepForm) fails unless all four dates are filled. Verified with yup 1.6.1: `{}` -> ['a is invalid']. The toast shows the raw yup default e.g. 'totalIncapacityFrom is invalid' while the user is on step 4. Marked required:true per rule 1; the intended behaviour is clearly optional.",
+    "No cross-field check that periodOfCoverTo >= periodOfCoverFrom or incapacity To >= From. periodOfCoverFrom/accidentDate/incapacity From dates must be today or earlier; To dates accept any valid date (past or future).",
+    "Dates: DatePicker stores a JS Date, but the schema is yup.string(), and @hookform/resolvers (raw=false) returns the CAST values, so dates are submitted as Date.prototype.toString() strings, e.g. 'Mon Jan 05 2026 00:00:00 GMT+0100 (West Africa Standard Time)', not ISO. signatureDate is added after validation so it is a Date serialised to ISO by JSON.stringify.",
+    "Client sets status:'processing' in onFinalSubmit but the server overwrites it with status:'pending' (forms.cjs submissionData spreads formData first). FormViewer falls back to 'processing' only if status is missing.",
+    "Client sends formType and the server sets formType again (same value). Server adds: ticketId, timestamp, createdAt (en-GB date string), submittedAt, submittedBy (lower-cased account/guest email), userUid, submittedByUid, status:'pending', claim (claimLifecycle.initialClaimBlock()), idempotencyKeyHash. Client adds signatureDate.",
+    "Ticket prefix: customerFormPolicy.cjs CLAIM_FORM_CONFIGS lists ticketPrefix 'SAP' and src/utils/ticketIdGenerator.ts lists 'SAP', but the server generator (apps/backend/server.js FORM_TYPE_PREFIXES) is built only from CUSTOMER_FORM_CONFIGS (KYC/CDD), so this form actually gets the DEFAULT prefix 'GEN-xxxxxxxx'.",
+    "Error handling: the page does not destructure/render showError/errorMessage from useEnhancedFormSubmit, so a failed submission (500, 403 HUMAN_CHECK_REQUIRED, 400 validation, 'account exists' error) closes the summary dialog and shows nothing to the user (no error modal, no toast).",
+    "The confirmation email is sent to the account/guest email (req.user.email), not necessarily the 'Email' (email) field typed in the form. submitterName used in emails is formData.name || insuredFirstName || companyName || firstName+lastName || account displayName || 'Valued Customer'; nameOfInsured is NOT used, so the email greets the account holder / 'Valued Customer'.",
+    "FormViewer (src/pages/admin/FormViewer.tsx organizeFieldsWithMapping/shouldShowField) treats 'email' as a flat director field: because email is non-empty it synthesises data.directors and deletes/hides 'email', so the Email row never appears in the admin submission viewer for this form (the Admin table/CSV and the PDF, which uses raw formData, do show it).",
+    "FormViewer and PDF: formMappings marks isUsualDoctor with conditional {dependsOn:'doctorNameAddress', value:'not_empty'}, but both FormViewer.shouldShowField and DynamicPDFGenerator compare with strict equality (doctorNameAddress === 'not_empty'), so isUsualDoctor is never shown in the viewer or the PDF.",
+    "Admin viewer/PDF never show signatureDate or ticketId as mapped fields (ticketId is shown in the FormViewer header; signature/declarationTrue/agreeToDataPrivacy/signatureDate are footer-only in the PDF via PDF_FOOTER_FIELD_KEYS).",
+    "Labels differ between form, summary dialog, admin table and viewer: e.g. form 'Please describe incident' vs summary 'Incident Description' vs table 'Accident Description'; form 'Phone' vs summary/viewer 'Phone Number'; form 'Is he your usual Doctor?' vs viewer 'Is this your usual doctor?'; form 'Accident Date/Time' vs viewer 'Date/Time of Accident'.",
+    "Schema error message 'Please describe incident is required' is ungrammatical (copied verbatim).",
+    "FormSelect for isUsualDoctor: value written via setValue without shouldValidate; values are lower-case 'yes'/'no' while labels are 'Yes'/'No'.",
+    "isUsualDoctor is only rendered when doctorNameAddress is truthy, but its value is not cleared if doctorNameAddress is later emptied, so a stale isUsualDoctor can be submitted.",
+    "No file uploads, no NIN/BVN/CAC verification and no draft-independent autofill on this form. Drafts are auto-saved via useFormDraft('smartArtisanProtectionClaim') (AuthContext saveFormDraft) on every change.",
+    "Guests: not signed in is allowed; at confirm the GuestIdentityDialog asks for name + email and the backend provisions an account and emails a set-password link (409 ACCOUNT_EXISTS -> sign-in prompt). Cloudflare Turnstile guest session is required when enabled (guestProtection.requireHumanCheck).",
+    "Admin table (AdminSmartArtisanProtectionClaimsTable.tsx) columns/CSV: no ticketId, signature, declarationTrue, agreeToDataPrivacy or signatureDate column; status filter offers only All/Pending/Approved/Rejected. The table interface declares an unused 'supportingDocuments' field the form never collects."
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "kyc-chooser",
+  "title": "KYC Forms",
+  "category": "kyc",
+  "audience": "any",
+  "route": "/kyc",
+  "collection": "(none - navigation page, writes nothing)",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "choices",
+      "title": "KYC Forms",
+      "description": "Intro: 'KYC forms are for customer onboarding and verification. Complete your Know Your Customer verification to access our insurance services.' Blue note 'KYC vs NFIU Forms:' 'KYC forms are for customer onboarding and verification, while NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit. If you need to submit NFIU forms, please visit the NFIU Forms page.' (link /nfiu). Amber note 'Important Note:' 'All KYC forms must be completed accurately and all required documents must be uploaded. False or incomplete information may result in rejection of your application.' Each card has 'Copy Link' (copies window.origin + path; shows 'Link Copied' for 3 s) and 'Start <title>' link.",
+      "fields": [
+        { "key": "(link) /kyc/individual", "label": "Individual KYC", "type": "static", "required": false, "verification": null, "helpText": "Description: 'Know Your Customer form for individual applicants'. Required Documents: Valid government ID; Proof of address; Passport photograph; Employment details.", "sourceRef": "src/pages/kyc/KYCForms.tsx:23-35" },
+        { "key": "(link) /kyc/corporate", "label": "Corporate KYC", "type": "static", "required": false, "verification": null, "helpText": "Description: 'Know Your Customer form for corporate entities'. Required Documents: Certificate of incorporation; Memorandum of association; Directors information; Financial statements.", "sourceRef": "src/pages/kyc/KYCForms.tsx:36-49" }
+      ]
+    }
+  ],
+  "postSubmit": { "emailToCustomer": false, "emailToAdmins": false, "pdfGenerated": false, "notes": "Navigation only." },
+  "sourceFiles": ["src/pages/kyc/KYCForms.tsx", "src/App.tsx"],
+  "discrepancies": [
+    "Listed 'Required Documents' do not match what the forms collect: Individual KYC has no proof-of-address, passport-photograph or employment-document upload (only NIN document + optional additional ID); Corporate KYC only takes an optional CAC certificate (no memorandum of association, no financial statements)."
+  ]
+}

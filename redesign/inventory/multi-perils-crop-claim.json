@@ -1,0 +1,187 @@
+{
+  "id": "multi-perils-crop-claim",
+  "title": "Multi-Perils Crop Insurance",
+  "category": "claims",
+  "audience": "any",
+  "route": "/claims/multi-perils-crop",
+  "collection": "multi-perils-crop-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured-details",
+      "title": "Policy & Insured Details",
+      "fields": [
+        { "key": "policyNumber", "label": "Policy Number", "type": "policyNumber", "required": true, "validation": { "message": "Policy Number is required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:326" },
+        { "key": "nameOfInsured", "label": "Name of the Insured", "type": "text", "required": true, "validation": { "message": "Name of the Insured is required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:327" },
+        { "key": "farmNameAndAddress", "label": "Address of the Farm", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Name and Address of the Farm is required" }, "helpText": "2500 characters max", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:328" },
+        { "key": "phoneNumber", "label": "Phone Number", "type": "phone", "required": true, "validation": { "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$", "minLength": 10, "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)" }, "helpText": "Keypress filter allows only [0-9+-()\\s] (src/pages/claims/MultiPerilsCropClaim.tsx:335-340). Validation: createPhoneValidation() -> validatePhone() in src/utils/validation.ts:918 (>=10 digits AND regex).", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:329" },
+        { "key": "lossDateFrom", "label": "From", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "helpText": "Group label: 'Date and period of Loss *'. DatePicker accepts typed DD/MM/YYYY or calendar. Validation: createFromDateValidation() (src/utils/validation.ts:1113, validateFromDate:999).", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:346" },
+        { "key": "lossDateTo", "label": "To", "type": "date", "required": true, "validation": { "message": "End date is required / Enter a valid end date" }, "helpText": "Group label: 'Date and period of Loss *'. No future-date limit and no check that To >= From (validateToDate:1028 only checks parseable).", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:347" }
+      ]
+    },
+    {
+      "id": "cause-of-loss",
+      "title": "Cause of Loss",
+      "fields": [
+        {
+          "key": "causeOfLoss",
+          "label": "Cause of loss. Please tick the box that best describes the cause of loss.",
+          "type": "multiselect",
+          "required": true,
+          "options": [
+            { "value": "Fire", "label": "Fire" },
+            { "value": "Lightning", "label": "Lightning" },
+            { "value": "Explosion", "label": "Explosion" },
+            { "value": "Aircraft damage", "label": "Aircraft damage" },
+            { "value": "Windstorm Damage", "label": "Windstorm Damage" },
+            { "value": "Flood", "label": "Flood" },
+            { "value": "Outbreak of Pest and Disease", "label": "Outbreak of Pest and Disease" },
+            { "value": "Drought", "label": "Drought" }
+          ],
+          "validation": { "min": 1, "message": "At least one cause of loss is required" },
+          "helpText": "Rendered as a list of checkboxes; stored as string[]",
+          "verification": null,
+          "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:360-396"
+        },
+        { "key": "pestDiseaseSpecification", "label": "Please specify pest/disease", "type": "text", "required": false, "requiredWhen": { "field": "causeOfLoss", "op": "in", "value": "Outbreak of Pest and Disease" }, "showWhen": { "field": "causeOfLoss", "op": "in", "value": "Outbreak of Pest and Disease" }, "placeholder": "Specify the pest or disease", "validation": { "message": "Please specify pest/disease" }, "helpText": "Condition semantics: causeOfLoss (array) includes the value", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:398-405" },
+        { "key": "otherCauseExplanation", "label": "If others, please explain", "type": "textarea", "required": false, "requiredWhen": { "field": "causeOfLoss", "op": "in", "value": "Other cause of loss not listed" }, "showWhen": { "field": "causeOfLoss", "op": "in", "value": "Other cause of loss not listed" }, "placeholder": "Describe the cause of loss", "validation": { "maxLength": 2500, "message": "Please explain the cause" }, "helpText": "DEAD FIELD: 'Other cause of loss not listed' is not one of the causeOfLoss options, so this can never be shown or required.", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:407-414" },
+        { "key": "lossDescription", "label": "Please provide additional details explaining how the damage or loss to your crops occurred", "type": "textarea", "required": true, "placeholder": "Provide detailed information about the loss and damage", "validation": { "maxLength": 2500, "message": "Loss description is required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:416-421" }
+      ]
+    },
+    {
+      "id": "claim-details",
+      "title": "Stage 3 Loss Assessment",
+      "fields": [
+        {
+          "key": "cropType",
+          "label": "What type of crops were damaged",
+          "type": "radio",
+          "required": true,
+          "options": [
+            { "value": "Rice", "label": "Rice" },
+            { "value": "Maize", "label": "Maize" },
+            { "value": "Cassava", "label": "Cassava" },
+            { "value": "Yam", "label": "Yam" },
+            { "value": "Sorghum", "label": "Sorghum" },
+            { "value": "Millet", "label": "Millet" },
+            { "value": "Wheat", "label": "Wheat" },
+            { "value": "Vegetables", "label": "Vegetables" },
+            { "value": "Fruits", "label": "Fruits" },
+            { "value": "Other", "label": "Other" }
+          ],
+          "helpText": "If more than one type of crop please fill a different form for each of them",
+          "validation": { "message": "Crop type is required" },
+          "verification": null,
+          "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:432-463"
+        },
+        {
+          "key": "cropGrowthStage",
+          "label": "Crop Growth Stage",
+          "type": "radio",
+          "required": true,
+          "options": [
+            { "value": "First Stage (Planting)", "label": "First Stage (Planting)" },
+            { "value": "Second Stage (Flowering)", "label": "Second Stage (Flowering)" },
+            { "value": "Third Stage (At maturity but before harvest time)", "label": "Third Stage (At maturity but before harvest time)" }
+          ],
+          "helpText": "Preceded by a second label: 'I/we hereby declare that the loss/damage occurred to the best of our knowledge at:'",
+          "validation": { "message": "Crop growth stage is required" },
+          "verification": null,
+          "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:465-496"
+        },
+        { "key": "stage12CostDetailsHeading", "label": "Stage 1 & 2 Cost Details", "type": "static", "required": false, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "helpText": "Sub-heading only; not stored", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:502" },
+        { "key": "costOfLandPreparation", "label": "Cost of Land Preparation (₦)", "type": "currency", "required": false, "requiredWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "placeholder": "e.g., 50000", "validation": { "message": "Cost of land preparation is required" }, "helpText": "Plain text input (type=text); no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:504-510" },
+        { "key": "costOfPlanting", "label": "Cost of Planting (₦)", "type": "currency", "required": false, "requiredWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "placeholder": "e.g., 30000", "validation": { "message": "Cost of planting is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:511-517" },
+        { "key": "costOfHerbicides", "label": "Cost of Herbicides (₦)", "type": "currency", "required": false, "requiredWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "placeholder": "e.g., 20000", "validation": { "message": "Cost of herbicides is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:518-524" },
+        { "key": "costOfFertilizer", "label": "Cost of Fertilizer (₦)", "type": "currency", "required": false, "requiredWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "placeholder": "e.g., 40000", "validation": { "message": "Cost of fertilizer is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:525-531" },
+        { "key": "quantitySalvaged", "label": "Quantity Salvaged", "type": "text", "required": false, "requiredWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "showWhen": { "field": "cropGrowthStage", "op": "in", "value": ["First Stage (Planting)", "Second Stage (Flowering)"] }, "placeholder": "e.g., 2 bags", "validation": { "message": "Quantity salvaged is required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:533-539" },
+        { "key": "stage3LossAssessmentHeading", "label": "Stage 3 Loss Assessment", "type": "static", "required": false, "showWhen": { "field": "cropGrowthStage", "op": "eq", "value": "Third Stage (At maturity but before harvest time)" }, "helpText": "Sub-heading only; not stored", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:546" },
+        {
+          "key": "proportionOfLoss",
+          "label": "Proportion of Loss",
+          "type": "radio",
+          "required": false,
+          "requiredWhen": { "field": "cropGrowthStage", "op": "eq", "value": "Third Stage (At maturity but before harvest time)" },
+          "showWhen": { "field": "cropGrowthStage", "op": "eq", "value": "Third Stage (At maturity but before harvest time)" },
+          "options": [
+            { "value": "Less than one-quarter", "label": "Less than one-quarter" },
+            { "value": "About one-quarter of the crop", "label": "About one-quarter of the crop" },
+            { "value": "About one-third of the crop", "label": "About one-third of the crop" },
+            { "value": "About half of the crop", "label": "About half of the crop" },
+            { "value": "More than half of the crop", "label": "More than half of the crop" }
+          ],
+          "validation": { "message": "Proportion of loss is required" },
+          "verification": null,
+          "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:544-575"
+        },
+        { "key": "generalClaimInformationHeading", "label": "General Claim Information", "type": "static", "required": false, "helpText": "Sub-heading only; not stored", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:579" },
+        { "key": "areaAffected", "label": "Area affected (hectares)", "type": "text", "required": true, "placeholder": "e.g., 5.5", "validation": { "message": "Area affected is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:580-586" },
+        { "key": "claimEstimate", "label": "Claim estimate (Naira)", "type": "currency", "required": true, "placeholder": "e.g., 500000", "validation": { "message": "Claim estimate is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:588-594" },
+        { "key": "estimatedAreaOfDamage", "label": "Estimated Area of Damage (hectares)", "type": "text", "required": true, "placeholder": "e.g., 5.5", "validation": { "message": "Estimated area of damage is required" }, "helpText": "Plain text input; no numeric validation", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:596-602" },
+        { "key": "previousLossParticulars", "label": "Previous Loss Particulars", "type": "textarea", "required": true, "placeholder": "Provide details of any previous losses", "validation": { "maxLength": 2500, "message": "Previous loss particulars are required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:604-609" },
+        { "key": "contactDetailsAtLossPremises", "label": "Contact Details at Loss Premises", "type": "text", "required": true, "placeholder": "Phone number or contact person at the farm", "validation": { "message": "Contact details at loss premises are required" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:611-617" }
+      ]
+    },
+    {
+      "id": "data-privacy-declaration",
+      "title": "Data Privacy Policy & Declaration",
+      "fields": [
+        { "key": "dataPrivacyText", "label": "Data Privacy", "type": "static", "required": false, "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:629-636" },
+        { "key": "agreeToDataPrivacy", "label": "I agree to the data privacy terms", "type": "checkbox", "required": true, "defaultValue": false, "validation": { "message": "You must agree to data privacy policy" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:638-658" },
+        { "key": "declarationText", "label": "Declaration", "type": "static", "required": false, "helpText": "See declaration.text", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:660-667" },
+        { "key": "declarationTrue", "label": "I/We declare that the statements above are true", "type": "checkbox", "required": true, "defaultValue": false, "validation": { "message": "You must agree to the declaration" }, "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:669-689" },
+        { "key": "signature", "label": "Full Name (Digital Signature)", "type": "signature", "required": true, "defaultValue": "", "validation": { "message": "Full Name (Digital Signature) is required" }, "helpText": "Typed full name in a text input (not a drawn signature)", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:691" },
+        { "key": "signatureDate", "label": "(not shown) signature date", "type": "datetime", "required": false, "helpText": "Not a visible input. Set to new Date() in onFinalSubmit and stored with the submission.", "verification": null, "sourceRef": "src/pages/claims/MultiPerilsCropClaim.tsx:263-268" }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": ["I agree to the data privacy terms", "I/We declare that the statements above are true"]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Flow: MultiStepForm (per-step trigger of stepFieldMappings) -> formMethods.handleSubmit (full yup schema) -> onFinalSubmit adds signatureDate=new Date(), status='processing', formType='Multi-Perils Crop Insurance Claim' -> useEnhancedFormSubmit.handleSubmit shows FormSummaryDialog -> confirmSubmit. If not signed in, GuestIdentityDialog asks for name+email (or sign-in); backend provisions an account and emails a set-password link. POST /api/submit-form (apps/backend/src/routes/forms.cjs:659) writes to Firestore 'multi-perils-crop-claims' (customerFormPolicy.cjs CLAIM_FORM_CONFIGS: ticketPrefix 'MPC', policyRisk 'MultiPeril Cropping', unit recipient SPECIAL_RISK_UNIT) adding ticketId, formType, timestamp, createdAt (en-GB string), submittedAt, submittedBy (lower-cased email), userUid, submittedByUid, status='pending' (overrides client 'processing'), claim lifecycle block, idempotencyKeyHash, idempotencyKey. Emails: confirmation to submitter email with ticket ID; staff notification (generateAdminNotificationHTML with formData) to the unit mailbox + staff assigned to the collection, falling back to role 'claims'. No PDF generated at submit; admins can download a PDF from FormViewer (DynamicPDFGenerator using formMappings['multi-perils-crop-claims']). Draft auto-saved via useFormDraft('multiPerilsCropClaim') and cleared on success. Success modal: 'Claim Submitted Successfully!' / 'Your Multi-Perils Crop insurance claim has been submitted and is being processed. You will receive a confirmation email shortly.'"
+  },
+  "sourceFiles": [
+    "src/pages/claims/MultiPerilsCropClaim.tsx",
+    "src/App.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "src/components/common/DatePicker.tsx",
+    "src/hooks/useEnhancedFormSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/pages/admin/AdminMultiPerilsCropClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts"
+  ],
+  "discrepancies": [
+    "Dead conditional: otherCauseExplanation is shown/required only when causeOfLoss includes 'Other cause of loss not listed', but that value is not in causeOfLossOptions (MultiPerilsCropClaim.tsx:281-290). The field can never appear; there is no 'Other' cause option at all.",
+    "cropType has an 'Other' option but no 'please specify' field.",
+    "Label/key mismatch: label is 'Address of the Farm' but key is farmNameAndAddress, yup message says 'Name and Address of the Farm is required', and summary dialog says 'Farm Name and Address'. Admin table header: 'Farm Name & Address'.",
+    "Step 3 title is 'Stage 3 Loss Assessment' (step id 'claim-details') although it shows crop type, growth stage, Stage 1&2 costs and general info for every stage; the same title is reused for the Stage 3 sub-box. Summary dialog calls it 'Claim Details'.",
+    "stepFieldMappings (lines 274-279) omit the conditionally required fields pestDiseaseSpecification, otherCauseExplanation, costOfLandPreparation, costOfPlanting, costOfHerbicides, costOfFertilizer, quantitySalvaged and proportionOfLoss. 'Next' therefore does not block on them; they are only caught by the full-schema handleSubmit on the final Submit, where the error sits on an earlier step that is no longer visible (MultiStepForm only toasts on step validation). UNSURE whether the user sees any message in that case.",
+    "Dates: lossDateFrom/lossDateTo are held as Date objects but validated with yup.string(); yupResolver returns cast values, so they are submitted/stored as Date.toString() text (e.g. 'Mon Jan 05 2026 00:00:00 GMT+0100 (West Africa Standard Time)'), not ISO or Timestamp. Verified by casting with yup 1.6.1 locally.",
+    "No check that lossDateTo >= lossDateFrom; lossDateTo may be in the future.",
+    "All money/area fields (costOf*, claimEstimate, areaAffected, estimatedAreaOfDamage) are free text with no numeric validation.",
+    "Stale values: switching cropGrowthStage after typing costs (or vice versa) does not clear the hidden fields; they are still submitted and stored.",
+    "Client sends status='processing' but the backend overwrites it with status='pending' (forms.cjs:733). FormViewer defaults a missing status to 'processing'.",
+    "Admin FormViewer and PDF (formMappings.ts:3155-3277) use strict equality for conditionals: pestDiseaseSpecification/otherCauseExplanation depend on causeOfLoss === '<string>' but causeOfLoss is an array, so these two fields are NEVER shown in the viewer or PDF even when filled.",
+    "Admin FormViewer and PDF show the cost fields and quantitySalvaged only when cropGrowthStage === 'First Stage (Planting)'; for 'Second Stage (Flowering)' the required, collected cost fields are hidden in viewer and PDF.",
+    "formMappings label for otherCauseExplanation is 'Please explain the cause' vs form label 'If others, please explain'; viewer labels 'Area Affected (hectares)' / 'Claim Estimate (Naira)' differ in case from form labels. Viewer puts lossDescription in a separate 'Damage Description' section and dates in a 'Loss Period' section (form has them in Cause of Loss / Policy steps).",
+    "Admin table (AdminMultiPerilsCropClaimsTable.tsx) and CSV do not show agreeToDataPrivacy, declarationTrue, signature, signatureDate, ticketId or formType. FormViewer does not list signatureDate or ticketId. PDF omits Declaration & Signature section body (rendered as footer per pdfFieldPolicy).",
+    "PDF declaration text ends 'non-fulfillment of requirement.' while the form says 'non-fulfillment of requirements.' (DynamicPDFGenerator.tsx:69).",
+    "Phone input also has an HTML pattern attribute '[0-9+\\-\\(\\)\\s]*' which is not enforced (form onSubmit preventDefault; submit via button handler).",
+    "Card header shows 'Multi-Perils Crop Insurance' with description 'Claim Form'; formType string stored is 'Multi-Perils Crop Insurance Claim'.",
+    "No file uploads on this form (no supporting documents/photos are collected)."
+  ]
+}

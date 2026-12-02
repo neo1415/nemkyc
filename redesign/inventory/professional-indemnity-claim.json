@@ -1,0 +1,135 @@
+{
+  "id": "professional-indemnity-claim",
+  "title": "Professional Indemnity Claim Form",
+  "category": "claims",
+  "audience": "any",
+  "route": "/claims/professional-indemnity",
+  "collection": "professional-indemnity-claims",
+  "storageFolder": "professional-indemnity-claims/",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured",
+      "title": "Policy & Insured Details",
+      "description": "Sub-headings: 'Policy Information', 'Insured Information'",
+      "fields": [
+        { "key": "policyNumber", "label": "Policy Number", "type": "policyNumber", "required": true, "placeholder": "Enter policy number", "validation": { "message": "Policy number is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:484-489" },
+        { "key": "coverageFromDate", "label": "Period of Cover - From", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:492-496" },
+        { "key": "coverageToDate", "label": "Period of Cover - To", "type": "date", "required": true, "validation": { "message": "End date is required / Enter a valid end date" }, "helpText": "No To >= From check", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:497-501" },
+        { "key": "insuredName", "label": "Name of Insured", "type": "text", "required": true, "placeholder": "Enter name of insured", "validation": { "message": "Name of insured is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:511-516" },
+        { "key": "companyName", "label": "Company Name", "type": "text", "required": false, "placeholder": "Enter company name (if applicable)", "helpText": "Backend caps formData.companyName at 200 chars", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:517-522" },
+        { "key": "title", "label": "Title", "type": "select", "required": true, "placeholder": "Select title", "options": [ { "value": "Mr", "label": "Mr" }, { "value": "Mrs", "label": "Mrs" }, { "value": "Chief", "label": "Chief" }, { "value": "Dr", "label": "Dr" }, { "value": "Other", "label": "Other" } ], "validation": { "message": "Title is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:526-537" },
+        { "key": "dateOfBirth", "label": "Date of Birth", "type": "date", "required": true, "validation": { "maxDate": "today minus 18 years", "message": "Date of birth is required / Date of birth cannot be in the future / You must be at least 18 years old to submit a claim" }, "helpText": "createDOBValidation() (src/utils/validation.ts:955): must be >= 18 years old", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:538-542" },
+        { "key": "gender", "label": "Gender", "type": "select", "required": true, "placeholder": "Select gender", "options": [ { "value": "Male", "label": "Male" }, { "value": "Female", "label": "Female" }, { "value": "Other", "label": "Other" } ], "validation": { "message": "Gender is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:543-552" },
+        { "key": "address", "label": "Address", "type": "textarea", "required": true, "placeholder": "Enter full address", "validation": { "message": "Address is required" }, "helpText": "Shows a '{n}/2500' counter but no maxLength is applied to the textarea (FormTextarea here does not pass maxLength)", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:555-561" },
+        { "key": "phone", "label": "Phone", "type": "phone", "required": true, "placeholder": "Enter phone number", "validation": { "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$", "minLength": 10, "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)" }, "helpText": "type=tel adds keypress filter [\\d+-()\\s]", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:564-570" },
+        { "key": "email", "label": "Email", "type": "email", "required": true, "placeholder": "Enter email address", "validation": { "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", "message": "Email is required / Please enter a valid email address" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:571-577" }
+      ]
+    },
+    {
+      "id": "claimant-claim",
+      "title": "Claimant & Claim Details",
+      "description": "Sub-headings: 'Claimant Information', 'Claim Information'",
+      "fields": [
+        { "key": "claimantName", "label": "Full Name of Claimant", "type": "text", "required": true, "placeholder": "Enter claimant's full name", "validation": { "message": "Claimant name is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:595-600" },
+        { "key": "claimantAddress", "label": "Address of Claimant", "type": "textarea", "required": true, "placeholder": "Enter claimant's full address", "validation": { "message": "Claimant address is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:602-608" },
+        { "key": "claimNature", "label": "What is the precise nature of the claim or the circumstances which might give rise to a claim?", "type": "textarea", "required": true, "placeholder": "Describe the nature of the claim in detail", "validation": { "message": "Nature of claim is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:616-622" },
+        { "key": "firstAwareDate", "label": "On what date did you first become aware of the claim or circumstance?", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:625-629" },
+        { "key": "claimMadeDate", "label": "On what date was the Claim or intimation of a Claim first made to you?", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:630-634" },
+        { "key": "intimationMode", "label": "Was the intimation of the Claim oral or written?", "type": "select", "required": true, "placeholder": "Select option", "options": [ { "value": "oral", "label": "Oral" }, { "value": "written", "label": "Written" } ], "validation": { "message": "Please specify if intimation was oral or written" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:637-645" },
+        { "key": "writtenIntimation", "label": "Written Intimation Document (PDF, max 3MB)", "type": "file", "required": false, "showWhen": { "field": "intimationMode", "op": "eq", "value": "written" }, "validation": { "accept": [".pdf"], "maxSizeMB": 10 }, "helpText": "Not in yup schema, optional. Kept in component state (uploadedFiles) and uploaded only when 'Submit Claim' is pressed via POST /api/public/upload; stored as a gs:// URL. FileUpload caps size at min(maxSize, MAX_FILE_SIZE_MB=10) and no maxSize is passed, so the real limit is 10MB despite the label.", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:647-654" },
+        { "key": "oralDetails", "label": "If ORAL above, please give \"first person\" account of the conversation", "type": "textarea", "required": false, "requiredWhen": { "field": "intimationMode", "op": "eq", "value": "oral" }, "showWhen": { "field": "intimationMode", "op": "eq", "value": "oral" }, "placeholder": "Provide details of the conversation (i.e. \"he said\", \"I said\")", "validation": { "message": "Oral details are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:656-664" },
+        { "key": "amountClaimed", "label": "What amount, if any, is claimed?", "type": "currency", "required": false, "placeholder": "Enter amount claimed", "validation": { "message": "Please enter a valid number" }, "helpText": "input type=number; yup.number().typeError(...) not required. If the user types and then clears the box the value becomes '' and validation FAILS with 'Please enter a valid number' (verified locally with yup 1.6.1). Stored as the raw input STRING (submission uses watch() values, not yup-cast values).", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:666-671" }
+      ]
+    },
+    {
+      "id": "contract-response",
+      "title": "Contract & Response Details",
+      "description": "Sub-headings: 'Retainer/Contract Information', 'Your Response to the Claim'",
+      "fields": [
+        { "key": "retainerDetails", "label": "What were you retained/contracted to do?", "type": "textarea", "required": true, "placeholder": "Describe the nature of your professional engagement", "validation": { "message": "Retainer details are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:688-694" },
+        { "key": "contractInWriting", "label": "Was your contract evidenced in writing?", "type": "select", "required": true, "placeholder": "Select option", "options": [ { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" } ], "validation": { "message": "Please specify if contract was in writing" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:696-704" },
+        { "key": "contractDocument", "label": "Contract Document (PDF, max 3MB)", "type": "file", "required": false, "showWhen": { "field": "contractInWriting", "op": "eq", "value": "yes" }, "validation": { "accept": [".pdf"], "maxSizeMB": 10 }, "helpText": "Optional; not validated. Real size cap 10MB (see writtenIntimation).", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:706-713" },
+        { "key": "contractDetails", "label": "Details of contract and its terms", "type": "textarea", "required": false, "requiredWhen": { "field": "contractInWriting", "op": "eq", "value": "no" }, "showWhen": { "field": "contractInWriting", "op": "eq", "value": "no" }, "placeholder": "Describe the contract details and terms", "validation": { "message": "Contract details are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:715-723" },
+        { "key": "workPerformedFrom", "label": "When did you perform the work giving rise to the claim? From", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:726-730" },
+        { "key": "workPerformedTo", "label": "To", "type": "date", "required": true, "validation": { "message": "End date is required / Enter a valid end date" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:731-735" },
+        { "key": "workPerformerHeading", "label": "Who is the person within the company who actually performed the task or against whom the claim or potential claim is principally directed?", "type": "static", "required": false, "helpText": "Group heading (h4) over the four workPerformer* fields; not stored", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:739-741" },
+        { "key": "workPerformerName", "label": "Name", "type": "text", "required": true, "placeholder": "Enter name", "validation": { "message": "Work performer name is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:743-748" },
+        { "key": "workPerformerTitle", "label": "Title", "type": "text", "required": true, "placeholder": "Enter title", "validation": { "message": "Work performer title is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:749-754" },
+        { "key": "workPerformerDuties", "label": "Duties", "type": "text", "required": true, "placeholder": "Enter duties", "validation": { "message": "Work performer duties are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:755-760" },
+        { "key": "workPerformerContact", "label": "Contact details", "type": "text", "required": true, "placeholder": "Enter contact information", "validation": { "message": "Work performer contact is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:761-766" },
+        { "key": "responseComments", "label": "What are your comments in response to the Claim or the fact or circumstance which might give rise to a claim?", "type": "textarea", "required": true, "placeholder": "Provide your response to the claim", "validation": { "message": "Response comments are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:776-782" },
+        { "key": "quantumComments", "label": "Comments on the quantum of the claim", "type": "textarea", "required": true, "placeholder": "Provide comments on the amount claimed", "validation": { "message": "Quantum comments are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:784-790" },
+        { "key": "estimatedLiability", "label": "What is your estimate of your potential monetary liability, if any, to the Claimant?", "type": "currency", "required": true, "placeholder": "Enter estimated liability amount", "validation": { "message": "Estimated liability is required / Please enter a valid number" }, "helpText": "input type=number; yup.number().required(). Empty input shows the typeError 'Please enter a valid number'. Stored as raw input STRING.", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:792-798" },
+        { "key": "additionalInfo", "label": "Are there additional detail about which you wish to advise, or which may be of interest to an Insurer that will provide a better understanding of this matter?", "type": "select", "required": true, "placeholder": "Select option", "options": [ { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" } ], "validation": { "message": "Please specify if you have additional information" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:800-808" },
+        { "key": "additionalDetails", "label": "Additional details", "type": "textarea", "required": false, "requiredWhen": { "field": "additionalInfo", "op": "eq", "value": "yes" }, "showWhen": { "field": "additionalInfo", "op": "eq", "value": "yes" }, "placeholder": "Provide additional details", "validation": { "message": "Additional details are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:810-818" },
+        { "key": "additionalDocument", "label": "Additional Document (if needed)", "type": "file", "required": false, "showWhen": { "field": "additionalInfo", "op": "eq", "value": "yes" }, "validation": { "accept": [".pdf", ".jpg", ".png"], "maxSizeMB": 10 }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:819-824" },
+        { "key": "solicitorInstructed", "label": "Have you instructed a solicitor?", "type": "select", "required": true, "placeholder": "Select option", "options": [ { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" } ], "validation": { "message": "Please specify if solicitor was instructed" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:828-836" },
+        { "key": "solicitorName", "label": "Name", "type": "text", "required": false, "requiredWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "showWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "placeholder": "Enter solicitor name", "helpText": "Inside box headed 'Solicitor Information'", "validation": { "message": "Solicitor name is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:842-847" },
+        { "key": "solicitorCompany", "label": "Company", "type": "text", "required": false, "requiredWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "showWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "placeholder": "Enter solicitor company", "validation": { "message": "Solicitor company is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:848-853" },
+        { "key": "solicitorAddress", "label": "Address", "type": "textarea", "required": false, "requiredWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "showWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "placeholder": "Enter solicitor address", "validation": { "message": "Solicitor address is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:855-861" },
+        { "key": "solicitorRates", "label": "Charge Out Rates", "type": "text", "required": false, "requiredWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "showWhen": { "field": "solicitorInstructed", "op": "eq", "value": "yes" }, "placeholder": "Enter solicitor rates", "validation": { "message": "Solicitor rates are required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:863-868" }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Declaration & Signature",
+      "fields": [
+        { "key": "dataPrivacyText", "label": "Data Privacy", "type": "static", "required": false, "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:884-891" },
+        { "key": "agreeToDataPrivacy", "label": "I agree to the data privacy terms", "type": "checkbox", "required": true, "defaultValue": false, "validation": { "message": "You must agree to data privacy" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:893-913" },
+        { "key": "declarationText", "label": "Declaration", "type": "static", "required": false, "helpText": "See declaration.text", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:915-922" },
+        { "key": "declarationTrue", "label": "I agree that statements are true", "type": "checkbox", "required": true, "defaultValue": false, "validation": { "message": "You must confirm the declaration is true" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:924-944" },
+        { "key": "signature", "label": "Signature of policyholder (digital signature)", "type": "signature", "required": true, "defaultValue": "", "placeholder": "Type your full name as signature", "validation": { "message": "Signature is required" }, "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:946-951" },
+        { "key": "(display only) date", "label": "Date", "type": "static", "required": false, "helpText": "Disabled input showing today's date (ISO yyyy-mm-dd, UTC). NOT stored: no signatureDate is added to the payload for this form.", "verification": null, "sourceRef": "src/pages/claims/ProfessionalIndemnityClaimForm.tsx:953-956" }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": ["I agree to the data privacy terms", "I agree that statements are true"]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Different pipeline from the agricultural forms: MultiStepForm Submit runs formMethods.handleSubmit (full yup) -> onFinalSubmit only opens a custom 'Confirm Your Submission' dialog (CompleteFormReview of watch() values) -> 'Submit Claim' calls handleSubmit(watchedValues) with RAW (uncast) values -> uploads each selected file via uploadFile() to POST /api/public/upload (stored at '<collection root>/<uuid>/<ts>_<name>' in Storage, value saved is gs://...) -> adds status='processing', formType='Professional Indemnity Claim' -> useAuthRequiredSubmit.handleSubmitWithAuth: if signed out, GuestIdentityDialog (name+email, or sign in); POST /api/submit-form -> Firestore 'professional-indemnity-claims' (ticket prefix 'PID', policyRisk 'Professional Indemnity', GEN_ACCIDENT unit mailbox). Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status='pending', claim lifecycle block, idempotencyKeyHash. Confirmation email to account email; staff notification to unit + assigned staff. No PDF at submit; admin PDF from FormViewer. Draft key 'professionalIndemnity'. Success modal title 'Professional Indemnity Claim Submitted!' (formType 'Professional Indemnity Claim', loading text 'Your professional indemnity claim is being processed and submitted...'). If files were attached before a sign-in redirect, resume asks the user to re-attach them."
+  },
+  "sourceFiles": [
+    "src/pages/claims/ProfessionalIndemnityClaimForm.tsx",
+    "src/App.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "src/components/common/DatePicker.tsx",
+    "src/components/common/FileUpload.tsx",
+    "src/config/filePolicy.ts",
+    "src/services/fileService.ts",
+    "src/hooks/useAuthRequiredSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/pages/admin/AdminProfessionalIndemnityClaimsTable.tsx",
+    "src/pages/admin/AdminUnifiedTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx"
+  ],
+  "discrepancies": [
+    "Submitted values are the RAW react-hook-form values (watch()), not the yup-cast values: dates are Date objects (sent as ISO strings, UTC; DatePicker sets local midnight so a Nigerian user's date becomes the previous day 23:00Z), and amountClaimed/estimatedLiability are stored as STRINGS even though validated as numbers. Agricultural forms in this batch store dates as Date.toString() text instead - formats differ across forms.",
+    "amountClaimed is labelled optional ('if any', no asterisk) but if the user types then clears it, '' fails yup.number().typeError -> 'Please enter a valid number' and blocks.",
+    "File labels say 'PDF, max 3MB' but FileUpload is not given maxSize, so the actual limit is the shared MAX_FILE_SIZE_MB = 10MB.",
+    "File fields (writtenIntimation, contractDocument, additionalDocument) are never required and not validated; selecting a file then switching intimationMode/contractInWriting/additionalInfo leaves the file in state and it is still uploaded and saved.",
+    "No signatureDate saved: the declaration step shows a disabled 'Date' input but the value is not included in the payload (unlike the other forms in this batch which add signatureDate).",
+    "FormTextarea in this file shows a '{n}/2500' counter but never applies maxLength, so there is no length limit.",
+    "Stale values for hidden conditional text fields (contractDetails, oralDetails, additionalDetails, solicitor*) are not cleared when the trigger changes and are stored.",
+    "Admin table bug (AdminUnifiedTable.tsx:654-670): columns whose key contains 'to'/'end' are date-formatted, so gender, solicitorInstructed, solicitorName, solicitorAddress, solicitorCompany, solicitorRates display as 'N/A' in the admin table even when filled.",
+    "AdminUnifiedTable getFormMappingKey maps 'professional-indemnity' (not '-claims'); it works only because the fallback returns the collection name itself, which matches FORM_MAPPINGS key 'professional-indemnity-claims'.",
+    "formMappings System Information types are swapped: submittedBy typed 'date' and createdAt typed 'text' (formMappings.ts ~476-478).",
+    "formMappings labels differ from form labels: e.g. 'Coverage From Date' vs 'Period of Cover - From', 'Claimant Name' vs 'Full Name of Claimant', 'Any other details or info that will help insurer?' vs the long additionalInfo question, 'Solicitor Rates' vs 'Charge Out Rates', 'Signature' vs 'Signature of policyholder (digital signature)'.",
+    "Admin table excludes signature/agreeToDataPrivacy/declarationTrue and file-type fields; PDF omits file fields and signature block body (pdfFieldPolicy).",
+    "additionalInfo label typo/grammar kept verbatim: 'Are there additional detail about which you wish to advise...'.",
+    "Client sends status='processing'; backend stores 'pending'.",
+    "Unused code: local FormDatePicker (native date input) is defined but not used; CompleteFormReview receives watchedValues. UNSURE whether CompleteFormReview hides any fields."
+  ]
+}
