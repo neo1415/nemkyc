@@ -585,31 +585,44 @@ app.post('/api/public/forgot-password', guestProvisionLimiter, guestProtection.r
     return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
   }
 
+  // Firebase keeps only the newest reset code for an account: once a link exists, a second email
+  // (the page's Firebase fallback, or another request) makes it fail as "expired or already used".
+  // A 503 (no link issued, or nothing delivered) lets the page fall back to Firebase's email; once a
+  // link may have gone out, failures carry linkIssued so the page does not send a second email.
+  let resetUrl;
   try {
     const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-    const resetUrl = await admin.auth().generatePasswordResetLink(email, {
+    resetUrl = await admin.auth().generatePasswordResetLink(email, {
       url: `${frontendUrl}/auth/signin`,
       handleCodeInApp: false
     });
+  } catch (error) {
+    console.error(`Forgot password link for ${email} could not be generated:`, error.message);
+    return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
+  }
+
+  try {
     const result = await sendEmail(email, 'Reset your NEM Forms password', generateResetPasswordLinkEmail({ email, resetUrl }));
     if (result?.suppressed) {
       console.warn(`Forgot password email to ${email} was blocked by the email allow-list`);
       return res.status(503).json({ error: 'Password reset email is blocked on this server.' });
     }
-    console.log(`📧 Forgot password email sent to ${email}`);
-    await logAuditSecurityEvent({
-      eventType: 'password_reset_requested',
-      severity: 'low',
-      description: 'Forgot-password email sent from the NEM mailbox',
-      userId: user.uid,
-      ipAddress: req.ip || 'unknown',
-      metadata: { email }
-    }).catch(() => {});
-    return res.json(sent);
   } catch (error) {
+    // The email may still have been delivered (e.g. Resend accepted it before a timeout).
     console.error(`Forgot password email to ${email} failed:`, error.message);
-    return res.status(503).json({ error: 'Password reset is temporarily unavailable.' });
+    return res.status(502).json({ error: 'We could not send the reset email. Please try again in a minute.', linkIssued: true });
   }
+
+  console.log(`📧 Forgot password email sent to ${email}`);
+  logAuditSecurityEvent({
+    eventType: 'password_reset_requested',
+    severity: 'low',
+    description: 'Forgot-password email sent from the NEM mailbox',
+    userId: user.uid,
+    ipAddress: req.ip || 'unknown',
+    metadata: { email }
+  }).catch(() => {});
+  return res.json(sent);
 });
 
 // Upload customer documents through the backend so Firebase Storage can deny
