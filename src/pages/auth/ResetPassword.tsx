@@ -7,32 +7,45 @@ import { getGuestSessionHeaders } from '../../utils/guestSession';
 
 /**
  * Sends the reset email from NEM's own mailbox (kyc@nem-insurance.com) through the backend:
- * company mail filters quarantine Firebase's noreply@…firebaseapp.com sender. Falls back to
- * Firebase's email only when the backend cannot send. A 400 (bad address) is shown as is.
+ * company mail filters quarantine Firebase's noreply@…firebaseapp.com sender.
+ *
+ * Firebase keeps only the newest reset code per account, so sending Firebase's own email after the
+ * backend has issued a link makes the link in the NEM email fail as "expired or already used".
+ * Firebase's email is therefore a fallback only when no NEM link can exist: the backend is
+ * unreachable, has no endpoint (404), or says it issued or delivered none (503 without linkIssued).
+ * A slow backend is not a reason to fall back: it may already have sent the link.
  */
-export async function requestPasswordReset(email: string, timeoutMs = 12000): Promise<void> {
-  // A backend that cannot reach its mail server must not keep the person waiting: after the
-  // timeout, Firebase's own email is sent instead.
+export async function requestPasswordReset(email: string, timeoutMs = 45000): Promise<void> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
   try {
-    const response = await fetch(`${API_BASE_URL}/api/public/forgot-password`, {
+    response = await fetch(`${API_BASE_URL}/api/public/forgot-password`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(await getGuestSessionHeaders()) },
       body: JSON.stringify({ email }),
       signal: controller.signal,
     });
-    if (response.ok) return;
-    if (response.status === 400) {
-      const result = await response.json().catch(() => ({}));
-      throw new Error(result.error || 'Please enter a valid email address.');
-    }
   } catch (error) {
-    if (error instanceof Error && /valid email/i.test(error.message)) throw error;
+    if (controller.signal.aborted) {
+      throw new Error('This is taking longer than expected. Check your inbox in a few minutes before asking for another link.');
+    }
+    // The request never reached the backend, so no NEM link exists.
+    await sendPasswordResetEmail(auth, email);
+    return;
   } finally {
     clearTimeout(timer);
   }
-  await sendPasswordResetEmail(auth, email);
+
+  if (response.ok) return;
+  const result: { error?: string; message?: string; linkIssued?: boolean } = await response.json().catch(() => ({}));
+  if (response.status === 400) throw new Error(result.error || 'Please enter a valid email address.');
+  // 403 (human check refused), 404 (older backend) and 503 are all answered before any link exists.
+  if (!result.linkIssued && [403, 404, 503].includes(response.status)) {
+    await sendPasswordResetEmail(auth, email);
+    return;
+  }
+  throw new Error(result.message || result.error || 'We could not send the reset email. Please try again in a minute.');
 }
 
 import { Button } from '../../components/ui/button';
