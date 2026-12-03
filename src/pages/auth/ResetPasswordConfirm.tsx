@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { confirmPasswordReset, signInWithEmailAndPassword, verifyPasswordResetCode } from 'firebase/auth';
+import { applyActionCode, confirmPasswordReset, signInWithEmailAndPassword, verifyPasswordResetCode } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../../firebase/config';
 import { Button } from '../../components/ui/button';
@@ -38,8 +38,15 @@ const ResetPasswordConfirm: React.FC = () => {
   const [email, setEmail] = useState('');
   const [success, setSuccess] = useState(false);
   const [codeValid, setCodeValid] = useState(false);
+  const [emailVerified, setEmailVerified] = useState(false);
+  // A reset code works once: a second submit (double click, Enter then click) would fail with
+  // "already used" even though the first one set the password.
+  const submitting = useRef(false);
 
   const oobCode = searchParams.get('oobCode');
+  // Firebase sends every account email (reset, verify email) to the same action URL. Without
+  // checking the mode, a verify-email link landed here and failed as an "expired" reset link.
+  const mode = searchParams.get('mode') || 'resetPassword';
   // Accounts created from a guest submission arrive with accountSetup=1 in the continue URL: they
   // also give their date of birth here (ordinary forgot-password resets do not).
   const isAccountSetup = (searchParams.get('continueUrl') || '').includes('accountSetup=1');
@@ -53,14 +60,34 @@ const ResetPasswordConfirm: React.FC = () => {
         return;
       }
 
+      if (mode === 'verifyEmail') {
+        try {
+          await applyActionCode(auth, oobCode);
+          setEmailVerified(true);
+        } catch (err: any) {
+          console.error('Email verification error:', err?.code, err);
+          setError('This verification link has expired or has already been used. Sign in to get a new one.');
+        } finally {
+          setVerifying(false);
+        }
+        return;
+      }
+      if (mode !== 'resetPassword') {
+        setError('This link cannot be used here. Please sign in, or request a new password reset link.');
+        setVerifying(false);
+        return;
+      }
+
       try {
         const userEmail = await verifyPasswordResetCode(auth, oobCode);
         setEmail(userEmail);
         setCodeValid(true);
       } catch (err: any) {
-        console.error('Code verification error:', err);
-        if (err.code === 'auth/invalid-action-code') {
-          setError('This password reset link has expired or has already been used');
+        console.error('Code verification error:', err?.code, err);
+        if (err.code === 'auth/invalid-action-code' || err.code === 'auth/expired-action-code') {
+          setError('This password reset link has expired or has already been used. Only the newest reset email works: if you asked more than once, use the latest one.');
+        } else if (err.code === 'auth/network-request-failed') {
+          setError('We could not check this link. Check your connection and reload the page.');
         } else {
           setError('Invalid or expired reset link');
         }
@@ -70,14 +97,15 @@ const ResetPasswordConfirm: React.FC = () => {
     };
 
     verifyCode();
-  }, [oobCode]);
+  }, [oobCode, mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current || success) return;
     setError('');
 
     const strength = validatePasswordStrength(newPassword);
-    if (!strength.isValid) {
+    if (!strength.valid) {
       setError(strength.errors[0] || 'Choose a stronger password');
       return;
     }
@@ -100,6 +128,7 @@ const ResetPasswordConfirm: React.FC = () => {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -130,6 +159,8 @@ const ResetPasswordConfirm: React.FC = () => {
         navigate('/auth/signin');
       }, 2000);
     } catch (err: any) {
+      // Only a failed attempt may be retried; after success the code is spent.
+      submitting.current = false;
       console.error('Password reset error:', err);
       if (err.code === 'auth/weak-password') {
         setError('Password is too weak. Please use a stronger password');
@@ -152,6 +183,27 @@ const ResetPasswordConfirm: React.FC = () => {
               <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
               <p className="text-muted-foreground">Verifying reset link...</p>
             </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (emailVerified) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <Card className="w-full max-w-md">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-2xl font-bold text-center">Email verified</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <Alert className="border-green-500 bg-green-50">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              <AlertDescription className="text-green-800">Your email address is verified. You can now sign in.</AlertDescription>
+            </Alert>
+            <Link to="/auth/signin">
+              <Button className="w-full">Sign in</Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
