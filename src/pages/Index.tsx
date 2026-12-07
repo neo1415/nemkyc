@@ -256,8 +256,8 @@ const Index = () => {
       </section>
 
       {/* Help */}
-      <section id="help" aria-labelledby="help-heading" className="scroll-mt-16 py-16 lg:py-24">
-        <div className="mx-4 grid max-w-7xl overflow-hidden rounded-[28px] border border-[#ece3df] bg-white sm:mx-6 lg:mx-8 lg:grid-cols-[1.2fr_1fr] xl:mx-auto">
+      <section id="help" aria-labelledby="help-heading" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+        <div className="grid overflow-hidden rounded-[28px] border border-[#ece3df] bg-white lg:grid-cols-[1.2fr_1fr]">
           <div className="p-8 sm:p-12">
             <h2 id="help-heading" className="text-3xl font-semibold tracking-tight">Talk to a person</h2>
             <p className="mt-3 text-lg text-[#5b5150]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
