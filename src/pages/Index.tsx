@@ -1,260 +1,281 @@
-
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { Button } from '../components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import Footer from '../components/layout/Footer';
-import { 
-  FileText, 
-  Shield, 
-  Users, 
-  ArrowDown, 
-  CheckCircle,
-  Building2,
-  UserCheck,
-  Car,
-  Star,
-  Award,
-  TrendingUp,
-  HeartHandshake
-} from 'lucide-react';
-import heroImage from '@/hero.jpg';
-// Logo is now served from public folder
+import { LANDING_PHOTOS, type LandingPhoto } from './landing/photos';
+
+/**
+ * Public landing page. Its job is to get each visitor to the right form quickly:
+ * a claim, or one of the compliance forms (KYC, CDD, NFIU). Every link goes to a real route,
+ * and every contact detail matches the footer.
+ */
+
+type ClaimGroup = { title: string; photo: LandingPhoto; blurb: string; forms: { label: string; to: string }[] };
+
+const CLAIM_GROUPS: ClaimGroup[] = [
+  {
+    title: 'Car and motor',
+    photo: LANDING_PHOTOS.motor,
+    blurb: 'Accident, theft or damage to your vehicle, including Smart Motorist cover.',
+    forms: [
+      { label: 'Motor claim', to: '/claims/motor' },
+      { label: 'Smart Motorist Protection', to: '/claims/smart-motorist-protection' },
+    ],
+  },
+  {
+    title: 'Home and property',
+    photo: LANDING_PHOTOS.home,
+    blurb: 'Fire, burglary or damage at home or at your premises.',
+    forms: [
+      { label: 'NEM Home Protection', to: '/claims/nem-home-protection' },
+      { label: 'Fire and special perils', to: '/claims/fire-special-perils' },
+      { label: 'Burglary', to: '/claims/burglary' },
+      { label: 'All risk', to: '/claims/all-risk' },
+    ],
+  },
+  {
+    title: 'Business',
+    photo: LANDING_PHOTOS.business,
+    blurb: 'Stock, cash, goods on the move, staff and third parties.',
+    forms: [
+      { label: 'Goods in transit', to: '/claims/goods-in-transit' },
+      { label: 'Money insurance', to: '/claims/money-insurance' },
+      { label: 'Public liability', to: '/claims/public-liability' },
+      { label: 'Fidelity guarantee', to: '/claims/fidelity-guarantee' },
+    ],
+  },
+  {
+    title: 'Farm and agriculture',
+    photo: LANDING_PHOTOS.farm,
+    blurb: 'Crops, livestock, poultry, fish farms and farm property.',
+    forms: [
+      { label: 'Multi-perils crop', to: '/claims/multi-perils-crop' },
+      { label: 'Livestock', to: '/claims/livestock' },
+      { label: 'Poultry', to: '/claims/poultry' },
+      { label: 'Fishery and fish farm', to: '/claims/fishery-fish-farm' },
+    ],
+  },
+];
+
+const COMPLIANCE = [
+  {
+    title: 'Know Your Customer (KYC)',
+    who: 'Every policyholder, when you take out cover or when we ask you to update your details.',
+    links: [{ label: 'Individual KYC', to: '/kyc/individual' }, { label: 'Corporate KYC', to: '/kyc/corporate' }],
+  },
+  {
+    title: 'Customer Due Diligence (CDD)',
+    who: 'Individuals, companies, partnerships, agents and brokers who do business with NEM.',
+    links: [{ label: 'Individual', to: '/cdd/individual' }, { label: 'Corporate', to: '/cdd/corporate' }, { label: 'Partners', to: '/cdd/partners' }, { label: 'Agents', to: '/cdd/agents' }, { label: 'Brokers', to: '/cdd/brokers' }, { label: 'All CDD forms', to: '/cdd' }],
+  },
+  {
+    title: 'NFIU reporting',
+    who: 'Details we must report to the Nigerian Financial Intelligence Unit, for individuals and companies.',
+    links: [{ label: 'Individual NFIU', to: '/nfiu/individual' }, { label: 'Corporate NFIU', to: '/nfiu/corporate' }],
+  },
+];
+
+const STEPS = [
+  { title: 'Tell us what happened', body: 'Choose your claim form, answer the questions and upload photos and documents from your phone. Your answers are kept as you go.' },
+  { title: 'We review it', body: 'A claims officer checks your claim. If anything is missing, we tell you exactly what to send.' },
+  { title: 'Settlement', body: 'When your claim is approved you get an offer to accept. You can follow every step from your account.' },
+];
+
+function Photo({ photo, className = '', eager = false, sizes }: { photo: LandingPhoto; className?: string; eager?: boolean; sizes: string }) {
+  return (
+    <img
+      src={photo.src}
+      srcSet={`${photo.small} 800w, ${photo.src} 1600w`}
+      sizes={sizes}
+      alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      className={`h-full w-full object-cover ${className}`}
+      style={{ objectPosition: photo.focus ?? 'center' }}
+    />
+  );
+}
 
 const Index = () => {
   const { user, isAdmin } = useAuth();
-  const navigate = useNavigate();
-
-  const scrollToForms = () => {
-    const formsSection = document.getElementById('forms-section');
-    if (formsSection) {
-      formsSection.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const handleDashboard = () => {
-    if (isAdmin()) {
-      navigate('/admin');
-    } else {
-      navigate('/dashboard');
-    }
-  };
-
-  const features = [
-    {
-      icon: Shield,
-      title: 'Secure & Compliant',
-      description: 'Bank-level security with end-to-end encryption and regulatory compliance.',
-      gradient: 'from-blue-500 to-blue-600'
-    },
-    {
-      icon: TrendingUp,
-      title: 'Digital Excellence',
-      description: 'Streamlined processes that reduce processing time by up to 75%.',
-      gradient: 'from-green-500 to-green-600'
-    },
-    {
-      icon: HeartHandshake,
-      title: '24/7 Support',
-      description: 'Dedicated support team available round the clock for your assistance.',
-      gradient: 'from-purple-500 to-purple-600'
-    },
-    {
-      icon: Award,
-      title: 'Industry Leader',
-      description: 'Years of excellence in providing comprehensive insurance solutions.',
-      gradient: 'from-orange-500 to-orange-600'
-    }
-  ];
-
-  const formCategories = [
-    {
-      icon: UserCheck,
-      title: 'KYC Forms',
-      description: 'Know Your Customer verification for individuals and corporations',
-      forms: ['Individual KYC', 'Corporate KYC'],
-      path: '/kyc',
-      gradient: 'from-blue-500 to-indigo-500'
-    },
-    {
-      icon: FileText,
-      title: 'NFIU Forms',
-      description: 'NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit',
-      forms: ['Individual NFIU', 'Corporate NFIU'],
-      path: '/nfiu',
-      gradient: 'from-purple-500 to-violet-500'
-    },
-    {
-      icon: Building2,
-      title: 'CDD Forms',
-      description: 'Customer Due Diligence for various business relationships',
-      forms: ['Corporate CDD', 'Partners CDD', 'Agents CDD', 'Brokers CDD', 'Individual CDD'],
-      path: '/cdd',
-      gradient: 'from-green-500 to-emerald-500'
-    },
-    {
-      icon: Car,
-      title: 'Claims Forms',
-      description: 'Submit insurance claims across multiple categories',
-      forms: ['Motor Claims', 'Fire & Special Perils', 'Professional Indemnity', 'Public Liability', 'Burglary Claims', 'Money Insurance', '+ 6 more'],
-      path: '/claims',
-      gradient: 'from-red-500 to-rose-500'
-    }
-  ];
+  const dashboard = user ? (isAdmin() ? '/admin' : '/dashboard') : null;
 
   return (
-    <div className="min-h-screen">
-      
-      {/* Hero Section */}
-      <header className="hero">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
-          <div className="hero-grid">
-            {/* Left Column - Content */}
-            <div className="hero__content animate-slide-in-left">
-              <h1 className="hero__title">
-                NEM Forms
-              </h1>
-              <p className="hero__subtitle">
-                Your secure digital gateway for KYC verification, CDD compliance, and insurance claims processing.
-              </p>
-              
-              <button 
-                onClick={scrollToForms}
-                className="hero__cta"
-                aria-label="Explore Our Forms"
-              >
-                Explore Our Forms
-              </button>
-            </div>
-            
-            {/* Right Column - Hero Image */}
-            <div className="hero__image-container animate-slide-in-right">
-              <img 
-                src={heroImage} 
-                alt="NEM Forms hero"
-                className="hero__image"
-              />
-            </div>
+    <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+      {/* Hero */}
+      <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-8 lg:pb-20 lg:pt-16">
+        <div className="max-w-xl">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-primary">NEM Insurance Plc</p>
+          <h1 className="mt-4 text-[2.4rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.6rem]">
+            Make a claim or update your details, online.
+          </h1>
+          <p className="mt-5 text-lg leading-relaxed text-[#5b5150]">
+            Fill in the form on your phone or computer, upload your documents, and follow your claim from your account.
+            No printing and no trip to the office.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link to="/claims" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              Make a claim <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <a href="#compliance" className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-6 text-base font-semibold transition-colors hover:border-primary hover:text-primary">
+              KYC, CDD or NFIU form
+            </a>
+          </div>
+          {dashboard ? (
+            <p className="mt-6 text-sm text-[#5b5150]">
+              Signed in as {user?.name || user?.email}.{' '}
+              <Link to={dashboard} className="font-semibold text-primary underline-offset-4 hover:underline">Go to your account</Link>
+            </p>
+          ) : (
+            <p className="mt-6 text-sm text-[#5b5150]">
+              Already sent us something?{' '}
+              <Link to="/auth/signin" className="font-semibold text-primary underline-offset-4 hover:underline">Sign in to follow it</Link>
+            </p>
+          )}
+        </div>
+        <div className="relative">
+          <div className="aspect-[4/5] overflow-hidden rounded-[28px] bg-[#eadfda] sm:aspect-[5/4] lg:aspect-[4/5]">
+            <Photo photo={LANDING_PHOTOS.hero} eager sizes="(min-width: 1024px) 45vw, 100vw" />
+          </div>
+          <div className="absolute -bottom-5 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_10px_30px_-12px_rgba(60,20,20,0.35)] sm:left-auto sm:right-6 sm:w-80">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden /></span>
+            <span className="text-sm leading-snug">
+              <span className="block text-[#5b5150]">Need help with a claim?</span>
+              <a href="tel:+2348117935563" className="font-semibold hover:text-primary">+234 811 793 5563</a>
+            </span>
           </div>
         </div>
-      </header>
+      </section>
 
-      {/* Features Section */}
-      <div className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 animate-fade-in">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">
-              Why Choose Our Platform?
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Experience streamlined digital form processing with enterprise-grade security and reliability
-            </p>
+      {/* Claims by type */}
+      <section aria-labelledby="claims-heading" className="border-t border-[#ece3df] bg-white py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <h2 id="claims-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">What would you like to claim for?</h2>
+              <p className="mt-3 text-lg text-[#5b5150]">Pick the form for your policy. Each one asks only what applies to your loss.</p>
+            </div>
+            <Link to="/claims" className="inline-flex items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline">
+              See all 26 claim forms <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {features.map((feature, index) => (
-              <div 
-                key={index} 
-                className="text-center group hover:transform hover:scale-105 transition-all duration-300 animate-fade-in-up"
-                style={{ animationDelay: `${index * 0.1}s` }}
-              >
-                <div className={`w-20 h-20 bg-gradient-to-r ${feature.gradient} rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg group-hover:shadow-xl transition-shadow duration-300`}>
-                  <feature.icon className="h-10 w-10 text-white" />
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {CLAIM_GROUPS.map(group => (
+              <article key={group.title} className="grid overflow-hidden rounded-3xl border border-[#ece3df] bg-[#fbf8f6] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+                <div className="aspect-[16/10] sm:aspect-auto sm:min-h-[260px]">
+                  <Photo photo={group.photo} sizes="(min-width: 768px) 22vw, 100vw" />
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-3 group-hover:text-primary transition-colors duration-300">
-                  {feature.title}
-                </h3>
-                <p className="text-gray-600 leading-relaxed">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Form Categories Section */}
-      <div id="forms-section" className="py-20 bg-gradient-to-b from-gray-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16 animate-fade-in">
-            <h2 className="text-4xl font-bold text-gray-900 mb-6">
-              Our Digital Forms
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Access our comprehensive suite of digital forms designed to streamline your compliance and claims processing
-            </p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {formCategories.map((category, index) => (
-              <Card 
-                key={index} 
-                className="group hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 bg-white border-0 shadow-lg animate-fade-in-up overflow-hidden"
-                style={{ animationDelay: `${index * 0.2}s` }}
-              >
-                <div className={`h-2 bg-gradient-to-r ${category.gradient}`}></div>
-                <CardHeader className="pb-4">
-                  <div className={`w-16 h-16 bg-gradient-to-r ${category.gradient} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
-                    <category.icon className="h-8 w-8 text-white" />
-                  </div>
-                  <CardTitle className="text-2xl font-bold text-gray-900 group-hover:text-primary transition-colors duration-300">
-                    {category.title}
-                  </CardTitle>
-                  <CardDescription className="text-gray-600 text-base">
-                    {category.description}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3 mb-6">
-                    {category.forms.map((form, formIndex) => (
-                      <div key={formIndex} className="flex items-center space-x-3">
-                        <div className="w-2 h-2 bg-gold rounded-full flex-shrink-0"></div>
-                        <span className="text-sm text-gray-700 font-medium">{form}</span>
-                      </div>
+                <div className="flex flex-col p-6">
+                  <h3 className="text-xl font-semibold">{group.title}</h3>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#5b5150]">{group.blurb}</p>
+                  <ul className="mt-4 flex flex-col">
+                    {group.forms.map(f => (
+                      <li key={f.to}>
+                        <Link to={f.to} className="group flex min-h-[44px] items-center justify-between gap-3 border-t border-[#ece3df] py-2 text-[15px] font-medium hover:text-primary">
+                          {f.label}
+                          <ArrowRight className="h-4 w-4 text-[#b9aaa5] transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                        </Link>
+                      </li>
                     ))}
-                  </div>
-                  
-                  <Link to={category.path}>
-                    <Button className={`w-full bg-gradient-to-r ${category.gradient} hover:opacity-90 transition-all duration-300 shadow-lg hover:shadow-xl text-white border-0`}>
-                      Access {category.title}
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
+                  </ul>
+                </div>
+              </article>
             ))}
           </div>
+          <p className="mt-6 text-[15px] text-[#5b5150]">
+            Also: personal accident, employers' liability, professional indemnity, rent assurance, plant and machinery, and the Smart protection plans.{' '}
+            <Link to="/claims" className="font-semibold text-primary underline-offset-4 hover:underline">Find your form</Link>
+          </p>
         </div>
-      </div>
+      </section>
 
-      {/* Statistics Section */}
-      {/* <div className="py-20 bg-primary text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold mb-6">What Makes Us Number One</h2>
-            <p className="text-xl text-white/80 max-w-2xl mx-auto">
-              Real-time metrics showcasing our commitment to reliability and excellence
-            </p>
+      {/* How a claim works */}
+      <section aria-labelledby="steps-heading" className="py-16 lg:py-24">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:px-8">
+          <div className="order-2 aspect-[4/3] overflow-hidden rounded-[28px] bg-[#eadfda] lg:order-1">
+            <Photo photo={LANDING_PHOTOS.phone} sizes="(min-width: 1024px) 45vw, 100vw" />
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
-            <div className="animate-fade-in-up">
-              <div className="text-4xl font-bold text-gold mb-2">₦33B</div>
-              <div className="text-white/80">Gross Premium Income</div>
-            </div>
-            <div className="animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-              <div className="text-4xl font-bold text-gold mb-2">₦50B</div>
-              <div className="text-white/80">Claims Paid (2015-2022)</div>
-            </div>
-            <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-              <div className="text-4xl font-bold text-gold mb-2">99.9%</div>
-              <div className="text-white/80">Uptime Guarantee</div>
-            </div>
-            <div className="animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-              <div className="text-4xl font-bold text-gold mb-2">24/7</div>
-              <div className="text-white/80">Customer Support</div>
-            </div>
+          <div className="order-1 lg:order-2">
+            <h2 id="steps-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">How a claim works</h2>
+            <ol className="mt-8 flex flex-col gap-7">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="grid grid-cols-[44px_1fr] gap-4">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-primary text-lg font-semibold text-primary" aria-hidden>{i + 1}</span>
+                  <div>
+                    <h3 className="text-lg font-semibold">{s.title}</h3>
+                    <p className="mt-1 leading-relaxed text-[#5b5150]">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
-      </div> */}
+      </section>
+
+      {/* Compliance forms */}
+      <section id="compliance" aria-labelledby="compliance-heading" className="scroll-mt-20 bg-[#2a1112] py-16 text-white lg:py-24">
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+          <div>
+            <h2 id="compliance-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">KYC, CDD and NFIU forms</h2>
+            <p className="mt-4 text-lg leading-relaxed text-white/75">
+              Nigerian law requires insurers to know who they insure. These forms collect that information once, securely,
+              and we check your NIN or CAC number as you fill them in.
+            </p>
+            <div className="mt-8 hidden aspect-[4/3] overflow-hidden rounded-[24px] lg:block">
+              <Photo photo={LANDING_PHOTOS.office} sizes="40vw" />
+            </div>
+          </div>
+          <ul className="flex flex-col gap-4">
+            {COMPLIANCE.map(c => (
+              <li key={c.title} className="rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-7">
+                <h3 className="text-xl font-semibold">{c.title}</h3>
+                <p className="mt-2 leading-relaxed text-white/75"><span className="font-semibold text-[#f2c94c]">Who fills it in: </span>{c.who}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-2">
+                  {c.links.map(l => (
+                    <Link key={l.label} to={l.to} className="inline-flex min-h-[40px] items-center rounded-full border border-white/20 px-4 text-sm font-medium hover:border-[#f2c94c] hover:text-[#f2c94c]">
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Help */}
+      <section aria-labelledby="help-heading" className="py-16 lg:py-24">
+        <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[28px] border border-[#ece3df] bg-white lg:grid-cols-2">
+          <div className="p-8 sm:p-12">
+            <h2 id="help-heading" className="text-3xl font-semibold tracking-tight">Talk to a person</h2>
+            <p className="mt-3 text-lg text-[#5b5150]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
+            <dl className="mt-8 grid gap-6 sm:grid-cols-2">
+              <div>
+                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Claims</dt>
+                <dd className="mt-1"><a href="tel:+2348117935563" className="text-lg font-semibold hover:text-primary">+234 811 793 5563</a></dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Underwriting</dt>
+                <dd className="mt-1"><a href="tel:+2348077284631" className="text-lg font-semibold hover:text-primary">+234 807 728 4631</a></dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Mail className="h-4 w-4" aria-hidden /> Email</dt>
+                <dd className="mt-1"><a href="mailto:nemsupport@nem-insurance.com" className="break-all text-lg font-semibold hover:text-primary">nemsupport@nem-insurance.com</a></dd>
+              </div>
+              <div>
+                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><MapPin className="h-4 w-4" aria-hidden /> Office</dt>
+                <dd className="mt-1 font-medium leading-snug">199 Ikorodu Road, Obanikoro, Lagos</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="min-h-[260px]">
+            <Photo photo={LANDING_PHOTOS.support} sizes="(min-width: 1024px) 50vw, 100vw" />
+          </div>
+        </div>
+      </section>
 
       <Footer />
     </div>
