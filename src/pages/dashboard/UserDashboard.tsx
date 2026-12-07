@@ -1,412 +1,255 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
-import { Link } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, ChevronDown, FileText } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Input } from '../../components/ui/input';
-import { Label } from '../../components/ui/label';
-import { Button } from '../../components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
-import { User, Calendar, Mail, Phone, Lock, FileText, IdCard, ArrowRight, ShieldCheck } from 'lucide-react';
-import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
-import { useToast } from '../../hooks/use-toast';
-import SubmissionCard from '../../components/dashboard/SubmissionCard';
-import ClaimProgress from '../../components/claims/ClaimProgress';
-import { getUserSubmissions, subscribeToUserSubmissions, SubmissionCard as SubmissionCardType } from '../../services/userSubmissionsService';
+import { getUserSubmissions, subscribeToUserSubmissions, type SubmissionCard } from '../../services/userSubmissionsService';
 import { rolesMatch } from '../../utils/roleNormalization';
-import { resolveClaimBlock } from '../../lib/claimLifecycle';
-import { FAMILY_LABELS, SUBMISSION_FAMILIES, submissionFamily, type SubmissionFamily } from '../../lib/submissionFamilies';
+import { CUSTOMER_STAGES, STAGE_LABELS } from '../../lib/claimLifecycle';
+import { FAMILY_LABELS, submissionFamily } from '../../lib/submissionFamilies';
+import { formatDate } from '../../formEngine';
+import AccountPanel from '../../components/dashboard/customer/AccountPanel';
+import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
 
-// Lazy load Identity Collection components for brokers
+// Brokers manage identity collection lists from their dashboard.
 const IdentityListsDashboard = lazy(() => import('../admin/IdentityListsDashboard'));
 
-const EMPTY_FAMILY_COPY: Record<SubmissionFamily, string> = {
-  claims: 'You have not reported any claims yet. Claims you submit will appear here with their progress.',
-  kyc: 'No KYC forms yet. Your KYC submissions will appear here once you submit one.',
-  cdd: 'No CDD forms yet. Your customer due diligence submissions will appear here once you submit one.',
-  nfiu: 'No NFIU forms yet. Your NFIU submissions will appear here once you submit one.',
-};
+type TabId = 'overview' | 'account' | 'identity';
+type ClaimItem = { submission: SubmissionCard; summary: ClaimSummary };
 
-const isActiveClaim = (submission: SubmissionCardType): boolean => {
-  const claim = resolveClaimBlock({
-    claim: submission.claim,
-    status: submission.status,
-    submittedAt: submission.submittedAt,
-  });
-  return claim.stage !== 'closed' && claim.stage !== 'declined';
-};
+const viewPath = (s: SubmissionCard) => `/submission/${s.collection}/${s.id}`;
+
+function Progress({ summary }: { summary: ClaimSummary }) {
+  const total = CUSTOMER_STAGES.length;
+  const current = Math.min(summary.progress, total - 1);
+  const label = summary.finished
+    ? summary.declined ? 'Declined' : 'Closed'
+    : `Step ${current + 1} of ${total}: ${STAGE_LABELS[CUSTOMER_STAGES[current]]}`;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex gap-1" aria-hidden>
+        {CUSTOMER_STAGES.map((stage, i) => (
+          <span key={stage} className={`h-1.5 flex-1 rounded-full ${
+            summary.declined ? 'bg-[#e3d9d6]' : i < summary.progress ? 'bg-primary' : i === summary.progress ? 'bg-primary/45' : 'bg-[#ece3df]'}`} />
+        ))}
+      </div>
+      <span className="text-xs text-[#5b5150]">{label}</span>
+    </div>
+  );
+}
+
+function AttentionRow({ item }: { item: ClaimItem }) {
+  const { submission: s, summary } = item;
+  return (
+    <li className="flex flex-col gap-4 rounded-2xl border border-[#f0d9a8] bg-[#fffaf0] p-5 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-[#7a5a14]">{formTitle(s.formType)} · <span className="font-mono">{s.ticketId}</span></p>
+        <p className="mt-1 text-lg font-semibold">{summary.headline}</p>
+        <p className="mt-1 text-[15px] text-[#5b5150]">
+          {summary.missingDocuments.length ? `Still needed: ${summary.missingDocuments.join(', ')}.` : summary.detail}
+          {summary.daysSince !== null && <> Sent {daysAgo(summary.daysSince)}.</>}
+        </p>
+      </div>
+      <Link to={viewPath(s)} className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary/90">
+        {summary.action} <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+function ClaimRow({ item }: { item: ClaimItem }) {
+  const { submission: s, summary } = item;
+  return (
+    <li>
+      <Link to={viewPath(s)} data-testid="claim-row"
+        className="grid gap-3 px-5 py-4 transition-colors hover:bg-[#fbf8f6] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+        <div className="min-w-0">
+          <p className="font-semibold">{formTitle(s.formType)}</p>
+          <p className="mt-0.5 text-sm text-[#5b5150]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</p>
+        </div>
+        <div className="min-w-0">
+          <p className={`mb-2 text-sm font-medium ${summary.needsYou ? 'text-[#8a5a00]' : summary.declined ? 'text-destructive' : 'text-foreground'}`}>{summary.headline}</p>
+          <Progress summary={summary} />
+        </div>
+        <span className="hidden items-center gap-1 text-sm font-semibold text-primary sm:inline-flex">View <ArrowRight className="h-4 w-4" aria-hidden /></span>
+      </Link>
+    </li>
+  );
+}
+
+function StartButtons({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`flex flex-col gap-3 sm:flex-row ${compact ? '' : 'sm:justify-center'}`}>
+      <Link to="/claims" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary/90">
+        Make a claim <ArrowRight className="h-4 w-4" aria-hidden />
+      </Link>
+      <Link to="/#compliance" className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-5 font-semibold hover:border-primary hover:text-primary">
+        Fill in a KYC, CDD or NFIU form
+      </Link>
+    </div>
+  );
+}
 
 const UserDashboard: React.FC = () => {
   const { user, firebaseUser } = useAuth();
-  const { toast } = useToast();
-  const [passwordForm, setPasswordForm] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: ''
-  });
-  const [passwordLoading, setPasswordLoading] = useState(false);
-  const [submissions, setSubmissions] = useState<SubmissionCardType[]>([]);
+  const [submissions, setSubmissions] = useState<SubmissionCard[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Check if user is a broker
+  const [loadError, setLoadError] = useState(false);
+  const [params, setParams] = useSearchParams();
   const isBroker = rolesMatch(user?.role, 'broker');
+  const requested = params.get('tab') as TabId | null;
+  const tab: TabId = requested === 'account' || (requested === 'identity' && isBroker) ? requested : 'overview';
+  const setTab = (t: TabId) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
 
-  // Load user submissions on mount and subscribe to real-time updates
   useEffect(() => {
-    if (!user?.email) {
-      setLoading(false);
-      return;
+    if (!user?.email) { setLoading(false); return; }
+    let live = true;
+    getUserSubmissions(user.email)
+      .then(items => { if (live) setSubmissions(items); })
+      .catch(() => { if (live) setLoadError(true); })
+      .finally(() => { if (live) setLoading(false); });
+    const unsubscribe = subscribeToUserSubmissions(user.email, items => { if (live) { setSubmissions(items); setLoadError(false); } });
+    return () => { live = false; unsubscribe(); };
+  }, [user?.email]);
+
+  const { attention, inProgress, finished, forms } = useMemo(() => {
+    const claims: ClaimItem[] = [];
+    const formsList: SubmissionCard[] = [];
+    for (const s of submissions) {
+      if (submissionFamily(s.collection, s.formType) === 'claims') claims.push({ submission: s, summary: summariseClaim(s) });
+      else formsList.push(s);
     }
-    const loadSubmissions = async () => {
-      try {
-        setLoading(true);
-        console.log('📧 UserDashboard: Loading submissions for email:', user.email);
-        const userSubmissions = await getUserSubmissions(user.email);
-        console.log('📊 UserDashboard: Loaded', userSubmissions.length, 'submissions');
-        setSubmissions(userSubmissions);
-      } catch (error) {
-        console.error('Failed to load submissions:', error);
-        toast({
-          title: "Error",
-          description: "Failed to load your submissions",
-          variant: "destructive"
-        });
-      } finally {
-        setLoading(false);
-      }
+    const byNewest = (a: ClaimItem, b: ClaimItem) => b.submission.submittedAt.getTime() - a.submission.submittedAt.getTime();
+    // Longest-waiting first: the oldest request is the most urgent.
+    const byWaiting = (a: ClaimItem, b: ClaimItem) => (b.summary.daysSince ?? 0) - (a.summary.daysSince ?? 0);
+    return {
+      attention: claims.filter(c => c.summary.needsYou).sort(byWaiting),
+      inProgress: claims.filter(c => !c.summary.needsYou && !c.summary.finished).sort(byNewest),
+      finished: claims.filter(c => c.summary.finished).sort(byNewest),
+      forms: formsList.sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime()),
     };
-
-    loadSubmissions();
-
-    // Subscribe to real-time updates
-    console.log('🔔 UserDashboard: Setting up real-time subscription for:', user.email);
-    const unsubscribe = subscribeToUserSubmissions(user.email, (updatedSubmissions) => {
-      console.log('📊 UserDashboard: Real-time update received:', updatedSubmissions.length, 'submissions');
-      setSubmissions(updatedSubmissions);
-    });
-
-    // Cleanup subscription on unmount
-    return () => {
-      unsubscribe();
-    };
-  }, [user?.email, toast]);
-
-  // Group submissions into the four families (submissions arrive newest first from the service)
-  const grouped = useMemo(() => {
-    const groups: Record<SubmissionFamily, SubmissionCardType[]> = { claims: [], kyc: [], cdd: [], nfiu: [] };
-    for (const submission of submissions) {
-      groups[submissionFamily(submission.collection, submission.formType)].push(submission);
-    }
-    return groups;
   }, [submissions]);
 
-  // Claims where the customer is the blocker; surfaced as a count so they know to look.
-  const needsYou = useMemo(
-    () => grouped.claims.filter(c => resolveClaimBlock(c).waitingOn === 'customer').length,
-    [grouped.claims],
-  );
-
-  const activeClaims = useMemo(
-    () => grouped.claims
-      .filter(isActiveClaim)
-      .slice()
-      .sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime()),
-    [grouped.claims],
-  );
-
   if (!user) return null;
-
-  const handlePasswordChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast({
-        title: "Error",
-        description: "New passwords don't match",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (passwordForm.newPassword.length < 6) {
-      toast({
-        title: "Error",
-        description: "Password must be at least 6 characters",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setPasswordLoading(true);
-    try {
-      if (firebaseUser && passwordForm.currentPassword) {
-        const credential = EmailAuthProvider.credential(
-          user.email,
-          passwordForm.currentPassword
-        );
-        await reauthenticateWithCredential(firebaseUser, credential);
-      }
-
-      if (firebaseUser) {
-        await updatePassword(firebaseUser, passwordForm.newPassword);
-        toast({
-          title: "Success",
-          description: "Password updated successfully"
-        });
-        setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      }
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to update password",
-        variant: "destructive"
-      });
-    } finally {
-      setPasswordLoading(false);
-    }
-  };
-
-  const renderFamilyList = (family: SubmissionFamily) => {
-    const items = grouped[family];
-    if (loading) {
-      return (
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#800020]"></div>
-          <p className="mt-4 text-gray-600">Loading your submissions...</p>
-        </div>
-      );
-    }
-    if (items.length === 0) {
-      return (
-        <Card className="border-2 border-dashed border-gray-300">
-          <CardContent className="py-12 text-center">
-            <FileText className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No {FAMILY_LABELS[family]} submissions yet</h3>
-            <p className="text-gray-500">{EMPTY_FAMILY_COPY[family]}</p>
-          </CardContent>
-        </Card>
-      );
-    }
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" data-testid={`family-list-${family}`}>
-        {items.map((submission) => (
-          <SubmissionCard key={`${submission.collection}-${submission.id}`} submission={submission} />
-        ))}
-      </div>
-    );
-  };
+  const firstName = (user.name || '').trim().split(/\s+/)[0];
+  const nothingYet = !loading && !loadError && submissions.length === 0;
+  const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account']];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto p-6 space-y-6">
-        {/* Welcome Header */}
-        <div className="bg-gradient-to-r from-[#800020] to-[#DAA520] rounded-lg shadow-lg p-6 text-white">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center text-[#800020] text-2xl font-bold">
-                {user.name?.charAt(0).toUpperCase() || 'U'}
-              </div>
-              <div>
-                <h1 className="text-3xl font-bold">Welcome, {user.name || 'User'}!</h1>
-                <p className="text-white/90 mt-1">Track your submissions and manage your account</p>
-              </div>
-            </div>
-            <div className="bg-white/15 border border-white/30 rounded-lg px-5 py-3 text-center min-w-[9rem]" data-testid="claims-count">
-              <p className="text-3xl font-bold leading-none">{loading ? '—' : grouped.claims.length}</p>
-              <p className="text-xs uppercase tracking-wide text-white/90 mt-1">
-                {grouped.claims.length === 1 ? 'Claim' : 'Claims'}
-                {!loading && needsYou > 0 && ` · ${needsYou} need${needsYou === 1 ? 's' : ''} you`}
-              </p>
-            </div>
+    <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{firstName ? `Hello, ${firstName}` : 'Your account'}</h1>
+            <p className="mt-2 text-[#5b5150]">
+              {loading ? 'Loading your claims and forms…'
+                : attention.length ? `${attention.length} claim${attention.length === 1 ? ' needs' : 's need'} something from you.`
+                : inProgress.length ? `${inProgress.length} claim${inProgress.length === 1 ? ' is' : 's are'} with us. Nothing is needed from you right now.`
+                : 'Everything you send us appears here.'}
+            </p>
           </div>
+          {!nothingYet && <StartButtons compact />}
+        </header>
 
-        </div>
+        <nav role="tablist" aria-label="Account sections" className="mt-8 flex gap-1 overflow-x-auto border-b border-[#ece3df]">
+          {tabs.map(([id, label]) => (
+            <button key={id} role="tab" type="button" aria-selected={tab === id} aria-controls={`panel-${id}`} id={`tab-${id}`} onClick={() => setTab(id)}
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-[15px] font-semibold ${tab === id ? 'border-primary text-primary' : 'border-transparent text-[#5b5150] hover:text-foreground'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
 
-        {/* Main Content with Tabs */}
-        <Tabs defaultValue="submissions" className="space-y-6">
-          <TabsList className={`grid w-full ${isBroker ? 'grid-cols-3' : 'grid-cols-2'} max-w-2xl`}>
-            <TabsTrigger value="submissions" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
-              My Submissions
-            </TabsTrigger>
-            {isBroker && (
-              <TabsTrigger value="identity" className="flex items-center gap-2">
-                <IdCard className="h-4 w-4" />
-                Identity Collection
-              </TabsTrigger>
+        {tab === 'overview' && (
+          <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" className="mt-8 flex flex-col gap-10">
+            {loadError && (
+              <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-[15px]">
+                <b>We couldn't load your claims and forms.</b> Check your connection and refresh the page. If it keeps happening, call +234 811 793 5563.
+              </div>
             )}
-            <TabsTrigger value="profile" className="flex items-center gap-2">
-              <User className="h-4 w-4" />
-              Profile & Settings
-            </TabsTrigger>
-          </TabsList>
 
-          {/* Submissions Tab */}
-          <TabsContent value="submissions" className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-[#800020] mb-4">Your Submissions</h2>
+            {loading && (
+              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading">
+                {[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#efe7e3]" />)}
+              </div>
+            )}
 
-              <Tabs defaultValue="claims" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-4 max-w-xl">
-                  {SUBMISSION_FAMILIES.map(family => (
-                    <TabsTrigger key={family} value={family} className="flex items-center gap-2" data-testid={`family-tab-${family}`}>
-                      {family === 'claims' ? <ShieldCheck className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
-                      {FAMILY_LABELS[family]}
-                      {!loading && grouped[family].length > 0 && (
-                        <span className="ml-1 rounded-full bg-[#800020]/10 text-[#800020] text-xs px-1.5 py-0.5 leading-none">
-                          {grouped[family].length}
-                        </span>
-                      )}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-                {SUBMISSION_FAMILIES.map(family => (
-                  <TabsContent key={family} value={family}>
-                    {renderFamilyList(family)}
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </div>
-          </TabsContent>
+            {nothingYet && (
+              <section className="rounded-3xl border border-[#ece3df] bg-white px-6 py-12 text-center sm:px-12">
+                <FileText className="mx-auto h-10 w-10 text-[#b9aaa5]" aria-hidden />
+                <h2 className="mt-4 text-2xl font-semibold">Nothing here yet</h2>
+                <p className="mx-auto mt-2 max-w-md text-[#5b5150]">
+                  When you make a claim or send us a form, it appears here and you can follow it step by step.
+                </p>
+                <div className="mt-8"><StartButtons /></div>
+              </section>
+            )}
 
-          {/* Identity Collection Tab (Brokers Only) */}
-          {isBroker && (
-            <TabsContent value="identity" className="space-y-6">
-              <Suspense fallback={
-                <div className="text-center py-12">
-                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#800020]"></div>
-                  <p className="mt-4 text-gray-600">Loading Identity Collection...</p>
-                </div>
-              }>
-                <IdentityListsDashboard isEmbedded={true} />
-              </Suspense>
-            </TabsContent>
-          )}
+            {attention.length > 0 && (
+              <section aria-labelledby="attention-heading" data-testid="needs-attention">
+                <h2 id="attention-heading" className="text-xl font-semibold">Needs your attention</h2>
+                <ul className="mt-4 flex flex-col gap-3">{attention.map(item => <AttentionRow key={`${item.submission.collection}-${item.submission.id}`} item={item} />)}</ul>
+              </section>
+            )}
 
-          {/* Profile & Settings Tab */}
-          <TabsContent value="profile" className="space-y-6">
-            {/* Profile Information */}
-            <Card className="shadow-lg">
-              <CardHeader className="bg-[#800020] text-white">
-                <CardTitle className="flex items-center space-x-2">
-                  <User className="h-5 w-5" />
-                  <span>Profile Information</span>
-                </CardTitle>
-                <CardDescription className="text-white/80">Your account details (read-only)</CardDescription>
-              </CardHeader>
-              <CardContent className="p-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">Full Name</Label>
-                    <div className="p-3 bg-gray-50 rounded-md text-gray-900">
-                      {user.name || 'Not provided'}
-                    </div>
-                  </div>
+            {inProgress.length > 0 && (
+              <section aria-labelledby="progress-heading" data-testid="claims-in-progress">
+                <h2 id="progress-heading" className="text-xl font-semibold">Claims with NEM</h2>
+                <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
+                  {inProgress.map(item => <ClaimRow key={`${item.submission.collection}-${item.submission.id}`} item={item} />)}
+                </ul>
+              </section>
+            )}
 
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">Email Address</Label>
-                    <div className="p-3 bg-gray-50 rounded-md text-gray-900 flex items-center space-x-2">
-                      <Mail className="h-4 w-4 text-gray-400" />
-                      <span>{user.email}</span>
-                    </div>
-                  </div>
+            {forms.length > 0 && (
+              <section aria-labelledby="forms-heading" data-testid="compliance-forms">
+                <h2 id="forms-heading" className="text-xl font-semibold">KYC, CDD and NFIU forms</h2>
+                <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
+                  {forms.map(s => {
+                    const st = formStatus(s.status);
+                    return (
+                      <li key={`${s.collection}-${s.id}`}>
+                        <Link to={viewPath(s)} data-testid="form-row" className="flex flex-col gap-1 px-5 py-4 hover:bg-[#fbf8f6] sm:flex-row sm:items-center sm:gap-6">
+                          <span className="min-w-0 flex-1">
+                            <span className="font-semibold">{formTitle(s.formType)}</span>
+                            <span className="ml-2 rounded-full bg-[#f3ece9] px-2 py-0.5 text-xs font-semibold text-[#5b5150]">{FAMILY_LABELS[submissionFamily(s.collection, s.formType)]}</span>
+                            <span className="mt-0.5 block text-sm text-[#5b5150]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
+                          </span>
+                          <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-[#5b5150]'}`}>{st.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
 
-                  {user.phone && (
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">Phone Number</Label>
-                      <div className="p-3 bg-gray-50 rounded-md text-gray-900 flex items-center space-x-2">
-                        <Phone className="h-4 w-4 text-gray-400" />
-                        <span>{user.phone}</span>
-                      </div>
-                    </div>
-                  )}
+            {finished.length > 0 && (
+              <details className="group rounded-2xl border border-[#ece3df] bg-white" data-testid="finished-claims">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-semibold">
+                  Finished claims ({finished.length})
+                  <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <ul className="divide-y divide-[#ece3df] border-t border-[#ece3df]">
+                  {finished.map(item => <ClaimRow key={`${item.submission.collection}-${item.submission.id}`} item={item} />)}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
 
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">Member Since</Label>
-                    <div className="p-3 bg-gray-50 rounded-md text-gray-900 flex items-center space-x-2">
-                      <Calendar className="h-4 w-4 text-gray-400" />
-                      <span>{user.createdAt?.toLocaleDateString() || 'N/A'}</span>
-                    </div>
-                  </div>
+        {tab === 'identity' && isBroker && (
+          <div role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" className="mt-8">
+            <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-[#efe7e3]" aria-busy="true" />}>
+              <IdentityListsDashboard isEmbedded={true} />
+            </Suspense>
+          </div>
+        )}
 
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-gray-700">Notification Preference</Label>
-                    <div className="p-3 bg-gray-50 rounded-md text-gray-900">
-                      {user.notificationPreference === 'email' ? 'Email' : 'SMS'}
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Password Change */}
-            <Card className="shadow-lg">
-              <CardHeader className="bg-[#800020] text-white">
-                <CardTitle className="flex items-center space-x-2">
-                  <Lock className="h-5 w-5" />
-                  <span>Change Password</span>
-                </CardTitle>
-                <CardDescription className="text-white/80">Update your account password for security</CardDescription>
-              </CardHeader>
-              <CardContent className="p-6">
-                <form onSubmit={handlePasswordChange} className="space-y-6">
-                  <div className="space-y-4">
-                    <div>
-                      <Label htmlFor="currentPassword" className="text-sm font-medium text-gray-700">
-                        Current Password (optional)
-                      </Label>
-                      <Input
-                        id="currentPassword"
-                        type="password"
-                        value={passwordForm.currentPassword}
-                        onChange={(e) => setPasswordForm(prev => ({ ...prev, currentPassword: e.target.value }))}
-                        placeholder="Enter current password"
-                        className="mt-1"
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="newPassword" className="text-sm font-medium text-gray-700">
-                        New Password
-                      </Label>
-                      <Input
-                        id="newPassword"
-                        type="password"
-                        value={passwordForm.newPassword}
-                        onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                        placeholder="Enter new password (min 6 characters)"
-                        className="mt-1"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <Label htmlFor="confirmPassword" className="text-sm font-medium text-gray-700">
-                        Confirm New Password
-                      </Label>
-                      <Input
-                        id="confirmPassword"
-                        type="password"
-                        value={passwordForm.confirmPassword}
-                        onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                        placeholder="Confirm new password"
-                        className="mt-1"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={passwordLoading || !passwordForm.newPassword || !passwordForm.confirmPassword}
-                    className="w-full bg-[#800020] hover:bg-[#600018]"
-                  >
-                    {passwordLoading ? 'Updating Password...' : 'Update Password'}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        {tab === 'account' && (
+          <div role="tabpanel" id="panel-account" aria-labelledby="tab-account" className="mt-8">
+            <AccountPanel user={user} firebaseUser={firebaseUser} />
+          </div>
+        )}
       </div>
     </div>
   );

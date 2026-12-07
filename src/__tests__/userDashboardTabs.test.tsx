@@ -64,65 +64,52 @@ const renderDashboard = () => render(
   </MemoryRouter>,
 );
 
-const cardsIn = (family: string) => within(screen.getByTestId(`family-list-${family}`)).getAllByTestId('submission-card');
-
 describe('UserDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('summarises claims in the header without repeating the list below', async () => {
+  it('greets by first name and says how many claims need the customer', async () => {
     renderDashboard();
-    await screen.findByTestId('family-tab-claims');
-
-    // The header is a summary only: total claims, and how many are waiting on the customer.
-    const count = screen.getByTestId('claims-count');
-    expect(count).toHaveTextContent('4');
-    expect(count).toHaveTextContent('1 needs you');
-
-    // The old per-claim cards in the header are gone; the Claims tab is the single list.
-    expect(screen.queryByTestId('active-claims')).toBeNull();
-    expect(screen.queryAllByTestId('active-claim-card')).toHaveLength(0);
-
-    // The old analytics tiles are gone
-    expect(screen.queryByText(/Total Submissions/i)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Hello, Ada' })).toBeInTheDocument();
+    expect(screen.getByText('1 claim needs something from you.')).toBeInTheDocument();
   });
 
-  it('groups submissions into Claims, KYC, CDD and NFIU tabs', async () => {
+  it('puts the claim waiting on the customer first, with a clear action', async () => {
     renderDashboard();
-    await screen.findByTestId('family-tab-claims');
-
-    // Claims tab is the default and lists every claim, including closed and declined ones
-    const claimCards = cardsIn('claims');
-    expect(claimCards).toHaveLength(4);
-    expect(claimCards.map(card => card.getAttribute('data-kind'))).toEqual(['claim', 'claim', 'claim', 'claim']);
-    expect(screen.getByTestId('family-list-claims')).toHaveTextContent('Burglary Claim');
-    expect(screen.getByTestId('family-list-claims')).toHaveTextContent('All Risk Claim');
-
-    fireEvent.mouseDown(screen.getByTestId('family-tab-kyc'), { button: 0 });
-    const kycCards = cardsIn('kyc');
-    expect(kycCards).toHaveLength(1);
-    expect(kycCards[0]).toHaveTextContent('Individual KYC');
-    expect(kycCards[0]).toHaveTextContent('Approved');
-
-    fireEvent.mouseDown(screen.getByTestId('family-tab-cdd'), { button: 0 });
-    const cddCards = cardsIn('cdd');
-    expect(cddCards).toHaveLength(2);
-    expect(screen.getByTestId('family-list-cdd')).toHaveTextContent('Agents CDD');
-    expect(screen.getByTestId('family-list-cdd')).toHaveTextContent('Corporate CDD');
-
-    fireEvent.mouseDown(screen.getByTestId('family-tab-nfiu'), { button: 0 });
-    const nfiuCards = cardsIn('nfiu');
-    expect(nfiuCards).toHaveLength(1);
-    expect(nfiuCards[0]).toHaveTextContent('Individual NFIU');
-    expect(nfiuCards[0]).toHaveTextContent('Processing');
+    const attention = await screen.findByTestId('needs-attention');
+    expect(attention).toHaveTextContent('Fire Special Perils claim');
+    expect(within(attention).getByRole('link', { name: /Review offer/ })).toHaveAttribute('href', '/submission/fire-special-perils-claims/f1');
   });
 
-  it('keeps the profile tab', async () => {
+  it('lists active claims with NEM, and folds finished claims away', async () => {
     renderDashboard();
-    await screen.findByTestId('family-tab-claims');
-    expect(screen.getByRole('tab', { name: /Profile & Settings/i })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: /Identity Collection/i })).toBeNull();
-    expect(screen.getByText('Welcome, Ada Lovelace!')).toBeInTheDocument();
+    const active = await screen.findByTestId('claims-in-progress');
+    expect(within(active).getAllByTestId('claim-row')).toHaveLength(1);
+    expect(active).toHaveTextContent('Motor claim');
+    const finished = screen.getByTestId('finished-claims');
+    expect(finished).toHaveTextContent('Finished claims (2)');
+    expect(finished).toHaveTextContent('Burglary claim');
+    expect(finished).toHaveTextContent('All Risk claim');
+  });
+
+  it('lists KYC, CDD and NFIU forms with plain statuses', async () => {
+    renderDashboard();
+    const forms = await screen.findByTestId('compliance-forms');
+    const rows = within(forms).getAllByTestId('form-row');
+    expect(rows).toHaveLength(4);
+    expect(forms).toHaveTextContent('Individual KYC');
+    expect(forms).toHaveTextContent('Accepted');
+    expect(forms).toHaveTextContent('Agents CDD');
+    expect(forms).toHaveTextContent('Individual NFIU');
+  });
+
+  it('keeps an Account tab with details and password change', async () => {
+    renderDashboard();
+    fireEvent.click(await screen.findByRole('tab', { name: 'Account' }));
+    expect(screen.getByRole('heading', { name: 'Your details' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Change your password' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Current password')).toBeRequired();
+    expect(screen.queryByRole('tab', { name: 'Identity collection' })).toBeNull();
   });
 });
