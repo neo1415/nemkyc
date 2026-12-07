@@ -1,0 +1,141 @@
+# NEM Forms redesign: hand-off
+
+This file is for anyone (person or Claude session) picking up the redesign on branch
+`redesign/platform-audit-31kc1c`. It records what the owner asked for, what was decided, what is
+built, how to run and check it, and what is left. Read it top to bottom before changing anything.
+
+Last updated: 2026-12-07, after commit `77c77f1` (customer dashboard).
+
+---
+
+## 1. Ground rules (from the owner; do not relax them)
+
+1. **The live Firebase project is off limits.** `.env.local` points at production. Never submit
+   test data, never seed it, never run scripts against it. All work is tested on the local
+   emulators (`demo-nemforms`, see `tools/EMULATOR.md`). The owner plans to create a separate
+   staging Firebase project; until then, emulators only.
+2. **Branches.** Work and push only on `redesign/platform-audit-31kc1c`. Never push to `main`.
+   No pull request unless the owner asks.
+3. **Deliverables live in `redesign/`.** `/docs` is gitignored.
+4. **Forms: keep required/optional behaviour exactly as it is today.** The owner said "you cannot
+   afford to make a mistake". Any change to which fields are required is a bug unless the owner
+   approved it.
+5. **Ask the owner first** before: AI features, the proposal intake layer, using production data,
+   sending email to real customers, paid APIs (NIN/CAC providers, SMS, WhatsApp, Document AI),
+   seeding with `--allow-production`, and a Supabase migration.
+6. **Never type the owner's password** anywhere, and do not ask for it.
+7. **Code quality bar:** "Google level code reviewer". Simple, small, readable, tested. Plain
+   words in the UI (many customers are on phones over slow Nigerian networks).
+8. **Design bar:** the owner rejected work that looked like generic AI "slop". Use real photos
+   (stock is approved: "you can use stock photos"), real content (real claim types, real phone
+   numbers), no decorative filler, no fake stats.
+9. **Autonomy:** the owner said "just keep doing everything, keep building, make decisions and you
+   can run them by me later". Record every decision you make in section 6 below so the owner can
+   review them.
+
+## 2. Decisions already made
+
+| Decision | Why | Status |
+| --- | --- | --- |
+| Stay on Vite + React + Express + Firebase. No Next.js now. | The app is a signed-in tool plus forms; SSR buys little, and a framework move would stall every fix. Revisit after the Form CMS owns the forms. | Owner did not object; proceeded. |
+| No Supabase migration now. | Data access is spread across client SDK calls and rules. Move only once all reads go through the backend. See `SUPABASE-FEASIBILITY.md`. | Owner: "If not, then that's also cool." |
+| Build in the same codebase, behind flags where risky. | Owner wants to test the real thing on localhost. | Done. |
+| Stock photos from Unsplash (Unsplash License). | Owner approved stock photos. Credits in `public/images/landing/CREDITS.md`. | Done. |
+| S-01: the exchange-token fallback never grants a role; a claimed role becomes `roleRequest` for an admin. | Closes self-made brokers without locking out real brokers. | Done. Side effect: old staff accounts that exist only in `users` become `default` until an admin sets their role. Tell the owner. |
+| S-02: untrusted callers send their details (`match`) and get a match verdict only; trusted roles (broker, compliance, admin, super admin) get records minus phone, birthplace, photo, signature. | Stops the NIN lookup oracle. | Done. Side effect: signed-in ordinary customers no longer get autofill from their NIN; the form says "We'll check this number against your details when you submit." |
+| S-03: kept `/api/cac-documents/decrypt`, but it now takes a storage path only, checks the caller may access that entry, reads the file itself, and audit-logs. Storage rules limit brokers to their own lists. `/encrypt` left in place. | The CAC viewer depends on decrypt; a path-and-ownership check removes the "decrypt anything" oracle without a rewrite. | Done. `/encrypt` is still an oracle for encrypting arbitrary data (low impact); remove when the CAC upload path is moved server-side. |
+| L-03: empty optional dates/emails/phones are valid in `src/utils/validation.ts`; the two claim forms with broken conditions were fixed. | About 10 claim forms could not be submitted. | Done, with tests. |
+| Form CMS routes are visible in development, or when `VITE_FEATURE_FORM_CMS=true`. | Not ready for production staff yet. | Done. |
+| Customer password change requires the current password (re-authentication). | Audit S-16; Firebase also requires a recent sign-in. | Done. |
+
+## 3. What is built (commits on this branch, oldest first)
+
+| Commit | What |
+| --- | --- |
+| `71141ca`, `a8c90f4`, `e2bff86` | Audits A and B, research, field inventories for every form, screenshots of every screen and role, design canvas source. |
+| `8334a6f`, `00d91a1` | `src/formEngine`: one form schema, rules, validation, legacy converter and a parity check against the old forms; customer form renderer and field components; dev preview. |
+| `e0068c2` | Form CMS backend (`apps/backend/src/routes/formCms.cjs`): revisions, drafts, approval, publish, server-side validation. |
+| `6d8b573` | Form CMS staff editor (`src/pages/admin/cms/FormCmsEditor.tsx`): Build / Logic & checks / Publish, autosave, undo, phone preview, "Try it", version history and restore, conflict detection (`draftSeq`, 409 on clash). |
+| `38fd35c` | `AUDIT.md` (60 findings: 4 critical, 19 high, 28 medium, 9 low), `ANALYTICS-BUGS.md`, `REGISTRATION-WALL.md`, `SUPABASE-FEASIBILITY.md`. |
+| `caa1ed0` | The four critical fixes: S-01, S-02, S-03, L-03 (details in section 2 and in the commit message). |
+| `9bb0231`, `0e4a3ca` | Landing page (`src/pages/Index.tsx`, `src/pages/landing/photos.ts`, `public/images/landing/`): claims grouped by type with real links, "How a claim works", compliance forms, "Talk to a person" with real contacts. |
+| `77c77f1` | Customer dashboard (`src/pages/dashboard/UserDashboard.tsx`, `src/components/dashboard/customer/`): "Needs your attention" first, claims with a 5-step progress bar, KYC/CDD/NFIU forms, finished claims folded away, Account tab with password change, Identity tab for brokers. |
+
+Where things live:
+
+- **Design canvas** (all proposed screens): private artifact
+  https://claude.ai/artifact/BGcjadZ3BYh8M9TxpBrrjo. Source: `redesign/design-canvas/`
+  (`gen-*.cjs` generate `project/*.dc.html`). The owner called some of it "slop", so treat it as a
+  reference for structure, not for look. The staff screens were judged "not that bad"; the
+  customer ones were not.
+- **Screenshots of the current app**, every role and route: `redesign/screens/auth/<role>/`,
+  `redesign/screens/public/`.
+- **Audit**: `redesign/AUDIT.md` is the reconciled list; its section 6 is the remediation plan.
+  Raw inputs: `redesign/audit/`.
+- **Form inventories**: `redesign/inventory/*.json` (every field of every form, required or not).
+- **Form schema spec**: `redesign/form-schema-spec.md`.
+
+## 4. How to run and check things
+
+Everything is in `redesign/tools/EMULATOR.md`. In short:
+
+1. One-time setup outside the repo: firebase-tools in a scratch folder, symlinked rules, and
+   `bash redesign/tools/make-emulator-env.sh <dir>` to make a fake backend env.
+2. Start the emulators (Auth 9099, Firestore 8080, Storage 9199).
+3. Start the backend: `node --env-file=<dir>/backend.env apps/backend/server.js` (port 3002).
+4. Seed: `node --env-file=<dir>/backend.env redesign/tools/seed-emulator.cjs`. Password for every
+   seeded user: `Emulator-Only-Pass-1!`. Customer with claims: `adaeze.okafor@example.com`; empty
+   customer: `new.customer@example.com`; staff accounts are listed in EMULATOR.md.
+   The seed wipes the emulator, so seed the Form CMS forms after it:
+   `cd apps/backend && FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 GCLOUD_PROJECT=demo-nemforms node scripts/seed-form-cms.cjs`.
+5. Start Vite with the env block in EMULATOR.md step 4 (port 5173). Open
+   **http://localhost:5173** (not 127.0.0.1: the backend's CORS allows `localhost` only).
+
+Notes for cloud sessions: background jobs stop after about 2 hours and the emulators keep data
+in memory, so re-seed after a restart. Playwright needs `NODE_PATH=$(npm root -g)`.
+
+Checks to run before every commit:
+
+| Command | Expected today |
+| --- | --- |
+| `npm run -s test:critical` | 31 files pass. |
+| `cd apps/backend && npm test` | 78 pass. |
+| `npx tsc --noEmit -p tsconfig.app.json` | 189 errors, all in `previewPerformance.test.ts` (pre-existing). Any new error is yours. |
+| The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
+| End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
+
+## 5. What the owner needs to do to ship the fixes
+
+The critical fixes are on this branch only. To put them live (staging first):
+
+1. Create the staging Firebase project and point a copy of the app at it.
+2. Deploy rules: `firebase deploy --only firestore:rules,storage` (staging, then production).
+3. Deploy the backend (`apps/backend`) and the frontend together: the CAC viewer and the NIN
+   autofill changed on both sides.
+4. After deploying, check in the admin users screen for staff whose role became `default` (S-01
+   side effect) and any pending `roleRequest`s, and set their roles.
+
+## 6. To do, in order
+
+Decisions made without the owner are marked **(decide later: owner)**. Add to this list as you go.
+
+1. **Identity/CAC remediation flow UI.** The owner asked for it directly: "I didn't see anything
+   concerning the user data remediation stuff. That's where the whole CAC… Let's go ahead and make
+   it and build it anyway… we can test it on localhost." Backend exists (`/api/remediation/*`,
+   `/api/identity/*`, `remediation-*` and `identity-*` collections, seeded). Build: the staff
+   screens (batches, records, statuses, resend, export) and the customer link page (`/verify/<token>`,
+   NIN or CAC with document upload), plain and phone-first. Fix L-05 (one failed attempt locks the
+   customer out) and S-09 (broker's NIN verified, customer's stored) on the way.
+2. **MFA for staff** (S-04). Firebase TOTP for super admin and admin first, then the other staff
+   roles. Remove or fix the dead `/auth/mfa/*` pages and delete `/api/login` (`auth.cjs:105-132`).
+   Needs the owner to tell staff before it is turned on in production.
+3. **Remaining High audit items:** S-05 (sessions survive disabling or role change:
+   `verifyIdToken(token, true)`, revoke on change), S-06/S-07 (claims role reading KYC/CDD/NFIU,
+   hard deletes, `/api/update-claim-status`), S-08, S-10, S-11, L-02, L-04, L-06, L-07, U-01..U-04,
+   P-01.
+4. **Navigation:** on phones the navbar wraps "NEM Forms" onto two lines; redo the navbar and
+   footer for the new landing page and dashboard.
+5. **Registration wall** quick fix (L-01): guest-first, as recommended in `REGISTRATION-WALL.md`.
+6. Earlier asks still open: saved drafts for long forms, support tickets that email the super
+   admins, email templates, and moving forms onto the Form CMS one at a time (with the parity check).
+7. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.

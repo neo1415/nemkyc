@@ -1,0 +1,21 @@
+# End-to-end checks and screenshot scripts
+
+These scripts run only against the local emulators (`demo-nemforms`, see `../EMULATOR.md`). The
+emulators, the backend (port 3002) and Vite (port 5173) must be running, and the emulator must be
+seeded. The passwords inside the scripts work only in the emulator.
+
+If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the command.
+`<backend.env>` is the fake env file made by `../make-emulator-env.sh`.
+
+| Script | What it checks | Run from repo root |
+| --- | --- | --- |
+| `critical-fixes.cjs` | Audit S-01 (no self-made brokers) and S-03 (brokers limited to their own CAC files, decrypt by path only). 16 checks. | `node --env-file=<backend.env> redesign/tools/e2e/critical-fixes.cjs` |
+| `nin-lookup-roles.cjs` | Audit S-02: ordinary accounts get a match verdict only, trusted roles get records without phone/birthplace/photo. | `node --env-file=<backend.env> redesign/tools/e2e/nin-lookup-roles.cjs` |
+| `form-cms-api.mjs` | (Needs the Form CMS seed: `apps/backend/scripts/seed-form-cms.cjs`.) Form CMS API: roles, drafts, approval, publish, restore. | `node redesign/tools/e2e/form-cms-api.mjs` |
+| `form-cms-conflict.mjs` | Form CMS: two editors saving the same draft get a 409, not a silent overwrite. | `node redesign/tools/e2e/form-cms-conflict.mjs` |
+| `form-cms-browser.mjs` | Form CMS editor in a real browser, with screenshots. | `node redesign/tools/e2e/form-cms-browser.mjs <out-dir>` |
+| `landing-screens.cjs` | Landing page screenshots, desktop and phone. | `node redesign/tools/e2e/landing-screens.cjs <out-dir>` |
+| `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
+
+The first four print PASS/FAIL lines and exit non-zero on any failure. Each check creates its own
+users with a timestamp in the email, so it can run more than once on the same seeded emulator.
