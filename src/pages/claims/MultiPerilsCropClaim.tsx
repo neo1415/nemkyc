@@ -271,10 +271,12 @@ const MultiPerilsCropClaim: React.FC = () => {
   };
 
   // Step field mappings for validation
+  // Each step also checks its follow-up fields; they are only required for some answers (audit U-04).
   const stepFieldMappings = {
     0: ['policyNumber', 'nameOfInsured', 'farmNameAndAddress', 'phoneNumber', 'lossDateFrom', 'lossDateTo'],
-    1: ['causeOfLoss', 'lossDescription'],
-    2: ['cropType', 'cropGrowthStage', 'areaAffected', 'claimEstimate', 'estimatedAreaOfDamage', 'previousLossParticulars', 'contactDetailsAtLossPremises'],
+    1: ['causeOfLoss', 'lossDescription', 'pestDiseaseSpecification', 'otherCauseExplanation'],
+    2: ['cropType', 'cropGrowthStage', 'areaAffected', 'claimEstimate', 'estimatedAreaOfDamage', 'previousLossParticulars', 'contactDetailsAtLossPremises',
+      'costOfLandPreparation', 'costOfPlanting', 'costOfHerbicides', 'costOfFertilizer', 'quantitySalvaged', 'proportionOfLoss'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

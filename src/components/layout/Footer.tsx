@@ -1,134 +1,53 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Mail } from 'lucide-react';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import { useAuth } from '../../contexts/AuthContext';
+import { CONTACTS, SECTION_LINKS, accountPath } from './siteLinks';
 
-const Footer: React.FC = () => {
+const link = 'inline-flex min-h-[44px] items-center hover:text-[#f2c94c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c]';
+
+/** Site footer: the same sections as the navbar, NEM's real contact details, and the legal line. */
+const Footer = () => {
+  const { user, isAdmin } = useAuth();
+  const account = user ? { label: 'My account', to: accountPath(isAdmin()) } : { label: 'Sign in', to: '/auth/signin' };
+
   return (
-    <footer className="bg-footer-dark text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          
-          {/* Company Info */}
-          <div className="space-y-4">
-            <div className="flex items-center space-x-3">
-               <img 
-                 src={logoImage} 
-                 alt="NEM Insurance" 
-                 className="h-10 w-10 object-contain rounded bg-white p-1"
-               />
-              <span className="text-xl font-bold">NEM Insurance</span>
-            </div>
-            <p className="text-primary-foreground/80 text-sm">
-              Nigeria's leading insurance company providing comprehensive coverage and exceptional service since inception.
-            </p>
-          </div>
-
-          {/* Contact Information */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Contact Us</h3>
-            <div className="space-y-3 text-sm">
-              <div className="flex items-start space-x-2">
-                <MapPin className="h-4 w-4 mt-0.5 text-gold flex-shrink-0" />
-                <div>
-                  <p className="font-medium">Office Address</p>
-                  <p className="text-primary-foreground/80">
-                    NEM Insurance Plc<br />
-                    199, Ikorodu Road, Obanikoro<br />
-                    Lagos, Nigeria
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <Phone className="h-4 w-4 text-gold" />
-                <div>
-                  <p>234-02-014489560</p>
-                  <p>234-02-014489570</p>
-                </div>
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Mail className="h-4 w-4 text-gold" />
-                <a 
-                  href="mailto:nemsupport@nem-insurance.com" 
-                  className="hover:text-gold transition-colors"
-                >
-                  nemsupport@nem-insurance.com
-                </a>
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Contact */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Quick Contact</h3>
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center space-x-2">
-                <Phone className="h-4 w-4 text-gold" />
-                <div>
-                  <p className="font-medium">For Claims call</p>
-                  <a 
-                    href="tel:+2348117935563" 
-                    className="text-gold hover:text-gold/80 transition-colors"
-                  >
-                    +234-8117935563
-                  </a>
-                </div>
-              </div>
-              
-              <div className="flex items-center space-x-2">
-                <Phone className="h-4 w-4 text-gold" />
-                <div>
-                  <p className="font-medium">For Underwriting call</p>
-                  <a 
-                    href="tel:+2348077284631" 
-                    className="text-gold hover:text-gold/80 transition-colors"
-                  >
-                    +234-8077284631
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Legal & Compliance */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold">Legal & Compliance</h3>
-            <div className="space-y-2 text-sm">
-              <a 
-                href="https://nem-insurance.com/Data-Privacy-Policy" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="block text-primary-foreground/80 hover:text-gold transition-colors"
-              >
-                Data Privacy Policy
-              </a>
-              <p className="text-primary-foreground/60 text-xs leading-relaxed">
-                Authorised & Regulated by the National Insurance Commission RIC047
-              </p>
-            </div>
-          </div>
+    <footer className="bg-[#2a1112] text-white">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.4fr] lg:px-8 lg:py-16">
+        <div>
+          <p className="text-lg font-semibold">NEM Forms</p>
+          <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-white/70">Claims and compliance forms for NEM Insurance Plc customers.</p>
+          <ul className="mt-4 flex flex-col text-[15px]">
+            {[...SECTION_LINKS, account].map(l => (
+              <li key={l.to}><Link to={l.to} className={link}>{l.label}</Link></li>
+            ))}
+          </ul>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="border-t border-primary-foreground/20 pt-8 mt-8">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <p className="text-primary-foreground/60 text-sm">
-              © 2025 NEM Insurance PLC. All rights reserved.
-            </p>
-            <div className="flex space-x-6 text-sm">
-              <Link to="/privacy" className="text-primary-foreground/80 hover:text-gold transition-colors">
-                Privacy Policy
-              </Link>
-              <Link to="/terms" className="text-primary-foreground/80 hover:text-gold transition-colors">
-                Terms of Service
-              </Link>
-              <Link to="/contact" className="text-primary-foreground/80 hover:text-gold transition-colors">
-                Contact Us
-              </Link>
-            </div>
+        <dl className="grid content-start gap-x-8 gap-y-5 text-[15px] sm:grid-cols-2">
+          <div>
+            <dt className="text-white/60">Claims</dt>
+            <dd><a href={CONTACTS.claimsPhone.href} className={`${link} font-semibold`}>{CONTACTS.claimsPhone.label}</a></dd>
           </div>
+          <div>
+            <dt className="text-white/60">Underwriting</dt>
+            <dd><a href={CONTACTS.underwritingPhone.href} className={`${link} font-semibold`}>{CONTACTS.underwritingPhone.label}</a></dd>
+          </div>
+          <div>
+            <dt className="text-white/60">Email</dt>
+            <dd><a href={CONTACTS.email.href} className={`${link} break-all font-semibold`}>{CONTACTS.email.label}</a></dd>
+          </div>
+          <div>
+            <dt className="text-white/60">Office</dt>
+            <dd className="mt-2.5 font-semibold leading-snug">{CONTACTS.address}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-sm text-white/60 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+          <p>© {new Date().getFullYear()} NEM Insurance Plc. Authorised and regulated by NAICOM (RIC047).</p>
+          <a href="https://nem-insurance.com/Data-Privacy-Policy" target="_blank" rel="noopener noreferrer" className={link}>
+            Data privacy policy
+          </a>
         </div>
       </div>
     </footer>

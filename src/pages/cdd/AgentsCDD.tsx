@@ -25,6 +25,7 @@ import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { ErrorModal } from '@/components/common/ErrorModal';
+import { VerificationMismatchModal } from '@/components/common/VerificationMismatchModal';
 import LoadingSpinner from '@/components/common/LoadingSpinner';
 import DatePicker from '@/components/common/DatePicker';
 import VerifiedDocumentUpload from '@/components/common/VerifiedDocumentUpload';
@@ -343,6 +344,9 @@ const AgentsCDD: React.FC = () => {
     showError,
     errorMessage,
     closeError,
+    showVerificationMismatch,
+    verificationMismatchData,
+    closeVerificationMismatch,
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
@@ -1102,6 +1106,13 @@ const AgentsCDD: React.FC = () => {
           message="Your Agents Customer Due Diligence form has been submitted successfully."
         />
         <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
+        <VerificationMismatchModal
+          open={showVerificationMismatch}
+          onClose={closeVerificationMismatch}
+          mismatches={verificationMismatchData?.mismatches || []}
+          warnings={verificationMismatchData?.warnings || []}
+          identityType={verificationMismatchData?.identityType || 'NIN'}
+        />
       </div>
     </div>
   );

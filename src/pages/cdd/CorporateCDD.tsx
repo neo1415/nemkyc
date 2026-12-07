@@ -23,6 +23,7 @@ import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { ErrorModal } from '@/components/common/ErrorModal';
+import { VerificationMismatchModal } from '@/components/common/VerificationMismatchModal';
 import DatePicker from '@/components/common/DatePicker';
 import VerifiedDocumentUpload from '@/components/common/VerifiedDocumentUpload';
 import VerifiedIdentifierField from '@/components/common/VerifiedIdentifierField';
@@ -418,6 +419,9 @@ const CorporateCDD: React.FC = () => {
     showError,
     errorMessage,
     closeError,
+    showVerificationMismatch,
+    verificationMismatchData,
+    closeVerificationMismatch,
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
@@ -1183,6 +1187,13 @@ const CorporateCDD: React.FC = () => {
           message="Your Corporate CDD form has been submitted successfully."
         />
         <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
+        <VerificationMismatchModal
+          open={showVerificationMismatch}
+          onClose={closeVerificationMismatch}
+          mismatches={verificationMismatchData?.mismatches || []}
+          warnings={verificationMismatchData?.warnings || []}
+          identityType={verificationMismatchData?.identityType || 'NIN'}
+        />
       </div>
     </FormProvider>
   );

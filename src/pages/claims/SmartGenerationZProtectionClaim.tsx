@@ -22,6 +22,7 @@ import { useEnhancedFormSubmit } from '@/hooks/useEnhancedFormSubmit';
 import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
+import { ErrorModal } from '@/components/common/ErrorModal';
 import DatePicker from '@/components/common/DatePicker';
 
 // Smart Generation Z Protection Claim Schema
@@ -226,7 +227,10 @@ const SmartGenerationZProtectionClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    showError,
+    errorMessage,
+    closeError
   } = useEnhancedFormSubmit({
     formType: 'Smart Generation Z Protection Claim',
     onSuccess: () => clearDraft()
@@ -743,6 +747,8 @@ const SmartGenerationZProtectionClaim: React.FC = () => {
           );
         }}
       />
+
+      <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
 
       {/* Success Modal */}
       <SuccessModal

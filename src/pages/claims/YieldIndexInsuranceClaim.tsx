@@ -271,10 +271,12 @@ const YieldIndexInsuranceClaim: React.FC = () => {
   };
 
   // Step field mappings for validation
+  // Each step also checks its follow-up fields; they are only required for some answers (audit U-04).
   const stepFieldMappings = {
     0: ['policyNumber', 'nameOfInsured', 'farmNameAndAddress', 'phoneNumber', 'lossDateFrom', 'lossDateTo'],
-    1: ['causeOfLoss', 'additionalLossDetails'],
-    2: ['cropType', 'cropGrowthStage', 'claimEstimate', 'estimatedAreaOfDamage', 'numberOfFarmersAffected', 'previousLossParticulars', 'contactDetailsAtLossPremises'],
+    1: ['causeOfLoss', 'additionalLossDetails', 'pestDiseaseSpecification', 'otherCauseExplanation'],
+    2: ['cropType', 'cropGrowthStage', 'claimEstimate', 'estimatedAreaOfDamage', 'numberOfFarmersAffected', 'previousLossParticulars', 'contactDetailsAtLossPremises',
+      'costOfLandPreparation', 'costOfPlanting', 'costOfHerbicides', 'costOfFertilizer', 'quantitySalvaged', 'proportionOfLoss'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

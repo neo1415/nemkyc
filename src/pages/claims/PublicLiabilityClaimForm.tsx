@@ -423,13 +423,12 @@ const PublicLiabilityClaimForm: React.FC = () => {
   };
 
   // Step field mappings for validation
+  // One entry per step, in step order (audit U-04: this had six entries for four steps).
   const stepFieldMappings = {
-    0: ['policyNumber', 'coverageFromDate', 'coverageToDate'],
-    1: ['address', 'phone', 'email'], // companyName is optional
-    2: ['accidentDate', 'accidentTime', 'accidentPlace', 'accidentDetails', 'witnesses', 'employeeActivity', 'responsiblePersonName', 'responsiblePersonAddress'],
-    3: ['policeInvolved', 'policeStation', 'officerNumber', 'otherInsurance', 'otherInsuranceDetails'],
-    4: ['claimantName', 'claimantAddress', 'injuryNature', 'claimNoticeReceived', 'noticeFrom', 'noticeWhen', 'noticeForm'],
-    5: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
+    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'address', 'phone', 'email'], // companyName is optional
+    1: ['accidentDate', 'accidentTime', 'accidentPlace', 'accidentDetails', 'witnesses', 'employeeActivity', 'responsiblePersonName', 'responsiblePersonAddress'],
+    2: ['policeInvolved', 'policeStation', 'officerNumber', 'otherInsurance', 'otherInsuranceDetails', 'claimantName', 'claimantAddress', 'injuryNature', 'claimNoticeReceived', 'noticeFrom', 'noticeWhen', 'noticeForm'],
+    3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 
   const steps = [

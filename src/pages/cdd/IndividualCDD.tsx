@@ -20,6 +20,7 @@ import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { ErrorModal } from '@/components/common/ErrorModal';
+import { VerificationMismatchModal } from '@/components/common/VerificationMismatchModal';
 import DatePicker from '@/components/common/DatePicker';
 import { format } from 'date-fns';
 import { formatDate } from '@/utils/dateFormatter';
@@ -289,6 +290,9 @@ const IndividualCDD: React.FC = () => {
     showError,
     errorMessage,
     closeError,
+    showVerificationMismatch,
+    verificationMismatchData,
+    closeVerificationMismatch,
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
@@ -718,6 +722,13 @@ const IndividualCDD: React.FC = () => {
           message="Your Individual Customer Due Diligence form has been submitted and is being processed. You will receive a confirmation email shortly."
         />
         <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
+        <VerificationMismatchModal
+          open={showVerificationMismatch}
+          onClose={closeVerificationMismatch}
+          mismatches={verificationMismatchData?.mismatches || []}
+          warnings={verificationMismatchData?.warnings || []}
+          identityType={verificationMismatchData?.identityType || 'NIN'}
+        />
 
         {/* Old Dialog - Remove */}
         <Dialog open={false} onOpenChange={() => {}}>

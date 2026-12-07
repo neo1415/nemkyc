@@ -22,6 +22,7 @@ import { useEnhancedFormSubmit } from '@/hooks/useEnhancedFormSubmit';
 import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
+import { ErrorModal } from '@/components/common/ErrorModal';
 import DatePicker from '@/components/common/DatePicker';
 
 // Smart Motorist Protection Claim Schema
@@ -223,7 +224,10 @@ const SmartMotoristProtectionClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    showError,
+    errorMessage,
+    closeError
   } = useEnhancedFormSubmit({
     formType: 'Smart Motorist Protection Claim',
     onSuccess: () => clearDraft()
@@ -734,6 +738,8 @@ const SmartMotoristProtectionClaim: React.FC = () => {
           );
         }}
       />
+
+      <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
 
       {/* Success Modal */}
       <SuccessModal

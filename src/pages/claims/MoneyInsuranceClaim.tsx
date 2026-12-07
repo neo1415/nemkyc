@@ -422,6 +422,12 @@ const MoneyInsuranceClaim: React.FC = () => {
 
   // Custom validation for merged loss details step
   const validateStep = async (stepId: string): Promise<boolean> => {
+    if (stepId !== 'loss') {
+      // Every other step checks its own fields here. Before, they were not checked until Submit,
+      // where the error belonged to a step the customer had already left (audit U-04).
+      const fields: string[] = stepFieldMappings[steps.findIndex(step => step.id === stepId)] ?? [];
+      return fields.length === 0 || formMethods.trigger(fields);
+    }
     if (stepId === 'loss') {
       const moneyLocation = watchedValues.moneyLocation;
       const errors: string[] = [];
