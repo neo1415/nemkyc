@@ -14,6 +14,19 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
 
+// Fail with a clear message (variable names only, never values) instead of a Firebase error deep
+// inside getAuth. main.tsx catches this and shows a plain error page (audit U-01).
+const REQUIRED_ENV = {
+  VITE_FIREBASE_API_KEY: firebaseConfig.apiKey,
+  VITE_FIREBASE_AUTH_DOMAIN: firebaseConfig.authDomain,
+  VITE_FIREBASE_PROJECT_ID: firebaseConfig.projectId,
+  VITE_FIREBASE_APP_ID: firebaseConfig.appId,
+};
+const missingEnv = Object.entries(REQUIRED_ENV).filter(([, value]) => !value).map(([name]) => name);
+if (missingEnv.length > 0) {
+  throw new Error(`Firebase configuration is missing: ${missingEnv.join(', ')}`);
+}
+
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
