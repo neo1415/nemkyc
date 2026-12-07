@@ -389,18 +389,28 @@ service firebase.storage {
     // Document types: certificate_of_incorporation, particulars_of_directors, share_allotment
     // Security: Encrypted documents with access control enforced at application level
     match /cac-documents/{identityId}/{documentType}/{fileName} {
+      // A broker may touch only documents of identity entries in lists they created (audit S-03).
+      // {identityId} is the identity-entries document id.
+      function brokerOwnsEntry() {
+        return isBroker()
+          && firestore.exists(/databases/(default)/documents/identity-entries/$(identityId))
+          && firestore.get(/databases/(default)/documents/identity-lists/$(
+               firestore.get(/databases/(default)/documents/identity-entries/$(identityId)).data.listId
+             )).data.createdBy == request.auth.uid;
+      }
+
       // Only staff (admin, compliance, super admin) and brokers take part in the CAC flow.
       // Plain customers must never be able to read, overwrite or delete other companies' documents.
-      allow create: if (isBroker() || isAdminOrCompliance())
+      allow create: if (brokerOwnsEntry() || isAdminOrCompliance())
                     && isValidCACDocumentType()
                     && isValidCACDocumentSize()
                     && (documentType == 'certificate_of_incorporation' 
                         || documentType == 'particulars_of_directors' 
                         || documentType == 'share_allotment');
       
-      allow read: if isBroker() || isAdminOrCompliance();
+      allow read: if brokerOwnsEntry() || isAdminOrCompliance();
       
-      allow update: if (isBroker() || isAdminOrCompliance())
+      allow update: if (brokerOwnsEntry() || isAdminOrCompliance())
                     && isValidCACDocumentType()
                     && isValidCACDocumentSize()
                     && (documentType == 'certificate_of_incorporation' 

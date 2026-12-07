@@ -38,7 +38,13 @@ describe('deployed Firebase security rules', () => {
 
   it('keeps CAC document bytes off-limits to plain customers', () => {
     const cacBlock = storageRules.slice(storageRules.indexOf('match /cac-documents/'));
-    expect(cacBlock).toMatch(/allow read: if isBroker\(\) \|\| isAdminOrCompliance\(\);/);
+    expect(cacBlock).toMatch(/allow read: if brokerOwnsEntry\(\) \|\| isAdminOrCompliance\(\);/);
+  });
+
+  it('limits a broker to CAC documents of entries in their own lists (audit S-03)', () => {
+    const cacBlock = storageRules.slice(storageRules.indexOf('match /cac-documents/'));
+    expect(cacBlock).toMatch(/identity-lists\/\$\(\s*firestore\.get\(\/databases\/\(default\)\/documents\/identity-entries\/\$\(identityId\)\)\.data\.listId\s*\)\)\.data\.createdBy == request\.auth\.uid/);
+    expect(cacBlock).not.toMatch(/allow (read|create|update): if \(?isBroker\(\)/);
     expect(cacBlock).not.toMatch(/allow (read|delete): if request\.auth != null;/);
   });
 

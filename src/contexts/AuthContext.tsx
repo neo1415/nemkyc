@@ -153,11 +153,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               console.log('⚠️ Auth: User NOT found in users collection either');
             }
             
-            // Normalize the role
-            const normalizedRole = normalizeRole(existingRole);
-            console.log('🔍 Auth: Normalized role:', normalizedRole);
-            
-            // Create user record in userroles collection with the existing role (or default)
+            // `users/{uid}` is client-writable, so its role is never trusted (audit S-01). New
+            // accounts start as 'default'; the server records any other claimed role for an admin.
+            if (normalizeRole(existingRole) !== 'default') {
+              console.warn('⚠️ Auth: role in users collection is not granted automatically:', existingRole);
+            }
+            const normalizedRole = 'default';
+
+            // Create user record in userroles collection with the default role
             await setDoc(doc(db, 'userroles', firebaseUser.uid), {
               name: existingName,
               email: firebaseUser.email,

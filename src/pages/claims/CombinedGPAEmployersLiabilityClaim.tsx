@@ -103,8 +103,10 @@ const combinedGPAEmployersLiabilityClaimSchema = yup.object().shape({
     then: (schema) => schema.required("Still in hospital field required"),
     otherwise: (schema) => schema.notRequired()
   }),
-  dischargeDate: yup.date().when('stillInHospital', {
-    is: 'no',
+  // Shown only when receiving treatment and no longer in hospital; a stale hidden 'no' must not
+  // keep it required (audit L-03).
+  dischargeDate: yup.date().when(['receivingTreatment', 'stillInHospital'], {
+    is: (receivingTreatment: string, stillInHospital: string) => receivingTreatment === 'yes' && stillInHospital === 'no',
     then: (schema) => schema.required("Discharge date required"),
     otherwise: (schema) => schema.notRequired()
   }),

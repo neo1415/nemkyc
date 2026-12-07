@@ -912,6 +912,7 @@ const bucket = getStorage().bucket();
 
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE (src/middleware/auth.cjs; definitions unchanged) =============
 const {
+  canAccessIdentityEntry,
   canAccessIdentityList,
   getCachedSession,
   invalidateSessionCache,
@@ -2092,6 +2093,7 @@ const ctx = {
   requireAuthOrGuest,
   optionalAuth,
   guestProtection,
+  canAccessIdentityEntry,
   canAccessIdentityList,
   normalizeRole,
   isSuperAdmin,

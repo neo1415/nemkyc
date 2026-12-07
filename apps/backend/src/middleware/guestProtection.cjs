@@ -6,8 +6,10 @@
  *
  * - Limits are keyed on req.ip (Express resolves it through the one trusted proxy hop), never on a
  *   raw X-Forwarded-For value the client can choose.
- * - Guests get match-only identity checks: the registry record stays on the server and only the
- *   verdict is returned. Signed-in users keep the full record for auto-fill.
+ * - Match-only identity checks for everyone except staff and approved brokers (audit S-02): the
+ *   registry record stays on the server and only the verdict is returned. A free account is no
+ *   more trusted than a guest, because anyone can make one. Trusted callers get the record for
+ *   auto-fill, but never the phone number or birthplace, which no form needs.
  * - Optional Cloudflare Turnstile: when TURNSTILE_SECRET_KEY is set, a guest must first exchange a
  *   Turnstile token for a signed two-hour guest session (x-guest-session header). Unset = off.
  */
@@ -17,6 +19,22 @@ const { matchCACData, matchNINData } = require('../lib/identityMatch.cjs');
 const GUEST_SESSION_HEADER = 'x-guest-session';
 const GUEST_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
 const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+
+// Roles that may receive a registry record. Accounts reach these only through an admin.
+const TRUSTED_LOOKUP_ROLES = new Set(['broker', 'compliance', 'admin', 'super admin']);
+// Never sent to a browser, whoever asks.
+const NEVER_DISCLOSED = ['phoneNumber', 'phone', 'telephoneno', 'birthlga', 'birthstate', 'birthPlace', 'photo', 'signature'];
+
+const normaliseRole = (role) => String(role || '').trim().toLowerCase().replace(/[-_]+/g, ' ').replace(/^superadmin$/, 'super admin');
+/** True for a signed-in staff member or approved broker. */
+const isTrustedLookupCaller = (req) => Boolean(req.user) && TRUSTED_LOOKUP_ROLES.has(normaliseRole(req.user.role));
+
+const stripUndisclosed = (data) => {
+  if (!data || typeof data !== 'object') return data;
+  const copy = { ...data };
+  for (const key of NEVER_DISCLOSED) delete copy[key];
+  return copy;
+};
 
 const envInt = (name, fallback) => {
   const value = parseInt(process.env[name] || '', 10);
@@ -104,7 +122,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   // well above what one customer needs (a CDD form makes 1-3 identity checks).
   const identityLookupLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
-    max: (req) => (req.user ? envInt('USER_HOURLY_LOOKUP_LIMIT', 60) : envInt('GUEST_HOURLY_LOOKUP_LIMIT', 20)),
+    max: (req) => (isTrustedLookupCaller(req) ? envInt('USER_HOURLY_LOOKUP_LIMIT', 60) : envInt('GUEST_HOURLY_LOOKUP_LIMIT', 20)),
     keyGenerator: keyFor,
     standardHeaders: true,
     legacyHeaders: false,
@@ -131,7 +149,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
 
   function perIdentityLimiter(field) {
     return function perIdentityLimit(req, res, next) {
-      if (req.user) return next();
+      if (isTrustedLookupCaller(req)) return next();
       const value = String(req.body?.[field] || '').trim();
       if (!value) return next();
       const key = crypto.createHash('sha256').update(`${field}:${value}`).digest('hex');
@@ -153,7 +171,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   let dailyDate = '';
   let dailyCount = 0;
   function guestDailyCap(req, res, next) {
-    if (req.user) return next();
+    if (isTrustedLookupCaller(req)) return next();
     const today = new Date().toISOString().slice(0, 10);
     if (today !== dailyDate) {
       dailyDate = today;
@@ -179,9 +197,9 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   };
 
   /**
-   * Guests must send what they typed in `match`; the response replaces the registry record with
-   * { match: { matches, mismatches, warnings, fields } }. Signed-in users get the record and, when
-   * they sent `match`, the verdict as well.
+   * Untrusted callers (guests and ordinary accounts) must send what they typed in `match`; the
+   * response replaces the registry record with { match: { matches, mismatches, warnings, fields } }.
+   * Staff and brokers get the record (minus NEVER_DISCLOSED) and, when they sent `match`, the verdict.
    */
   function identityMatchResponse(kind) {
     const matcher = kind === 'NIN' ? matchNINData : matchCACData;
@@ -189,7 +207,8 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
 
     return function identityMatchOnly(req, res, next) {
       const entered = req.body?.match && typeof req.body.match === 'object' ? req.body.match : null;
-      if (!req.user && (!entered || required.some((field) => !String(entered[field] || '').trim()))) {
+      const trusted = isTrustedLookupCaller(req);
+      if (!trusted && (!entered || required.some((field) => !String(entered[field] || '').trim()))) {
         return res.status(400).json({ status: false, code: 'MATCH_DETAILS_REQUIRED', message });
       }
 
@@ -213,7 +232,10 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
           }).catch(() => {});
         }
 
-        if (req.user) return originalJson(match ? { ...body, match } : body);
+        if (trusted) {
+          const safe = { ...body, data: stripUndisclosed(data) };
+          return originalJson(match ? { ...safe, match } : safe);
+        }
         return originalJson(match ? { ...rest, match } : rest);
       };
       return next();
@@ -227,6 +249,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
     guestSessionHandler,
     identityLookupLimiter,
     identityMatchResponse,
+    isTrustedLookupCaller,
     isValidGuestSession,
     issueGuestSession,
     perIdentityLimiter,

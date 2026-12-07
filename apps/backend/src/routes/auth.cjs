@@ -264,20 +264,27 @@ app.post('/api/exchange-token', async (req, res) => {
         const usersData = usersDoc.data();
         console.log('🔍 Found user in users collection with role:', usersData.role);
         
-        // Create userroles document from users data
-        const normalizedRole = normalizeRole(usersData.role || 'default');
+        // `users/{uid}` is client-writable, so its role is never trusted (audit S-01): copying it
+        // let any free account make itself a broker. The account starts as `default`; any other
+        // role it claimed is kept as a request for an admin to grant in user management.
+        const claimedRole = normalizeRole(usersData.role || 'default');
         userData = {
           name: usersData.name || usersData.displayName || email.split('@')[0],
           email: email,
-          role: normalizedRole,
+          role: 'default',
           phone: usersData.phone || null,
           dateCreated: new Date(),
           dateModified: new Date(),
           lastActivity: Date.now()
         };
-        
+        if (claimedRole !== 'default') {
+          userData.roleRequest = { role: claimedRole, status: 'pending', source: 'users-collection', requestedAt: new Date() };
+          if (claimedRole === 'broker') userData.brokerRequest = { status: 'pending', requestedAt: new Date() };
+          console.warn('⚠️ Role claimed in users collection not granted; recorded for admin review:', { uid, claimedRole });
+        }
+
         await db.collection('userroles').doc(uid).set(userData);
-        console.log('✅ Created userroles document with role:', normalizedRole);
+        console.log('✅ Created userroles document with role: default');
       } else {
         console.error('❌ User not found in userroles or users collection:', uid);
         return res.status(401).json({ error: 'User not found. Please contact administrator.' });

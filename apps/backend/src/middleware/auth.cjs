@@ -454,6 +454,24 @@ const canAccessIdentityList = async (userId, userRole, listId) => {
 };
 
 /**
+ * Access to one identity entry (and its CAC documents). Staff see all; a broker only entries in
+ * lists they created. The entry id is resolved to its list first (audit S-03): passing an entry id
+ * straight to canAccessIdentityList denied every broker and checked nothing.
+ */
+const canAccessIdentityEntry = async (userId, userRole, entryId) => {
+  if (isAdminOrSuperAdmin(userRole) || normalizeRole(userRole) === 'compliance') return true;
+  if (normalizeRole(userRole) !== 'broker' || typeof entryId !== 'string' || !entryId || entryId.includes('/')) return false;
+  try {
+    const entry = await db.collection('identity-entries').doc(entryId).get();
+    if (!entry.exists || !entry.data().listId) return false;
+    return canAccessIdentityList(userId, userRole, entry.data().listId);
+  } catch (error) {
+    console.error('Error checking identity entry access:', error);
+    return false;
+  }
+};
+
+/**
  * Middleware to check if user owns the resource or is admin
  * Checks if req.user.uid matches the resource's submittedBy field
  */
@@ -481,6 +499,7 @@ const requireOwnerOrAdmin = async (req, res, next) => {
 };
 
   return {
+    canAccessIdentityEntry,
     canAccessIdentityList,
     getCachedSession,
     invalidateSessionCache,

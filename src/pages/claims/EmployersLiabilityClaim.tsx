@@ -700,7 +700,8 @@ const EmployersLiabilityClaim: React.FC = () => {
                     <SelectItem value="false">No</SelectItem>
                   </FormSelect>
                   
-                  {watchedValues.isInDirectEmployment === true && (
+                  {/* The select stores the string 'true'; the schema casts it to a boolean (audit L-03). */}
+                  {String(watchedValues.isInDirectEmployment) === 'true' && (
                     <DatePicker name="dateOfEmployment" label="Date of Employment" required />
                   )}
                   

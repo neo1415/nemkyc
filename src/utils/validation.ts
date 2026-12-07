@@ -1078,7 +1078,9 @@ export const createEmailValidation = () =>
   Yup.string()
     .required('Email is required')
     .test('email-format', function(value) {
-      if (!value) return false;
+      // Presence is owned by .required(); an empty value must pass here so .optional(),
+      // .notRequired() and hidden conditional fields work (audit L-03).
+      if (!value) return true;
       const result = validateEmail(value);
       if (!result.isValid) {
         return this.createError({ message: result.error });
@@ -1090,7 +1092,9 @@ export const createPhoneValidation = () =>
   Yup.string()
     .required('Phone number is required')
     .test('phone-format', function(value) {
-      if (!value) return false;
+      // Presence is owned by .required(); an empty value must pass here so .optional(),
+      // .notRequired() and hidden conditional fields work (audit L-03).
+      if (!value) return true;
       const result = validatePhone(value);
       if (!result.isValid) {
         return this.createError({ message: result.error });
@@ -1102,7 +1106,9 @@ export const createDOBValidation = () =>
   Yup.string()
     .required('Date of birth is required')
     .test('dob-valid', function(value) {
-      if (!value) return false;
+      // Presence is owned by .required(); an empty value must pass here so .optional(),
+      // .notRequired() and hidden conditional fields work (audit L-03).
+      if (!value) return true;
       const result = validateDOB(value);
       if (!result.isValid) {
         return this.createError({ message: result.error });
@@ -1114,7 +1120,9 @@ export const createFromDateValidation = () =>
   Yup.string()
     .required('Start date is required')
     .test('from-date-valid', function(value) {
-      if (!value) return false;
+      // Presence is owned by .required(); an empty value must pass here so .optional(),
+      // .notRequired() and hidden conditional fields work (audit L-03).
+      if (!value) return true;
       const result = validateFromDate(value);
       if (!result.isValid) {
         return this.createError({ message: result.error });
@@ -1126,7 +1134,9 @@ export const createToDateValidation = () =>
   Yup.string()
     .required('End date is required')
     .test('to-date-valid', function(value) {
-      if (!value) return false;
+      // Presence is owned by .required(); an empty value must pass here so .optional(),
+      // .notRequired() and hidden conditional fields work (audit L-03).
+      if (!value) return true;
       const result = validateToDate(value);
       if (!result.isValid) {
         return this.createError({ message: result.error });
