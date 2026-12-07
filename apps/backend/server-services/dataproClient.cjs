@@ -431,9 +431,18 @@ function normalizeGender(gender) {
  * @returns {string|null} Normalized date in YYYY-MM-DD format or null if invalid
  */
 function parseDate(dateStr) {
-  if (!dateStr) return null;
-  
-  const str = dateStr.toString().trim();
+  if (dateStr === null || dateStr === undefined || dateStr === '') return null;
+
+  // Excel stores dates as serial day numbers (1 = 1900-01-01); spreadsheets exported without date
+  // formatting send them as plain numbers, e.g. 32874 = 1990-01-01 (audit L-08).
+  // Five digits only (1927 onwards), so a bare year such as "1990" is not mistaken for a serial.
+  if (/^\d{5}(\.0+)?$/.test(String(dateStr).trim())) {
+    const ms = Date.UTC(1899, 11, 30) + Math.round(Number(dateStr)) * 86400000;
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
+  // ISO timestamps, e.g. "1990-01-01T00:00:00.000Z": keep the date part (audit L-08).
+  const str = dateStr.toString().trim().replace(/^(\d{4}-\d{1,2}-\d{1,2})[T ].*$/, '$1');
   
   // Try DD/MM/YYYY format (e.g., "04/01/1980")
   const ddmmyyyyMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
@@ -556,10 +565,11 @@ function matchFields(apiData, excelData) {
     failedFields.push('Last Name');
   }
   
-  // Match Gender (required)
+  // Match Gender (required when the uploaded list has it; many lists have no gender column, and a
+  // missing value must not fail the customer — audit L-08)
   const apiGender = normalizeGender(apiData.gender);
   const excelGender = normalizeGender(excelData.gender || excelData['Gender']);
-  const genderMatched = apiGender === excelGender;
+  const genderMatched = !excelGender || apiGender === excelGender;
   
   details.gender = {
     api: apiData.gender,

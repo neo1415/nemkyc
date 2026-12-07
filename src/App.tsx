@@ -221,6 +221,9 @@ function App() {
           <Router>
             <Suspense fallback={<PageLoader />}>
               <Routes>
+            {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
+                minimal header so the customer sees only the task. */}
+            <Route path="verify/:token" element={<CustomerVerificationPage />} />
             <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
               <Route path="signin" element={<SignIn />} />
@@ -300,8 +303,6 @@ function App() {
              <Route path="demo/verify/nin" element={<NINVerification />} />
              <Route path="demo/verify/cac" element={<CACVerification />} />
              
-             {/* Public Verification Route - Customer Identity Remediation (No Auth Required) */}
-             <Route path="verify/:token" element={<CustomerVerificationPage />} />
              
              {/* Salvage Presentation - Use standalone HTML at /salvage-presentation.html */}
              

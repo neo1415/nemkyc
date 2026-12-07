@@ -19,6 +19,7 @@ const MOCK_NIN_RECORD = Object.freeze({
   middleName: '',
   lastName: 'Customer',
   birthdate: '01-01-1990',
+  dateOfBirth: '01-01-1990', // the real Datapro client returns both names
   gender: 'Male',
 });
 

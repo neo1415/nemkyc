@@ -2,6 +2,7 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const attemptRules = require('../../server-utils/identityAttempts.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -2095,8 +2096,8 @@ app.get('/api/identity/verify/:token', async (req, res) => {
       });
     }
     
-    // Check if max attempts exceeded
-    if (entry.status === 'failed') {
+    // Check if max attempts exceeded (audit L-05: by attempts used, not by the last status)
+    if (attemptRules.isLockedOut(entry)) {
       console.log('ℹ️ Entry marked as failed - max attempts exceeded');
       return res.json({
         valid: false,
@@ -2230,79 +2231,30 @@ app.get('/api/identity/verify/:token', async (req, res) => {
     
     console.log(`✅ Token valid for entry ${entryDoc.id}, verificationType: ${entry.verificationType}, name: ${name || 'N/A'}`);
     
-    // Extract enhanced fields for field-level validation display (Requirement 20.1, 20.2, 20.4, 20.5)
-    const entryInfo = {
-      name,
-      policyNumber,
-      verificationType: entry.verificationType,
-      expiresAt: tokenExpiresAt.toISOString()
-    };
-    
-    // For NIN verification: add firstName, lastName, email, dateOfBirth (Requirement 20.1)
-    if (entry.verificationType === 'NIN' && entry.data) {
-      const data = entry.data;
-      
-      // Extract firstName
-      const firstNameFields = ['firstName', 'first_name', 'First Name', 'FirstName', 'FIRST_NAME', 'first', 'First'];
-      for (const field of firstNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.firstName = val; break; }
-      }
-      
-      // Extract lastName
-      const lastNameFields = ['lastName', 'last_name', 'Last Name', 'LastName', 'LAST_NAME', 'surname', 'Surname', 'SURNAME', 'last', 'Last'];
-      for (const field of lastNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.lastName = val; break; }
-      }
-      
-      // Extract email
-      entryInfo.email = entry.email || null;
-      
-      // Extract dateOfBirth
-      const dobFields = ['dateOfBirth', 'date_of_birth', 'Date of Birth', 'DateOfBirth', 'DOB', 'dob', 'birthDate', 'birth_date'];
-      for (const field of dobFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.dateOfBirth = val; break; }
-      }
-    }
-    
-    // For CAC verification: add companyName, registrationNumber, registrationDate (Requirement 20.4)
+    // Anyone holding the link sees this response, so it carries only what the page needs (audit
+    // S-18): a first name for the greeting, the policy's last four characters, and for companies the
+    // company name. Surname, email, date of birth and full numbers stay on the server; the
+    // customer's answers are matched against them there.
+    const firstWord = (value) => (value ? String(value).trim().split(/\s+/)[0] : null);
+    let companyName = null;
     if (entry.verificationType === 'CAC' && entry.data) {
-      const data = entry.data;
-      
-      // Extract companyName
-      const companyNameFields = [
-        'companyName', 'company_name', 'Company Name', 'CompanyName', 'COMPANY_NAME',
-        'company', 'Company', 'COMPANY',
-        'businessName', 'business_name', 'Business Name', 'BusinessName'
-      ];
+      const companyNameFields = ['companyName', 'company_name', 'Company Name', 'CompanyName', 'COMPANY_NAME',
+        'company', 'Company', 'COMPANY', 'businessName', 'business_name', 'Business Name', 'BusinessName'];
       for (const field of companyNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.companyName = val; break; }
-      }
-      
-      // Extract registrationNumber (use stored field first)
-      entryInfo.registrationNumber = entry.registrationNumber || null;
-      if (!entryInfo.registrationNumber) {
-        const regNumFields = ['registrationNumber', 'registration_number', 'Registration Number', 'RegistrationNumber', 'RC_Number', 'rc_number', 'RC Number'];
-        for (const field of regNumFields) {
-          const val = getCleanValue(data[field]);
-          if (val) { entryInfo.registrationNumber = val; break; }
-        }
-      }
-      
-      // Extract registrationDate (use stored field first)
-      entryInfo.registrationDate = entry.registrationDate || null;
-      if (!entryInfo.registrationDate) {
-        const regDateFields = ['registrationDate', 'registration_date', 'Registration Date', 'RegistrationDate', 'dateOfRegistration', 'date_of_registration'];
-        for (const field of regDateFields) {
-          const val = getCleanValue(data[field]);
-          if (val) { entryInfo.registrationDate = val; break; }
-        }
+        const val = getCleanValue(entry.data[field]);
+        if (val) { companyName = val; break; }
       }
     }
-    
+    const policy = getCleanValue(policyNumber);
+    const entryInfo = {
+      name: entry.verificationType === 'CAC' ? (companyName || name) : firstWord(name),
+      policyEnding: policy ? policy.slice(-4) : null,
+      companyName,
+      verificationType: entry.verificationType,
+      expiresAt: tokenExpiresAt.toISOString(),
+      attemptsRemaining: attemptRules.attemptsRemaining(entry)
+    };
+
     res.json({
       valid: true,
       entryInfo
@@ -2755,8 +2707,8 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       // Continue with verification - don't block on duplicate check failure
     }
     
-    // Check if max attempts exceeded
-    if (entry.status === 'failed' || entry.status === 'verification_failed') {
+    // Check if max attempts exceeded (audit L-05: by attempts used, not by the last status)
+    if (attemptRules.isLockedOut(entry)) {
       console.log('ℹ️ Entry marked as failed - max attempts exceeded');
       return res.json({
         success: false,
@@ -2766,7 +2718,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
     }
     
     const currentAttempts = entry.verificationAttempts || 0;
-    const maxAttempts = 3;
+    const maxAttempts = attemptRules.MAX_ATTEMPTS;
     
     // Check token expiration
     const tokenExpiresAt = entry.tokenExpiresAt?.toDate ? entry.tokenExpiresAt.toDate() : new Date(entry.tokenExpiresAt);
@@ -2808,6 +2760,40 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       lastAttemptAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    // Audit S-09: when the insurer pre-loaded this customer's number, the typed number must be the
+    // same one. Otherwise the pre-loaded number was verified and the typed one stored as verified.
+    {
+      let preloaded = null;
+      try {
+        preloaded = attemptRules.preloadedNumber(verificationType === 'NIN' ? entry.nin : entry.cac, decryptData);
+      } catch (err) {
+        console.error('❌ Failed to read the pre-loaded identity number:', err.message);
+        return res.status(500).json({ success: false, error: 'Failed to process verification. Please contact support.' });
+      }
+      if (preloaded && !attemptRules.sameIdentityNumber(verificationType, identityNumber, preloaded)) {
+        const left = Math.max(0, maxAttempts - newAttemptCount);
+        const label = verificationType === 'NIN' ? 'NIN' : 'RC number';
+        await entryRef.update({
+          status: attemptRules.statusAfterFailedAttempt(newAttemptCount),
+          lastAttemptError: `The ${label} entered does not match the one on record`,
+        });
+        await createIdentityActivityLog({
+          listId: entry.listId,
+          entryId: entryDoc.id,
+          action: 'verification_failed',
+          actorType: 'customer',
+          details: { verificationType, error: 'number_does_not_match_record', attemptsRemaining: left },
+          ipAddress: req.ipData?.masked,
+          userAgent: req.headers['user-agent']
+        });
+        return res.json({
+          success: false,
+          error: `This ${label} is not the one your insurer has on record. Please check it and try again.`,
+          attemptsRemaining: left
+        });
+      }
+    }
     
     // Call Datapro verification API with field-level validation (Requirement 20.3, 20.6)
     let verificationResult;
@@ -2851,19 +2837,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         if (bvn) fieldsValidated.push('bvn');
         
         // Decrypt NIN if encrypted
-        let decryptedNIN = identityNumber;
-        if (entry.nin && isEncrypted(entry.nin)) {
-          try {
-            decryptedNIN = decryptData(entry.nin.encrypted, entry.nin.iv);
-            console.log(`🔓 Decrypted NIN for verification`);
-          } catch (err) {
-            console.error(`❌ Failed to decrypt NIN:`, err.message);
-            return res.status(500).json({
-              success: false,
-              error: 'Failed to process verification. Please contact support.'
-            });
-          }
-        }
+        // Verify exactly the number the customer typed (audit S-09); it was checked above against
+        // any pre-loaded number, so the verified number and the stored number are the same.
+        const decryptedNIN = attemptRules.normaliseIdentityNumber('NIN', identityNumber);
         
         // NIN verification via Datapro
         if (demoMode) {
@@ -3045,19 +3021,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         fieldsValidated.push('companyName', 'registrationNumber', 'registrationDate', 'businessAddress');
         
         // Decrypt CAC if encrypted
-        let decryptedCAC = identityNumber;
-        if (entry.cac && isEncrypted(entry.cac)) {
-          try {
-            decryptedCAC = decryptData(entry.cac.encrypted, entry.cac.iv);
-            console.log(`🔓 Decrypted CAC for verification`);
-          } catch (err) {
-            console.error(`❌ Failed to decrypt CAC:`, err.message);
-            return res.status(500).json({
-              success: false,
-              error: 'Failed to process verification. Please contact support.'
-            });
-          }
-        }
+        // Verify exactly the number the customer typed (audit S-09; checked above against any
+        // pre-loaded number).
+        const decryptedCAC = String(identityNumber).trim();
         
         // CAC verification via VerifyData
         if (demoMode) {
@@ -3307,6 +3273,29 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       });
       
     } else {
+      // A provider outage or a problem on our side is not the customer's fault: give the try back.
+      if (attemptRules.isServiceFailure(verificationResult)) {
+        await entryRef.update({
+          verificationAttempts: currentAttempts,
+          lastAttemptError: verificationResult.technicalMessage || verificationResult.message || 'Verification service unavailable',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        await createIdentityActivityLog({
+          listId: entry.listId,
+          entryId: entryDoc.id,
+          action: 'verification_service_error',
+          actorType: 'customer',
+          details: { verificationType, errorCode: verificationResult.errorCode || null },
+          ipAddress: req.ipData?.masked,
+          userAgent: req.headers['user-agent']
+        });
+        return res.json({
+          success: false,
+          error: attemptRules.customerFailureMessage(verificationType, verificationResult),
+          attemptsRemaining: maxAttempts - currentAttempts
+        });
+      }
+
       // Failure - check if max attempts reached and store validation details (Requirement 20.7, 20.8, 20.9, 21.1, 21.7, 21.8, 21.9, 21.10)
       const attemptsRemaining = maxAttempts - newAttemptCount;
       
@@ -3373,8 +3362,8 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
       } else {
-        // Still have attempts remaining - mark as verification_failed but allow retry
-        updateData.status = 'verification_failed';
+        // Attempts left: back to 'link_sent' so the customer can try again (audit L-05).
+        updateData.status = attemptRules.statusAfterFailedAttempt(newAttemptCount);
       }
       
       await entryRef.update(updateData);
@@ -3412,10 +3401,10 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       
       console.log(`❌ Verification failed for entry ${entryDoc.id}, attempts remaining: ${attemptsRemaining}`);
       
-      // Return user-friendly error message (Requirement 21.1, 21.2)
+      // Short message for the public page; the customer's email carries the full explanation.
       return res.json({
         success: false,
-        error: verificationError.customerMessage,
+        error: attemptRules.customerFailureMessage(verificationType, verificationResult),
         attemptsRemaining: Math.max(0, attemptsRemaining)
       });
     }
