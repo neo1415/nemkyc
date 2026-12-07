@@ -63,7 +63,7 @@ import {
   PlayArrow as PlayArrowIcon,
   Close as CloseIcon,
 } from '@mui/icons-material';
-import { CheckCircle2, XCircle, AlertTriangle, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
 import { SendConfirmDialog } from '../../components/identity/SendConfirmDialog';
 import { VerificationDetailsDialog } from '../../components/identity/VerificationDetailsDialog';
@@ -73,12 +73,13 @@ import { CACDocumentPreview, useDocumentPreview } from '../../components/identit
 import { useBrokerTourV2 } from '../../hooks/useBrokerTourV2';
 import type { IdentityEntry, ListDetails, EntryStatus, VerificationType, ActivityLog, ActivityAction } from '../../types/remediation';
 import { isEncrypted } from '../../utils/encryption';
-import { formatDate, formatDateLong, formatDateTime } from '../../utils/dateFormatter';
+import { formatDateLong, formatDateTime } from '../../utils/dateFormatter';
 import { getDocumentsByIdentityRecord, getDocumentStatusSummary } from '../../services/cacMetadataService';
 import type { CACDocumentMetadata, DocumentStatusSummary } from '../../types/cacDocuments';
 import { collection, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../contexts/AuthContext';
+import { describeEntry, TONE_CLASSES } from '../../components/identity/entryStatus';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -390,6 +391,30 @@ export default function IdentityListDetail({
     if (!list) return [];
 
     const columns: GridColDef[] = [];
+
+    columns.push({
+      field: 'status',
+      headerName: 'Status',
+      width: 260,
+      renderCell: (params) => {
+        const entry = params.row as IdentityEntry;
+        const d = describeEntry(entry);
+        const canExplain = d.tone === 'bad';
+        return (
+          <div className="flex h-full flex-col justify-center gap-0.5 py-1 leading-tight">
+            <span className={`w-fit rounded-full px-2.5 py-0.5 text-[13px] font-medium ${TONE_CLASSES[d.tone]}`}>{d.label}</span>
+            {canExplain ? (
+              <button type="button" className="w-fit text-left text-xs text-[#5b5150] underline underline-offset-2"
+                onClick={() => { setSelectedFailedEntry(entry); setFailureDetailsOpen(true); }}>
+                {d.detail}
+              </button>
+            ) : (
+              <span className="truncate text-xs text-[#5b5150]" title={d.detail}>{d.detail}</span>
+            )}
+          </div>
+        );
+      },
+    });
     
     // Reserved column names that we add as verification columns
     // Skip these from original data to prevent duplicates
@@ -461,159 +486,6 @@ export default function IdentityListDetail({
           );
         },
       });
-    });
-
-    // Add verification status column
-    columns.push({
-      field: 'status',
-      headerName: 'Status',
-      width: 130,
-      renderCell: (params) => {
-        const status = params.value as EntryStatus;
-        const statusConfig: Record<EntryStatus, { bgcolor: string; color: string; label: string }> = {
-          pending: { bgcolor: '#f5f5f5', color: '#666', label: 'Pending' },
-          link_sent: { bgcolor: '#800020', color: 'white', label: 'Link Sent' },
-          verified: { bgcolor: '#2e7d32', color: 'white', label: 'Verified' },
-          verification_failed: { bgcolor: '#d32f2f', color: 'white', label: 'Verification Failed' },
-          failed: { bgcolor: '#d32f2f', color: 'white', label: 'Failed' },
-          email_failed: { bgcolor: '#B8860B', color: 'white', label: 'Email Failed' },
-        };
-        const config = statusConfig[status] || { bgcolor: '#f5f5f5', color: '#666', label: status };
-        
-        // Make verification_failed status clickable to show details
-        const isClickable = status === 'verification_failed';
-        
-        return (
-          <Chip 
-            label={config.label} 
-            size="small" 
-            sx={{ 
-              bgcolor: config.bgcolor, 
-              color: config.color,
-              cursor: isClickable ? 'pointer' : 'default',
-              '&:hover': isClickable ? { opacity: 0.8 } : {}
-            }}
-            onClick={isClickable ? () => {
-              setSelectedFailedEntry(params.row as IdentityEntry);
-              setFailureDetailsOpen(true);
-            } : undefined}
-          />
-        );
-      },
-    });
-
-    // Add Verification Details column
-    columns.push({
-      field: 'verificationDetails',
-      headerName: 'Verification Details',
-      width: 200,
-      renderCell: (params) => {
-        const entry = params.row as IdentityEntry;
-        const details = entry.verificationDetails;
-        const status = entry.status;
-
-        // Show nothing for pending or link_sent
-        if (status === 'pending' || status === 'link_sent') {
-          return <Typography variant="body2" color="textSecondary">-</Typography>;
-        }
-
-        // Show success indicator for verified
-        if (status === 'verified') {
-          const validatedFields = details?.fieldsValidated || [];
-          return (
-            <Tooltip title={
-              <Box>
-                <Typography variant="caption" fontWeight="bold">Validated Fields:</Typography>
-                {validatedFields.length > 0 ? (
-                  <ul style={{ margin: '4px 0', paddingLeft: '16px' }}>
-                    {validatedFields.map((field, idx) => (
-                      <li key={idx}>{field}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Typography variant="caption">All fields matched</Typography>
-                )}
-              </Box>
-            }>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#2e7d32' }}>
-                <CheckCircle2 size={16} />
-                <Typography variant="body2" fontWeight="medium">
-                  {validatedFields.length} fields matched
-                </Typography>
-              </Box>
-            </Tooltip>
-          );
-        }
-
-        // Show failure indicator for verification_failed
-        if (status === 'verification_failed') {
-          const failedFields = details?.failedFields || [];
-          const failureReason = details?.failureReason || 'Verification failed';
-          
-          return (
-            <Tooltip title={
-              <Box>
-                <Typography variant="caption" fontWeight="bold" color="error">Failed Fields:</Typography>
-                {failedFields.length > 0 ? (
-                  <ul style={{ margin: '4px 0', paddingLeft: '16px' }}>
-                    {failedFields.map((field, idx) => (
-                      <li key={idx}>{field}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Typography variant="caption">{failureReason}</Typography>
-                )}
-                <Typography variant="caption" sx={{ mt: 1, display: 'block', fontStyle: 'italic' }}>
-                  Click status for full details
-                </Typography>
-              </Box>
-            }>
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 0.5, 
-                  color: '#d32f2f',
-                  cursor: 'pointer',
-                  '&:hover': { opacity: 0.8 }
-                }}
-                onClick={() => {
-                  setSelectedFailedEntry(entry);
-                  setFailureDetailsOpen(true);
-                }}
-              >
-                <XCircle size={16} />
-                <Typography variant="body2" fontWeight="medium">
-                  {failedFields.length > 0 ? `${failedFields.length} fields failed` : 'Failed'}
-                </Typography>
-              </Box>
-            </Tooltip>
-          );
-        }
-
-        // Show warning for other failure states
-        return (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#B8860B' }}>
-            <AlertTriangle size={16} />
-            <Typography variant="body2">{status}</Typography>
-          </Box>
-        );
-      },
-    });
-
-    // Add Link Sent At column
-    columns.push({
-      field: 'linkSentAt',
-      headerName: 'Link Sent',
-      width: 150,
-      valueGetter: (value) => {
-        if (!value) return '-';
-        // Handle both Date objects and Firestore timestamps
-        const date = typeof value === 'object' && value !== null && 'toDate' in value 
-          ? (value as { toDate: () => Date }).toDate() 
-          : new Date(value as string | number | Date);
-        return formatDate(date);
-      },
     });
 
     // Add NIN column
@@ -732,69 +604,25 @@ export default function IdentityListDetail({
       },
     });
 
-    // Add verified at column
-    columns.push({
-      field: 'verifiedAt',
-      headerName: 'Verified At',
-      width: 150,
-      valueGetter: (value) => {
-        if (!value) return '-';
-        // Handle both Date objects and Firestore timestamps
-        const date = typeof value === 'object' && value !== null && 'toDate' in value 
-          ? (value as { toDate: () => Date }).toDate() 
-          : new Date(value as string | number | Date);
-        return formatDate(date);
-      },
-    });
-
-    // Add resend count column
-    columns.push({
-      field: 'resendCount',
-      headerName: 'Resends',
-      width: 80,
-      renderCell: (params) => {
-        const count = params.value || 0;
-        return (
-          <Chip 
-            label={count} 
-            size="small" 
-            color={count > 3 ? 'warning' : 'default'}
-            variant="outlined"
-          />
-        );
-      },
-    });
-
-    // Add actions column with resend button
-    columns.push({
+    // Row action: one button that says what it does.
+    columns.splice(1, 0, {
       field: 'actions',
-      headerName: 'Actions',
-      width: 100,
+      headerName: '',
+      width: 150,
       sortable: false,
       filterable: false,
       renderCell: (params) => {
         const entry = params.row as IdentityEntry;
-        const canResend = entry.status !== 'verified' && entry.verificationType;
-        
+        const d = describeEntry(entry);
+        if (!d.action || !entry.verificationType) return null;
         return (
-          <Tooltip title={
-            entry.status === 'verified' 
-              ? 'Already verified' 
-              : !entry.verificationType 
-                ? 'Send initial link first' 
-                : `Resend link (${entry.resendCount || 0} times sent)`
-          }>
-            <span>
-              <IconButton
-                size="small"
-                color="primary"
-                disabled={!canResend}
-                onClick={() => handleResendClick(entry)}
-              >
-                <ResendIcon />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <button
+            type="button"
+            onClick={() => handleResendClick(entry)}
+            className="rounded-lg border border-[#d9cfcb] bg-white px-3 py-1.5 text-sm font-medium text-[#2b2424] hover:border-primary hover:text-primary"
+          >
+            {d.actionLabel}
+          </button>
         );
       },
     });
@@ -1342,7 +1170,7 @@ export default function IdentityListDetail({
         <Paper sx={{ p: 2, mb: 3 }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="body2">
-              Progress: {list.verifiedCount} of {list.totalEntries} verified
+              {list.verifiedCount} of {list.totalEntries} confirmed
             </Typography>
             <Typography variant="body2" fontWeight="bold" sx={{ color: '#800020' }}>
               {progress}%
@@ -1381,7 +1209,7 @@ export default function IdentityListDetail({
       <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
         <TextField
           size="small"
-          placeholder="Search..."
+          placeholder="Search by name, email or policy"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} /> }}
@@ -1394,13 +1222,13 @@ export default function IdentityListDetail({
             onChange={(e) => setStatusFilter(e.target.value)}
             label="Status"
           >
-            <MenuItem value="all">All</MenuItem>
-            <MenuItem value="pending">Pending</MenuItem>
-            <MenuItem value="link_sent">Link Sent</MenuItem>
-            <MenuItem value="verified">Verified</MenuItem>
-            <MenuItem value="verification_failed">Verification Failed</MenuItem>
-            <MenuItem value="failed">Failed</MenuItem>
-            <MenuItem value="email_failed">Email Failed</MenuItem>
+            <MenuItem value="all">Everyone</MenuItem>
+            <MenuItem value="pending">Not sent yet</MenuItem>
+            <MenuItem value="link_sent">Waiting for customer</MenuItem>
+            <MenuItem value="verified">Confirmed</MenuItem>
+            <MenuItem value="verification_failed">Didn't match</MenuItem>
+            <MenuItem value="failed">Didn't match (older lists)</MenuItem>
+            <MenuItem value="email_failed">Email didn't send</MenuItem>
           </Select>
         </FormControl>
         <Box sx={{ flexGrow: 1 }} />
@@ -1418,7 +1246,7 @@ export default function IdentityListDetail({
             }
           }}
         >
-          {analyzing ? 'Analyzing...' : bulkVerifying ? `Verifying... ${bulkVerifyProgress}%` : 'Verify All Unverified'}
+          {analyzing ? 'Working out the cost…' : bulkVerifying ? `Checking… ${bulkVerifyProgress}%` : 'Check numbers we already hold'}
         </Button>
         
         {/* Pause/Resume buttons for bulk verification */}
@@ -1492,7 +1320,7 @@ export default function IdentityListDetail({
                     color: 'white'
                   }}
                 >
-                  Request NIN ({selectedCount})
+                  {selectedCount === 0 ? 'Select people to send NIN links' : `Send NIN link to ${selectedCount}`}
                 </Button>
               );
             }
@@ -1511,7 +1339,7 @@ export default function IdentityListDetail({
                     color: 'white'
                   }}
                 >
-                  Request CAC ({selectedCount})
+                  {selectedCount === 0 ? 'Select companies to send CAC links' : `Send CAC link to ${selectedCount}`}
                 </Button>
               );
             }
@@ -1530,7 +1358,7 @@ export default function IdentityListDetail({
                     color: 'white'
                   }}
                 >
-                  Request NIN ({selectedCount})
+                  {selectedCount === 0 ? 'Select people to send NIN links' : `Send NIN link to ${selectedCount}`}
                 </Button>
                 
                 <Button
@@ -1544,7 +1372,7 @@ export default function IdentityListDetail({
                     color: 'white'
                   }}
                 >
-                  Request CAC ({selectedCount})
+                  {selectedCount === 0 ? 'Select companies to send CAC links' : `Send CAC link to ${selectedCount}`}
                 </Button>
               </>
             );

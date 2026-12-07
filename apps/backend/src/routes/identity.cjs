@@ -3707,6 +3707,8 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
       tokenExpiresAt: admin.firestore.Timestamp.fromDate(newTokenExpiresAt),
       resendCount: newResendCount,
       status: 'link_sent',
+      // Staff sending a new link is how a customer who used all their tries gets another go.
+      verificationAttempts: 0,
       linkSentAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
