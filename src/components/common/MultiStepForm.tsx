@@ -72,6 +72,20 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     }, 0);
   };
 
+  /** The first step whose fields include one with an error, or -1 if the mappings do not say. */
+  const firstStepWithError = (errors: Record<string, unknown>) => {
+    if (!stepFieldMappings) return -1;
+    const mappings = stepFieldMappings as Record<number, string[]>;
+    return steps.findIndex((_, index) =>
+      (mappings[index] || []).some(field => field.split('.')[0] in errors)
+    );
+  };
+
+  const goToStep = (step: number) => {
+    setCurrentStep(step);
+    onStepChange?.(step);
+  };
+
   const nextStep = async () => {
     // Use custom validation function if provided
     if (validateStep) {
@@ -182,6 +196,10 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                     (errors) => {
                       console.error('Form validation failed with errors:', errors);
                       setIsValidating(false);
+                      // Take the customer back to the step with the problem, so the message sits
+                      // next to the field instead of only in a toast (audit U-04).
+                      const step = firstStepWithError(errors);
+                      if (step >= 0 && step !== currentStep) goToStep(step);
                       showValidationErrors(errors);
                     }
                   )();

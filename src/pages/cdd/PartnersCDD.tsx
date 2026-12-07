@@ -15,6 +15,7 @@ import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { ErrorModal } from '@/components/common/ErrorModal';
+import { VerificationMismatchModal } from '@/components/common/VerificationMismatchModal';
 import DatePicker from '@/components/common/DatePicker';
 import VerifiedDocumentUpload from '@/components/common/VerifiedDocumentUpload';
 import VerifiedIdentifierField from '@/components/common/VerifiedIdentifierField';
@@ -376,6 +377,9 @@ const PartnersCDD: React.FC = () => {
     showError,
     errorMessage,
     closeError,
+    showVerificationMismatch,
+    verificationMismatchData,
+    closeVerificationMismatch,
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
@@ -387,7 +391,7 @@ const PartnersCDD: React.FC = () => {
 
   // Step field mappings
   const stepFieldMappings = {
-    0: ['companyName', 'registeredAddress', 'city', 'state', 'country', 'email', 'website', 'contactPersonName', 'contactPersonNumber', 'taxId', 'vatRegistrationNumber', 'incorporationNumber', 'incorporationDate', 'incorporationState', 'businessNature', 'bvn'],
+    0: ['companyName', 'registeredAddress', 'city', 'state', 'country', 'email', 'website', 'contactPersonName', 'contactPersonNumber', 'taxId', 'vatRegistrationNumber', 'incorporationNumber', 'incorporationDate', 'incorporationState', 'businessNature', 'bvn', 'nin'], // nin was missing, so it was only checked at Submit (audit U-04)
     1: ['directors'],
     2: ['localAccountNumber', 'localBankName', 'localBankBranch', 'localAccountOpeningDate', 'foreignAccountNumber', 'foreignBankName', 'foreignBankBranch', 'foreignAccountOpeningDate'],
     3: ['certificateOfIncorporation', 'directorId1', 'directorId2', 'cacStatusReport', 'vatRegistrationLicense', 'taxClearanceCertificate'],
@@ -1273,6 +1277,13 @@ const PartnersCDD: React.FC = () => {
           message="Your Partners CDD form has been submitted successfully."
         />
         <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
+        <VerificationMismatchModal
+          open={showVerificationMismatch}
+          onClose={closeVerificationMismatch}
+          mismatches={verificationMismatchData?.mismatches || []}
+          warnings={verificationMismatchData?.warnings || []}
+          identityType={verificationMismatchData?.identityType || 'NIN'}
+        />
       </div>
     </FormProvider>
   );

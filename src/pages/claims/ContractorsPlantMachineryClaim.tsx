@@ -459,7 +459,7 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
     1: ['plantMachineryItems'],
     2: ['dateOfLoss', 'timeOfLoss', 'whereDidLossOccur', 'partsDamaged', 'whereCanBeInspected', 'fullAccountCircumstances'],
-    3: ['policeInformed', 'isSoleOwner', 'hasOtherInsurance', 'thirdPartyInvolved'],
+    3: ['policeInformed', 'policeStation', 'isSoleOwner', 'ownershipDetails', 'hasOtherInsurance', 'otherInsuranceDetails', 'thirdPartyInvolved', 'thirdPartyName', 'thirdPartyAddress', 'thirdPartyInsurer'],
     4: ['agreeToDataPrivacy', 'signature']
   };
 
@@ -489,7 +489,8 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
     const stepMap: Record<string, string[]> = {
       'policy-insured': ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
       'loss-details': ['dateOfLoss', 'timeOfLoss', 'whereDidLossOccur', 'partsDamaged', 'whereCanBeInspected', 'fullAccountCircumstances'],
-      'theft-third-party': ['policeInformed', 'isSoleOwner', 'hasOtherInsurance', 'thirdPartyInvolved'],
+      // The follow-up fields are checked here too; they are only required after a "Yes" (audit U-04).
+      'theft-third-party': ['policeInformed', 'policeStation', 'isSoleOwner', 'ownershipDetails', 'hasOtherInsurance', 'otherInsuranceDetails', 'thirdPartyInvolved', 'thirdPartyName', 'thirdPartyAddress', 'thirdPartyInsurer'],
       'declaration': ['agreeToDataPrivacy', 'signature']
     };
     const fields = stepMap[stepId] || [];

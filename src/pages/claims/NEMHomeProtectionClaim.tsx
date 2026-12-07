@@ -303,10 +303,12 @@ const NEMHomeProtectionClaim: React.FC = () => {
   };
 
   // Step field mappings for validation
+  // Every field shown on a step is checked when leaving it, not only at Submit (audit U-04).
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'],
-    1: ['surname', 'firstName', 'address', 'phone'],
-    2: ['lossAddress', 'perilType', 'dateOfLoss', 'timeOfLoss', 'extentOfDamage', 'propertyInterest', 'isSoleOwner', 'hasOtherInsurance'],
+    1: ['title', 'surname', 'firstName', 'otherName', 'dateOfBirth', 'gender', 'companyName', 'address', 'phone', 'email'],
+    2: ['lossAddress', 'perilType', 'dateOfLoss', 'timeOfLoss', 'extentOfDamage', 'medicalCertificateRequired', 'propertyInterest', 'propertyInterestOther',
+      'isSoleOwner', 'otherOwnerName', 'otherOwnerPhone', 'otherOwnerAddress', 'hasOtherInsurance', 'otherInsurerName', 'otherInsurerAddress', 'destroyedPropertyItems'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

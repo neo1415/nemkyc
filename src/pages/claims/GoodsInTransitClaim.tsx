@@ -433,12 +433,13 @@ const GoodsInTransitClaim: React.FC = () => {
     );
   };
 
+  // One entry per step, in step order (audit U-04: the third step's fields were split across 2 and 3).
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'companyName', 'address', 'phone', 'email', 'businessType'],
     1: ['dateOfLoss', 'timeOfLoss', 'placeOfOccurrence', 'descriptionOfGoods', 'numberOfPackages', 'totalWeight', 'weightUnits', 'totalValue', 'goodsPackaging', 'goodsItems', 'inspectionAddress'],
-    2: ['lossCircumstances', 'otherVehicleInvolved', 'ownerName', 'ownerAddress', 'witnessName', 'witnessAddress', 'policeStationAdvised', 'dateReportedToPolice', 'dispatchAddress', 'dispatchDate', 'consigneeName', 'consigneeAddress'],
-    3: ['isOwnerOfGoods', 'howAndByWhomWereGoodsTransported', 'transporterInsurerName', 'transporterInsurerAddress', 'goodsOwnerName', 'goodsOwnerAddress', 'goodsOwnerInsurer', 'goodsSoundOnReceipt', 'checkedByDriver', 'vehicleRegistrationNumber', 'loadedByYouOrStaff', 'receiptGiven', 'carriageConditionDocument', 'claimMadeAgainstYou', 'claimDateReceived'],
-    4: ['declarationAgreed', 'signatureOfPolicyholder', 'dateSigned']
+    2: ['lossCircumstances', 'otherVehicleInvolved', 'ownerName', 'ownerAddress', 'witnessName', 'witnessAddress', 'policeStationAdvised', 'dateReportedToPolice', 'dispatchAddress', 'dispatchDate', 'consigneeName', 'consigneeAddress',
+      'isOwnerOfGoods', 'howAndByWhomWereGoodsTransported', 'transporterInsurerName', 'transporterInsurerAddress', 'goodsOwnerName', 'goodsOwnerAddress', 'goodsOwnerInsurer', 'goodsSoundOnReceipt', 'checkedByDriver', 'vehicleRegistrationNumber', 'loadedByYouOrStaff', 'receiptGiven', 'carriageConditionDocument', 'claimMadeAgainstYou', 'claimDateReceived'],
+    3: ['declarationAgreed', 'signatureOfPolicyholder', 'dateSigned']
   };
 
   const steps = [
