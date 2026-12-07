@@ -136,7 +136,7 @@ const Index = () => {
           )}
         </div>
         <div className="relative">
-          <div className="aspect-[4/5] overflow-hidden rounded-[28px] bg-[#eadfda] sm:aspect-[5/4] lg:aspect-[4/5]">
+          <div className="aspect-[4/3] overflow-hidden rounded-[28px] bg-[#eadfda]">
             <Photo photo={LANDING_PHOTOS.hero} eager sizes="(min-width: 1024px) 45vw, 100vw" />
           </div>
           <div className="absolute -bottom-5 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_10px_30px_-12px_rgba(60,20,20,0.35)] sm:left-auto sm:right-6 sm:w-80">
@@ -248,7 +248,7 @@ const Index = () => {
 
       {/* Help */}
       <section aria-labelledby="help-heading" className="py-16 lg:py-24">
-        <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[28px] border border-[#ece3df] bg-white lg:grid-cols-2">
+        <div className="mx-4 grid max-w-7xl overflow-hidden rounded-[28px] border border-[#ece3df] bg-white sm:mx-6 lg:mx-8 lg:grid-cols-[1.2fr_1fr] xl:mx-auto">
           <div className="p-8 sm:p-12">
             <h2 id="help-heading" className="text-3xl font-semibold tracking-tight">Talk to a person</h2>
             <p className="mt-3 text-lg text-[#5b5150]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
@@ -261,9 +261,9 @@ const Index = () => {
                 <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Underwriting</dt>
                 <dd className="mt-1"><a href="tel:+2348077284631" className="text-lg font-semibold hover:text-primary">+234 807 728 4631</a></dd>
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Mail className="h-4 w-4" aria-hidden /> Email</dt>
-                <dd className="mt-1"><a href="mailto:nemsupport@nem-insurance.com" className="break-all text-lg font-semibold hover:text-primary">nemsupport@nem-insurance.com</a></dd>
+                <dd className="mt-1"><a href="mailto:nemsupport@nem-insurance.com" className="break-words text-lg font-semibold hover:text-primary">nemsupport@nem-insurance.com</a></dd>
               </div>
               <div>
                 <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><MapPin className="h-4 w-4" aria-hidden /> Office</dt>
@@ -271,8 +271,8 @@ const Index = () => {
               </div>
             </dl>
           </div>
-          <div className="min-h-[260px]">
-            <Photo photo={LANDING_PHOTOS.support} sizes="(min-width: 1024px) 50vw, 100vw" />
+          <div className="relative min-h-[300px]">
+            <Photo photo={LANDING_PHOTOS.support} className="absolute inset-0" sizes="(min-width: 1024px) 45vw, 100vw" />
           </div>
         </div>
       </section>
