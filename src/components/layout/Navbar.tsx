@@ -1,401 +1,115 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, type FocusEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Button } from '../ui/button';
 import logoImage from '../../assets/NEMs-Logo.jpg';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../ui/dropdown-menu';
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from '../ui/navigation-menu';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
-import { AlertCircle } from 'lucide-react';
-import { 
-  Menu, 
-  X, 
-  FileText, 
-  Building2, 
-  Car, 
-  ChevronDown, 
-  User, 
-  Users,
-  UserCheck,
-  Briefcase,
-  Shield,
-  Flame,
-  Home,
-  DollarSign,
-  Truck,
-  Wrench,
-  LogOut,
-  LayoutDashboard,
-  Wheat,
-  Beef,
-  Bird,
-  Fish
-} from 'lucide-react';
-// Logo is now served from public folder
+import { SECTION_LINKS, accountPath } from './siteLinks';
 
-const Navbar: React.FC = () => {
+const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+
+/**
+ * Public and customer navbar. Three links to the landing page sections, plus Sign in or
+ * My account. On phones the links sit in a full-width panel behind a Menu button.
+ */
+const Navbar = () => {
   const { user, logout, isAdmin } = useAuth();
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showNaicomModal, setShowNaicomModal] = useState(false);
-  const [selectedForm, setSelectedForm] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  const handleDashboardClick = () => {
-    if (user) {
-      if (isAdmin()) {
-        navigate('/admin');
-      } else {
-        navigate('/dashboard');
-      }
-    }
+  // Close on every navigation, including a tap on the link for the section you are already on.
+  useEffect(() => setOpen(false), [location.key]);
+
+  // Move focus into the panel when it opens.
+  useEffect(() => {
+    if (open) panelRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  // Close when keyboard focus leaves the navbar, so the panel never hides what has focus.
+  const onBlur = (e: FocusEvent<HTMLElement>) => {
+    if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
   };
 
-  const handleCDDFormClick = (formId: string, originalPath: string) => {
-    if (formId === 'corporate' || formId === 'partners') {
-      setSelectedForm(formId);
-      setShowNaicomModal(true);
-    } else {
-      navigate(originalPath);
-    }
+  const signOut = () => {
+    setOpen(false);
+    void logout();
   };
 
-  const handleNaicomChoice = (isNaicom: boolean) => {
-    if (selectedForm === 'corporate') {
-      navigate(isNaicom ? '/cdd/naicom-corporate' : '/cdd/corporate');
-    } else if (selectedForm === 'partners') {
-      navigate(isNaicom ? '/cdd/naicom-partners' : '/cdd/partners');
-    }
-    setShowNaicomModal(false);
-    setSelectedForm(null);
-  };
-
-  const kycForms = [
-    { name: 'Individual KYC', path: '/kyc/individual', icon: User },
-    { name: 'Corporate KYC', path: '/kyc/corporate', icon: Building2 }
-  ];
-
-  const cddForms = [
-    { name: 'Corporate CDD', path: '/cdd/corporate', icon: Building2 },
-    { name: 'Partners CDD', path: '/cdd/partners', icon: Users },
-    { name: 'Individual CDD', path: '/cdd/individual', icon: UserCheck },
-    { name: 'Agents CDD', path: '/cdd/agents', icon: Briefcase },
-    { name: 'Brokers CDD', path: '/cdd/brokers', icon: FileText }
-  ];
-
-  const nfiuForms = [
-    { name: 'Individual NFIU', path: '/nfiu/individual', icon: User },
-    { name: 'Corporate NFIU', path: '/nfiu/corporate', icon: Building2 }
-  ];
-
-  const claimsForms = [
-    { name: 'Motor Claim', path: '/claims/motor', icon: Car },
-    { name: 'Professional Indemnity', path: '/claims/professional-indemnity', icon: Shield },
-    { name: 'Public Liability', path: '/claims/public-liability', icon: Users },
-    { name: 'Employers Liability', path: '/claims/employers-liability', icon: Building2 },
-    { name: 'Burglary Claim', path: '/claims/burglary', icon: Home },
-    { name: 'Fire & Special Perils', path: '/claims/fire-special-perils', icon: Flame },
-    { name: 'Money Insurance', path: '/claims/money-insurance', icon: DollarSign },
-    { name: 'Goods in Transit', path: '/claims/goods-in-transit', icon: Truck },
-    { name: 'Contractors Plant & Machinery', path: '/claims/contractors-plant-machinery', icon: Wrench },
-    // Smart Protection Claims
-    { name: 'Smart Motorist Protection', path: '/claims/smart-motorist-protection', icon: Car },
-    { name: 'Smart Students Protection', path: '/claims/smart-students-protection', icon: User },
-    { name: 'Smart Traveller Protection', path: '/claims/smart-traveller-protection', icon: Users },
-    { name: 'Smart Artisan Protection', path: '/claims/smart-artisan-protection', icon: Wrench },
-    { name: 'Smart Generation Z Protection', path: '/claims/smart-generation-z-protection', icon: Users },
-    { name: 'NEM Home Protection Policy', path: '/claims/nem-home-protection', icon: Home },
-    // Agricultural Claims
-    { name: 'Livestock Claim', path: '/claims/livestock', icon: Beef },
-    { name: 'Farm Property & Produce Claim', path: '/claims/farm-property-produce', icon: Wheat },
-    { name: 'Poultry Claim', path: '/claims/poultry', icon: Bird },
-    { name: 'Fishery & Fish Farm Claim', path: '/claims/fishery-fish-farm', icon: Fish },
-    { name: 'Yield Index Insurance Claim', path: '/claims/yield-index-insurance', icon: Wheat },
-    { name: 'Multi-Perils Crop Insurance Claim', path: '/claims/multi-perils-crop', icon: Wheat }
-  ];
+  const account = user ? { label: 'My account', to: accountPath(isAdmin()) } : { label: 'Sign in', to: '/auth/signin' };
 
   return (
-    <nav className="bg-background shadow-lg border-b border-border sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
-          {/* Logo */}
-          <div className="flex items-center">
-              <Link to="/" className="flex items-center space-x-3">
-                <img 
-                  src={logoImage} 
-                  alt="NEM Insurance" 
-                  className="h-10 w-10 object-contain rounded"
-                />
-                <span className="text-xl font-bold text-primary">NEM Forms</span>
-              </Link>
-          </div>
+    <header onBlur={onBlur} className="sticky top-0 z-50 border-b border-[#ece3df] bg-white text-[#1f1a1a]">
+      <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link to="/" className={`flex shrink-0 items-center gap-2.5 rounded-lg ${focusRing}`}>
+          <img src={logoImage} alt="" className="h-9 w-9 rounded object-contain" />
+          <span className="whitespace-nowrap text-lg font-semibold tracking-tight text-primary">NEM Forms</span>
+        </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center">
-            <NavigationMenu>
-              <NavigationMenuList className="space-x-2">
-                {/* KYC Navigation */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="group">
-                    <Link 
-                      to="/kyc" 
-                      className="flex items-center space-x-1 px-3 py-2 text-gray-700 hover:text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>KYC</span>
-                    </Link>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className="w-64 p-3 bg-background">
-                      <div className="grid gap-1">
-                        {kycForms.map((form) => (
-                          <NavigationMenuLink key={form.path} asChild>
-                            <Link 
-                              to={form.path} 
-                              className="flex items-center space-x-2 p-2 rounded hover:bg-gray-100 transition-colors"
-                            >
-                              <form.icon className="h-4 w-4" />
-                              <span>{form.name}</span>
-                            </Link>
-                          </NavigationMenuLink>
-                        ))}
-                      </div>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-
-                {/* CDD Navigation */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="group">
-                    <Link 
-                      to="/cdd" 
-                      className="flex items-center space-x-1 px-3 py-2 text-gray-700 hover:text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Building2 className="h-4 w-4" />
-                      <span>CDD</span>
-                    </Link>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className="w-64 p-3 bg-background">
-                      <div className="grid gap-1">
-                        {cddForms.map((form) => (
-                          <NavigationMenuLink key={form.path} asChild>
-                            {form.name === 'Corporate CDD' || form.name === 'Partners CDD' ? (
-                              <button
-                                onClick={() => handleCDDFormClick(
-                                  form.name === 'Corporate CDD' ? 'corporate' : 'partners', 
-                                  form.path
-                                )}
-                                className="flex items-center space-x-2 p-2 rounded hover:bg-gray-100 transition-colors w-full text-left"
-                              >
-                                <form.icon className="h-4 w-4" />
-                                <span>{form.name}</span>
-                              </button>
-                            ) : (
-                              <Link 
-                                to={form.path} 
-                                className="flex items-center space-x-2 p-2 rounded hover:bg-gray-100 transition-colors"
-                              >
-                                <form.icon className="h-4 w-4" />
-                                <span>{form.name}</span>
-                              </Link>
-                            )}
-                          </NavigationMenuLink>
-                        ))}
-                      </div>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-
-                {/* NFIU Navigation */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="group">
-                    <Link 
-                      to="/nfiu" 
-                      className="flex items-center space-x-1 px-3 py-2 text-gray-700 hover:text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <FileText className="h-4 w-4" />
-                      <span>NFIU</span>
-                    </Link>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className="w-64 p-3 bg-background">
-                      <div className="grid gap-1">
-                        {nfiuForms.map((form) => (
-                          <NavigationMenuLink key={form.path} asChild>
-                            <Link 
-                              to={form.path} 
-                              className="flex items-center space-x-2 p-2 rounded hover:bg-gray-100 transition-colors"
-                            >
-                              <form.icon className="h-4 w-4" />
-                              <span>{form.name}</span>
-                            </Link>
-                          </NavigationMenuLink>
-                        ))}
-                      </div>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-
-                {/* Claims Navigation */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="group">
-                    <Link 
-                      to="/claims" 
-                      className="flex items-center space-x-1 px-3 py-2 text-gray-700 hover:text-primary transition-colors"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Car className="h-4 w-4" />
-                      <span>Claims</span>
-                    </Link>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className="w-64 p-3 bg-background max-h-96 overflow-y-auto">
-                      <div className="grid gap-1">
-                        {claimsForms.map((form) => (
-                          <NavigationMenuLink key={form.path} asChild>
-                            <Link 
-                              to={form.path} 
-                              className="flex items-center space-x-2 p-2 rounded hover:bg-gray-100 transition-colors"
-                            >
-                              <form.icon className="h-4 w-4" />
-                              <span>{form.name}</span>
-                            </Link>
-                          </NavigationMenuLink>
-                        ))}
-                      </div>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenu>
-          </div>
-
-          {/* User Actions */}
-          <div className="flex items-center space-x-4">
-            {user && (
-              <div className="hidden md:block text-sm text-gray-600">
-                Welcome, {user.name || user.email}
-              </div>
-            )}
-            {user ? (
-              <DropdownMenu>
-                 <DropdownMenuTrigger asChild>
-                   <Button variant="ghost" size="sm" className="flex items-center space-x-1 cursor-pointer">
-                     <User className="h-4 w-4" />
-                     <ChevronDown className="h-4 w-4" />
-                   </Button>
-                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-48 bg-background z-50 shadow-lg border" align="end">
-                   <DropdownMenuItem asChild>
-                     <button onClick={handleDashboardClick} className="flex items-center space-x-2 w-full cursor-pointer">
-                       <LayoutDashboard className="h-4 w-4" />
-                       <span>Dashboard</span>
-                     </button>
-                   </DropdownMenuItem>
-                   <DropdownMenuItem asChild>
-                     <button onClick={logout} className="flex items-center space-x-2 w-full cursor-pointer">
-                       <LogOut className="h-4 w-4" />
-                       <span>Logout</span>
-                     </button>
-                   </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : (
-              <div className="flex items-center space-x-2">
-                <Link to="/auth/signin">
-                  <Button variant="ghost" size="sm">Sign In</Button>
-                </Link>
-                <Link to="/auth/signup">
-                  <Button size="sm">Get Started</Button>
-                </Link>
-              </div>
-            )}
-
-            {/* Mobile menu button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="md:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-            </Button>
-          </div>
+        <div className="hidden items-center gap-1 md:flex">
+          {SECTION_LINKS.map(link => (
+            <Link key={link.to} to={link.to} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#5b5150] hover:text-primary ${focusRing}`}>
+              {link.label}
+            </Link>
+          ))}
+          {user && (
+            <button type="button" onClick={signOut} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#5b5150] hover:text-primary ${focusRing}`}>
+              Sign out
+            </button>
+          )}
+          <Link to={account.to} className={`ml-2 inline-flex min-h-[48px] items-center rounded-xl border border-[#d9cfcb] px-5 text-[15px] font-semibold hover:border-primary hover:text-primary ${focusRing}`}>
+            {account.label}
+          </Link>
         </div>
 
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-gray-200 pt-4 pb-4 space-y-2">
-            <div className="space-y-1">
-              <Link to="/kyc" className="block px-3 py-2 text-gray-700 hover:text-primary">
-                KYC Forms
-              </Link>
-              <Link to="/cdd" className="block px-3 py-2 text-gray-700 hover:text-primary">
-                CDD Forms
-              </Link>
-              <Link to="/nfiu" className="block px-3 py-2 text-gray-700 hover:text-primary">
-                NFIU Forms
-              </Link>
-              <Link to="/claims" className="block px-3 py-2 text-gray-700 hover:text-primary">
-                Claims Forms
-              </Link>
-            </div>
-          </div>
-        )}
-      </div>
+        <button
+          ref={buttonRef}
+          type="button"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          onClick={() => setOpen(o => !o)}
+          className={`-mr-2 inline-flex min-h-[48px] items-center gap-2 rounded-xl px-3 text-[15px] font-semibold md:hidden ${focusRing}`}
+        >
+          {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
+          {open ? 'Close' : 'Menu'}
+        </button>
+      </nav>
 
-      {/* NAICOM Modal */}
-      <Dialog open={showNaicomModal} onOpenChange={setShowNaicomModal}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-center">NAICOM Approval Status</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-6 py-4">
-            <div className="text-center">
-              <AlertCircle className="h-12 w-12 text-amber-500 mx-auto mb-4" />
-              <p className="text-gray-700 mb-6">
-                Are you NAICOM approved for this type of business?
-              </p>
-            </div>
-            
-            <div className="space-y-3">
-              <Button 
-                onClick={() => handleNaicomChoice(true)}
-                className="w-full bg-green-600 hover:bg-green-700"
-              >
-                Yes, I am NAICOM approved
-              </Button>
-              <Button 
-                onClick={() => handleNaicomChoice(false)}
-                variant="outline" 
-                className="w-full"
-              >
-                No, I am not NAICOM approved
-              </Button>
-            </div>
-
-            <div className="text-xs text-gray-500 text-center">
-              <p>This information determines which form variant you need to complete.</p>
-            </div>
+      {open && (
+        <div ref={panelRef} id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain border-t border-[#ece3df] bg-white md:hidden">
+          <ul className="px-4 py-2">
+            {SECTION_LINKS.map(link => (
+              <li key={link.to} className="border-b border-[#ece3df]">
+                <Link to={link.to} onClick={() => setOpen(false)} className={`flex min-h-[56px] items-center text-lg font-medium ${focusRing}`}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-3 px-4 pb-8 pt-4">
+            <Link to={account.to} onClick={() => setOpen(false)} className={`inline-flex min-h-[52px] items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white ${focusRing}`}>
+              {account.label}
+            </Link>
+            {user && (
+              <button type="button" onClick={signOut} className={`inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d9cfcb] px-6 text-base font-semibold ${focusRing}`}>
+                Sign out
+              </button>
+            )}
           </div>
-        </DialogContent>
-      </Dialog>
-    </nav>
+        </div>
+      )}
+    </header>
   );
 };
 
