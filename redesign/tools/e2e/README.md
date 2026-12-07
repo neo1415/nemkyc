@@ -17,5 +17,6 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `landing-screens.cjs` | Landing page screenshots, desktop and phone. | `node redesign/tools/e2e/landing-screens.cjs <out-dir>` |
 | `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
 
-The first four print PASS/FAIL lines and exit non-zero on any failure. Each check creates its own
-users with a timestamp in the email, so it can run more than once on the same seeded emulator.
+The first two print PASS/FAIL lines and exit non-zero on any failure; the Form CMS scripts print
+each request's status next to what was expected, so read their output. The first two create their
+own users with a timestamp in the email, so they can run more than once on the same seeded emulator.
