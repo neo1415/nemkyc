@@ -19,7 +19,9 @@ Last updated: 2026-12-07, after commit `77c77f1` (customer dashboard).
 3. **Deliverables live in `redesign/`.** `/docs` is gitignored.
 4. **Forms: keep required/optional behaviour exactly as it is today.** The owner said "you cannot
    afford to make a mistake". Any change to which fields are required is a bug unless the owner
-   approved it.
+   approved it. **No answer may be lost or hidden**: `redesign/FORM-DATA-COVERAGE.md` explains the
+   checks (`redesign/tools/form-field-audit.mjs`, the migration test, `formDataCoverage.test.ts`).
+   Any new staff record screen must show every saved answer, including ones it has no layout for.
 5. **Ask the owner first** before: AI features, the proposal intake layer, using production data,
    sending email to real customers, paid APIs (NIN/CAC providers, SMS, WhatsApp, Document AI),
    seeding with `--allow-production`, and a Supabase migration.
@@ -98,7 +100,7 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 31 files pass. |
+| `npm run -s test:critical` | 32 files pass (includes the form data coverage checks). |
 | `cd apps/backend && npm test` | 78 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 189 errors, all in `previewPerformance.test.ts` (pre-existing). Any new error is yours. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |

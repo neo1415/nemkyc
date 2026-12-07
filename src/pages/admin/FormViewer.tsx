@@ -22,6 +22,7 @@ import {
 import { useToast } from '../../hooks/use-toast';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
+import { otherAnswerKeys } from './otherAnswers';
 import { sendStatusUpdateNotification } from '../../services/emailService';
 import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import CorporateKYCViewer from './CorporateKYCViewer';
@@ -140,13 +141,16 @@ const FormViewer: React.FC = () => {
   // Collection to form mapping (same as AdminUnifiedTable)
   const getFormMappingKey = (collectionName: string, formData?: any): string => {
     const collectionMappings: Record<string, string | ((data: any) => string)> = {
+      // The 'corporate-kyc' and 'individual-kyc' collections hold the Corporate and Individual CDD
+      // forms (the KYC forms use 'corporate-kyc-form' and 'Individual-kyc-form'), so use the CDD
+      // layouts, as AdminUnifiedTable does. The KYC layouts hid most CDD answers.
       'corporate-kyc': (data: any) => {
-        // Check if it's NAICOM corporate form based on certain fields
         if (data.naicomField || data.typeOfEntity === 'naicom') {
           return 'naicom-corporate-cdd';
         }
-        return 'corporate-kyc';
+        return 'corporate-cdd';
       },
+      'individual-kyc': 'individual-cdd',
       'partners-kyc': (data: any) => {
         // Check if it's NAICOM partners form
         if (data.naicomField || data.typeOfEntity === 'naicom') {
@@ -390,7 +394,19 @@ const FormViewer: React.FC = () => {
         organized[section.title] = sectionFields;
       }
     });
-    
+
+    // Never hide a saved answer: list anything the mapping did not show.
+    const shownKeys = Object.values(organized).flat().map(f => f.key);
+    const others = otherAnswerKeys(processedData, shownKeys).map(key => ({
+      key,
+      label: formatFieldLabel(key),
+      type: getFieldType(key, processedData[key]),
+      value: processedData[key],
+      section: 'Other answers',
+      editable: false,
+    }));
+    if (others.length > 0) organized['Other answers'] = others;
+
     return organized;
   };
 
@@ -1251,7 +1267,7 @@ const FormViewer: React.FC = () => {
     );
   }
 
-  const mapping = FORM_MAPPINGS[collection || ''];
+  const mapping = FORM_MAPPINGS[getFormMappingKey(collection || '', formData)];
   const formTitle = mapping?.title || collection?.replace(/[-_]/g, ' ').toUpperCase();
 
   return (

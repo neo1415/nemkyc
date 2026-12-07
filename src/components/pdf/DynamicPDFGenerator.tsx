@@ -1,6 +1,7 @@
 import React from 'react';
 import jsPDF from 'jspdf';
 import { FORM_MAPPINGS, FormField, FormSection } from '../../config/formMappings';
+import { otherAnswerKeys } from '../../pages/admin/otherAnswers';
 import logoImage from '../../assets/NEMs-Logo.jpg';
 import {
   collectPdfAttachmentLabels,
@@ -68,6 +69,13 @@ const DECLARATION = [
   'I/We agree to provide additional information to NEM Insurance, if required.',
   'I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirement.'
 ];
+
+// Collections whose name does not match their layout in FORM_MAPPINGS: 'corporate-kyc' and
+// 'individual-kyc' hold the Corporate and Individual CDD forms (FormViewer uses the same layouts).
+const PDF_LAYOUT_FOR_COLLECTION: Record<string, string> = {
+  'corporate-kyc': 'corporate-cdd',
+  'individual-kyc': 'individual-cdd',
+};
 
 // System fields to exclude from PDF
 const EXCLUDED_FIELDS = [
@@ -138,7 +146,7 @@ export class DynamicPDFGenerator {
     // Try to get mapping from form mappings
     const mapping = FORM_MAPPINGS[formType];
     if (mapping) {
-      return this.convertMappingToBlueprint(mapping, formType);
+      return this.withOtherAnswers(this.convertMappingToBlueprint(mapping, formType), data);
     }
 
     // Fallback to generic blueprint
@@ -157,9 +165,9 @@ export class DynamicPDFGenerator {
       }
     }
 
-    // Check collection name
+    // Check collection name. 'corporate-kyc' and 'individual-kyc' hold the CDD forms.
     if (data.collection) {
-      return data.collection;
+      return PDF_LAYOUT_FOR_COLLECTION[data.collection] ?? data.collection;
     }
 
     // Heuristic detection based on field presence
@@ -178,6 +186,15 @@ export class DynamicPDFGenerator {
     }
 
     return 'generic-form';
+  }
+
+  /** Adds every saved answer the mapping left out, so the PDF never drops data (audit U-03). */
+  private withOtherAnswers(blueprint: PDFBlueprint, data: PDFSubmissionData): PDFBlueprint {
+    const shown = blueprint.sections.flatMap(section => section.fields.map(field => field.key));
+    const fields = otherAnswerKeys(data, [...shown, ...EXCLUDED_FIELDS, ...FILE_FIELDS])
+      .filter(key => !shouldOmitFieldFromPdfBody(key, data[key]))
+      .map(key => ({ key, label: this.formatFieldLabel(key), type: this.inferFieldType(key, data[key]), section: 'Other answers' }));
+    return fields.length ? { ...blueprint, sections: [...blueprint.sections, { title: 'Other answers', fields }] } : blueprint;
   }
 
   private convertMappingToBlueprint(mapping: any, formType: string): PDFBlueprint {
