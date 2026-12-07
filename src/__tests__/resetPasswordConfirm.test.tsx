@@ -40,8 +40,8 @@ describe('reset password page', () => {
     const { container } = renderAt('mode=resetPassword&oobCode=abc');
     await screen.findByText('Set New Password');
 
-    fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'Harbour7mango' } });
-    fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'Harbour7mango' } });
+    fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'Harbour7mango!' } });
+    fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'Harbour7mango!' } });
     const form = container.querySelector('form')!;
     fireEvent.submit(form);
     fireEvent.submit(form);
@@ -49,5 +49,20 @@ describe('reset password page', () => {
 
     await waitFor(() => expect(screen.getByText(/Password reset successful/)).toBeInTheDocument());
     expect(firebase.confirmPasswordReset).toHaveBeenCalledTimes(1);
+  });
+
+  // Audit L-02: the page checked `strength.isValid`, which does not exist, so it refused every password.
+  it('accepts a password that meets the rules and sets it', async () => {
+    firebase.verifyPasswordResetCode.mockResolvedValue('a@b.com');
+    firebase.confirmPasswordReset.mockResolvedValue(undefined);
+    const { container } = renderAt('mode=resetPassword&oobCode=abc');
+    await screen.findByText('Set New Password');
+
+    fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'Harbour7mango!' } });
+    fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'Harbour7mango!' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    await waitFor(() => expect(firebase.confirmPasswordReset).toHaveBeenCalledWith({}, 'abc', 'Harbour7mango!'));
+    expect(screen.queryByText(/stronger password/)).toBeNull();
   });
 });
