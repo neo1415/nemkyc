@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import PhoneInput from '@/components/common/PhoneInput';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
+import { formatDate } from '@/formEngine/format';
 
 // Goods In Transit Claim Schema
 const goodsInTransitClaimSchema = yup.object().shape({
@@ -1914,7 +1915,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 <h3 className="font-semibold mb-2">Policy Details</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>Policy Number: {watchedValues.policyNumber}</div>
-                  <div>Period: {watchedValues.periodOfCoverFrom} to {watchedValues.periodOfCoverTo}</div>
+                  <div>Period: {formatDate(watchedValues.periodOfCoverFrom)} to {formatDate(watchedValues.periodOfCoverTo)}</div>
                 </div>
               </div>
 
@@ -1931,7 +1932,7 @@ const GoodsInTransitClaim: React.FC = () => {
               <div>
                 <h3 className="font-semibold mb-2">Loss Details</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>Date: {watchedValues.dateOfLoss}</div>
+                  <div>Date: {formatDate(watchedValues.dateOfLoss)}</div>
                   <div>Time: {watchedValues.timeOfLoss}</div>
                   <div>Place: {watchedValues.placeOfOccurrence}</div>
                   <div>Total Value: ₦{watchedValues.totalValue?.toLocaleString()}</div>
