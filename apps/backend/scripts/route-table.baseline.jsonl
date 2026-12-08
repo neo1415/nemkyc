@@ -177,7 +177,7 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/admin_action","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/check-birthdays","handlers":["requireAuth","requireRole(super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/test-birthday-email","handlers":["requireAuth","requireRole(super admin)","<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/document-ai/process","handlers":["optionalAuth","requireHumanCheck","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/document-ai/process","handlers":["optionalAuth","requireHumanCheck","<anonymous>","documentDailyCap","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/public/:formId","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/:formId","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
@@ -194,6 +194,7 @@
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/:ref","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/support-tickets/:ref/messages","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/support-tickets/:ref/status","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/dashboard/submission-records","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/health","handlers":["<anonymous>"]}
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}

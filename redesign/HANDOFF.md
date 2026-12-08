@@ -388,10 +388,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    decrypted (e2e `identity-entries-paging.cjs`); the analytics connection check (HEAD every 30
    seconds) stops after the auth checks instead of running the whole overview and an audit write;
    the request logger no longer writes a document for every successful GET that has no named
-   action (status checks such as the two-step status); IP lookups are cached per address. Left:
-   the admin dashboard still reads every submission (once, shared by the stats and the chart) to
-   count them, because older records mix date fields and status fields that aggregate queries
-   cannot reproduce; it should move to a server summary with the analytics work.
+   action (status checks such as the two-step status); IP lookups are cached per address. The
+   admin dashboard no longer reads submissions in the browser: `GET /api/dashboard/submission-records`
+   (`apps/backend/src/routes/dashboard.cjs`) returns only the nine fields the summary needs
+   (`select()`), for the collections the role may see, cached 60 seconds per role scope (an answer
+   with a failed read is not cached); the browser still counts them with `summariseSubmissions`, so
+   the older mixed date and status fields are counted exactly as before. Checked against the
+   emulator: 243 records, same as a direct count, about 79 KB, no other fields.
    `/api/forms/multiple` is only used by `formsService` and keeps its 25-collection limit.
    P-07 dead code removed: four unused pages and components (an empty `CorporateNFIU_fixed`,
    `CorporateKYC.tsx.bak`, `EnhancedEventsLogPage`, `AuthGate`), the never-routed

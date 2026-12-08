@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Timestamp } from 'firebase/firestore';
 import {
   claimBucket,
-  dashboardCollectionsForRole,
   summariseSubmissions,
   type SubmissionRecord,
 } from '../utils/submissionStats';
-import { SUBMISSION_COLLECTIONS } from '../config/submissionCatalog';
 
 // "Now" is 8 Dec 2026, 10:00 Lagos time (09:00 UTC). The chart covers Jul..Dec 2026.
 const NOW = new Date('2026-12-08T09:00:00Z');
@@ -75,21 +73,5 @@ describe('admin dashboard submission numbers', () => {
     expect(s.claimsForms).toBe(1);
     expect(s.monthlyData.reduce((n, m) => n + m.submissions, 0)).toBe(0);
     expect(s.recentSubmissions).toEqual([]);
-  });
-});
-
-describe('which collections each role counts', () => {
-  const claims = SUBMISSION_COLLECTIONS.filter(c => c.category === 'claim').length;
-  const compliance = SUBMISSION_COLLECTIONS.length - claims;
-
-  it('admin counts the whole catalog; claims and compliance their own half', () => {
-    expect(dashboardCollectionsForRole('admin')).toHaveLength(SUBMISSION_COLLECTIONS.length);
-    expect(dashboardCollectionsForRole('claims')).toHaveLength(claims);
-    expect(dashboardCollectionsForRole('compliance')).toHaveLength(compliance);
-    expect(dashboardCollectionsForRole('compliance')).toContain('corporate-nfiu-form');
-  });
-
-  it('claims staff limited to some claim types count only those', () => {
-    expect(dashboardCollectionsForRole('claims', ['motor-claims'])).toEqual(['motor-claims']);
   });
 });

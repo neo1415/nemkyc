@@ -21,20 +21,6 @@ export function submissionFamily(collection: string): SubmissionFamily {
 }
 
 /**
- * The collections a staff role may count on the dashboard. `assignedClaims` narrows claim
- * collections for claims staff limited to some claim types (null or undefined = all).
- */
-export function dashboardCollectionsForRole(role: string, assignedClaims?: string[] | null): string[] {
-  const claims = ['claims', 'admin', 'super admin'].includes(role);
-  const compliance = ['compliance', 'admin', 'super admin'].includes(role);
-  return SUBMISSION_COLLECTIONS
-    .filter(item => (item.category === 'claim'
-      ? claims && (!Array.isArray(assignedClaims) || assignedClaims.includes(item.collection))
-      : compliance))
-    .map(item => item.collection);
-}
-
-/**
  * A claim is "approved" once the customer has accepted an offer (then discharge, payment,
  * closed). It is "pending" while still open before that, including while an offer waits for the
  * customer's answer. Declined claims are in neither. Claims without a lifecycle block fall back to

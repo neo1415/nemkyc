@@ -2416,6 +2416,8 @@ require('./src/routes/formCms.cjs')(app, ctx);
 
 require('./src/routes/support.cjs')(app, ctx);
 
+require('./src/routes/dashboard.cjs')(app, ctx);
+
 // ============= HEALTH CHECK ENDPOINTS =============
 
 // Root endpoint

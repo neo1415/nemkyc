@@ -1,10 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { collection, getDocs } from 'firebase/firestore';
-import { db } from '../firebase/config';
-import { normalizeRole } from '../utils/roleNormalization';
 import { api } from '../api/client';
 import {
-  dashboardCollectionsForRole,
   summariseSubmissions,
   type SubmissionRecord,
   type SubmissionStats,
@@ -50,36 +46,21 @@ export interface SystemAlert {
   details?: any;
 }
 
-// Every number comes from the same documents, the same collection list (the submission catalog)
-// and the same rules (src/utils/submissionStats.ts). A collection that cannot be read is reported,
-// not counted as 0 (AN-29).
-const fetchDashboardStats = async (userRole: string, assignedClaims?: string[] | null): Promise<DashboardStats> => {
-  const role = normalizeRole(userRole);
-  const collections = dashboardCollectionsForRole(role, assignedClaims);
-  const failedCollections: string[] = [];
+// Every number comes from the same records, the same collection list (the submission catalog)
+// and the same rules (src/utils/submissionStats.ts). The server sends only the fields those rules
+// read, from the collections this staff member may see (audit P-02); a collection it could not
+// read is reported, not counted as 0 (AN-29).
+interface DashboardRecordsResponse {
+  records: SubmissionRecord[];
+  failedCollections: string[];
+  totalUsers: number;
+}
 
-  const read = async (name: string) => {
-    try {
-      return (await getDocs(collection(db, name))).docs;
-    } catch (error) {
-      console.warn(`Dashboard could not read ${name}:`, error);
-      failedCollections.push(name);
-      return [];
-    }
-  };
-
-  const [usersDocs, ...perCollection] = await Promise.all([
-    role === 'super admin' ? read('userroles') : Promise.resolve([]),
-    ...collections.map(read),
-  ]);
-
-  const records: SubmissionRecord[] = perCollection.flatMap((docs, i) =>
-    docs.map(d => ({ id: d.id, collection: collections[i], data: d.data() })),
-  );
-
+const fetchDashboardStats = async (): Promise<DashboardStats> => {
+  const { records, failedCollections, totalUsers } = await api.get<DashboardRecordsResponse>('/api/dashboard/submission-records');
   return {
     ...summariseSubmissions(records),
-    totalUsers: usersDocs.length,
+    totalUsers,
     failedCollections,
   };
 };
@@ -88,7 +69,7 @@ const fetchDashboardStats = async (userRole: string, assignedClaims?: string[] |
 export const useAdminDashboardStats = (userRole: string, assignedClaims?: string[] | null) => {
   return useQuery({
     queryKey: ['adminDashboardStats', userRole, assignedClaims ?? null],
-    queryFn: () => fetchDashboardStats(userRole, assignedClaims),
+    queryFn: fetchDashboardStats,
     enabled: !!userRole,
     staleTime: 1000 * 60 * 5, // 5 minutes cache
     gcTime: 1000 * 60 * 10, // 10 minutes garbage collection
@@ -101,7 +82,7 @@ export const useAdminDashboardStats = (userRole: string, assignedClaims?: string
 export const useMonthlySubmissionData = (userRole: string, assignedClaims?: string[] | null) => {
   return useQuery({
     queryKey: ['adminDashboardStats', userRole, assignedClaims ?? null],
-    queryFn: () => fetchDashboardStats(userRole, assignedClaims),
+    queryFn: fetchDashboardStats,
     enabled: !!userRole,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 10,
