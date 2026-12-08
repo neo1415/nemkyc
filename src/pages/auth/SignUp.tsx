@@ -130,8 +130,6 @@ const SignUp: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    notificationPreference: 'email' as 'email' | 'sms',
-    phone: '',
     dateOfBirth: '',
     userType: '' as '' | 'regular' | 'broker'
   });
@@ -175,7 +173,7 @@ const SignUp: React.FC = () => {
         navigate('/admin', { replace: true });
       } else {
         console.log('🎯 Regular user, redirecting to homepage', { role: user.role });
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true }); // same place as after sign-in (U-07)
       }
     }
   }, [user, shouldRedirect, navigate]);
@@ -202,7 +200,7 @@ const SignUp: React.FC = () => {
         navigate('/admin', { replace: true });
       } else {
         console.log('🎯 Regular user already authenticated, redirecting to homepage', { role: user.role });
-        navigate('/', { replace: true });
+        navigate('/dashboard', { replace: true }); // same place as after sign-in (U-07)
       }
     }
   }, [user, authLoading, navigate]);
@@ -255,11 +253,6 @@ const SignUp: React.FC = () => {
       if (age < 18) {
         errors.dateOfBirth = 'You must be at least 18 years old to register';
       }
-    }
-
-    // Phone validation for SMS preference
-    if (formData.notificationPreference === 'sms' && !formData.phone) {
-      errors.phone = 'Phone number is required for SMS notifications';
     }
     
     // If there are validation errors, show them and stop
@@ -481,43 +474,6 @@ const SignUp: React.FC = () => {
               )}
             </div>
 
-            <div className="space-y-3">
-              <Label>Notification Preference</Label>
-              <RadioGroup
-                value={formData.notificationPreference}
-                onValueChange={(value) => setFormData({ ...formData, notificationPreference: value as 'email' | 'sms' })}
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="email" id="email-pref" />
-                  <Label htmlFor="email-pref">Email</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="sms" id="sms-pref" />
-                  <Label htmlFor="sms-pref">SMS</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            {formData.notificationPreference === 'sms' && (
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="Enter your phone number"
-                  value={formData.phone}
-                  onChange={(e) => {
-                    setFormData({ ...formData, phone: e.target.value });
-                    if (fieldErrors.phone) setFieldErrors(prev => ({ ...prev, phone: '' }));
-                  }}
-                  className={fieldErrors.phone ? 'border-red-500' : ''}
-                  required
-                />
-                {fieldErrors.phone && (
-                  <p className="text-sm text-red-500">{fieldErrors.phone}</p>
-                )}
-              </div>
-            )}
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? (

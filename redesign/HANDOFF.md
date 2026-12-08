@@ -191,6 +191,10 @@ The critical fixes are on this branch only. To put them live (staging first):
 15. **Declaration wording (U-05).** The KYC, CDD and NFIU declarations end "the policy shall be
     cancelled and the claim shall be forfeited", although these forms are not claims. It is legal
     text, so it was left as it is; please have it checked.
+16. **Verification email on sign-up (U-07).** New accounts are never asked to prove their email
+    (`emailVerified` stays false). The pages to handle the link already exist (`/resetpassword`
+    shows "Email verified"); sending it is a new email to customers, so it waits for you. The
+    password rule (12 characters with required symbol types) is item 9.
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -346,7 +350,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    (PDF)" button is gone; the age error no longer says "to submit a claim" on KYC and NFIU forms;
    All Risk and Burglary no longer promise uploads they do not have. There was no "Test NIN" left.
    Pre-selected "No" answers and the declaration wording wait for the owner (section 5, items 14
-   and 15). The 12 admin tables share one cell formatter
+   and 15). U-07: sign-up no longer asks for a phone number and an "Email / SMS"
+   preference that were thrown away (no SMS exists; asking for data that is not used also goes
+   against the NDPA's data-minimisation rule); new accounts land on `/dashboard` like sign-in; the
+   forgot-password page is titled "Forgot your password?". The three password routes do different
+   jobs and keep their paths, because emailed links point at `/resetpassword`. The verification
+   email waits for the owner (section 5, item 16). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

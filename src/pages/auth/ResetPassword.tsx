@@ -68,7 +68,7 @@ const ResetPassword: React.FC = () => {
               className="w-12 h-12 object-contain rounded"
             />
           </div>
-          <CardTitle className="text-2xl font-bold text-center">Reset Password</CardTitle>
+          <CardTitle className="text-2xl font-bold text-center">Forgot your password?</CardTitle>
           <CardDescription className="text-center">
             Enter your email address and we'll send you a link to reset your password
           </CardDescription>

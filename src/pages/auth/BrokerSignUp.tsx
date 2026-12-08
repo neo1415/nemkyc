@@ -8,7 +8,6 @@ import { PasswordInput } from '../../components/common/PasswordInput';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Label } from '../../components/ui/label';
 import { Alert, AlertDescription } from '../../components/ui/alert';
-import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
 import { UserPlus, Loader2, Check, X } from 'lucide-react';
 import logoImage from '../../assets/nem-logo-small.webp';
 import { hasAnyRole } from '../../utils/roleNormalization';
@@ -129,8 +128,6 @@ const BrokerSignUp: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
-    notificationPreference: 'email' as 'email' | 'sms',
-    phone: '',
     dateOfBirth: '',
   });
   const [error, setError] = useState('');
@@ -206,11 +203,6 @@ const BrokerSignUp: React.FC = () => {
         errors.dateOfBirth = 'Date of incorporation cannot be in the future';
       }
     }
-
-    // Phone validation for SMS preference
-    if (formData.notificationPreference === 'sms' && !formData.phone) {
-      errors.phone = 'Phone number is required for SMS notifications';
-    }
     
     // If there are validation errors, show them and stop
     if (Object.keys(errors).length > 0) {
@@ -279,8 +271,8 @@ const BrokerSignUp: React.FC = () => {
               Until then you can fill in forms as a regular user. Once broker access is
               granted, you will be able to upload customer lists for identity checks.
             </p>
-            <Button className="w-full" onClick={() => navigate('/', { replace: true })}>
-              Go to the home page
+            <Button className="w-full" onClick={() => navigate('/dashboard', { replace: true })}>
+              Go to your dashboard
             </Button>
           </CardContent>
         </Card>
@@ -418,45 +410,6 @@ const BrokerSignUp: React.FC = () => {
               )}
             </div>
 
-            <div className="space-y-3">
-              <Label>Notification Preference</Label>
-              <RadioGroup
-                value={formData.notificationPreference}
-                onValueChange={(value) => setFormData({ ...formData, notificationPreference: value as 'email' | 'sms' })}
-                disabled={isSubmitting}
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="email" id="email-pref" />
-                  <Label htmlFor="email-pref">Email</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="sms" id="sms-pref" />
-                  <Label htmlFor="sms-pref">SMS</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            {formData.notificationPreference === 'sms' && (
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="Enter your phone number"
-                  value={formData.phone}
-                  onChange={(e) => {
-                    setFormData({ ...formData, phone: e.target.value });
-                    if (fieldErrors.phone) setFieldErrors(prev => ({ ...prev, phone: '' }));
-                  }}
-                  className={fieldErrors.phone ? 'border-red-500' : ''}
-                  required
-                  disabled={isSubmitting}
-                />
-                {fieldErrors.phone && (
-                  <p className="text-sm text-red-500">{fieldErrors.phone}</p>
-                )}
-              </div>
-            )}
 
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? (
