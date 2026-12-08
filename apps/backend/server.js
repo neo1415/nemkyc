@@ -137,7 +137,6 @@ const {
 // Import email templates
 const {
   generateWelcomeEmail,
-  generateSetPasswordEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail
@@ -1712,7 +1711,7 @@ app.use((req, res, next) => {
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/guest-session', '/api/public/account-status', '/api/public/forgot-password'].includes(req.path);
+    && ['/api/public/upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password'].includes(req.path);
 
   if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -1758,6 +1757,7 @@ const {
   apiLimiter,
   sensitiveOperationLimiter,
   emailLimiter,
+  guestAccountLimiter,
   guestProvisionLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
@@ -2046,6 +2046,13 @@ const guestProtection = require('./src/middleware/guestProtection.cjs').createGu
 });
 app.post('/api/public/guest-session', publicFormSubmissionLimiter, guestProtection.guestSessionHandler);
 
+// Guest-first submissions: no account at submit; a guest's forms get an owner once the email is proven.
+const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSubmissions({
+  db,
+  auth: admin.auth(),
+  serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+});
+
 // Handles and helpers handed to every src/routes/*.cjs module (see REFACTOR.md).
 // Built once; modules only read from it. `transporter` is exposed through a getter because it is a
 // `let` assigned later in this file (email configuration); every module registers after that point.
@@ -2086,6 +2093,7 @@ const ctx = {
   requireAuthOrGuest,
   optionalAuth,
   guestProtection,
+  guestSubmissions,
   canAccessIdentityEntry,
   canAccessIdentityList,
   normalizeRole,
@@ -2127,6 +2135,7 @@ const ctx = {
   submissionLimiter,
   sensitiveOperationLimiter,
   emailLimiter,
+  guestAccountLimiter,
   guestProvisionLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
@@ -2202,7 +2211,6 @@ const ctx = {
   generateSecurePassword,
   validatePasswordComplexity,
   generateWelcomeEmail,
-  generateSetPasswordEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail,

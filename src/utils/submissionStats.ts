@@ -125,7 +125,7 @@ export function summariseSubmissions(records: SubmissionRecord[], now = new Date
       collection,
       formType: data.formType || collection,
       timestamp: date,
-      submittedBy: data.submittedBy || data.email || 'Unknown',
+      submittedBy: data.submittedBy || data.guestEmail || data.email || 'Unknown',
       status: data.status || null,
     });
   }

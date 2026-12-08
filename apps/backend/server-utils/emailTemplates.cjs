@@ -262,16 +262,12 @@ function generatePasswordResetEmail(userData) {
 
 
 /**
- * Email sent when an account was created from a customer form submission. Contains only the
- * single-use "set your password" link (never a password).
+ * Email a guest asks for after sending a form: one link that creates their account when opened.
+ * Nothing exists until they open it, so ignoring the email is safe.
  */
-function generateSetPasswordEmail(userData) {
-  const { fullName, email, setPasswordUrl, ticketId, formType } = userData;
+function generateAccountLinkEmail({ fullName, linkUrl }) {
   const safeName = escapeHtml(fullName || 'there');
-  const safeEmail = escapeHtml(email);
-  const safeUrl = escapeHtml(setPasswordUrl);
-  const safeTicket = escapeHtml(ticketId || '');
-  const safeFormType = escapeHtml(formType || 'form');
+  const safeUrl = escapeHtml(linkUrl);
 
   return `
 <!DOCTYPE html>
@@ -279,28 +275,27 @@ function generateSetPasswordEmail(userData) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Set your NEM Forms password</title>
+  <title>Create your NEM Forms account</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
   <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
     <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: bold;">Your NEM Forms account</h1>
+      <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: bold;">Create your NEM Forms account</h1>
     </div>
     <div style="padding: 40px 30px;">
       <h2 style="color: #800020; margin-top: 0; font-size: 22px;">Hello ${safeName},</h2>
       <p style="color: #333333; font-size: 16px; line-height: 1.6;">
-        We created a NEM Forms account for <strong>${safeEmail}</strong> when you submitted your ${safeFormType}${safeTicket ? ` (reference <strong>${safeTicket}</strong>)` : ''}.
-        With it you can track the progress of your submission and respond to any requests from our team.
+        You asked for an account so you can follow the forms you sent to NEM Insurance.
+        Open the link below and choose a password.
       </p>
-      <p style="color: #333333; font-size: 16px; line-height: 1.6;">Choose a password to finish setting up your account:</p>
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Set my password</a>
+        <a href="${safeUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Create my account</a>
       </div>
       <p style="color: #666666; font-size: 14px; line-height: 1.6;">
-        This link works once and expires in 1 hour. If it has expired, open the sign-in page and choose "Forgot password" to request a new one.
+        This link works once and expires in 24 hours.
       </p>
       <p style="color: #666666; font-size: 14px; line-height: 1.6;">
-        If you did not submit a form to NEM Insurance, you can ignore this email; no one can sign in without setting a password.
+        If you did not ask for this, ignore this email. No account is created unless the link is opened, and your form is not affected.
       </p>
     </div>
     <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;">
@@ -424,7 +419,7 @@ function generateClaimStageEmail(input) {
 module.exports = {
   generateWelcomeEmail,
   generatePasswordResetEmail,
-  generateSetPasswordEmail,
+  generateAccountLinkEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   escapeHtml

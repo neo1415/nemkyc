@@ -121,7 +121,7 @@ const makeAuthenticatedRequest = async (url: string, data: any, method: string =
 
 export const useAuthRequiredSubmit = (currentStep?: number) => {
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity } = useGuestIdentity();
+  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(null);
   const [showAuthDialog, setShowAuthDialog] = useState(false);
@@ -198,7 +198,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
   ): Promise<boolean> => {
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
-      // Guests give a name and email instead of registering; the backend creates the account.
+      // Guests give a name and email and the claim is sent; no account is needed.
       const choice = await requestGuestIdentity({ formLabel: formType });
       if (!choice) return false;
       if (choice.kind === 'signed-in') {
@@ -227,26 +227,13 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
         ...(guestIdentity ? { guest: guestIdentity } : {}),
       }, 'POST', firebaseUser);
 
-      if (response.status === 409 && guestIdentity) {
-        const body = await response.clone().json().catch(() => null);
-        if (body?.code === 'ACCOUNT_EXISTS') {
-          const retry = await requestGuestIdentity({ formLabel: formType, accountExists: true, initialIdentity: guestIdentity });
-          if (retry?.kind === 'signed-in') {
-            savePendingSubmission(formData, formType, typeof currentStep === 'number' ? currentStep : 0);
-            setIsSubmitting(false);
-            toast.info('Signed in. Submitting your claim...');
-            return false;
-          }
-          throw new Error('This email already has an account. Sign in to submit, or use a different email.');
-        }
-      }
-
       if (!response.ok) {
         throw new Error(await getSubmissionError(response));
       }
 
       sessionStorage.removeItem('pendingSubmission');
       sessionStorage.removeItem('pendingSubmissionKey');
+      setLastGuest(guestIdentity);
       setIsSubmitting(false);
       setShowSuccess(true);
       toast.success('Form submitted successfully!');

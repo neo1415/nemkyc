@@ -7,6 +7,7 @@ const testState = vi.hoisted(() => ({
   firebaseUser: null as null | { getIdToken: ReturnType<typeof vi.fn> },
   navigate: vi.fn(),
   requestGuestIdentity: vi.fn(),
+  setLastGuest: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
@@ -14,7 +15,7 @@ vi.mock('../contexts/AuthContext', () => ({
 }));
 
 vi.mock('../contexts/GuestIdentityContext', () => ({
-  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity }),
+  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity, setLastGuest: testState.setLastGuest }),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -158,23 +159,24 @@ describe('account-bound customer submission flow', () => {
     expect(body.userEmail).toBe('ada@example.com');
     expect(body.userUid).toBeUndefined();
     expect(result.current.showSuccess).toBe(true);
+    // The "form sent" screen offers this guest an optional account.
+    expect(testState.setLastGuest).toHaveBeenCalledWith({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
   });
 
-  it('asks for the password when the guest email already has an account, then defers to the resume flow', async () => {
-    const conflict = {
-      ok: false,
-      status: 409,
-      clone() { return this; },
-      json: async () => ({ code: 'ACCOUNT_EXISTS' }),
-    };
+  // Audit L-01: the registration wall. The same email can submit as a guest again and again;
+  // nothing asks for a password, and the dialog is shown once per submission.
+  it('lets the same guest email submit a second time without signing in', async () => {
     const fetchMock = vi.fn(async (url: string) => (
-      String(url).includes('/csrf-token') ? successResponse({ csrfToken: 'csrf-token' }) : conflict
+      String(url).includes('/csrf-token')
+        ? successResponse({ csrfToken: 'csrf-token' })
+        : successResponse({ success: true, ticketId: 'CDD-2' })
     ));
     vi.stubGlobal('fetch', fetchMock);
-    testState.requestGuestIdentity
-      .mockResolvedValueOnce({ kind: 'guest', identity: { name: 'Ada Obi', email: 'ada@example.com' } })
-      .mockResolvedValueOnce({ kind: 'signed-in', email: 'ada@example.com' });
+    testState.requestGuestIdentity.mockResolvedValue({
+      kind: 'guest',
+      identity: { name: 'Ada Obi', email: 'ada@example.com' },
+    });
     const formType = 'Individual CDD';
     const submittedData = {
       emailAddress: 'ada@example.com',
@@ -182,21 +184,22 @@ describe('account-bound customer submission flow', () => {
       ...verifiedDocumentState(CDD_VERIFIED_DOCUMENT_FIELDS[formType]),
     };
 
-    const { result } = renderHook(() => useEnhancedFormSubmit({
-      formType,
-      verificationData: { isVerified: true },
-    }));
-    await act(async () => { await result.current.handleSubmit(submittedData); });
-    await act(async () => { await result.current.confirmSubmit(); });
+    for (const attempt of [1, 2]) {
+      const { result, unmount } = renderHook(() => useEnhancedFormSubmit({
+        formType,
+        verificationData: { isVerified: true },
+      }));
+      await act(async () => { await result.current.handleSubmit(submittedData); });
+      await act(async () => { await result.current.confirmSubmit(); });
 
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'))).toHaveLength(1);
-    expect(testState.requestGuestIdentity).toHaveBeenLastCalledWith(expect.objectContaining({
-      accountExists: true,
-      initialIdentity: { name: 'Ada Obi', email: 'ada@example.com' },
-    }));
-    expect(result.current.showSuccess).toBe(false);
-    expect(result.current.showError).toBe(false);
-    expect(JSON.parse(sessionStorage.getItem('pendingSubmission')!)).toMatchObject({ formType });
+      expect(result.current.showSuccess).toBe(true);
+      expect(result.current.showError).toBe(false);
+      expect(testState.requestGuestIdentity).toHaveBeenCalledTimes(attempt);
+      expect(testState.requestGuestIdentity).toHaveBeenLastCalledWith({ formLabel: formType });
+      unmount();
+    }
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('account-status'))).toBe(false);
   });
 
   it('automatically resumes a pending submission after authentication', async () => {

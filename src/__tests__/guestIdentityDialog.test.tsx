@@ -1,58 +1,80 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GuestIdentityDialog } from '../components/auth/GuestIdentityDialog';
 import { validateDateOfBirth } from '../pages/auth/ResetPasswordConfirm';
 
-vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
-
-const renderDialog = (checkAccount: (email: string) => Promise<boolean | null>) => {
+const renderDialog = () => {
   const onClose = vi.fn();
   const signIn = vi.fn().mockResolvedValue(undefined);
-  render(<GuestIdentityDialog open onClose={onClose} signIn={signIn} checkAccount={checkAccount} formLabel="Individual KYC" />);
+  render(<GuestIdentityDialog open onClose={onClose} signIn={signIn} formLabel="Individual KYC" />);
   return { onClose, signIn };
 };
 
-const enterEmail = (email: string) => {
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-};
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-describe('guest submit dialog (email first)', () => {
-  it('asks an existing account only for its password, never its name', async () => {
-    const { onClose, signIn } = renderDialog(vi.fn().mockResolvedValue(true));
-    enterEmail('Ade@Example.com');
+// Audit L-01: a guest is never asked for a password and the dialog never asks the server whether
+// an email has an account.
+describe('guest submit dialog', () => {
+  afterEach(() => vi.unstubAllGlobals());
 
-    await screen.findByLabelText('Password');
+  it('takes a name and email and submits as a guest, without asking the server anything', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { onClose, signIn } = renderDialog();
+
+    expect(screen.getByText(/You do not need an account/)).toBeTruthy();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    type('Full name', '  Ada Obi ');
+    type('Email', 'Ada@Example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(onClose).toHaveBeenCalledWith({ kind: 'guest', identity: { name: 'Ada Obi', email: 'ada@example.com' } });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('says what is wrong with the name and the email, and submits nothing', () => {
+    const { onClose } = renderDialog();
+    type('Full name', 'A');
+    type('Email', 'not-an-email');
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(screen.getByText('Enter your full name.')).toBeTruthy();
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('lets someone with an account choose to sign in, keeping the email they typed', async () => {
+    const { onClose, signIn } = renderDialog();
+    type('Email', 'Ade@Example.com');
+    fireEvent.click(screen.getByRole('button', { name: 'Have an account? Sign in instead' }));
+
     expect(screen.queryByLabelText('Full name')).toBeNull();
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-pass' } });
+    expect((screen.getByLabelText('Email') as HTMLInputElement).value).toBe('Ade@Example.com');
+    type('Password', 'secret-pass');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in and submit' }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith({ kind: 'signed-in', email: 'ade@example.com' }));
     expect(signIn).toHaveBeenCalledWith('ade@example.com', 'secret-pass');
   });
 
-  it('asks a new person for their name and returns a guest identity', async () => {
-    const { onClose } = renderDialog(vi.fn().mockResolvedValue(false));
-    enterEmail('new@example.com');
+  it('gives the same message for a wrong password and an unknown email, and offers the guest path back', async () => {
+    const { onClose, signIn } = renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: 'Have an account? Sign in instead' }));
+    type('Email', 'ade@example.com');
+    type('Password', 'wrong');
 
-    fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Ada Obi' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    for (const code of ['auth/wrong-password', 'auth/user-not-found']) {
+      signIn.mockRejectedValueOnce(new Error(`Firebase: Error (${code}).`));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in and submit' }));
+      expect(await screen.findByText('That email and password do not match.')).toBeTruthy();
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Sign in and submit' }) as HTMLButtonElement).disabled).toBe(false));
+    }
+    expect(onClose).not.toHaveBeenCalled();
 
-    expect(onClose).toHaveBeenCalledWith({ kind: 'guest', identity: { name: 'Ada Obi', email: 'new@example.com' } });
-  });
-
-  it('falls back to the name step when the account check cannot run', async () => {
-    renderDialog(vi.fn().mockResolvedValue(null));
-    enterEmail('someone@example.com');
-    expect(await screen.findByLabelText('Full name')).toBeTruthy();
-  });
-
-  it('rejects an invalid email before checking anything', async () => {
-    const checkAccount = vi.fn();
-    renderDialog(checkAccount);
-    enterEmail('not-an-email');
-    expect(await screen.findByText('Enter a valid email address.')).toBeTruthy();
-    expect(checkAccount).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Submit without signing in' }));
+    expect(screen.getByLabelText('Full name')).toBeTruthy();
   });
 });
 

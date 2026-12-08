@@ -2,6 +2,8 @@ import React from 'react';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { CheckCircle2, Home, Loader2 } from 'lucide-react';
+import { useGuestIdentity } from '@/contexts/GuestIdentityContext';
+import { GuestAccountOffer } from '@/components/auth/GuestAccountOffer';
 
 interface SuccessModalProps {
   isOpen: boolean;
@@ -22,6 +24,8 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
   isLoading = false,
   loadingMessage = "Your form is being submitted..."
 }) => {
+  // Set only when the form was just sent by a guest: they are offered an account, never made to have one.
+  const { lastGuest } = useGuestIdentity();
   const defaultMessage = `Your ${formType.toLowerCase()} has been submitted successfully. You will receive a confirmation email shortly.`;
   
   return (
@@ -55,6 +59,7 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
               </p>
             </div>
           )}
+          {!isLoading && lastGuest && <GuestAccountOffer guest={lastGuest} />}
         </div>
         {!isLoading && (
           <DialogFooter className="flex-col sm:flex-row gap-2">

@@ -37,6 +37,7 @@ const UserDashboard = lazy(() => import('./pages/dashboard/UserDashboard'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Unauthorized = lazy(() => import('./pages/Unauthorized'));
 const PasswordResetPage = lazy(() => import('./pages/auth/PasswordResetPage'));
+const AccountConfirm = lazy(() => import('./pages/auth/AccountConfirm'));
 
 // Admin Dashboard & Pages
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
@@ -246,6 +247,9 @@ function App() {
               
               {/* Password reset confirmation from email link */}
               <Route path="resetpassword" element={<ResetPasswordConfirm />} />
+
+              {/* "Create your account" link a guest asked for after sending a form */}
+              <Route path="account/confirm" element={<AccountConfirm />} />
               
               {/* Password Reset Route - Task 17: Authentication Flow Integration */}
               <Route path="auth/password-reset" element={<PasswordResetPage />} />

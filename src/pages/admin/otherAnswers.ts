@@ -9,7 +9,7 @@
 export const SYSTEM_KEYS = new Set([
   'id', 'collection', 'status', 'createdAt', 'updatedAt', 'submittedAt', 'timestamp', 'ticketId',
   'formType', 'formId', 'formVariant', 'submittedBy', 'submittedByUid', 'userUid', 'userId', 'uid',
-  'claim', 'idempotencyKeyHash', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
+  'claim', 'idempotencyKeyHash', 'guestClaimedAt', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
   // Identity verification. `identityCheck` and `verified` are written by the server (audit S-08)
   // and shown in the viewer's notice. On records saved before that fix, `verified` was the
   // browser's own claim and `verificationData` a copy of the registry record: neither is a

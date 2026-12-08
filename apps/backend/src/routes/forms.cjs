@@ -2,9 +2,10 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
-const { escapeHtml } = require('../../server-utils/emailTemplates.cjs');
+const { escapeHtml, generateAccountLinkEmail } = require('../../server-utils/emailTemplates.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
+const { guestOwnerFields, isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -12,7 +13,8 @@ const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/
  * Two registration points, because Express registration order is behaviour (checked against
  * scripts/route-table.baseline.jsonl) and the auth + verification routes sit between them:
  *   register(app, ctx)   retired /submit-* routes, register-user, download, sample events,
- *                        public upload and /api/submit-form with guest provisioning
+ *                        public upload, /api/submit-form (guests included) and the optional
+ *                        "create an account" link for guests
  *   dataRoutes(app, ctx) form listing/detail/document download, status update (with the claim
  *                        lifecycle and events modules registered in their original positions),
  *                        multi-collection listing, deletion and PDF download logging
@@ -44,7 +46,6 @@ module.exports = function register(app, ctx) {
     buildCustomerDashboardLink,
     claimLifecycle,
     db,
-    generateSetPasswordEmail,
     generateResetPasswordLinkEmail,
     generateTicketId,
     getAllAdminEmails,
@@ -55,7 +56,9 @@ module.exports = function register(app, ctx) {
     normalizeNotificationEmails,
     getLocationFromIP,
     getUserDetailsForLogging,
+    guestAccountLimiter,
     guestProvisionLimiter,
+    guestSubmissions,
     isClaimFormType,
     logAction,
     logAuditSecurityEvent,
@@ -455,103 +458,72 @@ async function handleFormSubmission(req, res, formType, collectionName, userUid 
 // ============= FORM SUBMISSION BACKEND ENDPOINTS =============
 
 /**
- * Creates the account behind a guest submission: a Firebase user with an unguessable password
- * that is never disclosed, plus the `users` and `userroles` profiles. The person receives a
- * set-your-password link by email, so no credential ever travels in mail.
- * Throws { code: 'ACCOUNT_EXISTS' } when the email already belongs to a user.
+ * Firebase "set your password" link. `newAccount` makes the page also ask for the date of birth
+ * (accountSetup=1) and continue to the dashboard; otherwise it continues to the sign-in page.
  */
-async function provisionGuestAccount(guest, req) {
-  const email = String(guest.email).trim().toLowerCase();
-  const name = String(guest.name).trim();
-
-  try {
-    await admin.auth().getUserByEmail(email);
-    const exists = new Error('An account already exists for this email');
-    exists.code = 'ACCOUNT_EXISTS';
-    throw exists;
-  } catch (error) {
-    if (error.code !== 'auth/user-not-found') throw error;
-  }
-
-  const userRecord = await admin.auth().createUser({
-    email,
-    displayName: name,
-    password: crypto.randomBytes(32).toString('base64url'),
-    emailVerified: false
-  });
-  const uid = userRecord.uid;
-  const now = admin.firestore.FieldValue.serverTimestamp();
-
-  const batch = db.batch();
-  batch.set(db.collection('users').doc(uid), {
-    uid,
-    email,
-    name,
-    displayName: name,
-    role: 'default',
-    provisionedBy: 'guest-submission',
-    mustChangePassword: false,
-    createdAt: now,
-    updatedAt: now
-  });
-  batch.set(db.collection('userroles').doc(uid), {
-    uid,
-    email,
-    name,
-    role: 'default',
-    provisionedBy: 'guest-submission',
-    dateCreated: now,
-    dateModified: now
-  });
-  batch.set(db.collection('loginMetadata').doc(uid), {
-    loginCount: 0,
-    createdAt: now
-  });
-  await batch.commit();
-
-  await logAuditSecurityEvent({
-    eventType: 'guest_account_provisioned',
-    severity: 'low',
-    description: 'Account created automatically from a customer form submission',
-    userId: uid,
-    ipAddress: req.ip || 'unknown',
-    metadata: { email }
-  }).catch(() => {});
-
-  return { uid, email, name, role: 'default' };
-}
-
-/**
- * Builds the single-use, one-hour Firebase "set your password" link that lands on the
- * frontend's /resetpassword page and then continues to the dashboard.
- */
-async function buildSetPasswordLink(email) {
+async function buildSetPasswordLink(email, { newAccount }) {
   const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  // accountSetup=1 tells the set-password page this is a new account, so it also asks for the
-  // date of birth (an ordinary forgot-password reset does not).
   return admin.auth().generatePasswordResetLink(email, {
-    url: `${frontendUrl}/dashboard?accountSetup=1`,
+    url: newAccount ? `${frontendUrl}/dashboard?accountSetup=1` : `${frontendUrl}/auth/signin`,
     handleCodeInApp: false
   });
 }
 
 const ALLOWED_PUBLIC_UPLOAD_ROOTS = customerUploadRoots(getAllClaimCollections);
 
-// Lets the submit dialog ask for the email first and then either the password (existing account)
-// or the name (new account). /api/submit-form already answers 409 ACCOUNT_EXISTS for the same
-// question, so this discloses nothing new; it carries the same per-IP limit and human check.
-app.post('/api/public/account-status', guestProvisionLimiter, guestProtection.requireHumanCheck, async (req, res) => {
+// Optional account for a guest, asked for on the "form sent" screen. We email a one-time link to the
+// address on their form; the account is made only when that link is opened, so nobody gets an
+// account they did not ask for. The reply is the same whether or not anything was sent.
+app.post('/api/public/guest-account', guestAccountLimiter, guestProtection.requireHumanCheck, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
+  const name = String(req.body?.name || '').trim().slice(0, 100);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   try {
-    await admin.auth().getUserByEmail(email);
-    return res.json({ exists: true });
+    const token = await guestSubmissions.requestAccountLink({ email, name });
+    if (token) {
+      const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
+      const linkUrl = `${frontendUrl}/account/confirm?token=${encodeURIComponent(token)}`;
+      await sendEmail(email, 'Create your NEM Forms account', generateAccountLinkEmail({ fullName: name, linkUrl }));
+    }
+    return res.json({ success: true, message: 'Check your email for a link to create your account.' });
   } catch (error) {
-    if (error.code === 'auth/user-not-found') return res.json({ exists: false });
-    console.error('Account status lookup failed:', error.message);
-    return res.status(503).json({ error: 'We could not check this email right now.' });
+    console.error('Guest account link failed:', error.message);
+    return res.status(503).json({ error: 'We could not send the link right now. Please try again later.' });
+  }
+});
+
+// The person opened the emailed link. This is the only place a customer account is created for a
+// guest, and the only place (besides a verified sign-in) their guest forms get an owner.
+app.post('/api/public/guest-account/confirm', guestAccountLimiter, async (req, res) => {
+  try {
+    const result = await guestSubmissions.confirmAccountLink(req.body?.token);
+    if (result.status === 'invalid') {
+      return res.status(400).json({
+        error: 'Link not valid',
+        code: 'LINK_INVALID',
+        message: 'This link has expired or was already used.'
+      });
+    }
+    if (result.status === 'linked') return res.json({ next: 'sign-in' });
+
+    const newAccount = result.status === 'created';
+    if (newAccount) {
+      await logAuditSecurityEvent({
+        eventType: 'guest_account_created',
+        severity: 'low',
+        description: 'Customer account created from an emailed link the guest asked for',
+        userId: result.uid,
+        ipAddress: req.ip || 'unknown',
+        metadata: { email: result.email }
+      }).catch(() => {});
+    }
+    const setPasswordUrl = await buildSetPasswordLink(result.email, { newAccount });
+    return res.json({ next: 'set-password', setPasswordUrl });
+  } catch (error) {
+    console.error('Guest account confirmation failed:', error.message);
+    return res.status(503).json({ error: 'We could not set up your account right now. Please try again later.' });
   }
 });
 
@@ -660,27 +632,10 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
   try {
     const { formData, formType, userEmail } = req.body;
 
-    // Guest submission: create the account first so the submission is bound to a real uid.
-    let provisionedGuest = null;
-    if (!req.user && req.body.guest) {
-      try {
-        provisionedGuest = await provisionGuestAccount(req.body.guest, req);
-        req.user = { ...provisionedGuest, displayName: provisionedGuest.name };
-      } catch (provisionError) {
-        if (provisionError.code === 'ACCOUNT_EXISTS') {
-          return res.status(409).json({
-            error: 'Account exists',
-            code: 'ACCOUNT_EXISTS',
-            message: 'This email already has an account. Please sign in to submit.'
-          });
-        }
-        console.error('❌ Guest account provisioning failed:', provisionError.message);
-        return res.status(500).json({
-          error: 'Account creation failed',
-          message: 'We could not create your account. Please try again or sign in.'
-        });
-      }
-    }
+    // A guest never gets an account here and is never refused because one exists (audit L-01).
+    // Their record is stored without an owner until the email is proven (src/lib/guestSubmissions.cjs).
+    const guest = !req.user && req.body.guest ? req.body.guest : null;
+    const guestOwner = guest ? guestOwnerFields(guest) : null;
 
     const userUid = req.user?.uid || null;
     
@@ -708,7 +663,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
 
     // Get the submitter's email (prioritize userEmail, then userDetails, then formData)
     // Normalize to lowercase for consistent querying
-    const rawEmail = req.user?.email || userDetails.email || userEmail || formData?.email || formData?.emailAddress;
+    const rawEmail = req.user?.email || userDetails.email || guestOwner?.guestEmail || userEmail || formData?.email || formData?.emailAddress;
     const submitterEmail = rawEmail ? rawEmail.toLowerCase().trim() : null;
     const personalName = [formData?.firstName, formData?.lastName].filter(Boolean).join(' ').trim();
     const submitterName = formData?.name || formData?.insuredFirstName || formData?.companyName || personalName || userDetails.displayName || 'Valued Customer';
@@ -735,6 +690,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       userUid,
       submittedByUid: userUid,
       status: 'pending',
+      ...(guestOwner || {}),
       ...(isClaimFormType(formType, collectionName) ? { claim: claimLifecycle.initialClaimBlock() } : {})
     };
 
@@ -766,6 +722,10 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
         formType,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
+      if (guest) {
+        transaction.set(guestSubmissions.indexRef(collectionName, docRef.id),
+          guestSubmissions.indexEntry(guest, collectionName, docRef.id));
+      }
     });
 
     if (duplicateSubmission) {
@@ -840,26 +800,6 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
           `${formType} Submission Confirmation - Ticket #${ticketId}`, 
           generateConfirmationEmailHTML(formType, ticketId, submitterName));
         console.log('📧 User confirmation email sent to:', submitterEmail);
-      }
-
-      // New guest account: send the set-your-password link as a separate message so the
-      // credential never sits next to the submission details.
-      if (provisionedGuest) {
-        try {
-          const setPasswordUrl = await buildSetPasswordLink(provisionedGuest.email);
-          await sendEmail(provisionedGuest.email,
-            'Your NEM Forms account - set your password',
-            generateSetPasswordEmail({
-              fullName: provisionedGuest.name,
-              email: provisionedGuest.email,
-              setPasswordUrl,
-              ticketId,
-              formType
-            }));
-          console.log('📧 Set-password email sent to new guest account');
-        } catch (accountEmailError) {
-          console.error('❌ Failed to send set-password email:', accountEmailError.message);
-        }
       }
 
       const claimRouting = resolveClaimFormConfig(formType, collectionName);
@@ -1322,8 +1262,8 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
         submissionData.submittedByEmail, submissionData.submittedBy]
         .filter(Boolean)
         .map((value) => String(value).trim().toLowerCase());
-      const isOwner = ownerIds.includes(req.user.uid)
-        || ownerEmails.includes(String(req.user.email || '').trim().toLowerCase());
+      const isOwner = !isUnclaimedGuestSubmission(submissionData) && (ownerIds.includes(req.user.uid)
+        || ownerEmails.includes(String(req.user.email || '').trim().toLowerCase()));
       if (!isOwner) {
         return res.status(403).json({ error: 'You do not have access to this document' });
       }
@@ -1399,7 +1339,8 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       const ownerEmails = [data.userEmail, data.email, data.emailAddress, data.submittedByEmail]
         .filter(Boolean)
         .map(value => String(value).trim().toLowerCase());
-      const isOwner = ownerIds.includes(req.user.uid) || ownerEmails.includes(String(req.user.email).toLowerCase());
+      const isOwner = !isUnclaimedGuestSubmission(data)
+        && (ownerIds.includes(req.user.uid) || ownerEmails.includes(String(req.user.email).toLowerCase()));
       if (!isOwner) {
         return res.status(403).json({ error: 'You do not have access to this submission' });
       }

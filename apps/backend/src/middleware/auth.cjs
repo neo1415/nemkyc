@@ -371,7 +371,7 @@ const requireAuth = async (req, res, next) => {
  */
 /**
  * Customer forms may be submitted without an account. When the request carries a `guest`
- * identity and no credentials, the handler provisions the account itself; any request that
+ * identity and no credentials, the form is stored as a guest's (no account is made); any request that
  * does carry credentials goes through the normal requireAuth path so a stale cookie or token
  * is never silently downgraded to a guest.
  */

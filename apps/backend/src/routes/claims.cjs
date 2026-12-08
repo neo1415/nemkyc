@@ -10,6 +10,7 @@
  */
 const lifecycle = require('../lib/claimLifecycle.cjs');
 const { staffCanAccessCollection } = require('../lib/formAccess.cjs');
+const { isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -61,6 +62,8 @@ module.exports = function register(app, ctx) {
   }
 
   function isOwner(user, data) {
+    // A guest's claim has no owner until its email is proven; emails typed into it grant nothing.
+    if (isUnclaimedGuestSubmission(data)) return false;
     const ownerIds = [data.userUid, data.submittedByUid, data.userId, data.uid].filter(Boolean);
     const ownerEmails = [data.submittedBy, data.userEmail, data.email, data.emailAddress]
       .filter(Boolean)
@@ -119,7 +122,7 @@ module.exports = function register(app, ctx) {
 
   async function notifyCustomer(claimDoc, outcome, input) {
     const data = claimDoc.data;
-    const to = data.submittedBy || data.userEmail || data.email || data.emailAddress;
+    const to = data.submittedBy || data.guestEmail || data.userEmail || data.email || data.emailAddress;
     if (!to) return;
     const step = lifecycle.STEPS[input.step];
     const latestOffer = outcome.claim.offers[outcome.claim.offers.length - 1] || null;
