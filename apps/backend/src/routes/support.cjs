@@ -115,10 +115,15 @@ module.exports = function register(app, ctx) {
     });
   }
 
+  /** Emails the address on the ticket and records the attempt (`customerNotice`). */
   function notifyCustomer(ticket, kind, text) {
-    setImmediate(() => {
-      sendEach([ticket.email], tickets.buildCustomerEmail({ ticket, kind, text, frontendUrl: frontendUrl() }))
-        .catch((error) => console.error(`Support tickets: could not email the customer about ${ticket.ref}:`, error.message));
+    setImmediate(async () => {
+      try {
+        const outcome = await sendEach([ticket.email], tickets.buildCustomerEmail({ ticket, kind, text, frontendUrl: frontendUrl() }));
+        await collection().doc(ticket.ref).update({ customerNotice: { ...outcome, kind, at: now() } });
+      } catch (error) {
+        console.error(`Support tickets: could not email the customer about ${ticket.ref}:`, error.message);
+      }
     });
   }
 
