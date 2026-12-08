@@ -7,17 +7,11 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Box,
-  Card,
-  CardContent,
-  TextField,
-  Button,
-  Typography,
-  Alert,
-  CircularProgress,
-} from '@mui/material';
-import { Lock as LockIcon } from '@mui/icons-material';
+import { Loader2 } from 'lucide-react';
+import { Button } from '../../components/ui/button';
+import { PasswordInput } from '../../components/common/PasswordInput';
+import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
+import { Field, fieldProps } from '../../components/auth/AuthFields';
 import { toast } from 'sonner';
 import { PasswordStrengthIndicator } from '../../components/auth/PasswordStrengthIndicator';
 import { changePassword } from '../../services/userManagementService';
@@ -156,141 +150,80 @@ export default function PasswordResetPage() {
     return undefined;
   };
 
+  const currentError = getCurrentPasswordError();
+  const newError = getNewPasswordError();
+  const confirmError = getConfirmPasswordError();
+
   return (
-    <Box
-      sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        bgcolor: '#f5f5f5',
-        p: 2,
-      }}
+    <AuthLayout
+      narrow
+      title="Choose a new password"
+      description="You signed in with a temporary password. Set your own before you continue. Never share it with anyone."
     >
-      <Card sx={{ maxWidth: 500, width: '100%' }}>
-        <CardContent sx={{ p: 4 }}>
-          {/* Header */}
-          <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                bgcolor: '#800020',
-                mb: 2,
-              }}
-            >
-              <LockIcon sx={{ fontSize: 32, color: 'white' }} />
-            </Box>
-            <Typography variant="h5" component="h1" gutterBottom fontWeight={600}>
-              Change Your Password
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              You must change your password before continuing
-            </Typography>
-          </Box>
+      {error && <AuthError>{error}</AuthError>}
 
-          {/* Error Alert */}
-          {error && (
-            <Alert severity="error" sx={{ mb: 3 }}>
-              {error}
-            </Alert>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Field id="currentPassword" label="Temporary password" error={currentError}>
+          <PasswordInput
+            id="currentPassword"
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => {
+              setCurrentPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            onBlur={() => handleBlur('currentPassword')}
+            required
+            disabled={loading}
+            autoFocus
+            {...fieldProps('currentPassword', currentError)}
+          />
+        </Field>
+
+        <Field id="newPassword" label="New password" error={newError}>
+          <PasswordInput
+            id="newPassword"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => {
+              setNewPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            onBlur={() => handleBlur('newPassword')}
+            required
+            disabled={loading}
+            {...fieldProps('newPassword', newError)}
+          />
+          {newPassword && <PasswordStrengthIndicator password={newPassword} />}
+        </Field>
+
+        <Field id="confirmPassword" label="Type it again" error={confirmError}>
+          <PasswordInput
+            id="confirmPassword"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => {
+              setConfirmPassword(e.target.value);
+              if (error) setError(null);
+            }}
+            onBlur={() => handleBlur('confirmPassword')}
+            required
+            disabled={loading}
+            {...fieldProps('confirmPassword', confirmError)}
+          />
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full" disabled={loading || !isFormValid()}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Saving…
+            </>
+          ) : (
+            'Save new password'
           )}
-
-          {/* Form */}
-          <form onSubmit={handleSubmit}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-              {/* Current Password */}
-              <TextField
-                type="password"
-                label="Current Password"
-                value={currentPassword}
-                onChange={(e) => {
-                  setCurrentPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                onBlur={() => handleBlur('currentPassword')}
-                error={touched.currentPassword && !!getCurrentPasswordError()}
-                helperText={touched.currentPassword && getCurrentPasswordError()}
-                fullWidth
-                required
-                disabled={loading}
-                autoFocus
-              />
-
-              {/* New Password */}
-              <TextField
-                type="password"
-                label="New Password"
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                onBlur={() => handleBlur('newPassword')}
-                error={touched.newPassword && !!getNewPasswordError()}
-                helperText={touched.newPassword && getNewPasswordError()}
-                fullWidth
-                required
-                disabled={loading}
-              />
-
-              {/* Password Strength Indicator */}
-              {newPassword && (
-                <Box sx={{ mt: -1 }}>
-                  <PasswordStrengthIndicator password={newPassword} />
-                </Box>
-              )}
-
-              {/* Confirm Password */}
-              <TextField
-                type="password"
-                label="Confirm New Password"
-                value={confirmPassword}
-                onChange={(e) => {
-                  setConfirmPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                onBlur={() => handleBlur('confirmPassword')}
-                error={touched.confirmPassword && !!getConfirmPasswordError()}
-                helperText={touched.confirmPassword && getConfirmPasswordError()}
-                fullWidth
-                required
-                disabled={loading}
-              />
-
-              {/* Submit Button */}
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={loading || !isFormValid()}
-                startIcon={loading ? <CircularProgress size={20} /> : null}
-                sx={{
-                  mt: 1,
-                  bgcolor: '#800020',
-                  '&:hover': {
-                    bgcolor: '#600018',
-                  },
-                }}
-              >
-                {loading ? 'Changing Password...' : 'Change Password'}
-              </Button>
-            </Box>
-          </form>
-
-          {/* Security Notice */}
-          <Alert severity="info" sx={{ mt: 3 }}>
-            <Typography variant="body2">
-              <strong>Security Notice:</strong> Your password must meet all requirements shown above.
-              Never share your password with anyone.
-            </Typography>
-          </Alert>
-        </CardContent>
-      </Card>
-    </Box>
+        </Button>
+      </form>
+    </AuthLayout>
   );
 }

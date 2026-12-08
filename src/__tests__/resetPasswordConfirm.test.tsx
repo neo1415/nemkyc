@@ -38,7 +38,7 @@ describe('reset password page', () => {
     let finish: () => void = () => {};
     firebase.confirmPasswordReset.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
     const { container } = renderAt('mode=resetPassword&oobCode=abc');
-    await screen.findByText('Set New Password');
+    await screen.findByText('Set new password');
 
     fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'Harbour7mango!' } });
     fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'Harbour7mango!' } });
@@ -56,7 +56,7 @@ describe('reset password page', () => {
     firebase.verifyPasswordResetCode.mockResolvedValue('a@b.com');
     firebase.confirmPasswordReset.mockResolvedValue(undefined);
     const { container } = renderAt('mode=resetPassword&oobCode=abc');
-    await screen.findByText('Set New Password');
+    await screen.findByText('Set new password');
 
     fireEvent.change(container.querySelector('#newPassword')!, { target: { value: 'Harbour7mango!' } });
     fireEvent.change(container.querySelector('#confirmPassword')!, { target: { value: 'Harbour7mango!' } });

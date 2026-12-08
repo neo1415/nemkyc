@@ -6,13 +6,12 @@ import { auth, db } from '../../firebase/config';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/common/PasswordInput';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Label } from '../../components/ui/label';
-import { Alert, AlertDescription } from '../../components/ui/alert';
-import { Lock, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Loader2, CheckCircle2 } from 'lucide-react';
+import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
+import { Field, fieldProps } from '../../components/auth/AuthFields';
+import { LoadingState } from '../../components/common/States';
 import { toast } from 'sonner';
 import { validatePasswordStrength } from '../../utils/passwordValidation';
-import logoImage from '../../assets/nem-logo-small.webp';
 
 /** Returns an error message, or null for a valid date of someone aged 18 or over. */
 export const validateDateOfBirth = (value: string): string | null => {
@@ -176,188 +175,128 @@ const ResetPasswordConfirm: React.FC = () => {
 
   if (verifying) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <Card className="w-full max-w-md">
-          <CardContent className="pt-6">
-            <div className="flex flex-col items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-              <p className="text-muted-foreground">Verifying reset link...</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout narrow title="Checking your link">
+        <LoadingState label="Checking your reset link…" className="justify-start py-4" />
+      </AuthLayout>
     );
   }
 
   if (emailVerified) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">Email verified</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Alert className="border-green-500 bg-green-50">
-              <CheckCircle2 className="h-4 w-4 text-green-600" />
-              <AlertDescription className="text-green-800">Your email address is verified. You can now sign in.</AlertDescription>
-            </Alert>
-            <Link to="/auth/signin">
-              <Button className="w-full">Sign in</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout narrow title="Email verified" description="Your email address is confirmed. You can sign in now.">
+        <Button asChild size="lg" className="w-full">
+          <Link to="/auth/signin">Sign in</Link>
+        </Button>
+      </AuthLayout>
     );
   }
 
   if (!codeValid) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <Card className="w-full max-w-md">
-          <CardHeader className="space-y-1">
-            <div className="flex items-center justify-center mb-4">
-              <img 
-                src={logoImage} 
-                alt="NEM Insurance" 
-                className="w-12 h-12 object-contain rounded"
-              />
-            </div>
-            <CardTitle className="text-2xl font-bold text-center">Invalid Link</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Alert variant="destructive" className="mb-4">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-            <div className="text-center space-y-4">
-              <p className="text-sm text-muted-foreground">
-                This password reset link is invalid or has expired. Please request a new one.
-              </p>
-              <Link to="/auth/reset-password">
-                <Button variant="outline" className="w-full">
-                  Request New Reset Link
-                </Button>
-              </Link>
-              <Link to="/auth/signin" className="block text-sm text-red-900 hover:underline">
-                Back to sign in
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout narrow title="This link no longer works" description="Reset links can be used once and expire after a while. Ask for a new one below.">
+        {error && <AuthError>{error}</AuthError>}
+        <div className="space-y-4">
+          <Button asChild size="lg" className="w-full">
+            <Link to="/auth/reset-password">Send me a new link</Link>
+          </Button>
+          <Link to="/auth/signin" className="block text-center font-semibold text-primary hover:underline">
+            Back to sign in
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (success) {
+    return (
+      <AuthLayout narrow title={isAccountSetup ? 'Your account is ready' : 'Password changed'}>
+        <p role="status" className="flex items-start gap-2 text-[15px] text-[#3d3534]">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
+          {isAccountSetup
+            ? 'Your account is ready! Taking you to your dashboard…'
+            : 'Password reset successful! Taking you to sign in…'}
+        </p>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NEM Insurance" 
-              className="w-12 h-12 object-contain rounded"
+    <AuthLayout
+      narrow
+      title={isAccountSetup ? 'Set up your account' : 'Set new password'}
+      description={
+        isAccountSetup ? (
+          <>Choose a password and confirm your date of birth for <strong className="font-semibold text-[#1f1a1a]">{email}</strong>.</>
+        ) : (
+          <>Choose a new password for <strong className="font-semibold text-[#1f1a1a]">{email}</strong>.</>
+        )
+      }
+      footer={
+        <p>
+          Remembered it?{' '}
+          <Link to="/auth/signin" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {isAccountSetup && (
+          <Field id="dateOfBirth" label="Date of birth" hint="You must be 18 or older.">
+            {/* A native date input yields 'YYYY-MM-DD' with no time zone involved. */}
+            <Input
+              id="dateOfBirth"
+              type="date"
+              autoComplete="bday"
+              value={dateOfBirth}
+              max={new Date().toISOString().slice(0, 10)}
+              onChange={(e) => setDateOfBirth(e.target.value)}
+              required
+              {...fieldProps('dateOfBirth', undefined, true)}
             />
-          </div>
-          <CardTitle className="text-2xl font-bold text-center">
-            {isAccountSetup ? 'Set Up Your Account' : 'Set New Password'}
-          </CardTitle>
-          <CardDescription className="text-center">
-            {isAccountSetup
-              ? `Choose a password and confirm your date of birth for ${email}`
-              : `Enter your new password for ${email}`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {success ? (
-            <div className="space-y-4">
-              <Alert className="border-green-500 bg-green-50">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800">
-                  {isAccountSetup
-                    ? 'Your account is ready! Taking you to your dashboard...'
-                    : 'Password reset successful! Redirecting to sign in...'}
-                </AlertDescription>
-              </Alert>
-            </div>
-          ) : (
+          </Field>
+        )}
+
+        <Field id="newPassword" label="New password" hint="At least 6 characters.">
+          <PasswordInput
+            id="newPassword"
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            required
+            minLength={6}
+            {...fieldProps('newPassword', undefined, true)}
+          />
+        </Field>
+
+        <Field id="confirmPassword" label="Type it again">
+          <PasswordInput
+            id="confirmPassword"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            minLength={6}
+            {...fieldProps('confirmPassword', undefined)}
+          />
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          {loading ? (
             <>
-              {error && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {isAccountSetup && (
-                  <div className="space-y-2">
-                    <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                    {/* A native date input yields 'YYYY-MM-DD' with no time zone involved. */}
-                    <Input
-                      id="dateOfBirth"
-                      type="date"
-                      value={dateOfBirth}
-                      max={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => setDateOfBirth(e.target.value)}
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">You must be at least 18 years old</p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <PasswordInput
-                    id="newPassword"
-                    placeholder="Enter new password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={6}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Must be at least 6 characters
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <PasswordInput
-                    id="confirmPassword"
-                    placeholder="Confirm new password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                    minLength={6}
-                  />
-                </div>
-
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Resetting Password...
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="mr-2 h-4 w-4" />
-                      Reset Password
-                    </>
-                  )}
-                </Button>
-              </form>
-
-              <div className="mt-4 text-center text-sm">
-                Remember your password?{' '}
-                <Link to="/auth/signin" className="text-red-900 hover:underline font-medium">
-                  Sign in
-                </Link>
-              </div>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Saving…
             </>
+          ) : isAccountSetup ? (
+            'Save and continue'
+          ) : (
+            'Save new password'
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 

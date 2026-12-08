@@ -30,11 +30,9 @@ export async function requestPasswordReset(email: string): Promise<void> {
 
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Label } from '../../components/ui/label';
-import { Alert, AlertDescription } from '../../components/ui/alert';
-import { Mail, Loader2, CheckCircle2 } from 'lucide-react';
-import logoImage from '../../assets/nem-logo-small.webp';
+import { Loader2 } from 'lucide-react';
+import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
+import { Field, fieldProps } from '../../components/auth/AuthFields';
 
 const ResetPassword: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -57,97 +55,78 @@ const ResetPassword: React.FC = () => {
     }
   };
 
+  if (success) {
+    return (
+      <AuthLayout
+        narrow
+        title="Check your email"
+        description={
+          <>
+            If an account uses <strong className="font-semibold text-[#1f1a1a]">{email || 'that address'}</strong>, we've sent it a link to set a new password.
+          </>
+        }
+      >
+        <div role="status" className="space-y-4 text-[15px] text-[#5b5150]">
+          <p>If it hasn't arrived in a few minutes, check your spam folder.</p>
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => {
+              setSuccess(false);
+              setEmail('');
+            }}
+            className="w-full"
+          >
+            Use a different email
+          </Button>
+          <Link to="/auth/signin" className="block text-center font-semibold text-primary hover:underline">
+            Back to sign in
+          </Link>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NEM Insurance" 
-              className="w-12 h-12 object-contain rounded"
-            />
-          </div>
-          <CardTitle className="text-2xl font-bold text-center">Forgot your password?</CardTitle>
-          <CardDescription className="text-center">
-            Enter your email address and we'll send you a link to reset your password
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {success ? (
-            <div className="space-y-4">
-              <Alert className="border-green-500 bg-green-50">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                <AlertDescription className="text-green-800">
-                  Password reset email sent! Check your inbox for instructions.
-                </AlertDescription>
-              </Alert>
-              <div className="text-center space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Didn't receive the email? Check your spam folder or try again.
-                </p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSuccess(false);
-                    setEmail('');
-                  }}
-                  className="w-full"
-                >
-                  Send another email
-                </Button>
-                <Link to="/auth/signin" className="block text-sm text-red-900 hover:underline">
-                  Back to sign in
-                </Link>
-              </div>
-            </div>
-          ) : (
+    <AuthLayout
+      narrow
+      title="Reset your password"
+      description="Type the email you signed up with and we'll send you a link to set a new password."
+      footer={
+        <p>
+          Remembered it?{' '}
+          <Link to="/auth/signin" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {error && <AuthError>{error}</AuthError>}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Field id="email" label="Email">
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            {...fieldProps('email', undefined)}
+          />
+        </Field>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          {loading ? (
             <>
-              {error && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="Enter your email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending...
-                    </>
-                  ) : (
-                    <>
-                      <Mail className="mr-2 h-4 w-4" />
-                      Send Reset Link
-                    </>
-                  )}
-                </Button>
-              </form>
-
-              <div className="mt-4 text-center text-sm">
-                Remember your password?{' '}
-                <Link to="/auth/signin" className="text-red-900 hover:underline font-medium">
-                  Sign in
-                </Link>
-              </div>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Sending…
             </>
+          ) : (
+            'Send reset link'
           )}
-        </CardContent>
-      </Card>
-    </div>
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 

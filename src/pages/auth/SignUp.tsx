@@ -8,14 +8,11 @@ import { isAdminRole } from '../../utils/roleNormalization';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/common/PasswordInput';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Label } from '../../components/ui/label';
-import { Alert, AlertDescription } from '../../components/ui/alert';
-import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
-import { UserPlus, Mail, CheckCircle2, Loader2, Check, X } from 'lucide-react';
+import { CheckCircle2, Loader2 } from 'lucide-react';
+import { Field, fieldProps, PasswordRules, PasswordsMatch } from '../../components/auth/AuthFields';
 import { useToast } from '../../hooks/use-toast';
-import logoImage from '../../assets/nem-logo-small.webp';
+import AuthLayout, { AuthError, GoogleMark } from '../../components/auth/AuthLayout';
 
 // Password validation rules (must match server-side validation)
 const PASSWORD_RULES = {
@@ -105,23 +102,7 @@ const PasswordRequirements: React.FC<{ password: string; show: boolean }> = ({ p
     { key: 'hasSpecial', label: `One special character (${PASSWORD_RULES.specialChars})`, valid: checks.hasSpecial },
   ];
   
-  return (
-    <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-200 text-sm">
-      <p className="text-slate-600 font-medium mb-2">Password must contain:</p>
-      <ul className="space-y-1">
-        {requirements.map(req => (
-          <li key={req.key} className={`flex items-center gap-2 ${req.valid ? 'text-green-600' : 'text-slate-500'}`}>
-            {req.valid ? (
-              <Check className="w-4 h-4 text-green-500" />
-            ) : (
-              <X className="w-4 h-4 text-slate-400" />
-            )}
-            <span>{req.label}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <PasswordRules rules={requirements} />;
 };
 
 const SignUp: React.FC = () => {
@@ -327,207 +308,135 @@ const SignUp: React.FC = () => {
     }
   };
 
+  const confirmError =
+    fieldErrors.confirmPassword ||
+    (formData.confirmPassword && formData.password !== formData.confirmPassword ? 'Passwords do not match' : undefined);
+
+  const maxBirthDate = (() => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - 18);
+    return date.toISOString().split('T')[0];
+  })();
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NEM Insurance" 
-              className="w-12 h-12 object-contain rounded"
-            />
-          </div>
-          <CardTitle className="text-2xl font-bold text-center">Create Account</CardTitle>
-          <CardDescription className="text-center">
-            Sign up to access insurance forms and services
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+    <AuthLayout
+      title="Create your account"
+      description="You'll use it to make claims, follow their progress and pick up saved forms."
+      footer={
+        <p>
+          Already have an account?{' '}
+          <Link to="/auth/signin" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Field id="name" label="Full name" error={fieldErrors.name}>
+          <Input
+            id="name"
+            type="text"
+            autoComplete="name"
+            value={formData.name}
+            onChange={(e) => {
+              setFormData({ ...formData, name: e.target.value });
+              if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: '' }));
+            }}
+            required
+            {...fieldProps('name', fieldErrors.name)}
+          />
+        </Field>
+
+        <Field id="email" label="Email" error={fieldErrors.email}>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={formData.email}
+            onChange={(e) => {
+              setFormData({ ...formData, email: e.target.value });
+              if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
+            }}
+            required
+            {...fieldProps('email', fieldErrors.email)}
+          />
+        </Field>
+
+        <Field id="dateOfBirth" label="Date of birth" hint="You must be 18 or older." error={fieldErrors.dateOfBirth}>
+          <Input
+            id="dateOfBirth"
+            type="date"
+            autoComplete="bday"
+            value={formData.dateOfBirth}
+            onChange={(e) => {
+              setFormData({ ...formData, dateOfBirth: e.target.value });
+              if (fieldErrors.dateOfBirth) setFieldErrors(prev => ({ ...prev, dateOfBirth: '' }));
+            }}
+            required
+            max={maxBirthDate}
+            {...fieldProps('dateOfBirth', fieldErrors.dateOfBirth, true)}
+          />
+        </Field>
+
+        {/* User type selection is hidden; formData.userType is still sent (empty) to the backend. */}
+
+        <Field id="password" label="Password" error={fieldErrors.password}>
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            value={formData.password}
+            onChange={(e) => {
+              setFormData({ ...formData, password: e.target.value });
+              if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
+            }}
+            onFocus={() => setShowPasswordRules(true)}
+            required
+            {...fieldProps('password', fieldErrors.password)}
+            aria-describedby={[fieldErrors.password ? 'password-error' : '', showPasswordRules ? 'password-rules' : ''].filter(Boolean).join(' ') || undefined}
+          />
+          <PasswordRequirements password={formData.password} show={showPasswordRules} />
+        </Field>
+
+        <Field id="confirmPassword" label="Type the password again" error={confirmError}>
+          <PasswordInput
+            id="confirmPassword"
+            autoComplete="new-password"
+            value={formData.confirmPassword}
+            onChange={(e) => {
+              setFormData({ ...formData, confirmPassword: e.target.value });
+              if (fieldErrors.confirmPassword) setFieldErrors(prev => ({ ...prev, confirmPassword: '' }));
+            }}
+            required
+            {...fieldProps('confirmPassword', confirmError)}
+          />
+          {formData.confirmPassword && formData.password === formData.confirmPassword && <PasswordsMatch />}
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Creating your account…
+            </>
+          ) : (
+            'Create account'
           )}
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Enter your full name"
-                value={formData.name}
-                onChange={(e) => {
-                  setFormData({ ...formData, name: e.target.value });
-                  if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: '' }));
-                }}
-                className={fieldErrors.name ? 'border-red-500' : ''}
-                required
-              />
-              {fieldErrors.name && (
-                <p className="text-sm text-red-500">{fieldErrors.name}</p>
-              )}
-            </div>
+        </Button>
+      </form>
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={(e) => {
-                  setFormData({ ...formData, email: e.target.value });
-                  if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
-                }}
-                className={fieldErrors.email ? 'border-red-500' : ''}
-                required
-              />
-              {fieldErrors.email && (
-                <p className="text-sm text-red-500">{fieldErrors.email}</p>
-              )}
-            </div>
+      <div className="my-6 flex items-center gap-3 text-sm text-[#8a7d7a]">
+        <span className="h-px flex-1 bg-[#ece3df]" />
+        or
+        <span className="h-px flex-1 bg-[#ece3df]" />
+      </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Birth</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={formData.dateOfBirth}
-                onChange={(e) => {
-                  setFormData({ ...formData, dateOfBirth: e.target.value });
-                  if (fieldErrors.dateOfBirth) setFieldErrors(prev => ({ ...prev, dateOfBirth: '' }));
-                }}
-                className={fieldErrors.dateOfBirth ? 'border-red-500' : ''}
-                required
-                max={(() => {
-                  const date = new Date();
-                  date.setFullYear(date.getFullYear() - 18);
-                  return date.toISOString().split('T')[0];
-                })()}
-              />
-              <p className="text-xs text-slate-500">You must be at least 18 years old</p>
-              {fieldErrors.dateOfBirth && (
-                <p className="text-sm text-red-500">{fieldErrors.dateOfBirth}</p>
-              )}
-            </div>
-
-            {/* User Type Selection - Commented out UI but logic remains functional */}
-            {/* <div className="space-y-3">
-              <Label>User Type</Label>
-              <RadioGroup
-                value={formData.userType}
-                onValueChange={(value) => setFormData({ ...formData, userType: value as 'regular' | 'broker' })}
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="regular" id="regular-user" />
-                  <Label htmlFor="regular-user">Regular User</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="broker" id="broker-user" />
-                  <Label htmlFor="broker-user">Broker</Label>
-                </div>
-              </RadioGroup>
-            </div> */}
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                placeholder="Create a strong password"
-                value={formData.password}
-                onChange={(e) => {
-                  setFormData({ ...formData, password: e.target.value });
-                  if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
-                }}
-                onFocus={() => setShowPasswordRules(true)}
-                className={fieldErrors.password ? 'border-red-500' : ''}
-                required
-              />
-              <PasswordRequirements password={formData.password} show={showPasswordRules} />
-              {fieldErrors.password && (
-                <p className="text-sm text-red-500">{fieldErrors.password}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <PasswordInput
-                id="confirmPassword"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={(e) => {
-                  setFormData({ ...formData, confirmPassword: e.target.value });
-                  if (fieldErrors.confirmPassword) setFieldErrors(prev => ({ ...prev, confirmPassword: '' }));
-                }}
-                className={fieldErrors.confirmPassword ? 'border-red-500' : ''}
-                required
-              />
-              {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                <p className="text-sm text-red-500">Passwords do not match</p>
-              )}
-              {formData.confirmPassword && formData.password === formData.confirmPassword && formData.confirmPassword.length > 0 && (
-                <p className="text-sm text-green-600 flex items-center gap-1">
-                  <Check className="w-4 h-4" /> Passwords match
-                </p>
-              )}
-            </div>
-
-
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                <>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Create Account
-                </>
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-4">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              onClick={handleGoogleSignIn}
-              disabled={isSubmitting}
-              className="w-full mt-4"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing up...
-                </>
-              ) : (
-                <>
-                  <Mail className="mr-2 h-4 w-4" />
-                  Sign up with Google
-                </>
-              )}
-            </Button>
-          </div>
-
-          <div className="mt-4 text-center text-sm">
-            Already have an account?{' '}
-            <Link to="/auth/signin" className="text-red-900 hover:underline font-medium">
-              Sign in
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
+      <Button variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={isSubmitting} className="w-full">
+        <GoogleMark />
+        Continue with Google
+      </Button>
 
       {/* Success Dialog */}
       <Dialog open={showSuccess} onOpenChange={() => {}}>
@@ -570,7 +479,7 @@ const SignUp: React.FC = () => {
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </AuthLayout>
   );
 };
 

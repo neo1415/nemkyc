@@ -5,11 +5,9 @@ import { registerUser } from '../../services/authService';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/common/PasswordInput';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Label } from '../../components/ui/label';
-import { Alert, AlertDescription } from '../../components/ui/alert';
-import { UserPlus, Loader2, Check, X } from 'lucide-react';
-import logoImage from '../../assets/nem-logo-small.webp';
+import { Loader2 } from 'lucide-react';
+import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
+import { Field, fieldProps, PasswordRules, PasswordsMatch } from '../../components/auth/AuthFields';
 import { hasAnyRole } from '../../utils/roleNormalization';
 
 // Roles that may open the identity upload page.
@@ -103,23 +101,7 @@ const PasswordRequirements: React.FC<{ password: string; show: boolean }> = ({ p
     { key: 'hasSpecial', label: `One special character (${PASSWORD_RULES.specialChars})`, valid: checks.hasSpecial },
   ];
   
-  return (
-    <div className="mt-2 p-3 bg-slate-50 rounded-lg border border-slate-200 text-sm">
-      <p className="text-slate-600 font-medium mb-2">Password must contain:</p>
-      <ul className="space-y-1">
-        {requirements.map(req => (
-          <li key={req.key} className={`flex items-center gap-2 ${req.valid ? 'text-green-600' : 'text-slate-500'}`}>
-            {req.valid ? (
-              <Check className="w-4 h-4 text-green-500" />
-            ) : (
-              <X className="w-4 h-4 text-slate-400" />
-            )}
-            <span>{req.label}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+  return <PasswordRules rules={requirements} />;
 };
 
 const BrokerSignUp: React.FC = () => {
@@ -254,187 +236,140 @@ const BrokerSignUp: React.FC = () => {
 
   if (user && !authLoading && !canUseIdentity) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <Card className="w-full max-w-md" data-testid="broker-request-pending">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl font-bold text-center">
-              {requestSent ? 'Broker request received' : 'Broker access needed'}
-            </CardTitle>
-            <CardDescription className="text-center">
-              {requestSent
-                ? 'Your account is ready. An administrator will review your request for broker access.'
-                : 'You are signed in, but your account does not have broker access yet. An administrator grants it.'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4 text-sm text-gray-700">
-            <p>
-              Until then you can fill in forms as a regular user. Once broker access is
-              granted, you will be able to upload customer lists for identity checks.
-            </p>
-            <Button className="w-full" onClick={() => navigate('/dashboard', { replace: true })}>
-              Go to your dashboard
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout narrow title={requestSent ? 'Broker request received' : 'Broker access needed'}>
+        <div data-testid="broker-request-pending" className="space-y-4 text-[15px] text-[#3d3534]">
+          <p>
+            {requestSent
+              ? 'Your account is ready. An administrator will review your request for broker access.'
+              : 'You are signed in, but your account does not have broker access yet. An administrator grants it.'}
+          </p>
+          <p className="text-[#5b5150]">
+            Until then you can fill in forms as a regular user. Once broker access is granted, you will be able to
+            upload customer lists for identity checks.
+          </p>
+          <Button size="lg" className="w-full" onClick={() => navigate('/dashboard', { replace: true })}>
+            Go to your dashboard
+          </Button>
+        </div>
+      </AuthLayout>
     );
   }
 
+  const confirmError =
+    fieldErrors.confirmPassword ||
+    (formData.confirmPassword && formData.password !== formData.confirmPassword ? 'Passwords do not match' : undefined);
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NEM Insurance" 
-              className="w-12 h-12 object-contain rounded"
-            />
-          </div>
-          <CardTitle className="text-2xl font-bold text-center">Broker Registration</CardTitle>
-          <CardDescription className="text-center">
-            Create your broker account to access identity verification services
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
+    <AuthLayout
+      title="Broker account"
+      description="Create an account to upload customer lists for identity checks. An administrator confirms broker access before you can use it."
+      footer={
+        <p>
+          Already have an account?{' '}
+          <Link to="/auth/signin" className="font-semibold text-primary hover:underline">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <Field id="name" label="Full name" error={fieldErrors.name}>
+          <Input
+            id="name"
+            type="text"
+            autoComplete="name"
+            value={formData.name}
+            onChange={(e) => {
+              setFormData({ ...formData, name: e.target.value });
+              if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: '' }));
+            }}
+            required
+            disabled={isSubmitting}
+            {...fieldProps('name', fieldErrors.name)}
+          />
+        </Field>
+
+        <Field id="email" label="Email" error={fieldErrors.email}>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={formData.email}
+            onChange={(e) => {
+              setFormData({ ...formData, email: e.target.value });
+              if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
+            }}
+            required
+            disabled={isSubmitting}
+            {...fieldProps('email', fieldErrors.email)}
+          />
+        </Field>
+
+        <Field id="dateOfBirth" label="Date of incorporation" hint="The date your company was incorporated." error={fieldErrors.dateOfBirth}>
+          <Input
+            id="dateOfBirth"
+            type="date"
+            value={formData.dateOfBirth}
+            onChange={(e) => {
+              setFormData({ ...formData, dateOfBirth: e.target.value });
+              if (fieldErrors.dateOfBirth) setFieldErrors(prev => ({ ...prev, dateOfBirth: '' }));
+            }}
+            required
+            disabled={isSubmitting}
+            max={new Date().toISOString().split('T')[0]}
+            {...fieldProps('dateOfBirth', fieldErrors.dateOfBirth, true)}
+          />
+        </Field>
+
+        <Field id="password" label="Password" error={fieldErrors.password}>
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            value={formData.password}
+            onChange={(e) => {
+              setFormData({ ...formData, password: e.target.value });
+              if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
+            }}
+            onFocus={() => setShowPasswordRules(true)}
+            required
+            disabled={isSubmitting}
+            {...fieldProps('password', fieldErrors.password)}
+            aria-describedby={[fieldErrors.password ? 'password-error' : '', showPasswordRules ? 'password-rules' : ''].filter(Boolean).join(' ') || undefined}
+          />
+          <PasswordRequirements password={formData.password} show={showPasswordRules} />
+        </Field>
+
+        <Field id="confirmPassword" label="Type the password again" error={confirmError}>
+          <PasswordInput
+            id="confirmPassword"
+            autoComplete="new-password"
+            value={formData.confirmPassword}
+            onChange={(e) => {
+              setFormData({ ...formData, confirmPassword: e.target.value });
+              if (fieldErrors.confirmPassword) setFieldErrors(prev => ({ ...prev, confirmPassword: '' }));
+            }}
+            required
+            disabled={isSubmitting}
+            {...fieldProps('confirmPassword', confirmError)}
+          />
+          {formData.confirmPassword && formData.password === formData.confirmPassword && <PasswordsMatch />}
+        </Field>
+
+        <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Creating your account…
+            </>
+          ) : (
+            'Create broker account'
           )}
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Full Name</Label>
-              <Input
-                id="name"
-                type="text"
-                placeholder="Enter your full name"
-                value={formData.name}
-                onChange={(e) => {
-                  setFormData({ ...formData, name: e.target.value });
-                  if (fieldErrors.name) setFieldErrors(prev => ({ ...prev, name: '' }));
-                }}
-                className={fieldErrors.name ? 'border-red-500' : ''}
-                required
-                disabled={isSubmitting}
-              />
-              {fieldErrors.name && (
-                <p className="text-sm text-red-500">{fieldErrors.name}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={formData.email}
-                onChange={(e) => {
-                  setFormData({ ...formData, email: e.target.value });
-                  if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: '' }));
-                }}
-                className={fieldErrors.email ? 'border-red-500' : ''}
-                required
-                disabled={isSubmitting}
-              />
-              {fieldErrors.email && (
-                <p className="text-sm text-red-500">{fieldErrors.email}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="dateOfBirth">Date of Incorporation</Label>
-              <Input
-                id="dateOfBirth"
-                type="date"
-                value={formData.dateOfBirth}
-                onChange={(e) => {
-                  setFormData({ ...formData, dateOfBirth: e.target.value });
-                  if (fieldErrors.dateOfBirth) setFieldErrors(prev => ({ ...prev, dateOfBirth: '' }));
-                }}
-                className={fieldErrors.dateOfBirth ? 'border-red-500' : ''}
-                required
-                disabled={isSubmitting}
-                max={new Date().toISOString().split('T')[0]}
-              />
-              <p className="text-xs text-slate-500">Date when your company was incorporated</p>
-              {fieldErrors.dateOfBirth && (
-                <p className="text-sm text-red-500">{fieldErrors.dateOfBirth}</p>
-              )}
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                placeholder="Create a strong password"
-                value={formData.password}
-                onChange={(e) => {
-                  setFormData({ ...formData, password: e.target.value });
-                  if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: '' }));
-                }}
-                onFocus={() => setShowPasswordRules(true)}
-                className={fieldErrors.password ? 'border-red-500' : ''}
-                required
-                disabled={isSubmitting}
-              />
-              <PasswordRequirements password={formData.password} show={showPasswordRules} />
-              {fieldErrors.password && (
-                <p className="text-sm text-red-500">{fieldErrors.password}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <PasswordInput
-                id="confirmPassword"
-                placeholder="Confirm your password"
-                value={formData.confirmPassword}
-                onChange={(e) => {
-                  setFormData({ ...formData, confirmPassword: e.target.value });
-                  if (fieldErrors.confirmPassword) setFieldErrors(prev => ({ ...prev, confirmPassword: '' }));
-                }}
-                className={fieldErrors.confirmPassword ? 'border-red-500' : ''}
-                required
-                disabled={isSubmitting}
-              />
-              {formData.confirmPassword && formData.password !== formData.confirmPassword && (
-                <p className="text-sm text-red-500">Passwords do not match</p>
-              )}
-              {formData.confirmPassword && formData.password === formData.confirmPassword && formData.confirmPassword.length > 0 && (
-                <p className="text-sm text-green-600 flex items-center gap-1">
-                  <Check className="w-4 h-4" /> Passwords match
-                </p>
-              )}
-            </div>
-
-
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Creating broker account...
-                </>
-              ) : (
-                <>
-                  <UserPlus className="mr-2 h-4 w-4" />
-                  Create Broker Account
-                </>
-              )}
-            </Button>
-          </form>
-
-          <div className="mt-4 text-center text-sm">
-            Already have an account?{' '}
-            <Link to="/auth/signin" className="text-red-900 hover:underline font-medium">
-              Sign in
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        </Button>
+      </form>
+    </AuthLayout>
   );
 };
 
