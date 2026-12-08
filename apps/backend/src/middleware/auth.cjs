@@ -6,7 +6,7 @@
  * security policy tests identify handlers by name). `sessions` is the store from src/lib/sessions.cjs.
  */
 function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions }) {
-  const { resolveSessionUid } = sessions;
+  const { resolveSessionUid, destroyUserSessions } = sessions;
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
@@ -51,6 +51,40 @@ async function getCachedSession(sessionToken, db) {
  */
 function invalidateSessionCache(sessionToken) {
   sessionCache.delete(sessionToken);
+}
+
+/** Drops every cached session of one user (after a disable or role change). */
+function invalidateUserSessionCache(uid) {
+  for (const [token, cached] of sessionCache.entries()) {
+    if (cached.data?.uid === uid) sessionCache.delete(token);
+  }
+}
+
+/**
+ * Ends every way a user is signed in (audit S-05): Firebase refresh tokens are revoked (ID tokens
+ * minted before now fail `verifyIdToken(token, true)`), server sessions are deleted, and this
+ * instance's session cache forgets them. Other backend instances may serve a cached session for
+ * up to SESSION_CACHE_TTL; the deleted session cannot be resolved again after that.
+ */
+async function revokeUserAccess(uid) {
+  await admin.auth().revokeRefreshTokens(uid);
+  await destroyUserSessions(uid);
+  invalidateUserSessionCache(uid);
+}
+
+/** Profile fields that route handlers need on req.user (claim scope for audit S-06). */
+function claimScopeFields(userData) {
+  return {
+    claimAccessAll: userData.claimAccessAll === true,
+    assignedClaimCollections: Array.isArray(userData.assignedClaimCollections) ? userData.assignedClaimCollections : [],
+  };
+}
+
+function rejectDisabled(res) {
+  return res.status(403).json({
+    error: 'Account disabled',
+    message: 'Your account has been disabled. Please contact an administrator.'
+  });
 }
 
 /**
@@ -144,7 +178,8 @@ const requireAuth = async (req, res, next) => {
         
         // Try to verify as Firebase ID token first
         try {
-          const decodedToken = await admin.auth().verifyIdToken(sessionToken);
+          // checkRevoked: tokens of disabled users, and tokens minted before revokeUserAccess, fail.
+          const decodedToken = await admin.auth().verifyIdToken(sessionToken, true);
           console.log('✅ Valid Firebase ID token for user:', decodedToken.uid);
           
           // Fetch user data from userroles collection using UID
@@ -159,10 +194,12 @@ const requireAuth = async (req, res, next) => {
           }
           
           const userData = userDoc.data();
+          if (userData.disabled === true) return rejectDisabled(res);
           
           // Attach user data to request
           req.user = {
             ...userData,
+            ...claimScopeFields(userData),
             uid: decodedToken.uid,
             email: decodedToken.email || userData.email,
             role: normalizeRole(userData.role),
@@ -248,6 +285,10 @@ const requireAuth = async (req, res, next) => {
       
       // Get user data from cache or Firestore
       const userData = await getCachedSession(sessionToken, db);
+      if (userData.disabled === true) {
+        invalidateSessionCache(sessionToken);
+        return rejectDisabled(res);
+      }
       
       // Check timeout if lastActivity exists
       if (userData.lastActivity) {
@@ -295,7 +336,8 @@ const requireAuth = async (req, res, next) => {
         email: userData.email,
         name: userData.name || userData.displayName,
         role: normalizeRole(userData.role),
-        rawRole: userData.role // Keep original for logging
+        rawRole: userData.role, // Keep original for logging
+        ...claimScopeFields(userData)
       };
 
       console.log('✅ Auth success:', req.user.email, 'Role:', req.user.role);
@@ -503,6 +545,8 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     canAccessIdentityList,
     getCachedSession,
     invalidateSessionCache,
+    invalidateUserSessionCache,
+    revokeUserAccess,
     isAdminOrCompliance,
     isAdminOrSuperAdmin,
     isClaimsOrAdminOrCompliance,

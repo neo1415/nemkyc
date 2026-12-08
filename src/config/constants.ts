@@ -23,9 +23,6 @@ export const API_ENDPOINTS = {
   SUBMIT_FORM: '/api/submit-form',
   FORMS: '/api/forms',
   
-  // Claims
-  UPDATE_CLAIM_STATUS: '/api/update-claim-status',
-  
   // Email
   SEND_TO_USER: '/send-to-user',
   SEND_TO_ADMIN_CLAIMS: '/send-to-admin-and-claims',

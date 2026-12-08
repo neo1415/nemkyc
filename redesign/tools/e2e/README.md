@@ -10,6 +10,7 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | Script | What it checks | Run from repo root |
 | --- | --- | --- |
 | `critical-fixes.cjs` | Audit S-01 (no self-made brokers) and S-03 (brokers limited to their own CAC files, decrypt by path only). 16 checks. | `node --env-file=<backend.env> redesign/tools/e2e/critical-fixes.cjs` |
+| `security-high.cjs` | Audit S-05 (disable/role change/sessions), S-06 (claims and compliance scope, admin-only delete), S-07, S-11, S-12, S-19, plus the customer and staff paths that must keep working. 56 checks. Reads emulator hosts and the backend `PORT` from the env file, so it runs on any ports; needs no seed. | `node --env-file=<backend.env> redesign/tools/e2e/security-high.cjs` |
 | `nin-lookup-roles.cjs` | Audit S-02: ordinary accounts get a match verdict only, trusted roles get records without phone/birthplace/photo. | `node --env-file=<backend.env> redesign/tools/e2e/nin-lookup-roles.cjs` |
 | `form-cms-api.mjs` | (Needs the Form CMS seed: `apps/backend/scripts/seed-form-cms.cjs`.) Form CMS API: roles, drafts, approval, publish, restore. | `node redesign/tools/e2e/form-cms-api.mjs` |
 | `form-cms-conflict.mjs` | Form CMS: two editors saving the same draft get a 409, not a silent overwrite. | `node redesign/tools/e2e/form-cms-conflict.mjs` |

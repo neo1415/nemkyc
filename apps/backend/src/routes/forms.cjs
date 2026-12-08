@@ -1153,17 +1153,20 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
     getLocationFromIP,
     getStorage,
     getUserDetailsForLogging,
-    isClaimsOrAdminOrCompliance,
     logAction,
+    requireAdmin,
     requireAuth,
     requireClaims,
-    resolveAssignedClaimCollections,
-    resolveClaimFormConfig,
     sanitizeHtmlFields,
     sendEmail,
     validateCollectionName,
     validateFormStatusUpdate,
   } = ctx;
+
+// Role and claim-assignment scope for staff (audit S-06): claims officers see only their assigned
+// claim collections, compliance only KYC/CDD/NFIU, admins everything.
+const { staffCanAccessCollection } = require('../lib/formAccess.cjs');
+const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
 
 // ============= DATA RETRIEVAL BACKEND ENDPOINTS =============
 
@@ -1174,6 +1177,7 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
     const { collection } = req.params;
     const { page = 1, limit = 50 } = req.query;
     validateCollectionName(collection);
+    if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
     const viewerUid = req.user.uid;
     
     console.log(`📊 Forms data request for collection: ${collection}`);
@@ -1299,17 +1303,8 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
       return res.status(400).json({ error: 'Invalid document field' });
     }
 
-    const claimConfig = resolveClaimFormConfig(null, collection);
-    const staffRoles = new Set(['claims', 'compliance', 'admin', 'super admin']);
-    if (req.user.role === 'claims') {
-      if (!claimConfig) {
-        return res.status(403).json({ error: 'You do not have access to this document' });
-      }
-      const assignments = resolveAssignedClaimCollections(req.user);
-      if (assignments !== null && !assignments.includes(collection)) {
-        return res.status(403).json({ error: 'You do not have access to this claim type' });
-      }
-    }
+    // Staff outside their scope are treated like any other account: owners only.
+    const staffAccess = staffCanAccessCollection(req.user, collection);
 
     const submission = await db.collection(collection).doc(id).get();
     if (!submission.exists) {
@@ -1317,7 +1312,7 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
     }
 
     const submissionData = submission.data();
-    if (!staffRoles.has(req.user.role)) {
+    if (!staffAccess) {
       const ownerIds = [submissionData.userUid, submissionData.userId, submissionData.uid,
         submissionData.submittedByUid, submissionData.submittedBy].filter(Boolean);
       const ownerEmails = [submissionData.userEmail, submissionData.email, submissionData.emailAddress,
@@ -1339,7 +1334,7 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
     // formData is stored as the customer sent it, so a customer could plant any gs:// path in their
     // own submission. Customers may only fetch objects under the customer upload folders.
     const objectRoot = objectName.split('/')[0].trim().toLowerCase();
-    if (!staffRoles.has(req.user.role) && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
+    if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
       return res.status(404).json({ error: 'Document not found' });
     }
 
@@ -1396,7 +1391,7 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       ...doc.data()
     };
 
-    if (!isClaimsOrAdminOrCompliance(req.user.role)) {
+    if (!staffCanAccessCollection(req.user, collection)) {
       const ownerIds = [data.userUid, data.userId, data.uid, data.submittedBy].filter(Boolean);
       const ownerEmails = [data.userEmail, data.email, data.emailAddress, data.submittedByEmail]
         .filter(Boolean)
@@ -1450,6 +1445,7 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
   try {
     const { collection, id } = req.params;
     validateCollectionName(collection);
+    if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
     const { status, comment, userEmail, formType } = req.body;
     const updaterUid = req.user.uid;
     
@@ -1617,20 +1613,10 @@ app.post('/api/forms/multiple', requireAuth, requireClaims, async (req, res) => 
       return res.status(400).json({ error: 'Choose between 1 and 25 collections' });
     }
     collections.forEach(validateCollectionName);
+    if (!collections.every((name) => staffCanAccessCollection(req.user, name))) return denyCollection(res);
     
-    // Get user details for logging
-    let userDetails = { displayName: null, email: null, role: null, uid: null };
-    const userAuth = req.headers.authorization;
-    if (userAuth && userAuth.startsWith('Bearer ')) {
-      const token = userAuth.split(' ')[1];
-      try {
-        const decodedToken = await admin.auth().verifyIdToken(token);
-        userDetails = await getUserDetailsForLogging(decodedToken.uid);
-        userDetails.uid = decodedToken.uid;
-      } catch (err) {
-        console.warn('Invalid token for multiple forms fetch:', err);
-      }
-    }
+    // The actor is the authenticated caller (cookie or Bearer), never re-derived from a header.
+    const userDetails = { ...(await getUserDetailsForLogging(req.user.uid)), uid: req.user.uid };
     
     console.log(`📊 Fetching forms from multiple collections: ${collections.join(', ')}`);
     
@@ -1711,24 +1697,14 @@ app.post('/api/forms/multiple', requireAuth, requireClaims, async (req, res) => 
 // Update form status with event logging
 
 // Delete form with event logging
-app.delete('/api/forms/:collectionName/:formId', requireAuth, requireClaims, async (req, res) => {
+// Hard delete is for admins and super admins only (audit S-06); the Admin SDK bypasses the rules,
+// so this route is the only gate.
+app.delete('/api/forms/:collectionName/:formId', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { collectionName, formId } = req.params;
     validateCollectionName(collectionName);
     
-    // Get user details for logging
-    let userDetails = { displayName: null, email: null, role: null, uid: null };
-    const userAuth = req.headers.authorization;
-    if (userAuth && userAuth.startsWith('Bearer ')) {
-      const token = userAuth.split(' ')[1];
-      try {
-        const decodedToken = await admin.auth().verifyIdToken(token);
-        userDetails = await getUserDetailsForLogging(decodedToken.uid);
-        userDetails.uid = decodedToken.uid;
-      } catch (err) {
-        console.warn('Invalid token for form deletion:', err);
-      }
-    }
+    const userDetails = { ...(await getUserDetailsForLogging(req.user.uid)), uid: req.user.uid };
     
     // Get current form data for logging
     const formDoc = await db.collection(collectionName).doc(formId).get();

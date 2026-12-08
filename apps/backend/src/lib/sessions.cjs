@@ -46,7 +46,15 @@ async function destroySession(sessionId) {
   await db.collection('sessions').doc(hashSessionId(sessionId)).delete().catch(() => {});
 }
 
-  return { hashSessionId, createSession, resolveSessionUid, destroySession };
+/** Deletes every server session of one user (disable, role change). Returns how many were deleted. */
+async function destroyUserSessions(uid) {
+  if (typeof uid !== 'string' || !uid) return 0;
+  const snapshot = await db.collection('sessions').where('uid', '==', uid).get();
+  await Promise.all(snapshot.docs.map((doc) => doc.ref.delete()));
+  return snapshot.size;
+}
+
+  return { hashSessionId, createSession, resolveSessionUid, destroySession, destroyUserSessions };
 }
 
 module.exports = { createSessionStore };

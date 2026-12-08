@@ -17,6 +17,7 @@ module.exports = function register(app, ctx) {
     getLocationFromIP,
     getUserDetailsForLogging,
     handleValidationErrors,
+    invalidateUserSessionCache,
     isSuperAdmin,
     logAction,
     logAuditSecurityEvent,
@@ -24,6 +25,7 @@ module.exports = function register(app, ctx) {
     param,
     requireAuth,
     requireSuperAdmin,
+    revokeUserAccess,
     sendEmailWithRetry,
     userCreationRateLimit,
     validatePasswordComplexity,
@@ -125,10 +127,10 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
   }
 });
 
-// ========== NEW: Update User Role (Super Admin Only) ==========
-// ✅ PROTECTED: Requires admin or super admin role
-// ✅ VALIDATED: Input validation applied
-app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, async (req, res) => {
+// ========== Update User Role (Super Admin Only) ==========
+// PUT and PATCH share one handler. A role change ends the user's sessions (audit S-05), so a
+// demoted user cannot keep using a token or session minted under the old role.
+async function updateUserRole(req, res) {
   try {
     const { userId } = req.params;
     const { role, claimAccessAll, assignedClaimCollections } = req.body;
@@ -164,6 +166,11 @@ app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleU
 
     // Update user role
     await db.collection('userroles').doc(userId).update(updatePayload);
+    if (normalizeRole(oldRole) !== normalizeRole(role)) {
+      await revokeUserAccess(userId);
+    } else {
+      invalidateUserSessionCache(userId);
+    }
 
     // 📝 LOG ROLE UPDATE EVENT
     const targetDetails = await getUserDetailsForLogging(userId);
@@ -197,7 +204,10 @@ app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleU
     console.error('Error updating user role:', error);
     res.status(500).json({ error: 'Failed to update user role' });
   }
-});
+}
+
+app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, updateUserRole);
+app.patch('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, updateUserRole);
 
 app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
   param('userId').trim().notEmpty().withMessage('User ID is required'),
@@ -232,6 +242,8 @@ app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
       dateModified: new Date(),
       ...claimAccessResult.fields
     });
+    // Requests re-read the scope from userroles; only this instance's session cache can be stale.
+    invalidateUserSessionCache(userId);
 
     res.status(200).json({
       success: true,
@@ -241,79 +253,6 @@ app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
   } catch (error) {
     console.error('Error updating claim access:', error);
     res.status(500).json({ error: 'Failed to update claim access' });
-  }
-});
-
-// ✅ PROTECTED: Requires admin or super admin role (PATCH alias for PUT)
-// ✅ VALIDATED: Input validation applied
-app.patch('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { role, claimAccessAll, assignedClaimCollections } = req.body;
-    
-    console.log('👤 Role update (PATCH) by:', req.user.email, 'Role:', req.user.role);
-
-    // Get target user details before update
-    const targetUserDoc = await db.collection('userroles').doc(userId).get();
-    const oldRole = targetUserDoc.exists ? targetUserDoc.data().role : 'unknown';
-
-    const hasClaimAccessPayload = claimAccessAll !== undefined || assignedClaimCollections !== undefined;
-    const updatePayload = {
-      role,
-      dateModified: new Date()
-    };
-
-    if (role === 'claims' && hasClaimAccessPayload) {
-      const claimAccessResult = buildClaimAccessRoleFields(
-        role,
-        claimAccessAll ?? false,
-        assignedClaimCollections ?? []
-      );
-
-      if (!claimAccessResult.valid) {
-        return res.status(400).json({ error: claimAccessResult.error || 'Invalid claim access configuration' });
-      }
-
-      Object.assign(updatePayload, claimAccessResult.fields);
-    } else if (role !== 'claims') {
-      const claimAccessResult = buildClaimAccessRoleFields(role, false, []);
-      Object.assign(updatePayload, claimAccessResult.fields);
-    }
-
-    // Update user role
-    await db.collection('userroles').doc(userId).update(updatePayload);
-
-    // 📝 LOG ROLE UPDATE EVENT
-    const targetDetails = await getUserDetailsForLogging(userId);
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'update-user-role',
-      actorUid: req.user.uid,
-      actorDisplayName: req.user.name,
-      actorEmail: req.user.email,
-      actorRole: req.user.role,
-      targetType: 'user',
-      targetId: userId,
-      details: {
-        from: { role: oldRole },
-        to: { role: role },
-        targetUserEmail: targetDetails.email,
-        targetUserName: targetDetails.displayName
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        updateTimestamp: new Date().toISOString()
-      }
-    });
-
-    res.status(200).json({ message: 'User role updated successfully' });
-  } catch (error) {
-    console.error('Error updating user role:', error);
-    res.status(500).json({ error: 'Failed to update user role' });
   }
 });
 
@@ -341,7 +280,8 @@ app.delete('/api/users/:userId', requireAuth, requireSuperAdmin, async (req, res
     // Get target user details before deletion
     const targetDetails = await getUserDetailsForLogging(userId);
 
-    // Delete user from Firebase Auth
+    // End every session the user still holds (audit S-05), then delete them from Firebase Auth
+    await revokeUserAccess(userId);
     await admin.auth().deleteUser(userId);
 
     // Delete user from Firestore
@@ -797,8 +737,15 @@ app.put('/api/users/:userId/status', requireAuth, requireSuperAdmin, [
 
     const userData = userDoc.data();
 
-    // Update Firebase Auth account status
+    // Update Firebase Auth account status. The flag is mirrored on userroles so requireAuth and
+    // the security rules refuse the account at once; disabling also ends every session (audit S-05).
     await admin.auth().updateUser(userId, { disabled });
+    await db.collection('userroles').doc(userId).set({ disabled }, { merge: true });
+    if (disabled) {
+      await revokeUserAccess(userId);
+    } else {
+      invalidateUserSessionCache(userId);
+    }
 
     console.log(`✅ User account ${disabled ? 'disabled' : 'enabled'}: ${userId}`);
 

@@ -243,8 +243,8 @@ app.post('/api/exchange-token', async (req, res) => {
 
     console.log('🔍 Verifying Firebase ID token...');
     
-    // Verify the Firebase ID token
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    // Verify the Firebase ID token (revoked tokens and disabled accounts are refused, audit S-05)
+    const decodedToken = await admin.auth().verifyIdToken(idToken, true);
     const email = decodedToken.email;
     const uid = decodedToken.uid;
     
@@ -291,6 +291,10 @@ app.post('/api/exchange-token', async (req, res) => {
       }
     } else {
       userData = userDoc.data();
+    }
+
+    if (userData.disabled === true) {
+      return res.status(403).json({ error: 'Account disabled', message: 'Your account has been disabled. Please contact an administrator.' });
     }
     
     // ============================================================================
@@ -389,6 +393,10 @@ app.post('/api/exchange-token', async (req, res) => {
 
   } catch (error) {
     console.error('Token exchange error:', error);
+    if (String(error?.code || '').startsWith('auth/')) {
+      // Revoked, expired or disabled-account tokens: the user has to sign in again.
+      return res.status(401).json({ error: 'Please sign in again' });
+    }
     res.status(500).json({ error: 'Token exchange failed' });
   }
 });
