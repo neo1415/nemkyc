@@ -61,11 +61,12 @@ async function loadLink(token: string): Promise<Page> {
     const { body } = await getJson(`${API}/api/remediation/verify/${encodeURIComponent(token)}`);
     if (body.valid && body.record) {
       const r = body.record;
-      const policy = r.policyNumber ? String(r.policyNumber) : '';
+      // The server sends policyEnding; older servers sent the full policyNumber.
+      const policyEnding = r.policyEnding ?? (r.policyNumber ? String(r.policyNumber).slice(-4) : null);
       return { kind: 'ready', link: {
         system: 'remediation', type: r.identityType === 'individual' ? 'NIN' : 'CAC',
         name: r.identityType === 'individual' ? (r.customerName || '').split(/\s+/)[0] || null : r.customerName || null,
-        policyEnding: policy ? policy.slice(-4) : null, brokerName: r.brokerName || null, attemptsRemaining: 3,
+        policyEnding, brokerName: r.brokerName || null, attemptsRemaining: r.attemptsRemaining ?? 3,
       } };
     }
     if (body.expired) return { kind: 'expired', brokerName: body.brokerName || null };

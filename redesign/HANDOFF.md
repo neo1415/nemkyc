@@ -129,10 +129,10 @@ The critical fixes are on this branch only. To put them live (staging first):
    `apps/backend/scripts/strip-plaintext-identity.cjs` on old data. It has only ever been run on
    the emulator.
 
-6. **Identity list counters** were wrong on existing lists (customers who confirmed stayed counted
-   as "link sent"). After deploying the backend, run once (dry run first, then `--write`; it only
-   rewrites the four counters on each list):
-   `node apps/backend/scripts/recount-identity-lists.cjs --allow-production [--write]`
+6. **Identity list and remediation batch counters** were wrong (customers who confirmed stayed counted
+   as "link sent"; approved or rejected records were counted nowhere). After deploying the backend, run once (dry run first, then `--write`; it only
+   rewrites the counters on each list and batch):
+   `node apps/backend/scripts/recount-list-counters.cjs --allow-production [--write]`
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 

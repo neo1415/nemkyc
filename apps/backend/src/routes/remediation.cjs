@@ -2,6 +2,7 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const { refreshBatchCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -488,29 +489,8 @@ app.patch('/api/remediation/records/:recordId', requireAuth, requireAdmin, async
     // Update the record
     await recordRef.update(updates);
     
-    // Update batch statistics if status changed
     if (status && status !== previousStatus) {
-      const batchRef = db.collection('remediation-batches').doc(currentRecord.batchId);
-      const batchDoc = await batchRef.get();
-      
-      if (batchDoc.exists) {
-        const batchUpdates = {};
-        
-        // Decrement old status count
-        const oldCountField = getStatusCountField(previousStatus);
-        if (oldCountField) {
-          batchUpdates[oldCountField] = admin.firestore.FieldValue.increment(-1);
-        }
-        
-        // Increment new status count
-        const newCountField = getStatusCountField(status);
-        if (newCountField) {
-          batchUpdates[newCountField] = admin.firestore.FieldValue.increment(1);
-        }
-        
-        batchUpdates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-        await batchRef.update(batchUpdates);
-      }
+      await refreshBatchCountsQuietly(db, currentRecord.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     }
     
     // Create audit log entry
@@ -559,22 +539,6 @@ app.patch('/api/remediation/records/:recordId', requireAuth, requireAdmin, async
     });
   }
 });
-
-/**
- * Helper function to map status to batch count field
- */
-const getStatusCountField = (status) => {
-  const statusToField = {
-    'pending': 'pendingCount',
-    'email_sent': 'emailSentCount',
-    'verified': 'verifiedCount',
-    'verification_failed': 'failedCount',
-    'review_required': 'reviewRequiredCount',
-    // Note: approved/rejected don't have dedicated count fields in the batch
-    // They are tracked via the records themselves
-  };
-  return statusToField[status] || null;
-};
 
 /**
  * POST /api/remediation/records/:recordId/resend
@@ -632,10 +596,14 @@ app.post('/api/remediation/records/:recordId/resend', requireAuth, requireAdmin,
       tokenUsedAt: admin.firestore.FieldValue.delete(), // Clear used timestamp
       resendCount: admin.firestore.FieldValue.increment(1),
       status: 'pending', // Reset status to pending for new email
+      // A new link gives the customer fresh tries; without this a customer who used all three
+      // got a link that was refused at once (same rule as identity lists, audit L-05).
+      verificationAttempts: 0,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
     
     await recordRef.update(updates);
+    await refreshBatchCountsQuietly(db, currentRecord.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create audit log entry
     await createRemediationAuditLog({
@@ -884,17 +852,13 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
     
-    if (sentCount > 0) {
-      batchUpdates.emailSentCount = admin.firestore.FieldValue.increment(sentCount);
-      batchUpdates.pendingCount = admin.firestore.FieldValue.increment(-sentCount);
-    }
-    
     // Update batch status to in_progress if it was pending
     if (batchData.status === 'pending') {
       batchUpdates.status = 'in_progress';
     }
     
     await batchRef.update(batchUpdates);
+    await refreshBatchCountsQuietly(db, batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     console.log(`📧 Email sending complete: ${sentCount} sent, ${failedCount} failed`);
     
@@ -1163,6 +1127,7 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
           status: 'link_expired',
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
+        await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
       }
       
       return res.status(200).json({
@@ -1176,12 +1141,18 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
     // Token is valid - return public record info
     console.log('✅ Token validated successfully');
     
+    // Links get forwarded, so the link shows only what the customer needs to recognise it: a
+    // person's first name (a company's name in full) and the policy's last four characters
+    // (audit S-18, same rule as identity links).
+    const name = String(record.customerName || '').trim();
+    const policy = String(record.policyNumber || '');
     res.status(200).json({
       valid: true,
       record: {
-        customerName: record.customerName,
-        policyNumber: record.policyNumber,
+        customerName: record.identityType === 'corporate' ? name : name.split(/\s+/)[0],
+        policyEnding: policy ? policy.slice(-4) : null,
         brokerName: record.brokerName,
+        attemptsRemaining: Math.max(0, 3 - (record.verificationAttempts || 0)),
         identityType: record.identityType,
         expiresAt: expiresAt.toISOString()
       }
@@ -1441,13 +1412,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
           lastAttemptError: verificationResult?.message || 'Verification failed',
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
-        
-        // Update batch statistics
-        const batchRef = db.collection('remediation-batches').doc(record.batchId);
-        await batchRef.update({
-          failedCount: admin.firestore.FieldValue.increment(1),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
       } else {
         await recordDoc.ref.update({
           lastAttemptError: verificationResult?.message || 'Verification failed',
@@ -1520,26 +1485,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
     
     await recordDoc.ref.update(updateData);
     
-    // Update batch statistics
-    const batchRef = db.collection('remediation-batches').doc(record.batchId);
-    const batchUpdates = {
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    };
-    
-    if (finalStatus === 'verified') {
-      batchUpdates.verifiedCount = admin.firestore.FieldValue.increment(1);
-    } else if (finalStatus === 'review_required') {
-      batchUpdates.reviewRequiredCount = admin.firestore.FieldValue.increment(1);
-    }
-    
-    // Decrement the previous status count
-    const previousStatus = record.status;
-    const prevCountField = getStatusCountField(previousStatus);
-    if (prevCountField) {
-      batchUpdates[prevCountField] = admin.firestore.FieldValue.increment(-1);
-    }
-    
-    await batchRef.update(batchUpdates);
+    await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create audit log for successful verification
     await createRemediationAuditLog({

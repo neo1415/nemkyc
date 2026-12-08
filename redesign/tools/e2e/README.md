@@ -13,6 +13,7 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `security-high.cjs` | Audit S-05 (disable/role change/sessions), S-06 (claims and compliance scope, admin-only delete), S-07, S-11, S-12, S-19, plus the customer and staff paths that must keep working. 56 checks. Reads emulator hosts and the backend `PORT` from the env file, so it runs on any ports; needs no seed. | `node --env-file=<backend.env> redesign/tools/e2e/security-high.cjs` |
 | `nin-lookup-roles.cjs` | Audit S-02: ordinary accounts get a match verdict only, trusted roles get records without phone/birthplace/photo. | `node --env-file=<backend.env> redesign/tools/e2e/nin-lookup-roles.cjs` |
 | `identity-link.cjs` | Customer identity link: no personal details in the public response (S-18), a failed try doesn't lock the customer out (L-05), the typed number must equal a pre-loaded one (S-09), outages don't use up a try. 18 checks. | `node --env-file=<backend.env> redesign/tools/e2e/identity-link.cjs` |
+| `remediation-counts.cjs` | Remediation batches: approving or rejecting a record moves it between the batch counters; resend gives fresh tries and a working link; the public link shows first name and policy ending only (S-18). 11 checks. | `node --env-file=<backend.env> redesign/tools/e2e/remediation-counts.cjs` |
 | `identity-trust.cjs` | Audit S-08 (a browser "verified" flag is ignored; the server decides; unreadable data is not a pass) and S-10 (no plain-text NIN/BVN at rest, masked staff list, trimmed and expiring registry cache, the clean-up script in dry-run and `--apply`). Needs `MOCK_IDENTITY_PROVIDERS=true`. 30 checks. | `node --env-file=<backend.env> redesign/tools/e2e/identity-trust.cjs` |
 | `registration-wall.cjs` | Audit L-01: a guest can submit twice with one email and no account is made; an account with that email that never proved it gets nothing; the emailed link creates the account and attaches the forms; no reply says whether an email has an account. 33 checks. Reads its ports from the env file. | `node --env-file=<backend.env> redesign/tools/e2e/registration-wall.cjs` |
 | `form-cms-api.mjs` | (Needs the Form CMS seed: `apps/backend/scripts/seed-form-cms.cjs`.) Form CMS API: roles, drafts, approval, publish, restore. | `node redesign/tools/e2e/form-cms-api.mjs` |
@@ -21,7 +22,7 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `landing-screens.cjs` | Landing page screenshots, desktop and phone. | `node redesign/tools/e2e/landing-screens.cjs <out-dir>` |
 | `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
 
-`critical-fixes`, `identity-link`, `identity-trust` and `registration-wall` print PASS/FAIL lines and exit non-zero on any failure;
+`critical-fixes`, `identity-link`, `identity-trust`, `registration-wall` and `remediation-counts` print PASS/FAIL lines and exit non-zero on any failure;
 `nin-lookup-roles` prints one line per role, and the Form CMS scripts print each request's status
 next to what was expected, so read their output. The first five create their own users with a
 timestamp in the email, so they can run more than once on the same seeded emulator.

@@ -67,3 +67,14 @@ test('the quiet version logs instead of throwing', async () => {
     console.error = original;
   }
 });
+
+test('remediation batches: approved counts as confirmed, rejected as did not match', async () => {
+  const { REMEDIATION_BATCH, refreshCounts } = require('../identityListCounts.cjs');
+  const entries = ['verified', 'approved', 'rejected', 'verification_failed', 'review_required',
+    'email_sent', 'email_sent', 'pending', 'link_expired'].map((status) => ({ batchId: 'b', status }));
+  const db = fakeDb([...entries, { batchId: 'other', status: 'verified' }]);
+  const counts = await refreshCounts(db, REMEDIATION_BATCH, 'b', () => 'now');
+  assert.deepEqual(counts, { verifiedCount: 2, failedCount: 2, reviewRequiredCount: 1, emailSentCount: 3, pendingCount: 1 });
+  assert.equal(db.writes[0].name, 'remediation-batches');
+  assert.equal(counterFor('approved', REMEDIATION_BATCH), 'verifiedCount');
+});

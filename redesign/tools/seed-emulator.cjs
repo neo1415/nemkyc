@@ -23,6 +23,7 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
+const { REMEDIATION_BATCH, refreshCounts } = require('../../apps/backend/server-utils/identityListCounts.cjs');
 const crypto = require('node:crypto');
 
 const PROJECT_ID = process.env.GCLOUD_PROJECT || process.env.PROJECT_ID || 'demo-nemforms';
@@ -465,7 +466,6 @@ async function seedRemediation(users) {
     const res = await api(users.admin.email, 'POST', '/api/remediation/batches', { name: s.name, description: 'Seeded remediation batch for UI screenshots (FAKE data).', expirationDays: 7, records, originalFileName: s.name.replace(/\W+/g, '_') + '.csv' });
     const created = daysAgo(s.age);
     const snap = await db.collection('remediation-records').where('batchId', '==', res.batchId).get();
-    const c = { pending: 0, email_sent: 0, verified: 0, failed: 0, review: 0 };
     let k = 0;
     for (const d of snap.docs) {
       const st = s.mode === 'pending' ? 'pending' : ['verified', 'verified', 'email_sent', 'review_required', 'verification_failed', 'approved', 'rejected', 'link_expired', 'email_sent'][k++ % 9];
@@ -476,12 +476,12 @@ async function seedRemediation(users) {
       if (st === 'verification_failed') Object.assign(upd, { verificationAttempts: 2, lastAttemptError: 'NIN not found (TEST)' });
       if (st === 'email_sent' && !remediationToken && d.data().identityType === 'individual') remediationToken = d.data().token;
       await d.ref.update(upd);
-      if (st === 'pending') c.pending++; else if (st === 'email_sent' || st === 'link_expired') c.email_sent++; else if (['verified', 'approved'].includes(st)) c.verified++; else if (st === 'review_required') c.review++; else c.failed++;
     }
     await db.collection('remediation-batches').doc(res.batchId).update({
       status: s.mode, createdAt: Timestamp.fromDate(created), updatedAt: Timestamp.fromDate(daysAgo(Math.max(0, s.age - 1))),
-      pendingCount: c.pending, emailSentCount: s.mode === 'pending' ? 0 : s.n - c.pending, verifiedCount: c.verified, failedCount: c.failed, reviewRequiredCount: c.review,
     });
+    // Same counting as the server (approved = confirmed, rejected = didn't match, expired = email sent).
+    await refreshCounts(db, REMEDIATION_BATCH, res.batchId, () => Timestamp.fromDate(daysAgo(Math.max(0, s.age - 1))));
     out.push({ id: res.batchId, name: s.name, status: s.mode });
   }
   return { batches: out, remediationToken };
