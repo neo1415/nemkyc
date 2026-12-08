@@ -151,9 +151,15 @@ test('deprecated submission endpoints cannot write data', () => {
     'submit-cdd-partners', 'submit-claim-motor', 'submit-claim-fire',
     'submit-claim-burglary', 'submit-claim-all-risk',
   ];
+  const start = source.indexOf('for (const retiredPath of [');
+  const end = source.indexOf('app.post(retiredPath, rejectDeprecatedSubmissionRoute);', start);
+  assert.ok(start > -1 && end > start, 'retired routes are registered with the 410 handler only');
+  const retired = source.slice(start, end);
   for (const route of legacy) {
-    assert.ok(source.includes(`app.post('/${route}', rejectDeprecatedSubmissionRoute`), route);
+    assert.ok(retired.includes(`'/${route}'`), route);
   }
+  // The old handler that wrote submissions is gone, so nothing can be reattached to these paths.
+  assert.ok(!source.includes('handleFormSubmission'));
 });
 
 test('production CSRF configuration fails closed', () => {

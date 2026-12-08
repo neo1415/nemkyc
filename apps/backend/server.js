@@ -177,49 +177,6 @@ const {
   acknowledgeAlert
 } = require('./server-utils/healthMonitor.cjs');
 
-// ========================================
-// IP-Based Rate Limiter for Verification Endpoints
-// ========================================
-// Create IP-based rate limiter instance (100 requests per minute, max queue size 50)
-const ipRateLimiter = new RateLimiter(100, 60000, 50);
-
-/**
- * IP-based rate limiting middleware
- * Backup defense against abuse even for authenticated users
- */
-async function ipBasedRateLimit(req, res, next) {
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-  
-  try {
-    await ipRateLimiter.acquire();
-    next();
-  } catch (error) {
-    // Log rate limit violation
-    try {
-      await logAuditSecurityEvent({
-        eventType: 'rate_limit_exceeded',
-        severity: 'high',
-        description: `IP ${ip} exceeded rate limit for verification endpoints`,
-        userId: req.user?.uid || 'anonymous',
-        ipAddress: ip,
-        metadata: {
-          endpoint: req.path,
-          method: req.method,
-          userAgent: req.headers['user-agent'],
-          queueStatus: ipRateLimiter.getStatus()
-        }
-      });
-    } catch (logError) {
-      console.error('Failed to log rate limit violation:', logError);
-    }
-    
-    console.warn(`⚠️  IP rate limit exceeded for ${ip} on ${req.path}`);
-    res.status(429).json({
-      status: false,
-      message: 'Too many requests. Please try again later.'
-    });
-  }
-}
 
 // ========================================
 // EMAIL SECURITY HELPERS
@@ -2138,7 +2095,6 @@ const ctx = {
   guestProvisionLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
-  ipBasedRateLimit,
   crypto,
   uuidv4,
   axios,
@@ -2598,41 +2554,6 @@ const configValidation = validateServerConfiguration();
 
 // ============= END CONFIGURATION VALIDATION =============
 
-// ============= PRODUCTION ERROR HANDLER =============
-/**
- * Global error handler middleware
- * Sanitizes error messages in production to prevent information leakage
- */
-app.use((err, req, res, next) => {
-  // Log full error details for debugging
-  console.error('❌ Error occurred:', {
-    message: err.message,
-    stack: err.stack,
-    path: req.path,
-    method: req.method,
-    ip: req.ip
-  });
-  
-  // In production, return generic error messages
-  const isProduction = process.env.NODE_ENV === 'production';
-  
-  if (isProduction) {
-    // Generic error response for production
-    return res.status(err.status || 500).json({
-      error: 'An error occurred',
-      message: 'Something went wrong. Please try again later or contact support if the problem persists.'
-    });
-  }
-  
-  // In development, return detailed error information
-  res.status(err.status || 500).json({
-    error: err.name || 'Error',
-    message: err.message,
-    stack: err.stack
-  });
-});
-
-// ============= END PRODUCTION ERROR HANDLER =============
 
 let server = null;
 
@@ -2817,15 +2738,6 @@ process.on('unhandledRejection', async (reason, promise) => {
   console.log('⚠️  Continuing after unhandled rejection...');
 });
 
-// ============= CATCH-ALL 404 HANDLER (for debugging) =============
-app.use('*', (req, res) => {
-  console.log('❌ [404] Unmatched route:', req.method, req.originalUrl);
-  res.status(404).json({
-    error: 'Not found',
-    message: 'The requested endpoint does not exist.',
-    path: req.originalUrl
-  });
-});
 
 console.log('✅ Graceful shutdown handlers registered');
 

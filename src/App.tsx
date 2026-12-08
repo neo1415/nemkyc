@@ -64,7 +64,6 @@ const AdminIndividualNFIUTable = lazy(() => import('./pages/admin/AdminIndividua
 const AdminCorporateNFIUTable = lazy(() => import('./pages/admin/AdminCorporateNFIUTable'));
 
 // Admin Tables - CDD
-const AdminCDDTable = lazy(() => import('./pages/admin/AdminCDDTable'));
 const AdminIndividualCDDTable = lazy(() => import('./pages/admin/AdminIndividualCDDTable'));
 const AdminCorporateCDDTable = lazy(() => import('./pages/admin/AdminCorporateCDDTable'));
 const AdminAgentsCDDTable = lazy(() => import('./pages/admin/AdminAgentsCDDTable'));

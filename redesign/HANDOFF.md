@@ -383,6 +383,16 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    count them, because older records mix date fields and status fields that aggregate queries
    cannot reproduce; it should move to a server summary with the analytics work.
    `/api/forms/multiple` is only used by `formsService` and keeps its 25-collection limit.
+   P-07 dead code removed: four unused pages and components (an empty `CorporateNFIU_fixed`,
+   `CorporateKYC.tsx.bak`, `EnhancedEventsLogPage`, `AuthGate`), the never-routed
+   `AdminCDDTable`, the browser-side `migrationService` (only its own test used it; it stays in
+   git history if a KYC/NFIU split ever needs re-running), the never-required
+   `userManagementEndpoints.cjs`, `ipBasedRateLimit` (exported, never mounted), three uncalled
+   endpoints that only wrote events (`/api/register-user`, `/api/download/:fileType/:documentId`,
+   `/api/generate-sample-events`), the unreachable second error handler and catch-all 404 at the
+   end of `server.js`, and `handleFormSubmission`. The 11 retired `/submit-*` paths still answer
+   410 "please refresh" for old open tabs, now from one list. `scripts/route-table.baseline.jsonl`
+   regenerated (it was already stale from earlier work).
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

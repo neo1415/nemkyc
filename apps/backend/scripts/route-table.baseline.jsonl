@@ -29,6 +29,8 @@
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/exchange-token\\/?(?=\\/|$)","handler":"<anonymous>"}
+{"kind":"use","mounts":[],"mount":"^\\/api\\/exchange-token\\/?(?=\\/|$)","handler":"<anonymous>"}
+{"kind":"use","mounts":[],"mount":"^\\/api\\/register\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/register\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/submit-form\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/submit-kyc-individual\\/?(?=\\/|$)","handler":"<anonymous>"}
@@ -42,12 +44,7 @@
 {"kind":"use","mounts":[],"mount":"^\\/submit-claim-fire\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/submit-claim-burglary\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/submit-claim-all-risk\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/send-to-admin-and-compliance\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/send-to-admin-and-claims\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/send-to-user\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/send-status-update-email\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/send-claim-approval-email\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/api\\/update-claim-status\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/users(?:\\/([^/]+?))\\/role\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/users(?:\\/([^/]+?))\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/cleanup-expired-ips\\/?(?=\\/|$)","handler":"<anonymous>"}
@@ -56,17 +53,13 @@
 {"kind":"use","mounts":[],"mount":"^\\/api\\/events-logs\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/users\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/?(?=\\/|$)","handler":"<anonymous>"}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/guest-session","handlers":["<anonymous>","guestSessionHandler"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/csrf-token","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/update-claim-status","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/send-to-admin-and-compliance","handlers":["requireAuth","requireRole(compliance|admin|super admin)","<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/send-to-admin-and-claims","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/send-to-user","handlers":["requireAuth","requireRole(compliance|admin|super admin)","<anonymous>","middleware","middleware","middleware","handleValidationErrors","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/send-status-update-email","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/send-claim-approval-email","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/users","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/role","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/role","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","updateUserRole"]}
+{"kind":"route","mounts":[],"methods":["PATCH"],"path":"/api/users/:userId/role","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","updateUserRole"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/claim-access","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","middleware","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["PATCH"],"path":"/api/users/:userId/role","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/users/:userId","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/create","handlers":["requireAuth","requireRole(super admin)","userCreationRateLimit","middleware","middleware","middleware","middleware","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/users/list","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
@@ -74,28 +67,28 @@
 {"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/users/:userId/mfa","handlers":["requireAuth","requireRole(super admin)","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/:userId/reset-password","handlers":["requireAuth","requireRole(super admin)","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/change-password","handlers":["requireAuth","middleware","middleware","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-kyc-individual","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-kyc-corporate","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-individual","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-corporate","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-agents","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-brokers","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-partners","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-motor","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-fire","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-burglary","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-all-risk","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/register-user","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/download/:fileType/:documentId","handlers":["requireAuth","requireRole(compliance|admin|super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/generate-sample-events","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/upload","handlers":["<anonymous>","multerMiddleware","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/submit-form","handlers":["<anonymous>","<anonymous>","requireAuthOrGuest","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-kyc-individual","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-kyc-corporate","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-individual","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-corporate","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-agents","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-brokers","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-cdd-partners","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-motor","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-fire","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-burglary","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-claim-all-risk","handlers":["rejectDeprecatedSubmissionRoute"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/guest-account","handlers":["<anonymous>","requireHumanCheck","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/guest-account/confirm","handlers":["<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/forgot-password","handlers":["<anonymous>","requireHumanCheck","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/upload","handlers":["<anonymous>","requireHumanCheck","multerMiddleware","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/submit-form","handlers":["<anonymous>","<anonymous>","requireAuthOrGuest","requireHumanCheck","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/logout","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/exchange-token","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["requireAuth","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/verify/cac","handlers":["<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-nin","handlers":["<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-cac","handlers":["<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/verify/cac","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-nin","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-cac","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/register","handlers":["middleware","middleware","middleware","middleware","middleware","handleValidationErrors","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id/documents/:field","handlers":["requireAuth","<anonymous>"]}
@@ -111,7 +104,7 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/admin/rate-limit/reset","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/generate-test-events","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/forms/multiple","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/forms/:collectionName/:formId","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/forms/:collectionName/:formId","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/pdf/download","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/remediation/batches","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/remediation/batches","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
@@ -178,17 +171,30 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/analytics/check-budget-alerts","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/analytics/export","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/analytics/audit-logs","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/form_view","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/form_submission","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/document_upload","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/admin_action","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/form_view","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/form_submission","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/document_upload","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/audit/admin_action","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/check-birthdays","handlers":["requireAuth","requireRole(super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/test-birthday-email","handlers":["requireAuth","requireRole(super admin)","<anonymous>","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/document-ai/process","handlers":["<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/document-ai/process","handlers":["optionalAuth","requireHumanCheck","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/public/:formId","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/:formId","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/form-cms/:formId/draft","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/approve","handlers":["requireAuth","requireRole(compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/publish","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/restore/:rev","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/validate","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/support-tickets","handlers":["<anonymous>","bearerOnlyAuth","<anonymous>","requireHumanCheck","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine/:ref","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/support-tickets/mine/:ref/messages","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/:ref","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/support-tickets/:ref/messages","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/support-tickets/:ref/status","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/health","handlers":["<anonymous>"]}
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/test-endpoint","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
-{"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^(.*)\\/?(?=\\/|$)","handler":"<anonymous>"}
