@@ -1711,7 +1711,7 @@ app.use((req, res, next) => {
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password'].includes(req.path);
+    && ['/api/public/upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path);
 
   if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -2470,6 +2470,8 @@ require('./src/routes/birthdays.cjs')(app, ctx);
 require('./src/routes/documentAi.cjs')(app, ctx);
 
 require('./src/routes/formCms.cjs')(app, ctx);
+
+require('./src/routes/support.cjs')(app, ctx);
 
 // ============= HEALTH CHECK ENDPOINTS =============
 
