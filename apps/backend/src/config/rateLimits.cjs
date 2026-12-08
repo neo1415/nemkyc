@@ -110,7 +110,8 @@ const emailLimiter = rateLimit({
   legacyHeaders: false
 });
 
-// Account provisioning from a guest submission is the most abusable public write we have.
+// Guest submissions are the most abusable public write we have. Applies only to requests that
+// carry a `guest` identity and no credentials.
 const guestProvisionLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 20,
@@ -119,8 +120,22 @@ const guestProvisionLimiter = rateLimit({
   skip: (req) => Boolean(req.headers.authorization) || Boolean(req.cookies?.__session) || !req.body?.guest,
   keyGenerator: (req) => req.ip || req.connection?.remoteAddress || 'unknown',
   handler: (req, res) => res.status(429).json({
-    error: 'Too many new accounts',
-    message: 'Too many accounts were created from this network recently. Please try again later or sign in.',
+    error: 'Too many forms',
+    message: 'Too many forms were sent from this network recently. Please try again later or sign in.',
+    retryAfter: 3600
+  })
+});
+
+// The optional "create an account" link for guests: each request can send one email.
+const guestAccountLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30, // per IP; mobile carriers put many customers behind one address
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || req.connection?.remoteAddress || 'unknown',
+  handler: (req, res) => res.status(429).json({
+    error: 'Too many requests',
+    message: 'Too many account links were requested from this network. Please try again in an hour.',
     retryAfter: 3600
   })
 });
@@ -158,6 +173,7 @@ const publicUploadLimiter = rateLimit({
     sensitiveOperationLimiter,
     mfaAttemptLimit,
     emailLimiter,
+    guestAccountLimiter,
     guestProvisionLimiter,
     publicFormSubmissionLimiter,
     publicUploadLimiter,

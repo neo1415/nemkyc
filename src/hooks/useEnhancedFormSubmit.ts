@@ -327,7 +327,7 @@ export const useEnhancedFormSubmit = (
 ): UseEnhancedFormSubmitReturn => {
   const { formType, onSuccess, onError, customValidation, verificationData } = options;
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity } = useGuestIdentity();
+  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   
   const [isValidating, setIsValidating] = useState(false);
@@ -623,13 +623,10 @@ export const useEnhancedFormSubmit = (
     // Mark as submitting immediately
     isSubmittingRef.current = true;
 
-    // Forms can be completed as a guest, but the final durable submission must
-    // belong to an authenticated account. Save the already-validated payload,
-    // redirect to authentication, and resume automatically on this form page.
+    // Nobody needs an account to submit. A guest gives a name and email and the form is sent;
+    // the "form sent" screen then offers an account as an optional extra.
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
-      // Guests are not sent to a registration page. They give a name and email; the backend creates
-      // the account, binds the submission to it and emails a set-your-password link.
       const choice = await requestGuestIdentity({ formLabel: formType });
       if (!choice) {
         isSubmittingRef.current = false;
@@ -653,12 +650,8 @@ export const useEnhancedFormSubmit = (
       return;
     }
 
-    /**
-     * Posts the submission for either an authenticated user or a guest. When the backend reports
-     * that the guest email already belongs to an account, the dialog asks for that account's
-     * password; a successful sign-in defers the submission to the resume effect.
-     */
-    const postSubmission = async (payloadFormData: any): Promise<{ deferred: boolean }> => {
+    /** Posts the submission for either a signed-in user or a guest. */
+    const postSubmission = async (payloadFormData: any): Promise<void> => {
       const response = await makeAuthenticatedRequest(`${API_BASE_URL}/api/submit-form`, {
         formData: payloadFormData,
         formType,
@@ -666,26 +659,10 @@ export const useEnhancedFormSubmit = (
         userUid: user?.uid,
         ...(guestIdentity ? { guest: guestIdentity } : {}),
       }, 'POST', false, firebaseUser);
-      if (response.ok) return { deferred: false };
-
-      if (response.status === 409 && guestIdentity) {
-        const body = await response.clone().json().catch(() => null);
-        if (body?.code === 'ACCOUNT_EXISTS') {
-          const retry = await requestGuestIdentity({
-            formLabel: formType,
-            accountExists: true,
-            initialIdentity: guestIdentity,
-          });
-          if (retry?.kind === 'signed-in') {
-            persistPendingSubmission(payloadFormData, formType);
-            setShowSummary(false);
-            toast.info('Signed in. Submitting your form...');
-            return { deferred: true };
-          }
-          throw new Error('This email already has an account. Sign in to submit, or use a different email.');
-        }
+      if (!response.ok) {
+        throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
       }
-      throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
+      setLastGuest(guestIdentity);
     };
 
     // Preserve uploaded document URLs from the previous attempt while allowing
@@ -743,12 +720,7 @@ export const useEnhancedFormSubmit = (
         }
         // Now proceed with form submission
         setLoadingMessage('Submitting your form...');
-        const outcome = await postSubmission(enrichedFormData);
-        if (outcome.deferred) {
-          setIsSubmitting(false);
-          isSubmittingRef.current = false;
-          return;
-        }
+        await postSubmission(enrichedFormData);
 
         setIsSubmitting(false);
         isSubmittingRef.current = false; // Reset submission guard
@@ -773,12 +745,7 @@ export const useEnhancedFormSubmit = (
       setIsSubmitting(true);
 
       try {
-        const outcome = await postSubmission(submissionFormData);
-        if (outcome.deferred) {
-          setIsSubmitting(false);
-          isSubmittingRef.current = false;
-          return;
-        }
+        await postSubmission(submissionFormData);
 
         setIsSubmitting(false);
         isSubmittingRef.current = false; // Reset submission guard

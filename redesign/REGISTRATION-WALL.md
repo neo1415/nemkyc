@@ -142,3 +142,39 @@ Adopt **Option 1 as the base, Option 2 on top once the email is verified, and Op
 **Migration for existing silent accounts:** these accounts have `emailVerified:false`, were created by `provisionGuestAccount`, and have never signed in. Leave them in place, but treat them as passwordless. The first verified email-link sign-in claims the account; nothing is deleted.
 
 **Effort estimate:** quick fix 1–2 days; Options 1+2+3 about 2–3 engineer-weeks, including email templates, the receipt page and tests.
+
+## 6. What is built (branch `wip/registration-wall`)
+
+The wall is gone. This is the recommendation above, with the emailed link doing the job of the
+6-digit code.
+
+**What a customer sees now**
+1. Submit: a dialog asks for name and email and says "You do not need an account". The form is
+   sent. A second form with the same email is sent the same way. Nothing asks for a password.
+   People who have an account can choose "Sign in instead".
+2. The "form sent" screen offers "Email me a link to create an account". It is optional.
+3. The link opens `/account/confirm`. Pressing "Create my account" makes the account and goes to
+   the "choose a password" page. If the email already has an account, the forms are added to it
+   and the page says "Sign in".
+
+**How it works**
+- `/api/submit-form` never creates an account and never answers 409. A guest's record is stored
+  with `guestEmail`, `guestName` and **no owner** (`submittedBy`, `submittedByUid` are null).
+  The rules and the backend owner checks give nobody access to it by email.
+- A guest record gets its owner only when the email is proven: at sign-in when Firebase says the
+  email is verified (`/api/exchange-token`), or when the emailed link is opened.
+- `guest-submission-index` lists the guest records waiting for each email; `guest-account-links`
+  holds the hashed one-time link tokens (24 hours, at most 3 open per email).
+- `/api/public/account-status` is removed. `/api/public/guest-account` answers the same for every
+  email and only sends mail to an address that has a guest form waiting.
+- An account that holds the email but never proved it (open sign-up, or an old silent account) is
+  given nothing by the link. The owner is sent to choose a new password, which proves the email;
+  the forms are attached at the next sign-in.
+- Code: `apps/backend/src/lib/guestSubmissions.cjs`. Checks: `guestSubmissions.test.cjs`,
+  `src/__tests__/guestAccount.test.tsx`, `redesign/tools/e2e/registration-wall.cjs`.
+
+**Not built from the recommendation**
+- The 6-digit code on the success page and the staff "email unverified" badge. Staff can tell a
+  guest record by its `guestEmail` field and empty "Submitted By".
+- Anonymous-auth drafts (rule 6) and App Check (rule 7; Turnstile is already supported).
+- S-13 for records that do have an owner: emails typed into a form still count as owners there.

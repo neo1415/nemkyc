@@ -18,6 +18,7 @@ vi.mock('../contexts/AuthContext', () => ({
 vi.mock('../contexts/GuestIdentityContext', () => ({
   useGuestIdentity: () => ({
     requestGuestIdentity: vi.fn().mockResolvedValue({ kind: 'signed-in', email: 'customer@example.com' }),
+    setLastGuest: vi.fn(),
   }),
 }));
 

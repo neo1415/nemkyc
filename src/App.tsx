@@ -12,6 +12,7 @@ import SignUp from './pages/auth/SignUp';
 import BrokerSignUp from './pages/auth/BrokerSignUp';
 import ResetPassword from './pages/auth/ResetPassword';
 import ResetPasswordConfirm from './pages/auth/ResetPasswordConfirm';
+import AccountConfirm from './pages/auth/AccountConfirm';
 import UserDashboard from './pages/dashboard/UserDashboard';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 
@@ -237,6 +238,9 @@ function App() {
               
               {/* Password reset confirmation from email link */}
               <Route path="resetpassword" element={<ResetPasswordConfirm />} />
+
+              {/* "Create your account" link a guest asked for after sending a form */}
+              <Route path="account/confirm" element={<AccountConfirm />} />
               
               {/* MFA Routes */}
               <Route path="auth/mfa/enroll" element={<MFAEnrollment />} />

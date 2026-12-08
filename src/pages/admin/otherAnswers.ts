@@ -9,7 +9,7 @@
 export const SYSTEM_KEYS = new Set([
   'id', 'collection', 'status', 'createdAt', 'updatedAt', 'submittedAt', 'timestamp', 'ticketId',
   'formType', 'formId', 'formVariant', 'submittedBy', 'submittedByUid', 'userUid', 'userId', 'uid',
-  'claim', 'idempotencyKeyHash', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
+  'claim', 'idempotencyKeyHash', 'guestClaimedAt', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
 ]);
 
 const isEmpty = (v: unknown) =>

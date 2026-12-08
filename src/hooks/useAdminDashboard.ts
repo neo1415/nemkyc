@@ -237,7 +237,7 @@ const fetchDashboardStats = async (userRole: string): Promise<DashboardStats> =>
                 collection: collectionName,
                 formType: data.formType || collectionName,
                 timestamp,
-                submittedBy: data.submittedBy || data.email || 'Unknown',
+                submittedBy: data.submittedBy || data.guestEmail || data.email || 'Unknown',
                 status: data.status || null
               });
             } catch (error) {

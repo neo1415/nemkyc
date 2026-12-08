@@ -12,6 +12,7 @@ module.exports = function register(app, ctx) {
     createSession,
     db,
     destroySession,
+    guestSubmissions,
     getLocationFromIP,
     invalidateSessionCache,
     isAdminOrCompliance,
@@ -249,6 +250,12 @@ app.post('/api/exchange-token', async (req, res) => {
     const uid = decodedToken.uid;
     
     console.log('✅ Token verified successfully for user:', email);
+
+    // Forms this person sent as a guest join their account once Firebase says the email is proven.
+    if (decodedToken.email_verified && email) {
+      await guestSubmissions.claimForVerifiedEmail({ email, uid })
+        .catch((error) => console.error('Attaching guest submissions failed:', error.message));
+    }
     
     // Get user from Firestore userroles collection
     let userDoc = await db.collection('userroles').doc(uid).get();

@@ -66,14 +66,18 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('POST', '/api/claims/:collection/:id/documents/:key');
 });
 
-test('guest submissions provision an account and never downgrade a credentialed request', () => {
+test('guest submissions never create an account, never answer 409, and never downgrade a credentialed request', () => {
   const route = find('POST', '/api/submit-form');
   assert.ok(route, 'POST /api/submit-form is registered');
   assert.ok(route.names.includes('requireAuthOrGuest'), route.names.join(', '));
   assert.ok(source.includes("if (!hasCredentials && guest && typeof guest === 'object')"));
-  assert.ok(source.includes("provisionError.code === 'ACCOUNT_EXISTS'"));
-  assert.ok(source.includes("password: crypto.randomBytes(32).toString('base64url')"));
-  assert.ok(!source.includes('temporaryPassword: guest'));
+  // Audit L-01: no account at submit, no registration wall, no "does this email have an account" oracle.
+  assert.ok(!source.includes('ACCOUNT_EXISTS'));
+  assert.ok(!source.includes('provisionGuestAccount'));
+  assert.ok(!find('POST', '/api/public/account-status'));
+  // The only createUser for a guest sits behind the emailed link (src/lib/guestSubmissions.cjs).
+  assert.ok(find('POST', '/api/public/guest-account'));
+  assert.ok(find('POST', '/api/public/guest-account/confirm'));
 });
 
 test('sessions are opaque ids, never the Firebase uid', () => {

@@ -47,7 +47,7 @@ const ResetPasswordConfirm: React.FC = () => {
   // Firebase sends every account email (reset, verify email) to the same action URL. Without
   // checking the mode, a verify-email link landed here and failed as an "expired" reset link.
   const mode = searchParams.get('mode') || 'resetPassword';
-  // Accounts created from a guest submission arrive with accountSetup=1 in the continue URL: they
+  // Accounts a guest created from the emailed link arrive with accountSetup=1 in the continue URL: they
   // also give their date of birth here (ordinary forgot-password resets do not).
   const isAccountSetup = (searchParams.get('continueUrl') || '').includes('accountSetup=1');
   const [dateOfBirth, setDateOfBirth] = useState('');
