@@ -117,8 +117,11 @@ test('an ordinary signed-in account is treated like a guest: verdict only (audit
       const refused = await post(`${srv.url}/lookup`, { nin: '12345678901' });
       assert.equal(refused.status, 400, `role ${role} must send match details`);
       assert.equal(refused.body.code, 'MATCH_DETAILS_REQUIRED');
-      const ok = await post(`${srv.url}/lookup`, { nin: '12345678901', match: { firstName: 'Adaeze', lastName: 'Okafor' } });
+      const ok = await post(`${srv.url}/lookup`, { nin: '12345678901', match: { firstName: 'Adaeze', lastName: 'Okafor', dateOfBirth: '1990-05-21' } });
       assert.equal(ok.body.match.matches, true);
+      // Audit S-08: a name alone is not a match; the date of birth must be compared too.
+      const noDob = await post(`${srv.url}/lookup`, { nin: '12345678901', match: { firstName: 'Adaeze', lastName: 'Okafor' } });
+      assert.equal(noDob.body.match.matches, false);
       assert.equal(ok.body.data, undefined);
       assert.ok(!JSON.stringify(ok.body).includes('0803'), 'no phone number');
     } finally {

@@ -55,6 +55,8 @@ Last updated: 2026-12-07, after commit `77c77f1` (customer dashboard).
 | S-04: a super admin can turn off another user's two-step sign-in (users table, "Turn off two-step"), audit-logged as `MFA_RESET_BY_ADMIN`. Not their own: another super admin, or the Firebase console, must. | A stolen session cannot remove the factor that protects it. | Done. **(decide later: owner)** if there is only one super admin, recovery is the Firebase console. |
 | S-04: deleted the dead phone-MFA pages (`/auth/mfa/*`, `MFAEnrollment`, `MFAVerification`, `MFAModal`, `MFAHelper`), `POST /api/login` (custom tokens; nothing called it) and the `/api/auth/verify-mfa` limiter for a route that never existed. | Audit S-04/U-07. | Done. Accounts with an old **phone** factor now see "ask a super admin to turn off two-step sign-in" at the code step, instead of being refused outright. |
 | QR codes are drawn in the browser with `uqr` (0.1.2, MIT, no dependencies). | The TOTP secret must never go to a third-party QR image service. | Done. New dependency: run `npm install` after pulling. |
+| S-08: the server decides and saves "verified" at submit, from the registry result it already holds; the browser's flag is discarded; the matcher fails closed. Forms that do not pass are saved and flagged for a manual check, never rejected. | A customer could mark their own form verified. | Done on branch `wip/identity-trust` (not merged). Ten owner decisions in `IDENTITY-DATA.md` section 4. |
+| S-10: uploaded NIN/BVN/CAC columns are stored masked (last 4) with one encrypted copy; cached registry results keep only the used fields and expire after 30 days. | Plain numbers sat beside the encrypted ones. | Done on `wip/identity-trust`. Owner must (a) approve the clean-up script for old data and (b) switch on Firestore TTL. See `IDENTITY-DATA.md`. |
 
 ## 3. What is built (commits on this branch, oldest first)
 
@@ -122,6 +124,10 @@ The critical fixes are on this branch only. To put them live (staging first):
    autofill changed on both sides.
 4. After deploying, check in the admin users screen for staff whose role became `default` (S-01
    side effect) and any pending `roleRequest`s, and set their roles.
+5. Identity data (`IDENTITY-DATA.md`, once `wip/identity-trust` is merged and deployed): switch on
+   the Firestore TTL policy for `verified-identities.expiresAt`, and approve (or not) a run of
+   `apps/backend/scripts/strip-plaintext-identity.cjs` on old data. It has only ever been run on
+   the emulator.
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -183,8 +189,9 @@ Decisions made without the owner are marked **(decide later: owner)**. Add to th
    routes only; that baseline was already out of date on this branch before.
 3. **Remaining High audit items:** S-05 (sessions survive disabling or role change:
    `verifyIdToken(token, true)`, revoke on change), S-06/S-07 (claims role reading KYC/CDD/NFIU,
-   hard deletes, `/api/update-claim-status`), S-08, S-10, S-11, L-02, L-04, L-06, L-07, U-01..U-04,
-   P-01.
+   hard deletes, `/api/update-claim-status`), S-11, L-02, L-04, L-06, L-07, U-01..U-04,
+   P-01. (S-08 and S-10 are done on `wip/identity-trust`; what they leave open is in
+   `IDENTITY-DATA.md` section 5.)
 4. **Navigation:** on phones the navbar wraps "NEM Forms" onto two lines; redo the navbar and
    footer for the new landing page and dashboard.
 5. **Registration wall** quick fix (L-01): guest-first, as recommended in `REGISTRATION-WALL.md`.

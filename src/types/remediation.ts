@@ -100,6 +100,8 @@ export interface IdentityEntry {
   policyNumber?: string;         // Extracted policy number if available (required for IES integration)
   
   // Enhanced identity fields (Requirement 18)
+  // Stored encrypted. The API returns them masked, last four characters only ("*******8901").
+  // The same columns inside `data` are masked too (audit S-10).
   bvn?: string;                  // Bank Verification Number (required for Individual)
   nin?: string;                  // National Identification Number (optional - pre-filled or verified)
   cac?: string;                  // Corporate Affairs Commission number (optional - pre-filled or verified)
@@ -113,8 +115,7 @@ export interface IdentityEntry {
   verificationType?: VerificationType;
   status: EntryStatus;
   
-  // Token for verification link
-  token?: string;
+  // Verification link. The token itself is never sent to the browser (audit S-10).
   tokenExpiresAt?: Date;
   
   // Verification results (appended data)

@@ -11,7 +11,9 @@ const { initializeApp } = req('firebase-admin/app');
 const { getFirestore, Timestamp } = req('firebase-admin/firestore');
 const { encryptData, decryptData } = require(path.join(ROOT, 'apps/backend/server-utils/encryption.cjs'));
 
-const API = 'http://localhost:3002';
+// Ports come from the env file (defaults: backend 3002, Vite 5173, emulator defaults).
+const API = `http://localhost:${process.env.PORT || 3002}`;
+const ORIGIN = process.env.FRONTEND_URL || 'http://localhost:5173';
 initializeApp({ projectId: 'demo-nemforms' });
 const db = getFirestore();
 const results = [];
@@ -19,7 +21,7 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ?
 
 const tag = String(Date.now()).slice(-8);
 const nin = (n) => `3${tag}${n}`.slice(0, 11).padEnd(11, '0'); // unique per run; never ends in 98/99
-const headers = { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' };
+const headers = { 'Content-Type': 'application/json', Origin: ORIGIN };
 const get = async (t) => (await fetch(`${API}/api/identity/verify/${t}`, { headers })).json();
 const post = async (t, identityNumber) => (await fetch(`${API}/api/identity/verify/${t}`, { method: 'POST', headers, body: JSON.stringify({ identityNumber }) })).json();
 

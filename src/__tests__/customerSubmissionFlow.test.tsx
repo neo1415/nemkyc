@@ -381,8 +381,31 @@ describe('account-bound customer submission flow', () => {
     const checkBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(checkBody.match).toEqual({ firstName: 'Ada', lastName: 'Okafor', dateOfBirth: '1990-05-15', gender: 'Female' });
     const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
-    expect(submitted.verified).toBe(true);
+    // Audit S-08: the browser claims nothing about verification; the server decides and records it.
+    expect(submitted.verified).toBeUndefined();
     expect(submitted.verificationData).toBeUndefined();
+    expect(result.current.showSuccess).toBe(true);
+  });
+
+  it('submits for manual review when a detail could not be compared (nothing for the customer to fix)', async () => {
+    authenticate();
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(successResponse({
+        status: true,
+        match: { matches: false, mismatches: [], warnings: [], fields: [], inconclusive: ['The NIN record has no readable date of birth.'] },
+      }))
+      .mockResolvedValueOnce(successResponse({ csrfToken: 'csrf-token' }))
+      .mockResolvedValueOnce(successResponse({ success: true, ticketId: 'ICD-3' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useEnhancedFormSubmit({ formType: 'Individual CDD' }));
+    await act(async () => { await result.current.handleSubmit({ ...individualCdd }); });
+    await act(async () => { await result.current.confirmSubmit(); });
+
+    const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
+    expect(submitted.reviewRequired).toBe(true);
+    expect(submitted.verified).toBeUndefined();
+    expect(result.current.showVerificationMismatch).toBe(false);
     expect(result.current.showSuccess).toBe(true);
   });
 
@@ -421,7 +444,7 @@ describe('account-bound customer submission flow', () => {
     expect(fetchMock.mock.calls[2][0]).toContain('/api/submit-form');
     const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
     expect(submitted.reviewRequired).toBe(true);
-    expect(submitted.verified).toBe(false);
+    expect(submitted.verified).toBeUndefined();
     expect(submitted.reviewReasons.join(' ')).toMatch(/NIN check not completed/);
     expect(result.current.showError).toBe(false);
     expect(result.current.showSuccess).toBe(true);

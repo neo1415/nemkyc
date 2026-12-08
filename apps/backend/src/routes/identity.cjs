@@ -3,6 +3,7 @@
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
 const attemptRules = require('../../server-utils/identityAttempts.cjs');
+const identityRedaction = require('../../server-utils/identityRedaction.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -644,6 +645,19 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
     
     console.log(`✅ Server-side validation passed for list "${name}"`);
     
+    // Audit S-10: NIN/BVN/CAC numbers are stored once, encrypted. The uploaded row keeps only a
+    // masked copy for display. If encryption fails nothing is stored (never fall back to plain text).
+    let protectedRows;
+    try {
+      protectedRows = entries.map((row) => identityRedaction.protectIdentityColumns(row, encryptData));
+    } catch (encryptionError) {
+      console.error('❌ Could not encrypt identity numbers; list not created:', encryptionError.message);
+      return res.status(500).json({
+        error: 'Failed to create list',
+        message: 'We could not protect the identity numbers in this file, so nothing was saved. Please try again or contact support.'
+      });
+    }
+
     // Create list document
     const listRef = db.collection('identity-lists').doc();
     const listId = listRef.id;
@@ -750,53 +764,12 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
         ? String(entryData[policyColumn]).trim() 
         : null;
       
-      // Encrypt sensitive identity fields if present (NDPR compliance)
-      // Check for NIN, BVN, CAC in the entry data
-      const sensitiveFields = {};
-      
-      // Check for NIN field (various possible column names)
-      const ninValue = entryData.nin || entryData.NIN || entryData.Nin || 
-                       entryData['NIN'] || entryData['nin'] || null;
-      if (ninValue && String(ninValue).trim() && !isEmptyValue(ninValue)) {
-        try {
-          const encrypted = encryptData(String(ninValue).trim());
-          sensitiveFields.nin = encrypted;
-          console.log(`🔒 Encrypted NIN for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN for entry ${index + 1}:`, err.message);
-        }
-      }
-      
-      // Check for BVN field
-      const bvnValue = entryData.bvn || entryData.BVN || entryData.Bvn || 
-                       entryData['BVN'] || entryData['bvn'] || null;
-      if (bvnValue && String(bvnValue).trim() && !isEmptyValue(bvnValue)) {
-        try {
-          const encrypted = encryptData(String(bvnValue).trim());
-          sensitiveFields.bvn = encrypted;
-          console.log(`🔒 Encrypted BVN for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt BVN for entry ${index + 1}:`, err.message);
-        }
-      }
-      
-      // Check for CAC field
-      const cacValue = entryData.cac || entryData.CAC || entryData.Cac || 
-                       entryData['CAC'] || entryData['cac'] || null;
-      if (cacValue && String(cacValue).trim() && !isEmptyValue(cacValue)) {
-        try {
-          const encrypted = encryptData(String(cacValue).trim());
-          sensitiveFields.cac = encrypted;
-          console.log(`🔒 Encrypted CAC for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC for entry ${index + 1}:`, err.message);
-        }
-      }
-      
+      const { data: maskedRow, encrypted: sensitiveFields } = protectedRows[index];
+
       const entry = {
         id: entryId,
         listId: listId,
-        data: entryData, // Store all original columns
+        data: maskedRow, // All original columns; identity numbers masked (the encrypted copies are below)
         email: (email || '').toString().trim().toLowerCase(),
         displayName: displayName,
         policyNumber: policyNumber,
@@ -1024,19 +997,29 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
     // Get all matching entries (we'll filter and paginate in memory for search)
     const entriesSnapshot = await query.orderBy('createdAt', 'desc').get();
     
+    const maskedColumns = (row) => {
+      const masked = { ...(row || {}) };
+      for (const { column, value } of identityRedaction.plaintextIdentityColumns(row)) {
+        masked[column] = identityRedaction.maskIdentityNumber(value);
+      }
+      return masked;
+    };
+
     let entries = entriesSnapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         listId: data.listId,
-        data: data.data,
+        // Audit S-10: the customer's link token is never returned, and identity numbers leave the
+        // server masked (also for entries saved before the numbers were masked at rest).
+        data: maskedColumns(data.data),
         email: data.email,
         verificationType: data.verificationType,
         status: data.status,
-        token: data.token,
         tokenExpiresAt: data.tokenExpiresAt?.toDate?.() ? data.tokenExpiresAt.toDate().toISOString() : data.tokenExpiresAt,
-        nin: data.nin,
-        cac: data.cac,
+        nin: identityRedaction.maskedIdentityNumberOf(data, 'nin', decryptData),
+        bvn: identityRedaction.maskedIdentityNumberOf(data, 'bvn', decryptData),
+        cac: identityRedaction.maskedIdentityNumberOf(data, 'cac', decryptData),
         cacCompanyName: data.cacCompanyName,
         verifiedAt: data.verifiedAt?.toDate?.() ? data.verifiedAt.toDate().toISOString() : data.verifiedAt,
         linkSentAt: data.linkSentAt?.toDate?.() ? data.linkSentAt.toDate().toISOString() : data.linkSentAt,
@@ -1358,11 +1341,11 @@ app.post('/api/identity/lists/:listId/analyze-send-links', requireAuth, requireB
       let identityValue = null;
       
       if (verificationType === 'NIN') {
-        identityValue = entry.data?.nin || entry.nin;
+        identityValue = readIdentityNumber(entry, 'nin');
       } else if (verificationType === 'BVN') {
-        identityValue = entry.data?.bvn || entry.bvn;
+        identityValue = readIdentityNumber(entry, 'bvn');
       } else if (verificationType === 'CAC') {
-        identityValue = entry.data?.cac || entry.cac;
+        identityValue = readIdentityNumber(entry, 'cac');
       }
       
       // If THIS entry has identity data and it's verified, skip sending link
@@ -1621,11 +1604,11 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
           let identityValue = null;
           
           if (verificationType === 'NIN') {
-            identityValue = entry.data?.nin || entry.nin;
+            identityValue = readIdentityNumber(entry, 'nin');
           } else if (verificationType === 'BVN') {
-            identityValue = entry.data?.bvn || entry.bvn;
+            identityValue = readIdentityNumber(entry, 'bvn');
           } else if (verificationType === 'CAC') {
-            identityValue = entry.data?.cac || entry.cac;
+            identityValue = readIdentityNumber(entry, 'cac');
           }
           
           // Check for duplicates if we have identity value
@@ -3200,6 +3183,25 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       console.log(`✅ Verification successful, proceeding with data storage`);
       
       // Success - update entry with verified data and validation details (Requirement 20.8, 20.9)
+      // Audit S-10: the number is stored encrypted or not at all, and the match record keeps only
+      // which fields agreed, not the registry's values.
+      let encryptedNumber;
+      try {
+        encryptedNumber = encryptData(identityNumber);
+      } catch (err) {
+        console.error('❌ Could not encrypt the verified number; entry not marked verified:', err.message);
+        await entryRef.update({
+          verificationAttempts: currentAttempts,
+          lastAttemptError: 'The verified number could not be stored securely',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        return res.status(500).json({
+          success: false,
+          error: 'We could not save your verification just now. This try has not been counted. Please try again in a few minutes.',
+          attemptsRemaining: maxAttempts - currentAttempts
+        });
+      }
+
       const updateData = {
         status: 'verified',
         verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -3209,38 +3211,21 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           fieldsValidated: verificationResult.fieldsValidated || [],
           failedFields: [],
           validationSuccess: true,
-          matchDetails: verificationResult.matchDetails || null
+          matchDetails: identityRedaction.matchOutcomeOnly(verificationResult.matchDetails)
         }
       };
-      
-      // Encrypt identity numbers before storing (NDPR compliance)
+
       if (verificationType === 'NIN') {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.nin = encrypted;
-          console.log(`🔒 Encrypted NIN before storage`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN:`, err.message);
-          // Store unencrypted as fallback (should not happen in production)
-          updateData.nin = identityNumber;
-        }
+        updateData.nin = encryptedNumber;
       } else {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.cac = encrypted;
-          console.log(`🔒 Encrypted CAC before storage`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC:`, err.message);
-          // Store unencrypted as fallback (should not happen in production)
-          updateData.cac = identityNumber;
-        }
+        updateData.cac = encryptedNumber;
         // Store company name from data if available
         const companyName = data.companyName || data.company_name || data['Company Name'] || data.CompanyName || '';
         if (companyName) {
           updateData.cacCompanyName = companyName;
         }
       }
-      
+
       await entryRef.update(updateData);
       
       // Update list statistics
@@ -3514,8 +3499,19 @@ app.get('/api/identity/lists/:listId/export', requireAuth, requireBrokerOrAdmin,
       const row = [];
       
       // Add original column values
+      // Identity columns hold a mask at rest (audit S-10); the export, which is for authorised
+      // staff and brokers, fills them from the encrypted copies so the file is complete.
       for (const col of originalColumns) {
-        const value = entry.data ? entry.data[col] : '';
+        let value = entry.data ? entry.data[col] : '';
+        const kind = identityRedaction.identityColumnKind(col);
+        if (kind && value) {
+          try {
+            value = identityRedaction.identityNumberOf(entry, kind, decryptData) || value;
+          } catch (err) {
+            console.error(`❌ Failed to decrypt ${kind} for export:`, err.message);
+            value = '[ENCRYPTED]';
+          }
+        }
         row.push(escapeCSV(value));
       }
       
@@ -3860,8 +3856,8 @@ app.post('/api/identity/entries/:entryId/retry-verification', requireAuth, requi
     
     // Determine verification type
     const verificationType = entry.verificationType || 
-      (entry.data.nin || entry.data.NIN ? 'NIN' : 
-       entry.data.cac || entry.data.CAC ? 'CAC' : null);
+      (readIdentityNumber(entry, 'nin') ? 'NIN' : 
+       readIdentityNumber(entry, 'cac') ? 'CAC' : null);
     
     if (!verificationType) {
       return res.status(400).json({
@@ -4589,6 +4585,20 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
   }
 }
 
+/** The entry's NIN / BVN / CAC in plain text, or null (also null when it cannot be decrypted). */
+function readIdentityNumber(entry, kind) {
+  try {
+    return readIdentityNumberOrThrow(entry, kind);
+  } catch (err) {
+    console.error(`❌ Failed to decrypt ${kind} for an identity entry:`, err.message);
+    return null;
+  }
+}
+
+function readIdentityNumberOrThrow(entry, kind) {
+  return identityRedaction.identityNumberOf(entry, kind, decryptData);
+}
+
 // Helper function to process a single entry
 async function processSingleEntry(entry, entryId, listId, userId, ipData, userAgent, skipDuplicateCheck = false) {
   const entryRef = db.collection('identity-entries').doc(entryId);
@@ -4628,53 +4638,15 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     };
   }
   
-  // Check if entry has pre-filled identity data
-  let hasNIN = entry.data?.nin || entry.data?.NIN || entry.data?.Nin || entry.data?.['NIN'] || entry.nin;
-  let hasBVN = entry.data?.bvn || entry.data?.BVN || entry.data?.Bvn || entry.data?.['BVN'] || entry.bvn;
-  let hasCAC = entry.data?.cac || entry.data?.CAC || entry.data?.Cac || entry.data?.['CAC'] || 
-               entry.data?.['CAC Number'] || entry.data?.['cac number'] || entry.data?.['Cac Number'] || entry.cac;
-  
-  // 🔍 DIAGNOSTIC LOGGING - Log field detection results
-  console.log(`   Field detection results:`);
-  console.log(`     hasNIN: ${hasNIN ? `YES (${typeof hasNIN === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  console.log(`     hasBVN: ${hasBVN ? `YES (${typeof hasBVN === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  console.log(`     hasCAC: ${hasCAC ? `YES (${typeof hasCAC === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  
-  // Decrypt encrypted identity fields if present
-  if (hasNIN && isEncrypted(hasNIN)) {
-    try {
-      hasNIN = decryptData(hasNIN.encrypted, hasNIN.iv);
-      console.log(`🔓 Decrypted NIN for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt NIN for entry ${entryId}:`, err.message);
-      hasNIN = null;
-    }
-  }
-  
-  if (hasBVN && isEncrypted(hasBVN)) {
-    try {
-      hasBVN = decryptData(hasBVN.encrypted, hasBVN.iv);
-      console.log(`🔓 Decrypted BVN for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt BVN for entry ${entryId}:`, err.message);
-      hasBVN = null;
-    }
-  }
-  
-  if (hasCAC && isEncrypted(hasCAC)) {
-    try {
-      hasCAC = decryptData(hasCAC.encrypted, hasCAC.iv);
-      console.log(`🔓 Decrypted CAC for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt CAC for entry ${entryId}:`, err.message);
-      hasCAC = null;
-    }
-  }
-  
+  // Pre-filled identity numbers: the encrypted copies (or plain text on entries saved before S-10).
+  const hasNIN = readIdentityNumber(entry, 'nin');
+  const hasBVN = readIdentityNumber(entry, 'bvn');
+  const hasCAC = readIdentityNumber(entry, 'cac');
+  console.log(`   Identity numbers on entry: NIN ${hasNIN ? 'yes' : 'no'}, BVN ${hasBVN ? 'yes' : 'no'}, CAC ${hasCAC ? 'yes' : 'no'}`);
+
   // Skip if no identity data pre-filled
   if (!hasNIN && !hasBVN && !hasCAC) {
     console.log(`⏭️ SKIPPING entry ${entryId}: No identity data found`);
-    console.log(`   Checked fields: entry.data?.nin, entry.data?.NIN, entry.nin, entry.data?.bvn, entry.data?.BVN, entry.bvn, entry.data?.cac, entry.data?.CAC, entry.cac`);
     return {
       entryId,
       email: entry.email,
@@ -4694,39 +4666,6 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     verificationType = 'NIN';
     identityNumber = hasNIN || hasBVN;
     
-    // 🔍 DIAGNOSTIC: Check data type and convert to string if needed
-    console.log(`   Raw identity data type: ${typeof identityNumber}`);
-    console.log(`   Raw identity data value:`, identityNumber);
-    
-    // Convert to string if it's an object or other type
-    if (typeof identityNumber === 'object' && identityNumber !== null) {
-      // If it's an encrypted object, it should have been decrypted already
-      // If it's still an object, try to extract the value
-      if (identityNumber.value) {
-        identityNumber = String(identityNumber.value);
-      } else if (identityNumber.encrypted) {
-        console.log(`⚠️ WARNING: Identity data is still encrypted object, attempting to decrypt...`);
-        try {
-          identityNumber = decryptData(identityNumber.encrypted, identityNumber.iv);
-        } catch (err) {
-          console.error(`❌ Failed to decrypt identity data:`, err.message);
-          return {
-            entryId,
-            email: entry.email,
-            status: 'skipped',
-            reason: 'decryption_failed'
-          };
-        }
-      } else {
-        // Try to convert object to string
-        identityNumber = String(identityNumber);
-      }
-    } else if (typeof identityNumber !== 'string') {
-      identityNumber = String(identityNumber);
-    }
-    
-    console.log(`   Type: NIN/BVN, Value: ${identityNumber.substring(0, 4)}***`);
-    
     verificationData = {
       firstName: entry.data?.firstName || entry.data?.['First Name'] || entry.data?.['first name'],
       lastName: entry.data?.lastName || entry.data?.['Last Name'] || entry.data?.['last name'],
@@ -4738,36 +4677,6 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     verificationType = 'CAC';
     identityNumber = hasCAC;
     
-    // 🔍 DIAGNOSTIC: Check data type and convert to string if needed
-    console.log(`   Raw CAC data type: ${typeof identityNumber}`);
-    console.log(`   Raw CAC data value:`, identityNumber);
-    
-    // Convert to string if it's an object or other type
-    if (typeof identityNumber === 'object' && identityNumber !== null) {
-      if (identityNumber.value) {
-        identityNumber = String(identityNumber.value);
-      } else if (identityNumber.encrypted) {
-        console.log(`⚠️ WARNING: CAC data is still encrypted object, attempting to decrypt...`);
-        try {
-          identityNumber = decryptData(identityNumber.encrypted, identityNumber.iv);
-        } catch (err) {
-          console.error(`❌ Failed to decrypt CAC data:`, err.message);
-          return {
-            entryId,
-            email: entry.email,
-            status: 'skipped',
-            reason: 'decryption_failed'
-          };
-        }
-      } else {
-        identityNumber = String(identityNumber);
-      }
-    } else if (typeof identityNumber !== 'string') {
-      identityNumber = String(identityNumber);
-    }
-    
-    console.log(`   Type: CAC, Value: ${identityNumber}`);
-    
     verificationData = {
       companyName: entry.data?.companyName || entry.data?.['Company Name'] || entry.data?.['company name'],
       registrationNumber: entry.data?.registrationNumber || entry.data?.['Registration Number'] || entry.data?.['registration number'],
@@ -4778,7 +4687,7 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
   
   // Validate identity number format
   if (verificationType === 'NIN' && !/^\d{11}$/.test(identityNumber)) {
-    console.log(`⏭️ SKIPPING entry ${entryId}: Invalid NIN format (expected 11 digits, got: ${identityNumber})`);
+    console.log(`⏭️ SKIPPING entry ${entryId}: Invalid NIN format (expected 11 digits)`);
     return {
       entryId,
       email: entry.email,
@@ -5090,40 +4999,29 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     
     // Handle verification result
     if (verificationResult.success) {
+      // Audit S-10: stored encrypted or not at all. A failure here throws to the catch below,
+      // which marks the entry failed instead of saving the number in plain text.
+      const encryptedNumber = encryptData(identityNumber);
       const updateData = {
         status: 'verified',
         verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         verificationDetails: {
           validationSuccess: true,
-          matchDetails: verificationResult.matchDetails || null,
+          matchDetails: identityRedaction.matchOutcomeOnly(verificationResult.matchDetails),
           verifiedVia: 'bulk_verify'
         }
       };
-      
+
       if (verificationType === 'NIN') {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.nin = encrypted;
-          console.log(`🔒 Encrypted NIN before storage for entry ${entryId}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN for entry ${entryId}:`, err.message);
-          updateData.nin = identityNumber;
-        }
+        updateData.nin = encryptedNumber;
       } else {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.cac = encrypted;
-          console.log(`🔒 Encrypted CAC before storage for entry ${entryId}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC for entry ${entryId}:`, err.message);
-          updateData.cac = identityNumber;
-        }
+        updateData.cac = encryptedNumber;
         if (verificationData.companyName) {
           updateData.cacCompanyName = verificationData.companyName;
         }
       }
-      
+
       await entryRef.update(updateData);
       clearSensitiveData(identityNumber);
       
@@ -5295,54 +5193,27 @@ app.post('/api/identity/lists/:listId/analyze-bulk-verify', requireAuth, require
       let verificationType = null;
       let identityValue = null;
       
-      // Priority 1: NIN
-      // Check encrypted field first, then data object with various column name variations
-      if (entry.nin) {
-        verificationType = 'NIN';
-        identityValue = entry.nin;
-      } else if (entry.data?.nin || entry.data?.NIN || entry.data?.Nin || entry.data?.['NIN']) {
-        verificationType = 'NIN';
-        identityValue = entry.data.nin || entry.data.NIN || entry.data.Nin || entry.data['NIN'];
+      // Priority 1: NIN, then CAC (BVN is not verified on its own for now). An entry whose
+      // number cannot be decrypted is counted as having an invalid format.
+      try {
+        const nin = readIdentityNumberOrThrow(entry, 'nin');
+        const cac = nin ? null : readIdentityNumberOrThrow(entry, 'cac');
+        if (nin) {
+          verificationType = 'NIN';
+          identityValue = nin;
+        } else if (cac) {
+          verificationType = 'CAC';
+          identityValue = cac;
+        }
+      } catch (decryptError) {
+        console.error(`Failed to decrypt identity number for entry ${entryId}:`, decryptError.message);
+        skipReasons.invalid_format++;
+        continue;
       }
-      // Priority 2: BVN (COMMENTED OUT - may be enabled later)
-      // else if (entry.bvn) {
-      //   verificationType = 'BVN';
-      //   identityValue = entry.bvn;
-      // } else if (entry.data?.bvn || entry.data?.BVN || entry.data?.Bvn || entry.data?.['BVN']) {
-      //   verificationType = 'BVN';
-      //   identityValue = entry.data.bvn || entry.data.BVN || entry.data.Bvn || entry.data['BVN'];
-      // }
-      // Priority 3: CAC
-      else if (entry.cac) {
-        verificationType = 'CAC';
-        identityValue = entry.cac;
-      } else if (entry.data?.cac || entry.data?.CAC || entry.data?.Cac || entry.data?.['CAC'] || 
-                 entry.data?.['CAC Number'] || entry.data?.['cac number'] || entry.data?.['Cac Number']) {
-        verificationType = 'CAC';
-        identityValue = entry.data.cac || entry.data.CAC || entry.data.Cac || entry.data['CAC'] || 
-                        entry.data['CAC Number'] || entry.data['cac number'] || entry.data['Cac Number'];
-      }
-      
+
       // Skip if no identity data
       if (!verificationType || !identityValue) {
         skipReasons.no_identity_data++;
-        continue;
-      }
-      
-      // Convert to string if needed and decrypt if encrypted
-      if (typeof identityValue === 'number') {
-        identityValue = String(identityValue);
-      } else if (typeof identityValue === 'object' && identityValue.encrypted) {
-        // Decrypt encrypted identity data
-        try {
-          identityValue = decryptData(identityValue.encrypted, identityValue.iv);
-        } catch (decryptError) {
-          console.error(`Failed to decrypt ${verificationType} for entry ${entryId}:`, decryptError.message);
-          skipReasons.invalid_format++;
-          continue;
-        }
-      } else if (typeof identityValue !== 'string') {
-        skipReasons.invalid_format++;
         continue;
       }
       
