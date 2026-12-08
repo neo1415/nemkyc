@@ -3,6 +3,7 @@
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
 const { escapeHtml, generateAccountLinkEmail } = require('../../server-utils/emailTemplates.cjs');
+const { recipientOf, formLabel } = require('../../server-utils/decisionEmail.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields, isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
@@ -1390,7 +1391,9 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     const { collection, id } = req.params;
     validateCollectionName(collection);
     if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
-    const { status, comment, userEmail, formType } = req.body;
+    // The customer's address and the form's name come from the stored submission, never from
+    // the request (audit S-20).
+    const { status, comment } = req.body;
     const updaterUid = req.user.uid;
     
     console.log('👤 Status update by:', req.user.email, 'Role:', req.user.role);
@@ -1419,6 +1422,9 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     }
     
     await db.collection(collection).doc(id).update(updateData);
+
+    const userEmail = recipientOf(docBefore.data()).email;
+    const formType = formLabel(collection);
 
     // 📝 LOG THE STATUS UPDATE EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1449,8 +1455,8 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
       }
     });
 
-    // Send status update email if user email provided
-    if (userEmail && formType) {
+    // Email the customer at the address on the submission, for a decision only.
+    if (userEmail && (status === 'approved' || status === 'rejected')) {
       try {
         const isApproved = status === 'approved';
         const statusText = isApproved ? 'approved' : (status === 'rejected' ? 'rejected' : 'updated');
@@ -1465,16 +1471,16 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
               <h1 style="color: white; margin: 0;">NEM Insurance</h1>
             </div>
             <div style="padding: 20px; background: #f9f9f9;">
-              <h2 style="color: ${statusColor};">Your ${formType} has been ${statusText}! ${statusEmoji}</h2>
+              <h2 style="color: ${statusColor};">Your ${escapeHtml(formType)} has been ${statusText}! ${statusEmoji}</h2>
               
               <p>Dear Valued Customer,</p>
               
-              <p>We wanted to update you on the status of your <strong>${formType}</strong> submission.</p>
+              <p>We wanted to update you on the status of your <strong>${escapeHtml(formType)}</strong> submission.</p>
               
               <div style="background: #f0f8ff; padding: 15px; border-left: 4px solid ${statusColor}; margin: 20px 0;">
-                <p style="margin: 0;"><strong>New Status:</strong> ${status.charAt(0).toUpperCase() + status.slice(1)}</p>
-                <p style="margin: 5px 0 0 0;"><strong>Reference ID:</strong> ${id}</p>
-                ${comment ? `<p style="margin: 5px 0 0 0;"><strong>Notes:</strong> ${comment}</p>` : ''}
+                <p style="margin: 0;"><strong>New Status:</strong> ${escapeHtml(status.charAt(0).toUpperCase() + status.slice(1))}</p>
+                <p style="margin: 5px 0 0 0;"><strong>Reference ID:</strong> ${escapeHtml(id)}</p>
+                ${comment ? `<p style="margin: 5px 0 0 0;"><strong>Notes:</strong> ${escapeHtml(comment)}</p>` : ''}
               </div>
               
               <p>

@@ -22,11 +22,6 @@ export const API_ENDPOINTS = {
   SUBMIT_FORM: '/api/submit-form',
   FORMS: '/api/forms',
   
-  // Email
-  SEND_TO_USER: '/send-to-user',
-  SEND_TO_ADMIN_CLAIMS: '/send-to-admin-and-claims',
-  SEND_TO_ADMIN_COMPLIANCE: '/send-to-admin-and-compliance',
-  
   // Events
   EVENTS_LOGS: '/api/events-logs',
   

@@ -196,7 +196,14 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
    L-06, L-07, U-01, U-02, U-03, U-04, P-01, and Medium S-17 (identity lists/entries and remediation
-   batches/records are written only by the backend; `firestore.rules`, e2e `identity-rules.cjs`). The 12 admin tables share one cell formatter
+   batches/records are written only by the backend; `firestore.rules`, e2e `identity-rules.cjs`). S-20: staff
+   emails go only to the address stored on the submission, with escaped text and no attachments; the
+   four routes that mailed client-chosen addresses with client HTML are removed
+   (`server-utils/decisionEmail.cjs`, `POST /send-claim-approval-email`, e2e `decision-email.cjs`).
+   The approval/rejection email now names the right form (it always said "claim") and is sent only
+   for approved or rejected. `xss-clean` stays: it still cleans query strings. Note: the unused
+   `PUT /api/forms/:collection/:id/status` validator rejects collection names with capitals
+   (all KYC/CDD forms) and wants an `updaterUid` it then ignores; harmless while nothing calls it. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items

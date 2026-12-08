@@ -1717,9 +1717,6 @@ app.use((req, res, next) => {
     req.path === '/api/logout' ||
     req.path === '/listenForUpdates' ||
     req.path === '/csrf-token' ||
-    req.path === '/send-to-user' ||
-    req.path === '/send-to-admin-and-claims' ||
-    req.path === '/send-to-admin-and-compliance' ||
     req.path === '/api/exchange-token' ||
     req.path === '/api/register' ||       // Registration doesn't need CSRF (user not authenticated yet)
     req.path === '/api/verify/nin' ||    // Demo NIN verification
@@ -1782,10 +1779,6 @@ app.use('/submit-claim-burglary', submissionLimiter);
 app.use('/submit-claim-all-risk', submissionLimiter);
 
 // Email endpoints
-app.use('/send-to-admin-and-compliance', emailLimiter);
-app.use('/send-to-admin-and-claims', emailLimiter);
-app.use('/send-to-user', emailLimiter);
-app.use('/send-status-update-email', emailLimiter);
 app.use('/send-claim-approval-email', emailLimiter);
 
 // Sensitive operations

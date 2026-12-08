@@ -1,341 +1,59 @@
 'use strict';
 
 /**
- * Staff email endpoints: notifications to admin/compliance/claims, and status/approval emails to
- * customers. Extracted verbatim from server.js.
+ * Staff email endpoint: tells a customer that staff approved or rejected their KYC, CDD or
+ * NFIU form (audit S-20). The recipient, name and form come from the stored submission, never
+ * from the request; the decision must already be saved on it; nothing is attached.
+ *
+ * Removed (no caller in the app, and they sent client-supplied HTML and attachments to
+ * client-chosen addresses): /send-to-admin-and-compliance, /send-to-admin-and-claims,
+ * /send-to-user, /send-status-update-email. POST /api/update-claim-status was removed earlier
+ * (S-07); claims move only through the lifecycle API in claims.cjs, which sends its own emails.
  */
+
+const { staffCanAccessCollection, COMPLIANCE_COLLECTIONS } = require('../lib/formAccess.cjs');
+const { DECISIONS, recipientOf, decisionEmail } = require('../../server-utils/decisionEmail.cjs');
 
 module.exports = function register(app, ctx) {
-  const {
-    body,
-    getEmailsByRoles,
-    handleValidationErrors,
-    rateLimit,
-    requireAuth,
-    requireClaims,
-    requireCompliance,
-    sendEmail,
-  } = ctx;
+  const { db, rateLimit, requireAuth, requireClaims, sendEmail } = ctx;
 
-/**
- * Validation for email sending
- */
-const validateEmailRequest = [
-  body('userEmail')
-    .trim()
-    .notEmpty().withMessage('User email is required')
-    .isEmail().withMessage('Invalid email format')
-    .normalizeEmail(),
-  
-  body('formType')
-    .trim()
-    .notEmpty().withMessage('Form type is required')
-    .isString().withMessage('Form type must be a string'),
-  
-  body('userName')
-    .optional()
-    .trim()
-    .isString().withMessage('User name must be a string')
-    .isLength({ max: 100 }).withMessage('User name too long'),
-  
-  handleValidationErrors
-];
+  const staffEmailLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many email requests. Please wait before trying again.' }
+  });
 
-
-// POST /api/update-claim-status was removed (audit S-07). It wrote a status to any collection
-// under an approver uid taken from the request body. Claims now move only through the lifecycle
-// API in claims.cjs (POST /api/claims/:collection/:id/transition), which checks the officer's
-// assignment and records the authenticated caller as the actor.
-
-// ✅ 1. Admin + Compliance
-const staffEmailLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'Too many email requests. Please wait before trying again.' }
-});
-
-app.post('/send-to-admin-and-compliance', requireAuth, requireCompliance, staffEmailLimiter, async (req, res) => {
-  const { formType, formData, pdfAttachment } = req.body;
-
-  try {
-    // Get compliance + admin emails
-    const roles = ['compliance'];
-    const emails = await getEmailsByRoles(roles);
-    
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-        </div>
-        <div style="padding: 20px; background: #f9f9f9;">
-          <h2 style="color: #8B4513;">New ${formType} Submission</h2>
-          <p>A new <strong>${formType}</strong> form has been submitted and requires review.</p>
-          <p><strong>Submitter:</strong> ${formData?.name || formData?.companyName || 'N/A'}</p>
-          <p><strong>Email:</strong> ${formData?.email || 'N/A'}</p>
-          <p><strong>Document ID:</strong> ${formData?.documentId || 'N/A'}</p>
-          
-          <div style="margin: 20px 0; padding: 15px; background: #f0f8ff; border-left: 4px solid #8B4513;">
-            <p style="margin: 0;"><strong>Action Required:</strong> Please review this submission in the admin dashboard.</p>
-          </div>
-          
-          <p>
-            <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">Access Admin Dashboard</a>
-          </p>
-          
-          ${pdfAttachment ? '<p><strong>Note:</strong> The complete form details are attached as a PDF.</p>' : ''}
-          
-          <p>Best regards,<br>NEM Forms System</p>
-        </div>
-      </div>
-    `;
-
-    // Prepare attachments array
-    const attachments = [];
-    if (pdfAttachment) {
-      attachments.push({
-        filename: pdfAttachment.filename,
-        content: pdfAttachment.content,
-        encoding: pdfAttachment.encoding || 'base64'
-      });
+  // Body: { collection, id, status }. The path keeps its old name so deployed clients still reach it.
+  app.post('/send-claim-approval-email', requireAuth, requireClaims, staffEmailLimiter, async (req, res) => {
+    const { collection, id, status } = req.body || {};
+    if (typeof collection !== 'string' || typeof id !== 'string' || !id || !DECISIONS.has(status)) {
+      return res.status(400).json({ error: 'Send collection, id and a status of approved or rejected' });
+    }
+    if (!COMPLIANCE_COLLECTIONS.has(collection)) {
+      return res.status(400).json({ error: 'Only KYC, CDD and NFIU forms are approved here; claims use the claim steps' });
+    }
+    if (!staffCanAccessCollection(req.user, collection)) {
+      return res.status(403).json({ error: 'Forbidden' });
     }
 
-    // Send emails to all compliance + admin users
-    await sendEmail(emails, `New ${formType} Submission - Review Required`, html, attachments);
-    
-    res.status(200).json({ message: 'Emails sent to Compliance and Admin teams with PDF attachment' });
-  } catch (error) {
-    console.error('Error in /send-to-admin-and-compliance:', error);
-    res.status(500).json({ error: 'Email dispatch failed' });
-  }
-});
+    try {
+      const snap = await db.collection(collection).doc(id).get();
+      if (!snap.exists) return res.status(404).json({ error: 'Submission not found' });
+      const data = snap.data();
+      if (data.status !== status) {
+        return res.status(409).json({ error: `Save the ${status} status first; this submission is "${data.status || 'pending'}"` });
+      }
+      const { email, name } = recipientOf(data);
+      if (!email) return res.status(422).json({ error: 'This submission has no email address to write to' });
 
-// ✅ 2. Admin + Claims
-app.post('/send-to-admin-and-claims', requireAuth, requireClaims, staffEmailLimiter, async (req, res) => {
-  const { formType, formData, pdfAttachment } = req.body;
-
-  try {
-    // Get claims + admin emails
-    const roles = ['claims'];
-    const emails = await getEmailsByRoles(roles);
-    
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-        </div>
-        <div style="padding: 20px; background: #f9f9f9;">
-          <h2 style="color: #8B4513;">New ${formType} Submission</h2>
-          <p>A new <strong>${formType}</strong> claim has been submitted and requires processing.</p>
-          <p><strong>Claimant:</strong> ${formData?.nameOfInsured || formData?.insuredName || formData?.companyName || 'N/A'}</p>
-          <p><strong>Email:</strong> ${formData?.email || formData?.insuredEmail || 'N/A'}</p>
-          <p><strong>Document ID:</strong> ${formData?.documentId || 'N/A'}</p>
-          
-          <div style="margin: 20px 0; padding: 15px; background: #f0f8ff; border-left: 4px solid #8B4513;">
-            <p style="margin: 0;"><strong>Action Required:</strong> Please review and process this claim in the claims dashboard.</p>
-          </div>
-          
-          <p>
-            <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">Access Claims Dashboard</a>
-          </p>
-          
-          ${pdfAttachment ? '<p><strong>Note:</strong> The complete claim details are attached as a PDF.</p>' : ''}
-          
-          <p>Best regards,<br>NEM Claims Team</p>
-        </div>
-      </div>
-    `;
-
-    // Prepare attachments array
-    const attachments = [];
-    if (pdfAttachment) {
-      attachments.push({
-        filename: pdfAttachment.filename,
-        content: pdfAttachment.content,
-        encoding: pdfAttachment.encoding || 'base64'
-      });
+      const { subject, html } = decisionEmail({ collection, decision: status, name, siteUrl: process.env.FRONTEND_URL });
+      await sendEmail(email, subject, html);
+      res.status(200).json({ message: 'Email sent', status });
+    } catch (error) {
+      console.error('Error sending decision email:', error);
+      res.status(500).json({ error: 'The email was not sent' });
     }
-
-    // Send emails to all claims + admin users
-    await sendEmail(emails, `New ${formType} Claim - Processing Required`, html, attachments);
-    
-    res.status(200).json({ message: 'Emails sent to Claims and Admin teams with PDF attachment' });
-  } catch (error) {
-    console.error('Error in /send-to-admin-and-claims:', error);
-    res.status(500).json({ error: 'Email dispatch failed' });
-  }
-});
-
-// ✅ 3. User Confirmation
-// ✅ VALIDATED: Input validation applied
-app.post('/send-to-user', requireAuth, requireCompliance, staffEmailLimiter, validateEmailRequest, async (req, res) => {
-  const { userEmail, formType, userName } = req.body;
-
-  try {
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-        </div>
-        <div style="padding: 20px; background: #f9f9f9;">
-          <h2 style="color: #8B4513;">Form Submission Confirmed</h2>
-          <p>Dear ${userName || 'Valued Customer'},</p>
-          <p>Thank you for submitting your <strong>${formType}</strong> form. We have received your submission and it is currently being processed.</p>
-          <p>You can track your submission status by logging in:</p>
-          <p>
-            <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">Track Your Submission</a>
-          </p>
-          <p>We will notify you via email once your submission has been reviewed.</p>
-          <p>Best regards,<br>NEM Insurance Team</p>
-        </div>
-      </div>
-    `;
-
-    await sendEmail(userEmail, `${formType} Submission Confirmation`, html);
-    
-    res.status(200).json({ message: 'Confirmation email sent to user' });
-  } catch (error) {
-    console.error('Error in /send-to-user:', error);
-    res.status(500).json({ error: 'User confirmation email failed' });
-  }
-});
-
-// Status update email endpoint (existing functionality)
-app.post('/send-status-update-email', requireAuth, requireClaims, staffEmailLimiter, async (req, res) => {
-  const { userEmail, formType, status, userName, pdfAttachment } = req.body;
-
-  if (!userEmail || !formType || !status) {
-    return res.status(400).json({ error: 'Missing userEmail, formType, or status' });
-  }
-
-  try {
-    const isApproved = status === 'approved';
-    const statusText = isApproved ? 'approved' : 'rejected';
-    const statusColor = isApproved ? '#22c55e' : '#ef4444';
-    const statusEmoji = isApproved ? '🎉' : '❌';
-
-    const subject = `${formType} Claim ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`;
-    
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-        </div>
-        <div style="padding: 20px; background: #f9f9f9;">
-          <h2 style="color: ${statusColor};">Your ${formType} claim has been ${statusText}! ${statusEmoji}</h2>
-          
-          <p>Dear ${userName || 'Valued Customer'},</p>
-          
-          ${isApproved 
-            ? `<p>We are pleased to inform you that your <strong>${formType}</strong> claim has been <strong>approved</strong>.</p>
-               <p>Our claims team will contact you shortly with further details regarding the next steps.</p>`
-            : `<p>We regret to inform you that your <strong>${formType}</strong> claim has been <strong>rejected</strong>.</p>
-               <p>If you have any questions or would like to appeal this decision, please contact our claims team.</p>`
-          }
-          
-          <p>
-            <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">View Your Claims</a>
-          </p>
-          
-          ${isApproved ? '<p>Congratulations again!</p>' : '<p>Thank you for your understanding.</p>'}
-          
-          <p>Best regards,<br/>NEM Claims & Support Team</p>
-        </div>
-      </div>
-    `;
-
-    // Prepare attachments array
-    const attachments = [];
-    if (pdfAttachment) {
-      attachments.push({
-        filename: pdfAttachment.filename,
-        content: pdfAttachment.content,
-        encoding: pdfAttachment.encoding || 'base64'
-      });
-    }
-
-    await sendEmail(userEmail, subject, html, attachments);
-    
-    res.status(200).json({ 
-      message: `Claim ${statusText} email sent successfully`,
-      status: statusText 
-    });
-  } catch (error) {
-    console.error('Error sending claim status email:', error);
-    res.status(500).json({ 
-      error: 'Failed to send claim status email',
-      details: error.message 
-    });
-  }
-});
-
-// Alias endpoint for claim approval emails (same functionality as status update)
-app.post('/send-claim-approval-email', requireAuth, requireClaims, staffEmailLimiter, async (req, res) => {
-  const { userEmail, formType, status, userName, pdfAttachment } = req.body;
-
-  if (!userEmail || !formType || !status) {
-    return res.status(400).json({ error: 'Missing userEmail, formType, or status' });
-  }
-
-  try {
-    const isApproved = status === 'approved';
-    const statusText = isApproved ? 'approved' : 'rejected';
-    const statusColor = isApproved ? '#22c55e' : '#ef4444';
-    const statusEmoji = isApproved ? '🎉' : '❌';
-
-    const subject = `${formType} Claim ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`;
-    
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-        </div>
-        <div style="padding: 20px; background: #f9f9f9;">
-          <h2 style="color: ${statusColor};">Your ${formType} claim has been ${statusText}! ${statusEmoji}</h2>
-          
-          <p>Dear ${userName || 'Valued Customer'},</p>
-          
-          ${isApproved 
-            ? `<p>We are pleased to inform you that your <strong>${formType}</strong> claim has been <strong>approved</strong>.</p>
-               <p>Our claims team will contact you shortly with further details regarding the next steps.</p>`
-            : `<p>We regret to inform you that your <strong>${formType}</strong> claim has been <strong>rejected</strong>.</p>
-               <p>If you have any questions or would like to appeal this decision, please contact our claims team.</p>`
-          }
-          
-          <p>
-            <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">View Your Claims</a>
-          </p>
-          
-          ${isApproved ? '<p>Congratulations again!</p>' : '<p>Thank you for your understanding.</p>'}
-          
-          <p>Best regards,<br/>NEM Claims & Support Team</p>
-        </div>
-      </div>
-    `;
-
-    // Prepare attachments array
-    const attachments = [];
-    if (pdfAttachment) {
-      attachments.push({
-        filename: pdfAttachment.filename,
-        content: pdfAttachment.content,
-        encoding: pdfAttachment.encoding || 'base64'
-      });
-    }
-
-    await sendEmail(userEmail, subject, html, attachments);
-    
-    res.status(200).json({ 
-      message: `Claim ${statusText} email sent successfully`,
-      status: statusText 
-    });
-  } catch (error) {
-    console.error('Error sending claim status email:', error);
-    res.status(500).json({ 
-      error: 'Failed to send claim status email',
-      details: error.message 
-    });
-  }
-});
+  });
 };

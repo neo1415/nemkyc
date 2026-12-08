@@ -23,7 +23,7 @@ import { useToast } from '../../hooks/use-toast';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { otherAnswerKeys } from './otherAnswers';
-import { sendStatusUpdateNotification } from '../../services/emailService';
+import { sendDecisionEmail } from '../../services/emailService';
 import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import CorporateKYCViewer from './CorporateKYCViewer';
 import CorporateNFIUViewer from './CorporateNFIUViewer';
@@ -619,39 +619,15 @@ const FormViewer: React.FC = () => {
       setStatus(pendingStatus);
       setFormData(prev => prev ? { ...prev, status: pendingStatus } : null);
       
-      // Send email notification to the person who submitted the form
-      console.log('📧 Starting email notification process...');
-      console.log('📧 Submitted by:', formData?.submittedBy);
-      console.log('📧 Form email field:', formData?.email);
-      console.log('📝 Collection:', collection);
-      console.log('📊 Status:', pendingStatus);
-      
-      // Use submittedBy first (the user who submitted), fallback to form email field
-      const recipientEmail = formData?.submittedBy || formData?.email;
-      
-      if (recipientEmail) {
+      // Tell the customer. The server finds their email on the saved submission (audit S-20).
+      if (pendingStatus === 'approved' || pendingStatus === 'rejected') {
         try {
-          const formType = collection?.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || '';
-          console.log('📝 Form type formatted:', formType);
-          console.log('👤 User name:', formData.fullName || formData.firstName || formData.name);
-          console.log('📧 Sending to:', recipientEmail);
-          
-          console.log('📤 Calling sendStatusUpdateNotification...');
-          await sendStatusUpdateNotification(
-            recipientEmail, 
-            formType, 
-            pendingStatus,
-            formData.fullName || formData.firstName || formData.name
-          );
-          console.log('✅ Email notification sent successfully!');
+          await sendDecisionEmail(collection, id, pendingStatus);
         } catch (emailError) {
-          console.error('❌ Error sending status email:', emailError);
-          console.log('📧 Email error details:', JSON.stringify(emailError, null, 2));
-          // Don't fail the status update if email fails
+          // The status is saved either way; say the email did not go.
+          console.error('Decision email not sent:', emailError);
+          toast({ title: 'Status saved, but the customer was not emailed', description: String((emailError as Error).message || emailError), variant: 'destructive' });
         }
-      } else {
-        console.log('⚠️ No submitter email found in form data');
-        console.log('📋 Available form data keys:', Object.keys(formData));
       }
       
       toast({
