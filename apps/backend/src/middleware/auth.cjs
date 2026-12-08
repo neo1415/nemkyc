@@ -15,7 +15,9 @@ function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSec
 // SESSION CACHE (to reduce Firestore reads)
 // ========================================
 const sessionCache = new Map();
-const SESSION_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
+// Each instance caches sessions in its own memory. A disable or role change clears this instance's
+// cache at once; other instances pick it up when their copy expires, so keep this short (P-08).
+const SESSION_CACHE_TTL = 60 * 1000;
 
 /**
  * Resolves a session id to the user's profile (cached briefly). Returns null for unknown,

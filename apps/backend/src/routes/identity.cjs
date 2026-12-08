@@ -6,6 +6,8 @@ const attemptRules = require('../../server-utils/identityAttempts.cjs');
 const identityRedaction = require('../../server-utils/identityRedaction.cjs');
 const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
 
+const { createBulkJobStore } = require('../../server-utils/bulkJobStore.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     admin,
@@ -4218,8 +4220,9 @@ app.get('/api/identity/api-usage/alerts', requireAuth, requireAdmin, async (req,
  * Performance: 51.2 - Parallel batch processing, progress tracking, pause/resume
  */
 
-// In-memory job tracking for bulk verification
-const bulkVerificationJobs = new Map();
+// Bulk verification jobs: run in this server, state saved in Firestore so any instance can report,
+// pause or resume them, and a restart leaves them resumable (server-utils/bulkJobStore.cjs, P-08).
+const bulkVerificationJobs = createBulkJobStore({ db, toTimestamp: (ms) => admin.firestore.Timestamp.fromMillis(ms) });
 
 // In-memory cache for bulk verification analysis results
 // Structure: { analysisId: { listId, createdAt, expiresAt, totalEntries, entriesToVerify, costEstimate, identityTypeBreakdown } }
@@ -4328,9 +4331,8 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     progress: 0
   };
   
-  bulkVerificationJobs.set(jobId, jobData);
-  console.log(`✅ Job ${jobId} initialized and stored in bulkVerificationJobs Map`);
-  console.log(`Current jobs in map: ${Array.from(bulkVerificationJobs.keys()).join(', ')}`);
+  await bulkVerificationJobs.set(jobId, jobData);
+  console.log(`✅ Job ${jobId} initialized`);
   
   // Log bulk operation start
   try {
@@ -4361,9 +4363,9 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     
     // Process in batches
     for (let i = 0; i < entries.length; i += batchSize) {
-      // Check if job is paused
+      // Check if job is paused (the request may have reached another instance)
       let currentJob = bulkVerificationJobs.get(jobId);
-      if (currentJob && currentJob.paused) {
+      if (currentJob && (currentJob.paused || await bulkVerificationJobs.pauseRequested(jobId))) {
         console.log(`⏸️ Job ${jobId} paused at entry ${i}/${entries.length}`);
         currentJob.status = 'paused';
         currentJob.pausedAt = new Date();
@@ -4502,6 +4504,12 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     };
     
   } catch (error) {
+    // A pause stops the loop by throwing; the job is already marked paused and can be resumed.
+    // (It used to fall through here and be marked as an error, so resume always refused it.)
+    if (error.message === 'Job paused') {
+      const pausedJob = bulkVerificationJobs.get(jobId);
+      return { jobId, paused: true, processed: pausedJob?.processed || 0 };
+    }
     console.error('❌ Error during bulk verification:', error);
     const errorJob = bulkVerificationJobs.get(jobId);
     if (errorJob) {
@@ -5453,7 +5461,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     const { jobId } = req.params;
     const { includeDetails = 'false' } = req.query;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5491,6 +5499,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
       startedAt: job.startedAt,
       completedAt: job.completedAt || null,
       pausedAt: job.pausedAt || null,
+      interrupted: job.interrupted === true,
       error: job.error || null,
       costSavings: job.costSavings || {
         duplicatesSkipped: 0,
@@ -5533,7 +5542,7 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
   try {
     const { jobId } = req.params;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5558,9 +5567,8 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
       });
     }
     
-    // Set pause flag
-    job.paused = true;
-    bulkVerificationJobs.set(jobId, job);
+    // Set pause flag (read by the runner, on whichever instance it runs)
+    await bulkVerificationJobs.requestPause(jobId);
     
     console.log(`⏸️ Job ${jobId} pause requested by ${req.user.email}`);
     
@@ -5615,7 +5623,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
   try {
     const { jobId } = req.params;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5653,11 +5661,14 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
       data: doc.data()
     }));
     
-    // Reset pause flag and update status
+    // Reset pause flag and update status; this server now runs the job (it may have been started
+    // on another instance, or before a restart)
     job.paused = false;
     job.status = 'running';
     job.resumedAt = new Date();
-    bulkVerificationJobs.set(jobId, job);
+    delete job.interrupted;
+    job.details = job.details || [];
+    await bulkVerificationJobs.adopt(jobId, job);
     
     // Log bulk operation resume
     try {
@@ -5698,9 +5709,9 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
         
         // Process remaining entries in batches
         for (let i = 0; i < entries.length; i += job.batchSize) {
-          // Check if job is paused again
+          // Check if job is paused again (the request may have reached another instance)
           let currentJob = bulkVerificationJobs.get(jobId);
-          if (currentJob && currentJob.paused) {
+          if (currentJob && (currentJob.paused || await bulkVerificationJobs.pauseRequested(jobId))) {
             console.log(`⏸️ Job ${jobId} paused again at entry ${i}/${entries.length}`);
             currentJob.status = 'paused';
             currentJob.pausedAt = new Date();

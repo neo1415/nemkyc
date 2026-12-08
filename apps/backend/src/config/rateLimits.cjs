@@ -9,6 +9,7 @@ function createRateLimiters({ rateLimit, logRateLimitHit }) {
 
 // Authentication rate limiting - protects against brute force attacks
 const authLimiter = rateLimit({
+  name: 'auth',
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 10, // 10 attempts per 15 minutes (reasonable for legitimate users)
   message: {
@@ -38,6 +39,7 @@ const authLimiter = rateLimit({
 // the email gave unlimited failed attempts (audit S-21). Failures only; generous because mobile
 // carriers put many customers behind one address.
 const authIpLimiter = rateLimit({
+  name: 'auth-ip',
   windowMs: 15 * 60 * 1000,
   max: 50,
   standardHeaders: true,
@@ -55,6 +57,7 @@ const authIpLimiter = rateLimit({
 
 // Form submission rate limiting - prevents spam while allowing legitimate use
 const submissionLimiter = rateLimit({
+  name: 'submission',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 15, // 15 form submissions per hour (generous for legitimate users)
   message: {
@@ -82,6 +85,8 @@ const submissionLimiter = rateLimit({
 
 // General API rate limiting - prevents API abuse
 const apiLimiter = rateLimit({
+  name: 'api',
+  shared: false, // every request: sharing it would cost two Firestore writes per request
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200, // 200 requests per 15 minutes (very generous for normal use)
   message: {
@@ -95,6 +100,7 @@ const apiLimiter = rateLimit({
 
 // Strict rate limiting for sensitive operations
 const sensitiveOperationLimiter = rateLimit({
+  name: 'sensitive-operation',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 20, // 20 sensitive operations per hour
   message: {
@@ -107,6 +113,7 @@ const sensitiveOperationLimiter = rateLimit({
 
 // Email rate limiting - prevents email spam
 const emailLimiter = rateLimit({
+  name: 'email',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 10, // 10 emails per hour
   message: {
@@ -120,6 +127,7 @@ const emailLimiter = rateLimit({
 // Guest submissions are the most abusable public write we have. Applies only to requests that
 // carry a `guest` identity and no credentials.
 const guestProvisionLimiter = rateLimit({
+  name: 'guest-provision',
   windowMs: 60 * 60 * 1000,
   max: 20,
   standardHeaders: true,
@@ -135,6 +143,7 @@ const guestProvisionLimiter = rateLimit({
 
 // The optional "create an account" link for guests: each request can send one email.
 const guestAccountLimiter = rateLimit({
+  name: 'guest-account',
   windowMs: 60 * 60 * 1000,
   max: 30, // per IP; mobile carriers put many customers behind one address
   standardHeaders: true,
@@ -148,6 +157,7 @@ const guestAccountLimiter = rateLimit({
 });
 
 const publicFormSubmissionLimiter = rateLimit({
+  name: 'public-form-submission',
   windowMs: 60 * 60 * 1000,
   max: 60, // per IP; Nigerian mobile carriers put thousands of users behind one address
   standardHeaders: true,
@@ -161,6 +171,7 @@ const publicFormSubmissionLimiter = rateLimit({
 });
 
 const publicUploadLimiter = rateLimit({
+  name: 'public-upload',
   windowMs: 60 * 60 * 1000,
   max: 240, // per IP; a single CDD submission uploads 4-5 documents
   standardHeaders: true,

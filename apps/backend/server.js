@@ -7,7 +7,7 @@ const cors = require('cors');
 const crypto = require('crypto');
 const uuidv4 = crypto.randomUUID;
 require('dotenv').config();
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./server-utils/sharedRateLimit.cjs');
 const mongoSanitize = require('express-mongo-sanitize');
 const xss = require('xss-clean');
 const hpp = require('hpp');
@@ -1629,19 +1629,6 @@ app.use(express.json());
 
 // ============= REPLAY ATTACK PROTECTION =============
 
-// Nonce tracking for replay attack prevention
-const usedNonces = new Map(); // Map of nonce -> timestamp
-const NONCE_EXPIRY = 5 * 60 * 1000; // 5 minutes
-
-// Clean up expired nonces every minute
-setInterval(() => {
-  const now = Date.now();
-  for (const [nonce, timestamp] of usedNonces.entries()) {
-    if (now - timestamp > NONCE_EXPIRY) {
-      usedNonces.delete(nonce);
-    }
-  }
-}, 60 * 1000).unref();
 
 // Enhanced timestamp validation middleware (nonce disabled - using CSRF instead)
 app.use((req, res, next) => {
@@ -1998,6 +1985,7 @@ const guestProtection = require('./src/middleware/guestProtection.cjs').createGu
   rateLimit,
   secret: process.env.CSRF_SECRET || crypto.randomBytes(32).toString('hex'),
   logVerificationAttempt,
+  counters: rateLimit.sharedCounters,
 });
 app.post('/api/public/guest-session', publicFormSubmissionLimiter, guestProtection.guestSessionHandler);
 

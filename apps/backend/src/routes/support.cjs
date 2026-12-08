@@ -31,7 +31,8 @@ module.exports = function register(app, ctx) {
     const value = parseInt(process.env[name] || '', 10);
     return Number.isFinite(value) && value > 0 ? value : fallback;
   };
-  const hourly = (max, keyGenerator, message) => rateLimit({
+  const hourly = (name, max, keyGenerator, message) => rateLimit({
+    name,
     windowMs: 60 * 60 * 1000,
     max,
     keyGenerator,
@@ -41,13 +42,14 @@ module.exports = function register(app, ctx) {
   });
   const TOO_MANY = 'You have sent several reports in the last hour. Please wait a while, or call +234 811 793 5563.';
   // Nigerian carriers share addresses, so the per-connection limit stays well above one person's needs.
-  const perConnection = hourly(() => envInt('SUPPORT_TICKETS_PER_IP_PER_HOUR', 20), (req) => `support:ip:${req.ip}`, TOO_MANY);
+  const perConnection = hourly('support-ip', () => envInt('SUPPORT_TICKETS_PER_IP_PER_HOUR', 20), (req) => `support:ip:${req.ip}`, TOO_MANY);
   const perEmail = hourly(
+    'support-email',
     () => envInt('SUPPORT_TICKETS_PER_EMAIL_PER_HOUR', 5),
     (req) => `support:email:${tickets.normaliseEmail(req.user ? req.user.email : req.body?.email) || req.ip}`,
     TOO_MANY,
   );
-  const perCustomerReplies = hourly(30, (req) => `support:reply:${req.user.uid}`, 'You have sent many messages in the last hour. Please wait a while.');
+  const perCustomerReplies = hourly('support-reply', 30, (req) => `support:reply:${req.user.uid}`, 'You have sent many messages in the last hour. Please wait a while.');
 
   /**
    * Signs the caller in only from an Authorization header. The session cookie is ignored on

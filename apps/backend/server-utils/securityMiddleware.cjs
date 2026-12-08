@@ -8,7 +8,7 @@
  * - SERVICEID protection
  */
 
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./sharedRateLimit.cjs');
 
 /**
  * Rate limiter for verification endpoints
@@ -19,6 +19,7 @@ const rateLimit = require('express-rate-limit');
  * - Stricter than general API rate limits
  */
 const verificationRateLimiter = rateLimit({
+  name: 'verification',
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 30, // per IP, every request counted; mobile carriers put many customers behind one address
   message: {
@@ -50,6 +51,7 @@ const verificationRateLimiter = rateLimit({
  * - 5 requests per hour per authenticated user
  */
 const bulkVerificationRateLimiter = rateLimit({
+  name: 'bulk-verification',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 5, // Limit each user to 5 bulk operations per hour
   message: {

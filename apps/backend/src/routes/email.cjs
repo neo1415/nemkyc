@@ -18,6 +18,7 @@ module.exports = function register(app, ctx) {
   const { db, rateLimit, requireAuth, requireClaims, sendEmail } = ctx;
 
   const staffEmailLimiter = rateLimit({
+    name: 'staff-email',
     windowMs: 60 * 60 * 1000,
     max: 30,
     standardHeaders: true,

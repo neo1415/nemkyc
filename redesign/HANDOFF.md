@@ -150,8 +150,10 @@ The critical fixes are on this branch only. To put them live (staging first):
    policy (12+ characters) and email enumeration protection; password guessing goes straight to
    Firebase, so the backend cannot limit it. (b) Set `TURNSTILE_SECRET_KEY` (backend) and the site
    key (frontend) so guest forms need the human check; without them it is off. (c) The rate-limit
-   and guest counters live in each server's memory, so they reset on every deploy and are not shared
-   if Render runs more than one instance; a Redis store (Render Key Value) fixes that, at a cost.
+   and guest counters are now kept in Firestore in production (P-08), so a deploy no longer resets
+   them and every instance shares them; no Redis is needed. Turn on a TTL policy on `expireAt` for
+   the `rate-limit-counters` and `bulk-verification-jobs` collections (Firebase Console,
+   Firestore, Time-to-live) so old documents are deleted on their own.
 
 10. **Passwords (S-16).** (a) The backend needs the public web API key to check a current
     password: `VITE_FIREBASE_API_KEY` (already in `apps/backend/.env.example`) or
@@ -418,6 +420,24 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    item 13). Dead code found on the way, kept with its six tests until the CAC upload is decided:
    `src/components/identity/CACDocumentUpload.tsx` and `src/services/cacReplacementService.ts`
    (nothing renders or imports them; their writes are now refused by the rules anyway).
+   P-08: state that lived in one server's memory now survives deploys and is shared by every
+   instance. The request limits (all but the general API limiter, which counts every request and
+   would cost two writes each) and the guest per-number and daily identity-lookup caps count in
+   Firestore `rate-limit-counters` (hashed keys, no IP stored; `server-utils/sharedCounters.cjs`,
+   used through the drop-in `server-utils/sharedRateLimit.cjs`). On by default in production,
+   `SHARED_RATE_LIMITS=memory` turns it off; elsewhere it is off unless set to `firestore`. If
+   Firestore errors or takes more than 1.5 s, that hit is counted in memory instead, so a request
+   is never blocked by it. Bulk verification jobs are saved in `bulk-verification-jobs`
+   (`server-utils/bulkJobStore.cjs`): status, pause and resume work from any instance, and a job
+   whose server stopped reads as paused ("interrupted") after 5 minutes and can be resumed, without
+   checking already-processed entries again. Fixed on the way: pausing a job marked it as an error,
+   so resume always refused it. Removed: the replay-protection nonce map (nonce checks were already
+   off). The session cache is still per instance, but it now keeps a profile for 60 seconds instead
+   of 5 minutes, so a disable or role change reaches every instance within a minute (about two
+   Firestore reads per active user per minute). Left in memory on purpose: caches (IP location,
+   analysis previews, duplicate checks). e2e `shared-state.cjs` runs two backends against the emulators (15
+   checks); with shared counters on, counts carry over between e2e suites, so clear
+   `rate-limit-counters` between suites in that mode.
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

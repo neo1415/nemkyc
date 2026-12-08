@@ -15,6 +15,7 @@
  */
 const crypto = require('node:crypto');
 const { matchCACData, matchNINData } = require('../lib/identityMatch.cjs');
+const { createSharedCounters } = require('../../server-utils/sharedCounters.cjs');
 
 const GUEST_SESSION_HEADER = 'x-guest-session';
 const GUEST_SESSION_TTL_MS = 2 * 60 * 60 * 1000;
@@ -41,7 +42,9 @@ const envInt = (name, fallback) => {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 };
 
-function createGuestProtection({ rateLimit, secret, logVerificationAttempt = async () => {}, fetchImpl = globalThis.fetch }) {
+// counters: shared across instances in production (server-utils/sharedCounters.cjs); this server's
+// memory when not given.
+function createGuestProtection({ rateLimit, secret, logVerificationAttempt = async () => {}, fetchImpl = globalThis.fetch, counters = createSharedCounters({ db: null }) }) {
   if (!secret) throw new Error('guestProtection needs a signing secret');
   const signingKey = crypto.createHash('sha256').update(`guest-session:${secret}`).digest();
   const turnstileEnabled = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
@@ -121,6 +124,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   // Every request counts. Guests are per IP; Nigerian carriers share addresses, so these stay
   // well above what one customer needs (a CDD form makes 1-3 identity checks).
   const identityLookupLimiter = rateLimit({
+    name: 'identity-lookup',
     windowMs: 60 * 60 * 1000,
     max: (req) => (isTrustedLookupCaller(req) ? envInt('USER_HOURLY_LOOKUP_LIMIT', 60) : envInt('GUEST_HOURLY_LOOKUP_LIMIT', 20)),
     keyGenerator: keyFor,
@@ -131,6 +135,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
 
   // Each document is read once, plus retries; a CDD form has up to five documents.
   const documentReadLimiter = rateLimit({
+    name: 'document-read',
     windowMs: 60 * 60 * 1000,
     max: (req) => (req.user ? envInt('USER_HOURLY_DOCUMENT_LIMIT', 120) : envInt('GUEST_HOURLY_DOCUMENT_LIMIT', 40)),
     keyGenerator: keyFor,
@@ -140,27 +145,16 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   });
 
   // The same number looked up repeatedly by guests is enumeration, not a customer correcting a typo.
-  const perIdentity = new Map();
   const PER_IDENTITY_WINDOW_MS = 60 * 60 * 1000;
-  setInterval(() => {
-    const now = Date.now();
-    for (const [key, entry] of perIdentity) if (entry.resetAt <= now) perIdentity.delete(key);
-  }, 10 * 60 * 1000).unref();
 
   function perIdentityLimiter(field) {
-    return function perIdentityLimit(req, res, next) {
+    return async function perIdentityLimit(req, res, next) {
       if (isTrustedLookupCaller(req)) return next();
       const value = String(req.body?.[field] || '').trim();
       if (!value) return next();
       const key = crypto.createHash('sha256').update(`${field}:${value}`).digest('hex');
-      const now = Date.now();
-      const entry = perIdentity.get(key);
-      if (!entry || entry.resetAt <= now) {
-        perIdentity.set(key, { count: 1, resetAt: now + PER_IDENTITY_WINDOW_MS });
-        return next();
-      }
-      entry.count++;
-      if (entry.count > envInt('GUEST_PER_IDENTITY_HOURLY_LIMIT', 6)) {
+      const { count } = await counters.hit(`guest-identity:${key}`, { windowMs: PER_IDENTITY_WINDOW_MS });
+      if (count > envInt('GUEST_PER_IDENTITY_HOURLY_LIMIT', 6)) {
         return limitHandler('This number has been checked too many times. Please try again in an hour.')(req, res);
       }
       return next();
@@ -168,18 +162,15 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
   }
 
   // Ceiling on guest identity lookups per UTC day, so a distributed abuser cannot run up the bill.
-  let dailyDate = '';
-  let dailyCount = 0;
-  function guestDailyCap(req, res, next) {
+  const nextUtcMidnight = (t) => {
+    const d = new Date(t);
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+  };
+  async function guestDailyCap(req, res, next) {
     if (isTrustedLookupCaller(req)) return next();
-    const today = new Date().toISOString().slice(0, 10);
-    if (today !== dailyDate) {
-      dailyDate = today;
-      dailyCount = 0;
-    }
-    dailyCount++;
-    if (dailyCount > envInt('GUEST_DAILY_LOOKUP_CAP', 1500)) {
-      console.error(`🚨 Guest daily identity lookup cap reached (${dailyCount - 1}); refusing until midnight UTC`);
+    const { count } = await counters.hit('guest-daily-lookups', { resetAt: nextUtcMidnight });
+    if (count > envInt('GUEST_DAILY_LOOKUP_CAP', 1500)) {
+      console.error(`🚨 Guest daily identity lookup cap reached (${count - 1}); refusing until midnight UTC`);
       return res.status(503).json({
         error: 'Verification temporarily unavailable',
         code: 'DAILY_CAP_REACHED',
