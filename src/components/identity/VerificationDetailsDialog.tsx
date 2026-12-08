@@ -67,9 +67,9 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
 
   // Get status icon
   const getStatusIcon = () => {
-    if (isVerified) return <CheckIcon sx={{ color: 'white' }} />;
-    if (isFailed) return <ErrorIcon sx={{ color: 'white' }} />;
-    return <InfoIcon sx={{ color: 'white' }} />;
+    if (isVerified) return <CheckIcon sx={{ color: '#067647' }} />;
+    if (isFailed) return <ErrorIcon sx={{ color: '#b42318' }} />;
+    return <InfoIcon sx={{ color: '#5b5150' }} />;
   };
 
   return (
@@ -82,11 +82,11 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
         sx: { maxHeight: '90vh' }
       }}
     >
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
         {getStatusIcon()}
         <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h6" component="span" sx={{ color: 'white', display: 'block' }}>Verification Details</Typography>
-          <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+          <Typography variant="h6" component="span" sx={{ display: 'block' }}>Verification details</Typography>
+          <Typography variant="caption" color="text.secondary">
             Entry ID: {entry.id}
           </Typography>
         </Box>
@@ -333,11 +333,6 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
             onClick={() => {
               onRetry(entry);
               onClose();
-            }}
-            sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
-              color: 'white'
             }}
           >
             Retry Verification

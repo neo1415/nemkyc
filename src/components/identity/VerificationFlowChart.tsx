@@ -74,18 +74,18 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
   const isHorizontal = orientation === 'horizontal';
   const ChevronIcon = isHorizontal ? ChevronRight : ChevronDown;
 
-  const baseClasses = `bg-white border border-gray-200 rounded-lg p-4 ${className}`;
+  const baseClasses = `bg-white border border-[#ece3df] rounded-lg p-4 ${className}`;
   const floatingClasses = isFloating 
-    ? 'fixed right-4 top-20 z-40 shadow-xl transition-all duration-300 ease-in-out' 
+    ? 'fixed right-4 top-20 z-40 shadow-lg transition-all duration-300 ease-in-out' 
     : '';
 
   // Collapsed state for floating flowchart
   if (isFloating && isCollapsed) {
     return (
-      <div className={`${baseClasses} ${floatingClasses} w-12 h-12 p-2 cursor-pointer hover:bg-gray-50`}
+      <div className={`${baseClasses} ${floatingClasses} w-12 h-12 p-2 cursor-pointer hover:bg-[#fbf8f6]`}
            onClick={handleToggleCollapse}>
         <div className="flex items-center justify-center h-full">
-          <Maximize2 className="w-5 h-5 text-gray-600" />
+          <Maximize2 className="w-5 h-5 text-[#5b5150]" />
         </div>
       </div>
     );
@@ -96,21 +96,21 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
       {/* Header with controls for floating version */}
       {isFloating && (
         <div className="flex justify-between items-center mb-2">
-          <h3 className="text-sm font-medium text-gray-900">Verification Process</h3>
+          <h3 className="text-sm font-medium text-[#1f1a1a]">Verification Process</h3>
           <div className="flex gap-1">
             <button
               onClick={handleToggleCollapse}
-              className="p-1 rounded hover:bg-gray-100 transition-colors"
+              className="p-1 rounded hover:bg-[#f3ece9] transition-colors"
               aria-label="Minimize flowchart"
             >
-              <Minimize2 className="w-4 h-4 text-gray-500" />
+              <Minimize2 className="w-4 h-4 text-[#5b5150]" />
             </button>
             <button
               onClick={handleClose}
-              className="p-1 rounded hover:bg-gray-100 transition-colors"
+              className="p-1 rounded hover:bg-[#f3ece9] transition-colors"
               aria-label="Close flowchart"
             >
-              <X className="w-4 h-4 text-gray-500" />
+              <X className="w-4 h-4 text-[#5b5150]" />
             </button>
           </div>
         </div>
@@ -118,7 +118,7 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
       
       {/* Title for non-floating version */}
       {!isFloating && (
-        <h3 className="text-sm font-medium text-gray-900 mb-3">Verification Process</h3>
+        <h3 className="text-sm font-medium text-[#1f1a1a] mb-3">Verification Process</h3>
       )}
       
       <div className={`flex ${isHorizontal ? 'items-center justify-center space-x-4 min-w-max' : 'flex-col space-y-3'}`}>
@@ -133,10 +133,10 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
                   className={`
                     w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium ${isHorizontal ? '' : 'flex-shrink-0'}
                     ${isCompleted 
-                      ? 'bg-green-100 text-green-700 border-2 border-green-200' 
+                      ? 'bg-[#ecfdf3] text-[#067647] border-2 border-[#abefc6]' 
                       : isCurrent 
-                        ? 'bg-blue-100 text-blue-700 border-2 border-blue-200' 
-                        : 'bg-gray-100 text-gray-500 border-2 border-gray-200'
+                        ? 'bg-[#f8e9e9] text-[#9e3234] border-2 border-[#efd0d0]' 
+                        : 'bg-[#f3ece9] text-[#5b5150] border-2 border-[#ece3df]'
                     }
                   `}
                 >
@@ -144,11 +144,11 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
                 </div>
                 <div className={`${isHorizontal ? 'mt-2 text-center min-w-0' : 'ml-3 text-left flex-1'}`}>
                   <p className={`text-xs font-medium ${
-                    isCompleted ? 'text-green-700' : isCurrent ? 'text-blue-700' : 'text-gray-500'
+                    isCompleted ? 'text-[#067647]' : isCurrent ? 'text-[#9e3234]' : 'text-[#5b5150]'
                   }`}>
                     {step.title}
                   </p>
-                  <p className={`text-xs text-gray-400 ${isHorizontal ? 'whitespace-nowrap' : 'max-w-full'}`}>
+                  <p className={`text-xs text-[#8a7d7a] ${isHorizontal ? 'whitespace-nowrap' : 'max-w-full'}`}>
                     {step.description}
                   </p>
                 </div>
@@ -156,7 +156,7 @@ export const VerificationFlowChart: React.FC<VerificationFlowChartProps> = ({
               
               {index < steps.length - 1 && (
                 <ChevronIcon className={`${isHorizontal ? 'w-4 h-4 flex-shrink-0' : 'w-4 h-4 mx-auto'} ${
-                  isCompleted ? 'text-green-400' : 'text-gray-300'
+                  isCompleted ? 'text-[#067647]' : 'text-[#8a7d7a]'
                 }`} />
               )}
             </React.Fragment>

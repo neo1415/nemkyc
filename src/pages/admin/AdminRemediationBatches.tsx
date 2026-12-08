@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ErrorState, SkeletonRows } from '../../components/common/States';
 import {
   Alert,
   Box,
@@ -24,7 +25,7 @@ import { batchesSummary, describeBatch } from '@/components/remediation/recordSt
 import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStatus';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-const BURGUNDY = '#800020';
+const BURGUNDY = '#9e3234';
 
 type Confirm = { kind: 'send' | 'delete'; batch: BatchSummary } | null;
 
@@ -135,7 +136,7 @@ const AdminRemediationBatches: React.FC = () => {
   if (!user || !isAdmin()) return null;
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+    <Box sx={{ maxWidth: 1100 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.6rem', sm: '2rem' } }}>
@@ -154,14 +155,14 @@ const AdminRemediationBatches: React.FC = () => {
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => setUploadOpen(true)}
-            sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none', fontWeight: 600 }}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
           >
             New batch
           </Button>
         </Box>
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
+      {error && batches.length > 0 && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
       {batches.length > 0 && (
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
@@ -173,14 +174,16 @@ const AdminRemediationBatches: React.FC = () => {
       )}
 
       {loading && batches.length === 0 ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress sx={{ color: BURGUNDY }} /></Box>
-      ) : batches.length === 0 && !error ? (
+        <SkeletonRows rows={4} label="Loading batches" />
+      ) : batches.length === 0 && error ? (
+        <ErrorState title="Batches didn’t load" description={error} onRetry={fetchBatches} />
+      ) : batches.length === 0 ? (
         <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>No batches yet</Typography>
           <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 520, mx: 'auto' }}>
             Upload a spreadsheet of customers with their name, email and policy number. Nothing is sent until you press Send.
           </Typography>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none', fontWeight: 600 }}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)} sx={{ textTransform: 'none', fontWeight: 600 }}>
             New batch
           </Button>
         </Box>
@@ -213,7 +216,7 @@ const AdminRemediationBatches: React.FC = () => {
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 1.5 }}>
                       <Box
                         role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% confirmed`}
-                        sx={{ width: { xs: '100%', sm: 360 }, height: 6, borderRadius: 3, bgcolor: '#f1e6e8', overflow: 'hidden' }}
+                        sx={{ width: { xs: '100%', sm: 360 }, height: 6, borderRadius: 3, bgcolor: '#f3ece9', overflow: 'hidden' }}
                       >
                         <Box sx={{ width: `${percent}%`, height: '100%', bgcolor: BURGUNDY }} />
                       </Box>
@@ -276,7 +279,7 @@ const AdminRemediationBatches: React.FC = () => {
             </DialogContent>
             <DialogActions>
               <Button onClick={() => setConfirm(null)} sx={{ textTransform: 'none' }}>Cancel</Button>
-              <Button variant="contained" onClick={onConfirm} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}>
+              <Button variant="contained" onClick={onConfirm} sx={{ textTransform: 'none' }}>
                 Send emails
               </Button>
             </DialogActions>

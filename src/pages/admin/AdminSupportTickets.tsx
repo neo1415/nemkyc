@@ -59,14 +59,14 @@ const AdminSupportTickets: React.FC = () => {
               <button
                 key={value} type="button" aria-pressed={selected}
                 onClick={() => setParams(value === 'all' ? {} : { status: value }, { replace: true })}
-                className={`rounded-full border px-3 py-1 text-sm ${selected ? 'border-[#800020] bg-[#f8eef0] text-[#800020]' : 'border-[#e0e0e0] bg-white'}`}
+                className={`rounded-full border px-3 py-1 text-sm ${selected ? 'border-[#9e3234] bg-[#f8e9e9] text-[#9e3234]' : 'border-[#ece3df] bg-white'}`}
               >
                 {label} {count}
               </button>
             );
           })}
         </div>
-        <button type="button" onClick={load} disabled={loading} className="rounded-lg px-2 py-1 text-sm text-[#5b5150] hover:text-[#800020] disabled:opacity-60">
+        <button type="button" onClick={load} disabled={loading} className="rounded-lg px-2 py-1 text-sm text-[#5b5150] hover:text-[#9e3234] disabled:opacity-60">
           {loading ? 'Loading…' : 'Refresh'}
         </button>
       </div>
@@ -88,9 +88,9 @@ const AdminSupportTickets: React.FC = () => {
             )}
           </div>
         ) : (
-          <ul className="overflow-hidden rounded-lg border border-[#e0e0e0] bg-white" data-testid="tickets-list">
+          <ul className="overflow-hidden rounded-lg border border-[#ece3df] bg-white" data-testid="tickets-list">
             {shown.map((ticket, i) => (
-              <li key={ticket.ref} className={i === 0 ? '' : 'border-t border-[#e0e0e0]'}>
+              <li key={ticket.ref} className={i === 0 ? '' : 'border-t border-[#ece3df]'}>
                 <Link to={`/admin/support/${ticket.ref}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-[#fbf8f6]">
                   <span className="min-w-0 flex-[1_1_260px]">
                     <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{ticket.summary}</span>

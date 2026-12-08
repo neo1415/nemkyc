@@ -426,7 +426,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
           onClose={() => setShowFlowchart(false)}
         />
       )}
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>Upload Customer List</DialogTitle>
+      <DialogTitle>Upload Customer List</DialogTitle>
       <DialogContent sx={{ overflowY: 'auto' }}>
         {/* Upload Mode Selector */}
         {/* NOTE: Flexible Mode is hidden from UI but code remains available for future use */}
@@ -460,7 +460,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
         </Box>
 
         {/* NAICOM Compliance Message */}
-        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: '#f0f7ff' }}>
+        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: '#fbf8f6' }}>
           <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
             📋 NAICOM/NIIRA Regulatory Compliance
           </Typography>

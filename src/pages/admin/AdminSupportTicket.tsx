@@ -46,7 +46,7 @@ const AdminSupportTicket: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-[820px] text-[#1f1a1a] sm:p-2">
-      <Link to="/admin/support" className="inline-flex min-h-[40px] items-center gap-1.5 text-[15px] text-[#5b5150] hover:text-[#800020]">
+      <Link to="/admin/support" className="inline-flex min-h-[40px] items-center gap-1.5 text-[15px] text-[#5b5150] hover:text-[#9e3234]">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Support
       </Link>
 
@@ -79,7 +79,7 @@ const AdminSupportTicket: React.FC = () => {
               <button
                 key={action.to} type="button" disabled={busy} onClick={() => changeStatus(action.to)}
                 className={`min-h-[40px] rounded-lg border px-4 text-[15px] font-semibold disabled:opacity-60 ${
-                  action.main ? 'border-[#800020] bg-[#800020] text-white hover:bg-[#600018]' : 'border-[#800020] bg-white text-[#800020] hover:bg-[#f8eef0]'}`}
+                  action.main ? 'border-[#9e3234] bg-[#9e3234] text-white hover:bg-[#7f2729]' : 'border-[#9e3234] bg-white text-[#9e3234] hover:bg-[#f8e9e9]'}`}
               >
                 {action.label}
               </button>
@@ -89,7 +89,7 @@ const AdminSupportTicket: React.FC = () => {
 
           <div className="mt-6"><TicketConversation messages={ticket.messages ?? []} viewer="staff" /></div>
 
-          <div className="mt-6 rounded-lg border border-[#e0e0e0] bg-white p-4">
+          <div className="mt-6 rounded-lg border border-[#ece3df] bg-white p-4">
             <ReplyBox
               viewer="staff"
               label="Reply to the customer"
