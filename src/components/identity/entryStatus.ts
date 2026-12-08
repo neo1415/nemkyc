@@ -32,7 +32,7 @@ export function toDate(value: DateLike): Date | null {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "3 Dec", or "3 Dec 2025" when not this year. */
-export function shortDate(d: Date | null, now: Date): string {
+export function shortDate(d: Date | null, now: Date = new Date()): string {
   if (!d) return '';
   const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;

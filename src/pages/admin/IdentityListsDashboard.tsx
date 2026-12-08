@@ -9,14 +9,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Box,
-  Card,
-  CardContent,
   Typography,
   Button,
-  Grid,
   LinearProgress,
   IconButton,
-  Chip,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -30,20 +26,15 @@ import {
 } from '@mui/material';
 import {
   Add as AddIcon,
-  Visibility as ViewIcon,
   Delete as DeleteIcon,
-  CloudUpload as UploadIcon,
-  CheckCircle as VerifiedIcon,
-  Schedule as PendingIcon,
-  Error as FailedIcon,
   Refresh as RefreshIcon,
   CheckCircleOutline as CheckIcon,
   Cancel as CancelIcon,
-  Description as DocumentIcon,
 } from '@mui/icons-material';
 import { UploadDialog } from '../../components/identity/UploadDialog';
 import IdentityListDetail from './IdentityListDetail';
-import VerificationFlowChart from '../../components/identity/VerificationFlowChart';
+import { listsForTab, tabSummary, confirmedText, failedText, shouldAutoOpenUpload } from '../../components/identity/listSummary';
+import { toDate, shortDate } from '../../components/identity/entryStatus';
 import '../../styles/broker-tour.css';
 import type { ListSummary } from '../../types/remediation';
 import { formatDate } from '../../utils/dateFormatter';
@@ -82,21 +73,8 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
   // Document preview hook
   const { previewDocument, previewOpen, previewOwnerId, openPreview, closePreview } = useDocumentPreview();
 
-  // Filter lists by tab
-  // For backward compatibility: if listType is not set, show in both tabs
-  const filteredLists = lists.filter(list => {
-    if (!list.listType || list.listType === 'flexible') {
-      // Lists without listType or with 'flexible' type show in both tabs
-      return true;
-    }
-    return list.listType === currentTab;
-  });
-
-  // Calculate overall stats for current tab
-  const totalEntries = filteredLists.reduce((sum, list) => sum + list.totalEntries, 0);
-  const totalVerified = filteredLists.reduce((sum, list) => sum + list.verifiedCount, 0);
-  const totalPending = filteredLists.reduce((sum, list) => sum + list.pendingCount, 0);
-  const overallProgress = totalEntries > 0 ? Math.round((totalVerified / totalEntries) * 100) : 0;
+  const filteredLists = listsForTab(lists, currentTab);
+  const summary = tabSummary(filteredLists, currentTab);
 
   const fetchLists = useCallback(async () => {
     try {
@@ -175,12 +153,19 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
     }
   }, [lists, currentTab, fetchDocumentStatuses]);
 
+  // Sign-in sends brokers here asking for the upload dialog; open it only if they have no lists yet.
+  const [askedToOpenUpload, setAskedToOpenUpload] = useState(false);
   useEffect(() => {
     if (location.state?.openUploadDialog) {
-      setUploadDialogOpen(true);
+      setAskedToOpenUpload(true);
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location, navigate]);
+  useEffect(() => {
+    if (!askedToOpenUpload || loading) return;
+    if (shouldAutoOpenUpload(true, lists.length)) setUploadDialogOpen(true);
+    setAskedToOpenUpload(false);
+  }, [askedToOpenUpload, loading, lists.length]);
 
   const handleUploadSuccess = (listId: string) => {
     setUploadDialogOpen(false);
@@ -284,22 +269,6 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
     return <IdentityListDetail listId={selectedListId} onBack={handleBackToList} isEmbedded />;
   }
 
-  const getStatusColor = (progress: number) => {
-    if (progress >= 100) return 'success';
-    if (progress >= 50) return 'warning';
-    return 'inherit'; // Will use custom burgundy
-  };
-
-  const getProgressBarSx = (progress: number) => ({
-    flexGrow: 1, 
-    height: 8, 
-    borderRadius: 4,
-    bgcolor: '#f5f5f5',
-    '& .MuiLinearProgress-bar': {
-      bgcolor: progress >= 100 ? '#2e7d32' : progress >= 50 ? '#B8860B' : '#800020'
-    }
-  });
-
   /**
    * Renders a document status indicator
    * Requirements: 7.2, 7.3, 7.4, 7.5
@@ -369,309 +338,160 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
     );
   };
 
+  const uploadButton = (label: string, tour?: string) => (
+    <Button
+      data-tour={tour}
+      variant="contained"
+      startIcon={<AddIcon />}
+      onClick={() => setUploadDialogOpen(true)}
+      sx={{ bgcolor: '#800020', '&:hover': { bgcolor: '#600018' }, color: 'white', textTransform: 'none', fontWeight: 600 }}
+    >
+      {label}
+    </Button>
+  );
+
   return (
-    <Box sx={{ p: 3 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" component="h1">
-          Identity Collection
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Refresh">
-            <IconButton onClick={fetchLists} disabled={loading}>
-              <RefreshIcon />
-            </IconButton>
-          </Tooltip>
-          <Button
-            data-tour="upload-button"
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setUploadDialogOpen(true)}
-            sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
-              color: 'white'
-            }}
-          >
-            Upload New List
-          </Button>
+    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.6rem', sm: '2rem' } }}>
+            Customer lists
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 620 }}>
+            Upload a list of your customers, then send each one a link to confirm their NIN or CAC
+            number.
+          </Typography>
         </Box>
+        {uploadButton('Upload a list', 'upload-button')}
       </Box>
 
-      {/* Error Alert */}
       {error && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
 
-      {/* Verification Flow Chart */}
-      <div className="flex justify-center mb-6">
-        <div className="w-full max-w-6xl">
-          <VerificationFlowChart 
-            currentStep={filteredLists.length === 0 ? 1 : 2} 
-            className="w-full" 
-          />
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
-        <Tabs 
-          value={currentTab} 
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
+        <Tabs
+          value={currentTab}
           onChange={(_, newValue) => setCurrentTab(newValue)}
           sx={{
-            '& .MuiTab-root': {
-              textTransform: 'none',
-              fontSize: '1rem',
-              fontWeight: 500,
-            },
-            '& .Mui-selected': {
-              color: '#800020',
-            },
-            '& .MuiTabs-indicator': {
-              backgroundColor: '#800020',
-            },
+            '& .MuiTab-root': { textTransform: 'none', fontSize: '1rem', fontWeight: 500 },
+            '& .MuiTab-root.Mui-selected': { color: '#800020' },
+            '& .MuiTabs-indicator': { backgroundColor: '#800020' },
           }}
         >
-          <Tab label="Individual Lists" value="individual" />
-          <Tab label="Corporate Lists" value="corporate" />
+          <Tab label="People (NIN)" value="individual" />
+          <Tab label="Companies (CAC)" value="corporate" />
         </Tabs>
       </Box>
 
-      {/* Stats Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        {/* @ts-expect-error - MUI Grid v6 type issue with item prop */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                {currentTab === 'individual' ? 'Individual Lists' : 'Corporate Lists'}
-              </Typography>
-              <Typography variant="h4">{filteredLists.length}</Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        {/* @ts-expect-error - MUI Grid v6 type issue with item prop */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Total Entries
-              </Typography>
-              <Typography variant="h4">{totalEntries.toLocaleString()}</Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        {/* @ts-expect-error - MUI Grid v6 type issue with item prop */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Verified
-              </Typography>
-              <Typography variant="h4" sx={{ color: '#2e7d32' }}>
-                {totalVerified.toLocaleString()}
-              </Typography>
-            </CardContent>
-          </Card>
-        </Grid>
-        {/* @ts-expect-error - MUI Grid v6 type issue with item prop */}
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent>
-              <Typography color="textSecondary" gutterBottom>
-                Overall Progress
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="h4">{overallProgress}%</Typography>
-                <LinearProgress
-                  variant="determinate"
-                  value={overallProgress}
-                  sx={getProgressBarSx(overallProgress)}
-                />
-              </Box>
-            </CardContent>
-          </Card>
-        </Grid>
-      </Grid>
+      {summary && !loading && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+          <Typography color="text.secondary">{summary}</Typography>
+          <Button size="small" startIcon={<RefreshIcon />} onClick={fetchLists} disabled={loading} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+            Refresh
+          </Button>
+        </Box>
+      )}
 
-      {/* Lists Grid */}
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
           <CircularProgress />
         </Box>
       ) : filteredLists.length === 0 ? (
-        <Card sx={{ textAlign: 'center', py: 6 }}>
-          <UploadIcon sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
-          <Typography variant="h6" color="textSecondary" gutterBottom>
-            No {currentTab} lists yet
+        <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
+            {currentTab === 'individual' ? 'No lists of people yet' : 'No lists of companies yet'}
           </Typography>
-          <Typography color="textSecondary" sx={{ mb: 3 }}>
-            Upload a CSV or Excel file with {currentTab} customer data to get started
+          <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 520, mx: 'auto' }}>
+            Download the template in the upload window, fill in one row per{' '}
+            {currentTab === 'individual' ? 'person' : 'company'}, and upload it. You choose who gets a
+            link after that.
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setUploadDialogOpen(true)}
-            sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
-              color: 'white'
-            }}
-          >
-            Upload Your First List
-          </Button>
-        </Card>
+          {uploadButton('Upload your first list')}
+        </Box>
       ) : (
-        <Grid container spacing={2}>
-          {filteredLists.map((list, index) => (
-            // @ts-expect-error - MUI Grid v6 type issue with item prop
-            <Grid item xs={12} sm={6} md={4} key={list.id}>
-              <Card 
-                data-tour={index === 0 ? "list-card" : undefined}
-                sx={{ 
-                  height: '100%',
-                  cursor: 'pointer',
-                  transition: 'box-shadow 0.2s',
-                  '&:hover': { boxShadow: 4 }
-                }}
-                onClick={() => handleListClick(list.id)}
+        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
+          {filteredLists.map((list, index) => {
+            const uploaded = toDate(list.createdAt);
+            const failed = failedText(list);
+            const docStatus = list.listType === 'corporate' ? documentStatuses.get(list.id) : undefined;
+            return (
+              <Box
+                component="li"
+                key={list.id}
+                data-tour={index === 0 ? 'list-card' : undefined}
+                sx={{ minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', '&:hover': { borderColor: '#800020' } }}
               >
-                <CardContent>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                    <Typography variant="h6" noWrap sx={{ maxWidth: '70%' }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 2 }}>
+                  <Box
+                    component="button"
+                    type="button"
+                    onClick={() => handleListClick(list.id)}
+                    sx={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, p: 0, cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+                  >
+                    <Typography sx={{ fontWeight: 600, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>
                       {list.name}
                     </Typography>
+                    <Typography variant="body2" color="text.secondary" noWrap>
+                      {list.originalFileName}
+                      {uploaded ? ` · uploaded ${shortDate(uploaded)}` : ''}
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 1.5 }}>
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, list.progress || 0)}
+                        aria-label={confirmedText(list)}
+                        sx={{
+                          flex: '1 1 140px', maxWidth: 360, height: 6, borderRadius: 3, bgcolor: '#f1eceb',
+                          '& .MuiLinearProgress-bar': { bgcolor: list.progress >= 100 ? '#2e7d32' : '#800020' },
+                        }}
+                      />
+                      <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                        {confirmedText(list)}
+                      </Typography>
+                      {failed && (
+                        <Typography variant="body2" sx={{ color: '#b42318', whiteSpace: 'nowrap' }}>
+                          · {failed}
+                        </Typography>
+                      )}
+                    </Box>
+                  </Box>
+                  <Tooltip title="Delete list">
                     <IconButton
                       size="small"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteClick(list.id);
-                      }}
-                      color="error"
+                      aria-label={`Delete ${list.name}`}
+                      onClick={() => handleDeleteClick(list.id)}
+                      sx={{ color: 'text.secondary', '&:hover': { color: '#b42318' } }}
                     >
                       <DeleteIcon fontSize="small" />
                     </IconButton>
-                  </Box>
+                  </Tooltip>
+                </Box>
 
-                  <Typography variant="body2" color="textSecondary" gutterBottom>
-                    {list.originalFileName}
-                  </Typography>
-
-                  <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-                    <Chip
-                      icon={<VerifiedIcon />}
-                      label={`${list.verifiedCount} verified`}
-                      size="small"
-                      sx={{ bgcolor: '#e8f5e9', color: '#2e7d32', borderColor: '#2e7d32' }}
-                      variant="outlined"
-                    />
-                    <Chip
-                      icon={<PendingIcon />}
-                      label={`${list.pendingCount} pending`}
-                      size="small"
-                      sx={{ bgcolor: '#fff8e1', color: '#B8860B', borderColor: '#B8860B' }}
-                      variant="outlined"
-                    />
-                    {list.failedCount > 0 && (
-                      <Chip
-                        icon={<FailedIcon />}
-                        label={`${list.failedCount} failed`}
-                        size="small"
-                        color="error"
-                        variant="outlined"
-                      />
+                {list.listType === 'corporate' && (
+                  <Box sx={{ px: 2, pb: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                      CAC Documents
+                    </Typography>
+                    {loadingDocumentStatuses ? (
+                      <CircularProgress size={16} />
+                    ) : docStatus ? (
+                      <>
+                        {renderDocumentStatus(list.id, CACDocumentType.CERTIFICATE_OF_INCORPORATION, docStatus.certificateOfIncorporation, docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION])}
+                        {renderDocumentStatus(list.id, CACDocumentType.PARTICULARS_OF_DIRECTORS, docStatus.particularsOfDirectors, docStatus.uploadTimestamps[CACDocumentType.PARTICULARS_OF_DIRECTORS])}
+                        {renderDocumentStatus(list.id, CACDocumentType.SHARE_ALLOTMENT, docStatus.shareAllotment, docStatus.uploadTimestamps[CACDocumentType.SHARE_ALLOTMENT])}
+                      </>
+                    ) : (
+                      <Typography variant="caption" color="text.secondary">Not checked yet</Typography>
                     )}
                   </Box>
-
-                  <Box sx={{ mb: 1 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="body2" color="textSecondary">
-                        Progress
-                      </Typography>
-                      <Typography variant="body2" fontWeight="medium" sx={{ color: '#800020' }}>
-                        {list.progress}%
-                      </Typography>
-                    </Box>
-                    <LinearProgress
-                      variant="determinate"
-                      value={list.progress}
-                      sx={{
-                        height: 6, 
-                        borderRadius: 3,
-                        bgcolor: '#f5f5f5',
-                        '& .MuiLinearProgress-bar': {
-                          bgcolor: list.progress >= 100 ? '#2e7d32' : list.progress >= 50 ? '#B8860B' : '#800020'
-                        }
-                      }}
-                    />
-                  </Box>
-
-                  <Typography variant="caption" color="textSecondary">
-                    Uploaded {formatDate(
-                      typeof list.createdAt === 'object' && list.createdAt !== null && 'toDate' in list.createdAt 
-                        ? (list.createdAt as { toDate: () => Date }).toDate() 
-                        : list.createdAt
-                    )} • {list.totalEntries} entries
-                  </Typography>
-
-                  {/* CAC Document Status for Corporate Lists - Requirement: 7.1, 7.6 */}
-                  {list.listType === 'corporate' && (
-                    <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid #e0e0e0' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
-                        <DocumentIcon sx={{ fontSize: 16, color: 'text.secondary' }} />
-                        <Typography variant="caption" color="textSecondary" fontWeight="medium">
-                          CAC Documents
-                        </Typography>
-                      </Box>
-                      {loadingDocumentStatuses ? (
-                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 1 }}>
-                          <CircularProgress size={20} />
-                        </Box>
-                      ) : (
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                          {(() => {
-                            const docStatus = documentStatuses.get(list.id);
-                            if (!docStatus) {
-                              return (
-                                <Typography variant="caption" color="textSecondary">
-                                  No document status available
-                                </Typography>
-                              );
-                            }
-                            return (
-                              <>
-                                {renderDocumentStatus(
-                                  list.id,
-                                  CACDocumentType.CERTIFICATE_OF_INCORPORATION,
-                                  docStatus.certificateOfIncorporation,
-                                  docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION]
-                                )}
-                                {renderDocumentStatus(
-                                  list.id,
-                                  CACDocumentType.PARTICULARS_OF_DIRECTORS,
-                                  docStatus.particularsOfDirectors,
-                                  docStatus.uploadTimestamps[CACDocumentType.PARTICULARS_OF_DIRECTORS]
-                                )}
-                                {renderDocumentStatus(
-                                  list.id,
-                                  CACDocumentType.SHARE_ALLOTMENT,
-                                  docStatus.shareAllotment,
-                                  docStatus.uploadTimestamps[CACDocumentType.SHARE_ALLOTMENT]
-                                )}
-                              </>
-                            );
-                          })()}
-                        </Box>
-                      )}
-                    </Box>
-                  )}
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+                )}
+              </Box>
+            );
+          })}
+        </Box>
       )}
 
       {/* Upload Dialog */}
@@ -691,10 +511,10 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>
-        <DialogTitle>Delete Customer List?</DialogTitle>
+        <DialogTitle>Delete this list?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This will permanently delete the list and all its entries. This action cannot be undone.
+            The list and everyone on it are removed for good. Links already sent stop working.
           </DialogContentText>
         </DialogContent>
         <DialogActions>
