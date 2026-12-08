@@ -115,11 +115,11 @@ test('the staff email escapes everything the customer typed and links to the adm
   assert.ok(!/<script|<img|<b>|<a href="https:\/\/evil/.test(mail.html), mail.html);
   assert.ok(mail.html.includes('&lt;img src=x onerror=alert(1)&gt;'));
   assert.ok(mail.html.includes('Line one &lt;b&gt;bold&lt;/b&gt; &amp; &quot;quotes&quot;<br>Line two'));
-  assert.ok(mail.html.includes('href="https://nemforms.com/admin/support/NEM-T-1042"'));
+  assert.ok(mail.html.includes('href="https://nemforms.com/signin?redirect=%2Fadmin%2Fsupport%2FNEM-T-1042"'));
   assert.ok(mail.html.includes('(no account)'));
   assert.equal(mail.subject.includes('\n'), false);
   assert.ok(mail.subject.startsWith('[NEM-T-1042] Line one'));
-  assert.ok(mail.text.includes('https://nemforms.com/admin/support/NEM-T-1042'));
+  assert.ok(mail.text.includes('https://nemforms.com/signin?redirect=%2Fadmin%2Fsupport%2FNEM-T-1042'));
 });
 
 test('the customer email escapes the staff reply and tells guests and account holders how to answer', () => {
@@ -132,7 +132,7 @@ test('the customer email escapes the staff reply and tells guests and account ho
 
   const account = tickets.buildCustomerEmail({ ticket: { ...HOSTILE, uid: 'u1' }, kind: 'resolved', frontendUrl: 'https://nemforms.com' });
   assert.ok(account.subject.startsWith('Resolved:'));
-  assert.ok(account.html.includes('href="https://nemforms.com/support/requests/NEM-T-1042"'));
+  assert.ok(account.html.includes('href="https://nemforms.com/signin?redirect=%2Fsupport%2Frequests%2FNEM-T-1042"'));
   assert.ok(account.html.includes('If it is not sorted, open the conversation and write a reply.'));
 });
 

@@ -108,8 +108,8 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 51 files, 738 tests pass. |
-| `cd apps/backend && npm test` | 170 pass. |
+| `npm run -s test:critical` | 52 files, 749 tests pass. |
+| `cd apps/backend && npm test` | 185 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
@@ -207,10 +207,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    a 2.5 kB on-screen logo (PDFs keep the original), WebP photos with JPEG fallback.
    `src/firebase/app.ts` has the app and Auth only; import `src/firebase/config.ts` for `db`/`storage`.
 7. **Done: saved drafts for the 37 customer forms.** See "Saved drafts" below.
-   **Open:** support tickets that email the super admins, email templates, and moving forms onto
+   **Open:** email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
-8. **Open, in this order:** type the test files (agent on `wip/test-types`);
-   support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
+8. **Done on branch `wip/support-tickets` (not merged): support tickets** (BRIEF line 52). See
+   "Support tickets" below.
+   **Open, in this order:** type the test files (agent on `wip/test-types`);
+   email templates; forms onto the Form CMS; AN-*; Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
@@ -290,3 +292,75 @@ Decisions **(decide later: owner)**:
 - Not changed, noted: `secureStorage.ts` falls back to plain base64 if Web Crypto fails, and its key
   is derived from public browser details, so the encryption protects against casual reading, not
   against code running on the page.
+
+### Support tickets (branch `wip/support-tickets`)
+
+BRIEF line 52 ("users report an issue → ticket → emailed to all super admins; admins can respond
+and resolve") is built. Screenshots: `redesign/screens/new/support/` (script
+`redesign/tools/e2e/support-screens.cjs`). Checks: `redesign/tools/e2e/support-tickets.cjs` (39).
+
+- **Report a problem** (`/support`, no account needed): what went wrong, which page (filled in
+  when the link carries `?from=`), email (a signed-in person's comes from their account and cannot
+  be changed), name (optional). The confirmation shows a reference such as `NEM-T-1001` and what
+  happens next. Linked from the footer, the landing page's Help section, the customer dashboard,
+  and the shared "Submission Failed" dialog (`ErrorModal`, opens in a new tab so the form is kept).
+- **Email to every super admin** on each new ticket and on each customer answer: every `userroles`
+  account whose role is super admin (any old spelling) and not disabled. Sent one by one through
+  the shared `transporter`, after the response, and the attempt is recorded on the ticket
+  (`staffNotice`: recipients, sent, suppressed, failed). The customer is emailed each staff reply
+  and when the ticket is resolved (`customerNotice`). Everything the customer typed is escaped.
+- **Staff** (`/admin/support`, "Support" in the sidebar): one line per ticket, newest first, chips
+  All / Open / In progress / Resolved, "Needs a reply" when the customer wrote last. The ticket
+  page has the conversation, a reply box, and Mark in progress / Mark resolved / Move back to open /
+  Reopen.
+- **Signed-in customers**: "Your support requests" at the bottom of the dashboard overview, and a
+  page per request (`/support/requests/<ref>`) with the conversation and a reply box.
+- **Backend**: `apps/backend/src/routes/support.cjs` (routes), `server-utils/supportTickets.cjs`
+  (validation, references, status rules, recipients, emails, what each audience sees; tested in
+  `__tests__/supportTickets.test.cjs`). Collection `support-tickets` (document id = reference,
+  replies in a `messages` array, at most 100) and `support-ticket-counters/tickets`. Both are
+  closed to browsers in `firestore.rules`; customers and staff go through the API.
+  The report route is public, skips the CSRF cookie check like the other `/api/public/*` routes,
+  and for that reason signs a person in only from an `Authorization` header, never the cookie.
+
+Decisions **(decide later: owner)**:
+
+- **Who sees tickets:** admin and super admin can read, reply and change status. **Who is emailed:**
+  super admins only, as the brief says. Claims and compliance staff see nothing.
+- If there is **no super admin account**, nobody is emailed (a warning is logged); the ticket still
+  shows on the Support screen. No fallback address was added.
+- **References count up** from `NEM-T-1001`, so a customer can tell roughly how many tickets exist.
+  Change `nextNumber`/`formatRef` for random references if that matters.
+- **Customers see replies as "NEM Insurance support"**, never the staff member's name. Staff see
+  who wrote each reply.
+- **A staff reply to an open ticket marks it in progress.** A customer answer to a resolved ticket
+  reopens it. Resolving emails the customer; marking in progress or reopening does not.
+- **Guests have no ticket page.** They get replies by email and are told to send a new report
+  quoting the reference to answer. A ticket sent as a guest is not attached to an account made
+  later with the same email (attaching by email would need the proven-email check that guest
+  forms use).
+- **Limits:** 5 reports an hour per email address, 20 per connection (shared mobile addresses are
+  common), 30 customer answers an hour per account; all kept in the backend's memory, so they
+  reset on restart and are per server instance. 4,000 characters per message. Env:
+  `SUPPORT_TICKETS_PER_IP_PER_HOUR`, `SUPPORT_TICKETS_PER_EMAIL_PER_HOUR`.
+  The brief pointed at `server-utils/rateLimiter.cjs`; that one queues outgoing registry calls, so
+  `express-rate-limit` was used, like the other public routes.
+- **No screenshot or file upload.** The public upload route is built for form documents (fixed
+  folders, document checks); adding a ticket folder safely is its own piece of work.
+- **No delete and no assignment** ("who is handling this"). Status changes and replies are kept in
+  the conversation with the staff member's name, which is the audit trail; nothing is written to
+  the events log.
+- The staff list loads the newest 500 tickets and filters in the browser (no Firestore index
+  needed). Add paging if volume grows.
+- The page field shows the path the customer came from (for example `/claims/motor`), not the
+  form's name.
+- The emails reuse the existing template look with a plain burgundy header; the email redesign is
+  a separate task. Sender is `kyc@nem-insurance.com`, like the other emails.
+- Ticket links in emails go through `/signin?redirect=...`, like the other staff emails, so the
+  reader lands on the ticket after signing in.
+
+To ship, the owner must: merge `wip/support-tickets`; **deploy `firestore.rules`** (two new
+backend-only collections); deploy the backend and frontend together; make sure at least one
+`userroles` account has the role `super admin` with a real mailbox; and check
+`EMAIL_SUPPRESS_PATTERN` / `EMAIL_ALLOWLIST` are off in production, or no ticket email is delivered.
+No new dependency, no index, no new required env.

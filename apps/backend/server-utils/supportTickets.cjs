@@ -157,8 +157,11 @@ function toStaffView(ticket, { withMessages = true } = {}) {
 // ---------- emails ----------
 
 const baseUrl = (frontendUrl) => String(frontendUrl || 'https://nemforms.com').replace(/\/+$/, '');
-const adminTicketUrl = (ref, frontendUrl) => `${baseUrl(frontendUrl)}/admin/support/${encodeURIComponent(ref)}`;
-const customerTicketUrl = (ref, frontendUrl) => `${baseUrl(frontendUrl)}/support/requests/${encodeURIComponent(ref)}`;
+// Through the sign-in page, like the other staff emails: it sends a signed-in person straight on
+// and anyone else to the page after they sign in.
+const viaSignIn = (path, frontendUrl) => `${baseUrl(frontendUrl)}/signin?redirect=${encodeURIComponent(path)}`;
+const adminTicketUrl = (ref, frontendUrl) => viaSignIn(`/admin/support/${ref}`, frontendUrl);
+const customerTicketUrl = (ref, frontendUrl) => viaSignIn(`/support/requests/${ref}`, frontendUrl);
 const reportUrl = (frontendUrl) => `${baseUrl(frontendUrl)}/support`;
 
 /** Escaped text with line breaks kept. */
