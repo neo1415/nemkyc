@@ -22,6 +22,7 @@ import { resolveAssignedClaimCollections } from '../config/claimAccessPolicy';
 import { exchangeToken } from '../services/authService';
 import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
+import { DRAFT_MAX_AGE_DAYS, formDraftStorageKey } from '../utils/formDraft';
 import { signInWithTotp } from '../services/mfa/totp';
 import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
 
@@ -78,7 +79,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   hasRole: (role: string) => boolean;
   isAdmin: () => boolean;
-  saveFormDraft: (formType: string, data: any) => Promise<void>;
+  /** False when the browser would not store it (private mode, storage full). */
+  saveFormDraft: (formType: string, data: any) => Promise<boolean>;
   getFormDraft: (formType: string) => Promise<any>;
   clearFormDraft: (formType: string) => void;
   sendVerificationEmail: () => Promise<void>;
@@ -603,15 +605,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // ✅ FIXED: Now uses proper AES-GCM encryption
   const saveFormDraft = useCallback(async (formType: string, data: any) => {
     try {
-      await secureStorageSet(`formDraft_${formType}`, data);
+      return await secureStorageSet(formDraftStorageKey(formType), data, DRAFT_MAX_AGE_DAYS);
     } catch (error) {
       console.error('Error saving form draft:', error);
+      return false;
     }
   }, []);
 
   const getFormDraft = useCallback(async (formType: string) => {
     try {
-      return await secureStorageGet(`formDraft_${formType}`);
+      return await secureStorageGet(formDraftStorageKey(formType));
     } catch (error) {
       console.error('Error getting form draft:', error);
       return null;
@@ -620,7 +623,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearFormDraft = useCallback((formType: string) => {
     try {
-      secureStorageRemove(`formDraft_${formType}`);
+      secureStorageRemove(formDraftStorageKey(formType));
     } catch (error) {
       console.error('Error clearing form draft:', error);
     }

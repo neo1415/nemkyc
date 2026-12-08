@@ -49,7 +49,8 @@ export { FILE_UPLOAD } from './filePolicy';
 // Form Configuration
 export const FORM_CONFIG = {
   AUTO_SAVE_DELAY: 1000, // 1 second
-  DRAFT_EXPIRY_DAYS: 7,
+  // Saved form drafts are deleted this many days after the last change (owner decision pending).
+  DRAFT_EXPIRY_DAYS: 30,
 } as const;
 
 // Admin Roles

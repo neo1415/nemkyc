@@ -4,6 +4,8 @@ import { Button } from '../ui/button';
 import { Progress } from '../ui/progress';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useFormDraftView } from '@/hooks/useFormDraft';
+import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
 
 interface Step {
   id: string;
@@ -37,6 +39,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
 }) => {
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [isValidating, setIsValidating] = useState(false);
+  const draft = useFormDraftView(formMethods);
 
   const describeValidationErrors = (errors: Record<string, any>) => {
     const messages: string[] = [];
@@ -140,9 +143,22 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   const isFirstStep = currentStep === 0;
   const canProceed = steps[currentStep]?.isValid !== false;
 
+  // Files cannot be kept in a saved draft; remember that one was chosen so the draft can say so.
+  const noteFileChosen = (event: React.SyntheticEvent) => {
+    const target = event.target as HTMLInputElement;
+    const chosen = event.type === 'drop'
+      ? (event as React.DragEvent).dataTransfer?.files?.length
+      : target?.type === 'file' && target.files?.length;
+    if (chosen) draft?.noteFileChosen();
+  };
+
+  if (draft && draft.phase !== 'ready') {
+    return <DraftBanner draft={draft} />;
+  }
+
   return (
     <FormProvider {...formMethods}>
-      <form onSubmit={(e) => e.preventDefault()}>
+      <form onSubmit={(e) => e.preventDefault()} onChangeCapture={noteFileChosen} onDropCapture={noteFileChosen}>
         <div className="space-y-6">
           {/* Progress indicator */}
           <div className="space-y-2">
@@ -250,6 +266,11 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
             </Button>
           )}
           </div>
+          {draft && (
+            <div className="-mt-3 text-right">
+              <DraftSavedStatus draft={draft} />
+            </div>
+          )}
         </div>
       </form>
     </FormProvider>

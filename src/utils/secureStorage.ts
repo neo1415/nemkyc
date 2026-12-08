@@ -67,7 +67,22 @@ async function getDerivedKey(password: string): Promise<CryptoKey> {
  * Uses a combination of storage key and browser fingerprint
  */
 function getSessionKey(): string {
-  // Create a semi-persistent key based on browser characteristics
+  // Create a semi-persistent key based on browser characteristics.
+  // Some phones swap screen.width and screen.height when turned sideways, so the
+  // shorter side goes first: turning the phone must not make a saved draft unreadable.
+  const fingerprint = [
+    navigator.userAgent,
+    navigator.language,
+    new Date().getTimezoneOffset(),
+    Math.min(screen.width, screen.height),
+    Math.max(screen.width, screen.height)
+  ].join('|');
+  
+  return `${STORAGE_KEY}-${fingerprint}`;
+}
+
+/** The key used before the orientation fix, so data saved then can still be read. */
+function getLegacySessionKey(): string {
   const fingerprint = [
     navigator.userAgent,
     navigator.language,
@@ -75,7 +90,7 @@ function getSessionKey(): string {
     screen.width,
     screen.height
   ].join('|');
-  
+
   return `${STORAGE_KEY}-${fingerprint}`;
 }
 
@@ -122,15 +137,20 @@ async function decrypt(encryptedText: string): Promise<string> {
     // Parse the encrypted data
     const { iv, data }: EncryptedData = JSON.parse(encryptedText);
     
-    // Get decryption key
-    const key = await getDerivedKey(getSessionKey());
-    
-    // Decrypt the data
-    const decrypted = await crypto.subtle.decrypt(
+    const decryptWith = async (password: string) => crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: new Uint8Array(iv) },
-      key,
+      await getDerivedKey(password),
       new Uint8Array(data)
     );
+
+    let decrypted: ArrayBuffer;
+    try {
+      decrypted = await decryptWith(getSessionKey());
+    } catch (error) {
+      const legacy = getLegacySessionKey();
+      if (legacy === getSessionKey()) throw error;
+      decrypted = await decryptWith(legacy);
+    }
     
     // Convert back to string
     const decoder = new TextDecoder();
@@ -150,7 +170,7 @@ async function decrypt(encryptedText: string): Promise<string> {
  * Save data to secure storage with expiry
  * Uses AES-GCM encryption for security
  */
-export async function secureStorageSet<T>(key: string, data: T, expiryDays: number = FORM_CONFIG.DRAFT_EXPIRY_DAYS): Promise<void> {
+export async function secureStorageSet<T>(key: string, data: T, expiryDays: number = FORM_CONFIG.DRAFT_EXPIRY_DAYS): Promise<boolean> {
   try {
     const now = Date.now();
     const expiry = now + (expiryDays * 24 * 60 * 60 * 1000);
@@ -165,8 +185,10 @@ export async function secureStorageSet<T>(key: string, data: T, expiryDays: numb
     const encrypted = await encrypt(jsonString);
     
     localStorage.setItem(key, encrypted);
+    return true;
   } catch (error) {
     console.error('Error saving to secure storage:', error);
+    return false;
   }
 }
 

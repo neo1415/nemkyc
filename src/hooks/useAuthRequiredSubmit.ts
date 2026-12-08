@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { getCSRFToken } from '../utils/csrfToken';
 import { getGuestSessionHeaders } from '../utils/guestSession';
 import { secureStorageRemove } from '../utils/secureStorage';
+import { formDraftStorageKey, notifyFormDraftCleared } from '../utils/formDraft';
 import {
   describeReattachFields,
   readPendingFileFields,
@@ -61,7 +62,10 @@ const markPendingForReview = () => {
 
 const clearDraftForFormType = (formType: string) => {
   const draftKey = CLAIM_DRAFT_KEYS[formType];
-  if (draftKey) secureStorageRemove(`formDraft_${draftKey}`);
+  if (draftKey) {
+    secureStorageRemove(formDraftStorageKey(draftKey));
+    notifyFormDraftCleared(draftKey);
+  }
 };
 
 const getSubmissionError = async (response: Response) => {
