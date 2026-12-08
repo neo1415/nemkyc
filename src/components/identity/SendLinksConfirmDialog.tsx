@@ -90,11 +90,11 @@ export default function SendLinksConfirmDialog({
         },
       }}
     >
-      <DialogTitle sx={{ pb: 1, bgcolor: '#800020', color: 'white' }}>
+      <DialogTitle sx={{ pb: 1 }}>
         <Box display="flex" alignItems="center" gap={1}>
-          <SendIcon sx={{ color: 'white' }} />
-          <Typography variant="h6" component="span" sx={{ color: 'white' }}>
-            Confirm Send Verification Links
+          <SendIcon sx={{ color: '#5b5150' }} />
+          <Typography variant="h6" component="span">
+            Send verification links?
           </Typography>
         </Box>
       </DialogTitle>

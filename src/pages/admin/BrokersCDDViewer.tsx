@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -168,291 +169,115 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data }) => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold text-primary mb-2">
-            Brokers CDD Form
-          </h1>
-          <p className="text-muted-foreground">
-            Company: {formatValue(data.companyName)}
-          </p>
-        </div>
-        <Button 
-          onClick={generatePDF} 
-          disabled={isGeneratingPDF}
-          className="flex items-center gap-2"
-        >
-          {isGeneratingPDF ? (
-            <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-              Generating...
-            </>
-          ) : (
-            <>
-              <Download className="h-4 w-4" />
-              Download PDF
-            </>
-          )}
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <SubmissionHeader
+        title="Brokers CDD"
+        ticketId={data.ticketId}
+        submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
+        status={data.status}
+        meta={<span className="text-[13px] text-[#8a7d7a]">Record {data.id || 'not saved'}</span>}
+        actions={
+          <>
+            <HeaderButton tone="primary" onClick={generatePDF} disabled={isGeneratingPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
+              {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
+            </HeaderButton>
+          </>
+        }
+      />
 
-      {/* Ticket ID Display - Prominent */}
-      {data.ticketId && (
-        <Card className="bg-[#800020] text-white">
-          <CardContent className="pt-6 pb-6 text-center">
-            <p className="text-sm opacity-90 mb-1">Ticket ID</p>
-            <p className="text-3xl font-bold tracking-wider">{data.ticketId}</p>
-          </CardContent>
-        </Card>
-      )}
-      <Separator />
-
-      <div id="brokers-cdd-pdf-content" className="space-y-6 bg-white p-6">
+      <div id="brokers-cdd-pdf-content" className="space-y-6 bg-white">
       {/* Company Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Building className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Building className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
             Company Information
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Company Name</label>
-              <p className="mt-1">{formatValue(data.companyName)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Email Address</label>
-              <p className="mt-1">{formatValue(data.emailAddress)}</p>
-            </div>
-          </div>
+          <AnswerList>
+            <Answer label="Company Name" value={formatValue(data.companyName)} />
+            <Answer label="Email Address" value={formatValue(data.emailAddress)} />
+          </AnswerList>
 
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">Company Address</label>
-            <p className="mt-1">{formatValue(data.companyAddress)}</p>
-          </div>
+          <Answer label="Company Address" value={formatValue(data.companyAddress)} />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">City</label>
-              <p className="mt-1">{formatValue(data.city)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">State</label>
-              <p className="mt-1">{formatValue(data.state)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Country</label>
-              <p className="mt-1">{formatValue(data.country)}</p>
-            </div>
-          </div>
+          <AnswerList>
+            <Answer label="City" value={formatValue(data.city)} />
+            <Answer label="State" value={formatValue(data.state)} />
+            <Answer label="Country" value={formatValue(data.country)} />
+            <Answer label="Website" value={formatValue(data.website)} />
+            <Answer label="Telephone Number" value={formatValue(data.telephoneNumber)} />
+            <Answer label="Incorporation/RC Number" value={formatValue(data.incorporationNumber)} />
+            <Answer label="Registration Number" value={formatValue(data.registrationNumber)} />
+            <Answer label="Incorporation State" value={formatValue(data.incorporationState)} />
+            <Answer label="Company Type" value={formatValue(data.companyLegalForm)} />
+            {data.companyLegalForm === 'other' && (
+              <Answer label="Company Type (specified)" value={formatValue(data.companyLegalFormOther)} />
+            )}
+            <Answer label="Date of Incorporation/Registration" value={formatDate(data.dateOfIncorporationRegistration)} />
+          </AnswerList>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Website</label>
-              <p className="mt-1">{formatValue(data.website)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Telephone Number</label>
-              <p className="mt-1">{formatValue(data.telephoneNumber)}</p>
-            </div>
-          </div>
+          <Answer label="Business Type/Occupation" value={formatValue(data.natureOfBusiness)} />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Incorporation/RC Number</label>
-              <p className="mt-1">{formatValue(data.incorporationNumber)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Registration Number</label>
-              <p className="mt-1">{formatValue(data.registrationNumber)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Incorporation State</label>
-              <p className="mt-1">{formatValue(data.incorporationState)}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Company Type</label>
-              <p className="mt-1">{formatValue(data.companyLegalForm)}</p>
-              {data.companyLegalForm === 'other' && (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Specified: {formatValue(data.companyLegalFormOther)}
-                </p>
-              )}
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Date of Incorporation/Registration</label>
-              <p className="mt-1">{formatDate(data.dateOfIncorporationRegistration)}</p>
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">Business Type/Occupation</label>
-            <p className="mt-1">{formatValue(data.natureOfBusiness)}</p>
-          </div>
-
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">Tax Number</label>
-            <p className="mt-1">{formatValue(data.taxIdentificationNumber)}</p>
-          </div>
+          <Answer label="Tax Number" value={formatValue(data.taxIdentificationNumber)} />
         </CardContent>
       </Card>
 
       {/* Directors Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
             Directors Information
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {directors.length > 0 ? (
             directors.map((director: any, index: number) => (
-              <div key={index}>
+              <div key={index} className="space-y-4">
                 {index > 0 && <Separator className="my-6" />}
-                <h4 className="font-semibold text-lg mb-4">Director {index + 1}</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Director {index + 1}</h4>
                 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Title</label>
-                    <p className="mt-1">{formatValue(director.title)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Gender</label>
-                    <p className="mt-1">{formatValue(director.gender)}</p>
-                  </div>
-                </div>
+                <AnswerList>
+                  <Answer label="Title" value={formatValue(director.title)} />
+                  <Answer label="Gender" value={formatValue(director.gender)} />
+                  <Answer label="First Name" value={formatValue(director.firstName)} />
+                  <Answer label="Middle Name" value={formatValue(director.middleName)} />
+                  <Answer label="Last Name" value={formatValue(director.lastName)} />
+                  <Answer label="Date of Birth" value={formatDate(director.dob)} />
+                  <Answer label="Place of Birth" value={formatValue(director.placeOfBirth)} />
+                  <Answer label="Nationality" value={formatValue(director.nationality)} />
+                  <Answer label="Residence Country" value={formatValue(director.residenceCountry)} />
+                  <Answer label="Occupation" value={formatValue(director.occupation)} />
+                  <Answer label="Email" value={formatValue(director.email)} />
+                  <Answer label="Phone Number" value={formatValue(director.phoneNumber)} />
+                  <Answer label="BVN" value={formatValue(director.BVNNumber)} />
+                  <Answer label="NIN" value={formatValue(director.NINNumber)} />
+                </AnswerList>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">First Name</label>
-                    <p className="mt-1">{formatValue(director.firstName)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Middle Name</label>
-                    <p className="mt-1">{formatValue(director.middleName)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Last Name</label>
-                    <p className="mt-1">{formatValue(director.lastName)}</p>
-                  </div>
-                </div>
+                <Answer label="Address" value={formatValue(director.address)} />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-                    <p className="mt-1">{formatDate(director.dob)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Place of Birth</label>
-                    <p className="mt-1">{formatValue(director.placeOfBirth)}</p>
-                  </div>
-                </div>
+                <AnswerList>
+                  <Answer label="Employer's Name" value={formatValue(director.employersName)} />
+                  <Answer label="Tax ID Number" value={formatValue(director.taxIDNumber)} />
+                  <Answer label="International Passport Number" value={formatValue(director.intPassNo)} />
+                </AnswerList>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Nationality</label>
-                    <p className="mt-1">{formatValue(director.nationality)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Residence Country</label>
-                    <p className="mt-1">{formatValue(director.residenceCountry)}</p>
-                  </div>
-                </div>
+                <Answer label="Passport Issued Country" value={formatValue(director.passIssuedCountry)} />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Occupation</label>
-                    <p className="mt-1">{formatValue(director.occupation)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Email</label>
-                    <p className="mt-1">{formatValue(director.email)}</p>
-                  </div>
-                </div>
+                <AnswerList>
+                  <Answer label="ID Type" value={formatValue(director.idType)} />
+                  <Answer label="Identification Number" value={formatValue(director.idNumber)} />
+                  <Answer label="Issued By" value={formatValue(director.issuedBy)} />
+                  <Answer label="Issued Date" value={formatDate(director.issuedDate)} />
+                  <Answer label="Expiry Date" value={formatDate(director.expiryDate)} />
+                </AnswerList>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Phone Number</label>
-                    <p className="mt-1">{formatValue(director.phoneNumber)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">BVN</label>
-                    <p className="mt-1">{formatValue(director.BVNNumber)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">NIN</label>
-                    <p className="mt-1">{formatValue(director.NINNumber)}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Address</label>
-                  <p className="mt-1">{formatValue(director.address)}</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Employer's Name</label>
-                    <p className="mt-1">{formatValue(director.employersName)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Tax ID Number</label>
-                    <p className="mt-1">{formatValue(director.taxIDNumber)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">International Passport Number</label>
-                    <p className="mt-1">{formatValue(director.intPassNo)}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Passport Issued Country</label>
-                  <p className="mt-1">{formatValue(director.passIssuedCountry)}</p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">ID Type</label>
-                    <p className="mt-1">{formatValue(director.idType)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Identification Number</label>
-                    <p className="mt-1">{formatValue(director.idNumber)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Issued By</label>
-                    <p className="mt-1">{formatValue(director.issuedBy)}</p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Issued Date</label>
-                    <p className="mt-1">{formatDate(director.issuedDate)}</p>
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground">Expiry Date</label>
-                    <p className="mt-1">{formatDate(director.expiryDate)}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">Source of Income</label>
-                  <p className="mt-1">{formatValue(director.sourceOfIncome)}</p>
-                  {director.sourceOfIncome === 'other' && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Specified: {formatValue(director.sourceOfIncomeOther)}
-                    </p>
-                  )}
-                </div>
+                <Answer label="Source of Income" value={formatValue(director.sourceOfIncome)} />
+                {director.sourceOfIncome === 'other' && (
+                  <Answer label="Source of Income (specified)" value={formatValue(director.sourceOfIncomeOther)} />
+                )}
               </div>
             ))
           ) : (
@@ -464,143 +289,48 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data }) => {
       {/* Account Details & Files */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
             Account Details & Files
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Local Account Details */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Local Account Details</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Local Bank Name</label>
-                <p className="mt-1">{formatValue(data.localBankName)}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Bank Branch</label>
-                <p className="mt-1">{formatValue(data.bankBranch)}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Current Account Number</label>
-                <p className="mt-1">{formatValue(data.currentAccountNumber)}</p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <label className="text-sm font-medium text-muted-foreground">Account Opening Date</label>
-              <p className="mt-1">{formatDate(data.accountOpeningDate)}</p>
-            </div>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Local Account Details</h4>
+            <AnswerList>
+              <Answer label="Local Bank Name" value={formatValue(data.localBankName)} />
+              <Answer label="Bank Branch" value={formatValue(data.bankBranch)} />
+              <Answer label="Current Account Number" value={formatValue(data.currentAccountNumber)} />
+            </AnswerList>
+            <Answer className="mt-4" label="Account Opening Date" value={formatDate(data.accountOpeningDate)} />
           </div>
 
           <Separator />
 
           {/* Domicilliary Account Details */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Domicilliary Account Details</h4>
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Domicilliary Account Number</label>
-                <p className="mt-1">{formatValue(data.domAccountNumber2)}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Foreign Bank Name</label>
-                <p className="mt-1">{formatValue(data.foreignBankName2)}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Bank Branch Name</label>
-                <p className="mt-1">{formatValue(data.bankBranchName2)}</p>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Currency</label>
-                <p className="mt-1">{formatValue(data.currency)}</p>
-              </div>
-            </div>
-            <div className="mt-4">
-              <label className="text-sm font-medium text-muted-foreground">Account Opening Date</label>
-              <p className="mt-1">{formatDate(data.accountOpeningDate2)}</p>
-            </div>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Domicilliary Account Details</h4>
+            <AnswerList>
+              <Answer label="Domicilliary Account Number" value={formatValue(data.domAccountNumber2)} />
+              <Answer label="Foreign Bank Name" value={formatValue(data.foreignBankName2)} />
+              <Answer label="Bank Branch Name" value={formatValue(data.bankBranchName2)} />
+              <Answer label="Currency" value={formatValue(data.currency)} />
+            </AnswerList>
+            <Answer className="mt-4" label="Account Opening Date" value={formatDate(data.accountOpeningDate2)} />
           </div>
 
           <Separator />
 
           {/* Document Uploads */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Document Uploads</h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Certificate of Incorporation</label>
-                <div className="mt-1">
-                  {data.Incorporation ? (
-                    <a 
-                      href={data.Incorporation} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">{formatValue(data.Incorporation, true)}</span>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Director 1 Identification</label>
-                <div className="mt-1">
-                  {data.identification ? (
-                    <a 
-                      href={data.identification} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">{formatValue(data.identification, true)}</span>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">Director 2 Identification</label>
-                <div className="mt-1">
-                  {data.identification2 ? (
-                    <a 
-                      href={data.identification2} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">{formatValue(data.identification2, true)}</span>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">NAICOM Form</label>
-                <div className="mt-1">
-                  {data.NAICOMForm ? (
-                    <a 
-                      href={data.NAICOMForm} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-800"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <span className="text-muted-foreground">{formatValue(data.NAICOMForm, true)}</span>
-                  )}
-                </div>
-              </div>
-            </div>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+            <DocumentList>
+              <DocumentRow name="Certificate of Incorporation" available={Boolean(data.Incorporation)} href={data.Incorporation} actionLabel="Open" />
+              <DocumentRow name="Director 1 Identification" available={Boolean(data.identification)} href={data.identification} actionLabel="Open" />
+              <DocumentRow name="Director 2 Identification" available={Boolean(data.identification2)} href={data.identification2} actionLabel="Open" />
+              <DocumentRow name="NAICOM Form" available={Boolean(data.NAICOMForm)} href={data.NAICOMForm} actionLabel="Open" />
+            </DocumentList>
           </div>
         </CardContent>
       </Card>
@@ -608,26 +338,17 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data }) => {
       {/* System Information */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Calendar className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
             System Information
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Submission Date</label>
-              <p className="mt-1">{formatDate(data.timestamp)}</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-muted-foreground">Status</label>
-              <p className="mt-1">{formatValue(data.status)}</p>
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-muted-foreground">Signature</label>
-            <p className="mt-1">{formatValue(data.signature)}</p>
-          </div>
+          <AnswerList>
+            <Answer label="Submission Date" value={formatDate(data.timestamp)} />
+            <Answer label="Status" value={data.status ? <SubmissionStatus status={data.status} /> : null} />
+          </AnswerList>
+          <Answer label="Signature" value={formatValue(data.signature)} />
         </CardContent>
       </Card>
       </div>

@@ -80,6 +80,7 @@ import { collection, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../contexts/AuthContext';
 import { describeEntry, TONE_CLASSES } from '../../components/identity/entryStatus';
+import { EmptyState, ErrorState, SkeletonRows } from '../../components/common/States';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -301,19 +302,19 @@ export default function IdentityListDetail({
   const getActivityIcon = (action: ActivityAction) => {
     switch (action) {
       case 'list_created':
-        return <AddIcon sx={{ color: '#800020' }} />;
+        return <AddIcon sx={{ color: '#9e3234' }} />;
       case 'list_deleted':
         return <DeleteIcon color="error" />;
       case 'links_sent':
-        return <EmailIcon sx={{ color: '#800020' }} />;
+        return <EmailIcon sx={{ color: '#9e3234' }} />;
       case 'link_resent':
-        return <ResendIcon sx={{ color: '#B8860B' }} />;
+        return <ResendIcon sx={{ color: '#9e3234' }} />;
       case 'verification_success':
         return <SuccessIcon color="success" />;
       case 'verification_failed':
         return <ErrorIcon color="error" />;
       case 'export_generated':
-        return <DownloadIcon sx={{ color: '#800020' }} />;
+        return <DownloadIcon sx={{ color: '#9e3234' }} />;
       default:
         return <HistoryIcon />;
     }
@@ -477,7 +478,7 @@ export default function IdentityListDetail({
                     label="🔒 Encrypted" 
                     size="small" 
                     sx={{ 
-                      bgcolor: '#f5f5f5', 
+                      bgcolor: '#f3ece9', 
                       color: '#666',
                       fontSize: '0.75rem'
                     }} 
@@ -513,7 +514,7 @@ export default function IdentityListDetail({
                 label="🔒 Encrypted" 
                 size="small" 
                 sx={{ 
-                  bgcolor: '#f5f5f5', 
+                  bgcolor: '#f3ece9', 
                   color: '#666',
                   fontSize: '0.75rem'
                 }} 
@@ -546,7 +547,7 @@ export default function IdentityListDetail({
                 label="🔒 Encrypted" 
                 size="small" 
                 sx={{ 
-                  bgcolor: '#f5f5f5', 
+                  bgcolor: '#f3ece9', 
                   color: '#666',
                   fontSize: '0.75rem'
                 }} 
@@ -586,11 +587,11 @@ export default function IdentityListDetail({
                   fontSize: '0.75rem',
                   py: 0.5,
                   px: 1,
-                  borderColor: '#800020',
-                  color: '#800020',
+                  borderColor: '#9e3234',
+                  color: '#9e3234',
                   '&:hover': {
-                    borderColor: '#600018',
-                    bgcolor: 'rgba(128, 0, 32, 0.04)'
+                    borderColor: '#7f2729',
+                    bgcolor: '#f8e9e9'
                   }
                 }}
               >
@@ -623,7 +624,7 @@ export default function IdentityListDetail({
           <button
             type="button"
             onClick={() => handleResendClick(entry)}
-            className="rounded-lg border border-[#d9cfcb] bg-white px-3 py-1.5 text-sm font-medium text-[#2b2424] hover:border-primary hover:text-primary"
+            className="rounded-lg border border-[#d9cfcb] bg-white px-3 py-1.5 text-sm font-medium text-[#1f1a1a] hover:border-primary hover:text-primary"
           >
             {d.actionLabel}
           </button>
@@ -1139,44 +1140,73 @@ export default function IdentityListDetail({
   const progress = list ? Math.round((list.verifiedCount / list.totalEntries) * 100) : 0;
 
   if (loading && !list) {
+    return <SkeletonRows rows={6} label="Loading this list" />;
+  }
+
+  if (!list && error) {
+    const forbidden = error.startsWith('You do not have access');
+    const missing = error.startsWith('This list was not found');
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-        <CircularProgress />
+      <Box sx={{ maxWidth: 720 }}>
+        <Box sx={{ mb: 2 }}>
+          <Button
+            startIcon={<BackIcon />}
+            onClick={() => (isEmbedded && onBack ? onBack() : navigate('/admin/identity'))}
+            sx={{ color: '#5b5150' }}
+          >
+            Back to customer lists
+          </Button>
+        </Box>
+        {forbidden || missing ? (
+          <EmptyState
+            title={forbidden ? 'You can’t open this list' : 'List not found'}
+            description={error}
+          />
+        ) : (
+          <ErrorState title="This list didn’t load" description={error} onRetry={fetchData} />
+        )}
       </Box>
     );
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box>
       {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <IconButton onClick={() => isEmbedded && onBack ? onBack() : navigate('/admin/identity')}>
+      <Box sx={{ display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5, mb: 3, flexWrap: 'wrap' }}>
+        <IconButton
+          aria-label="Back to customer lists"
+          onClick={() => isEmbedded && onBack ? onBack() : navigate('/admin/identity')}
+        >
           <BackIcon />
         </IconButton>
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h5">{list?.name || 'Customer List'}</Typography>
-          <Typography variant="body2" color="textSecondary">
-            {list?.originalFileName} • {list?.totalEntries} entries
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Typography component="h1" sx={{ fontSize: 24, fontWeight: 600, color: '#1f1a1a', lineHeight: 1.25, overflowWrap: 'anywhere' }}>
+            {list?.name || 'Customer list'}
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#5b5150', overflowWrap: 'anywhere' }}>
+            {list?.originalFileName} · {(list?.totalEntries ?? 0).toLocaleString('en-NG')} {list?.totalEntries === 1 ? 'entry' : 'entries'}
           </Typography>
         </Box>
-        <Tooltip title="Refresh">
-          <IconButton onClick={fetchData}>
-            <RefreshIcon />
-          </IconButton>
-        </Tooltip>
-        <Button startIcon={<ExportIcon />} onClick={handleExport} data-tour="export-button">
-          Export
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <Tooltip title="Refresh">
+            <IconButton onClick={fetchData} aria-label="Refresh list">
+              <RefreshIcon />
+            </IconButton>
+          </Tooltip>
+          <Button variant="outlined" startIcon={<ExportIcon />} onClick={handleExport} data-tour="export-button">
+            Export
+          </Button>
+        </Box>
       </Box>
 
       {/* Progress Bar */}
       {list && (
-        <Paper sx={{ p: 2, mb: 3 }}>
+        <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 4, borderColor: '#ece3df' }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="body2">
               {list.verifiedCount} of {list.totalEntries} confirmed
             </Typography>
-            <Typography variant="body2" fontWeight="bold" sx={{ color: '#800020' }}>
+            <Typography variant="body2" fontWeight="bold" sx={{ color: '#9e3234' }}>
               {progress}%
             </Typography>
           </Box>
@@ -1186,9 +1216,9 @@ export default function IdentityListDetail({
             sx={{ 
               height: 8, 
               borderRadius: 4,
-              bgcolor: '#f5f5f5',
+              bgcolor: '#f3ece9',
               '& .MuiLinearProgress-bar': {
-                bgcolor: '#800020'
+                bgcolor: '#9e3234'
               }
             }} 
           />
@@ -1196,7 +1226,7 @@ export default function IdentityListDetail({
       )}
 
       {/* Error Alert */}
-      {error && (
+      {error && list && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}
         </Alert>
@@ -1242,11 +1272,11 @@ export default function IdentityListDetail({
           disabled={analyzing || bulkVerifying || !list || list.totalEntries === 0}
           onClick={handleBulkVerify}
           sx={{ 
-            borderColor: '#800020',
-            color: '#800020',
+            borderColor: '#9e3234',
+            color: '#9e3234',
             '&:hover': { 
-              borderColor: '#600018',
-              bgcolor: 'rgba(128, 0, 32, 0.04)'
+              borderColor: '#7f2729',
+              bgcolor: '#f8e9e9'
             }
           }}
         >
@@ -1260,11 +1290,11 @@ export default function IdentityListDetail({
             startIcon={<PauseIcon />}
             onClick={handlePauseBulkVerify}
             sx={{ 
-              borderColor: '#FFA500',
-              color: '#FFA500',
+              borderColor: '#b54708',
+              color: '#b54708',
               '&:hover': { 
-                borderColor: '#FF8C00',
-                bgcolor: 'rgba(255, 165, 0, 0.04)'
+                borderColor: '#93370d',
+                bgcolor: '#fffaeb'
               }
             }}
           >
@@ -1278,11 +1308,11 @@ export default function IdentityListDetail({
             startIcon={<PlayArrowIcon />}
             onClick={handleResumeBulkVerify}
             sx={{ 
-              borderColor: '#008000',
-              color: '#008000',
+              borderColor: '#067647',
+              color: '#067647',
               '&:hover': { 
-                borderColor: '#006400',
-                bgcolor: 'rgba(0, 128, 0, 0.04)'
+                borderColor: '#05603a',
+                bgcolor: '#ecfdf3'
               }
             }}
           >
@@ -1319,8 +1349,8 @@ export default function IdentityListDetail({
                   disabled={selectedCount === 0}
                   onClick={() => handleSendClick('NIN')}
                   sx={{ 
-                    bgcolor: '#800020', 
-                    '&:hover': { bgcolor: '#600018' },
+                    bgcolor: '#9e3234', 
+                    '&:hover': { bgcolor: '#7f2729' },
                     color: 'white'
                   }}
                 >
@@ -1338,8 +1368,8 @@ export default function IdentityListDetail({
                   disabled={selectedCount === 0}
                   onClick={() => handleSendClick('CAC')}
                   sx={{ 
-                    bgcolor: '#B8860B', 
-                    '&:hover': { bgcolor: '#8B6914' },
+                    bgcolor: '#9e3234', 
+                    '&:hover': { bgcolor: '#7f2729' },
                     color: 'white'
                   }}
                 >
@@ -1357,8 +1387,8 @@ export default function IdentityListDetail({
                   disabled={selectedCount === 0}
                   onClick={() => handleSendClick('NIN')}
                   sx={{ 
-                    bgcolor: '#800020', 
-                    '&:hover': { bgcolor: '#600018' },
+                    bgcolor: '#9e3234', 
+                    '&:hover': { bgcolor: '#7f2729' },
                     color: 'white'
                   }}
                 >
@@ -1371,8 +1401,8 @@ export default function IdentityListDetail({
                   disabled={selectedCount === 0}
                   onClick={() => handleSendClick('CAC')}
                   sx={{ 
-                    bgcolor: '#B8860B', 
-                    '&:hover': { bgcolor: '#8B6914' },
+                    bgcolor: '#9e3234', 
+                    '&:hover': { bgcolor: '#7f2729' },
                     color: 'white'
                   }}
                 >
@@ -1416,7 +1446,7 @@ export default function IdentityListDetail({
           sx={{
             '& .MuiDataGrid-row.verified-row': {
               opacity: 0.6,
-              backgroundColor: '#f5f5f5',
+              backgroundColor: '#f3ece9',
             },
           }}
           getRowClassName={(params) => params.row.status === 'verified' ? 'verified-row' : ''}
@@ -1495,8 +1525,8 @@ export default function IdentityListDetail({
             disabled={resending}
             startIcon={resending ? <CircularProgress size={16} /> : <ResendIcon />}
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
@@ -1567,8 +1597,8 @@ export default function IdentityListDetail({
             onClick={() => setBulkVerifyDialogOpen(false)} 
             variant="contained"
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
@@ -1585,7 +1615,7 @@ export default function IdentityListDetail({
       >
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <HistoryIcon sx={{ color: '#800020' }} />
+            <HistoryIcon sx={{ color: '#9e3234' }} />
             <Typography variant="h6">Activity Log</Typography>
           </Box>
         </AccordionSummary>
@@ -1747,8 +1777,8 @@ export default function IdentityListDetail({
             disabled={retrying}
             startIcon={retrying ? <CircularProgress size={16} /> : <RefreshIcon />}
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
@@ -1803,7 +1833,7 @@ export default function IdentityListDetail({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <FileText size={24} color="#800020" />
+                    <FileText size={24} color="#9e3234" />
                     <Box>
                       <Typography variant="body1" fontWeight="medium">
                         {doc.documentType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -1821,11 +1851,11 @@ export default function IdentityListDetail({
                     size="small"
                     onClick={() => openPreview(doc, list?.createdBy || '')}
                     sx={{
-                      borderColor: '#800020',
-                      color: '#800020',
+                      borderColor: '#9e3234',
+                      color: '#9e3234',
                       '&:hover': {
-                        borderColor: '#600018',
-                        bgcolor: 'rgba(128, 0, 32, 0.04)'
+                        borderColor: '#7f2729',
+                        bgcolor: '#f8e9e9'
                       }
                     }}
                   >

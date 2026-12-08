@@ -7,7 +7,6 @@ import {
   GridRenderCellParams,
 } from '@mui/x-data-grid';
 import {
-  ThemeProvider,
   Box,
   Typography,
   TextField,
@@ -43,7 +42,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import type { RemediationAuditLog, AuditLogAction, AuditActorType } from '@/types/remediation';
 import { formatDateTime } from '@/utils/dateFormatter';
-import { staffTheme as theme } from '@/theme/staffTheme';
+import { ErrorState } from '../../components/common/States';
 
 // Valid action types for filtering
 const ACTION_TYPES: AuditLogAction[] = [
@@ -72,6 +71,7 @@ const RemediationAuditLogs: React.FC = () => {
   // State management
   const [logs, setLogs] = useState<RemediationAuditLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 25 });
   const [totalCount, setTotalCount] = useState(0);
 
@@ -101,6 +101,7 @@ const RemediationAuditLogs: React.FC = () => {
   const fetchLogs = async () => {
     try {
       setLoading(true);
+      setLoadError(false);
 
       const params = new URLSearchParams({
         page: (paginationModel.page + 1).toString(),
@@ -136,6 +137,7 @@ const RemediationAuditLogs: React.FC = () => {
       setTotalCount(data.pagination?.total || 0);
     } catch (error) {
       console.error('Error fetching audit logs:', error);
+      setLoadError(true);
       toast({
         title: 'Error',
         description: 'Failed to load audit logs',
@@ -333,7 +335,7 @@ const RemediationAuditLogs: React.FC = () => {
         <GridActionsCellItem
           key="view"
           icon={<Visibility />}
-          label="View Details"
+          label="View details"
           onClick={() => openViewModal(row)}
           color="inherit"
         />,
@@ -344,24 +346,26 @@ const RemediationAuditLogs: React.FC = () => {
   if (!user || !isAdmin()) return null;
 
   return (
-    <ThemeProvider theme={theme}>
-      <Box sx={{ p: 3 }}>
+    <>
+      <Box>
         {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <IconButton onClick={() => navigate('/admin/remediation')} sx={{ color: 'primary.main' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 2, mb: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
+            <IconButton aria-label="Back to remediation batches" onClick={() => navigate('/admin/remediation')}>
               <ArrowBack />
             </IconButton>
             <div>
-              <Typography variant="h4" gutterBottom sx={{ mb: 0 }}>
-                Remediation Audit Logs
+              <Typography component="h1" sx={{ fontSize: 24, fontWeight: 600, color: '#1f1a1a', lineHeight: 1.25 }}>
+                Remediation audit log
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                View all remediation system activity and compliance logs
+                {loading && logs.length === 0
+                  ? 'Loading activity…'
+                  : `${totalCount.toLocaleString('en-NG')} ${totalCount === 1 ? 'entry' : 'entries'} of remediation activity`}
               </Typography>
             </div>
           </Box>
-          <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             <Button
               variant="outlined"
               startIcon={<Refresh />}
@@ -418,7 +422,7 @@ const RemediationAuditLogs: React.FC = () => {
                 <InputLabel>Action Type</InputLabel>
                 <Select
                   value={actionFilter}
-                  label="Action Type"
+                  label="Action type"
                   onChange={(e: SelectChangeEvent) => {
                     setActionFilter(e.target.value);
                     setPaginationModel({ ...paginationModel, page: 0 });
@@ -454,14 +458,17 @@ const RemediationAuditLogs: React.FC = () => {
                 onClick={handleClearFilters}
                 disabled={!batchIdFilter && !recordIdFilter && !actionFilter && !startDate && !endDate}
               >
-                Clear Filters
+                Clear filters
               </Button>
             </Stack>
           </CardContent>
         </Card>
 
         {/* Data Grid */}
-        <Card>
+        {loadError && logs.length === 0 && !loading ? (
+          <ErrorState title="The audit log didn’t load" onRetry={fetchLogs} />
+        ) : (
+        <Card variant="outlined" sx={{ borderRadius: 4, borderColor: '#ece3df', boxShadow: 'none' }}>
           <CardContent sx={{ p: 0 }}>
             <DataGrid
               rows={logs}
@@ -484,8 +491,8 @@ const RemediationAuditLogs: React.FC = () => {
                 // MUI X 8 paints each header cell itself, so a coloured row background left white text
                 // on white cells (audit U-08 F11). Same style as the CDD tables.
                 '& .MuiDataGrid-columnHeaders': {
-                  backgroundColor: '#fafafa',
-                  borderBottom: '2px solid #e0e0e0',
+                  backgroundColor: '#fbf8f6',
+                  borderBottom: '2px solid #ece3df',
                 },
                 '& .MuiDataGrid-columnHeaderTitle': {
                   fontWeight: 600,
@@ -502,6 +509,7 @@ const RemediationAuditLogs: React.FC = () => {
             />
           </CardContent>
         </Card>
+        )}
 
         {/* Date Filter Popover */}
         <Popover
@@ -519,7 +527,7 @@ const RemediationAuditLogs: React.FC = () => {
             </Typography>
             <Stack spacing={2}>
               <TextField
-                label="Start Date"
+                label="Start date"
                 type="date"
                 size="small"
                 value={startDate}
@@ -531,7 +539,7 @@ const RemediationAuditLogs: React.FC = () => {
                 fullWidth
               />
               <TextField
-                label="End Date"
+                label="End date"
                 type="date"
                 size="small"
                 value={endDate}
@@ -683,7 +691,7 @@ const RemediationAuditLogs: React.FC = () => {
           </DialogActions>
         </Dialog>
       </Box>
-    </ThemeProvider>
+    </>
   );
 };
 

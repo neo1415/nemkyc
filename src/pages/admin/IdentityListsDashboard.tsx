@@ -42,6 +42,7 @@ import { getListDocumentStatusSummary } from '../../services/cacMetadataService'
 import { DocumentStatusSummary, DocumentStatus, CACDocumentType } from '../../types/cacDocuments';
 import { CACDocumentPreview, useDocumentPreview } from '../../components/identity/CACDocumentPreview';
 import { getDocumentsByType } from '../../services/cacMetadataService';
+import { ErrorState, PageHeader, SkeletonRows } from '../../components/common/States';
 
 // Import tour reset utility for testing (makes it available in console)
 import '../../utils/resetBrokerTour';
@@ -307,28 +308,31 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
         }
       >
         <Box
-          onClick={(e) => isClickable && handleDocumentStatusClick(e, listId, documentType, status)}
+          component={isClickable ? 'button' : 'span'}
+          {...(isClickable ? { type: 'button', 'aria-label': `Open ${getDocumentLabel(documentType)} document` } : {})}
+          onClick={(e: React.MouseEvent) => isClickable && handleDocumentStatusClick(e, listId, documentType, status)}
           sx={{
+            border: 0,
+            font: 'inherit',
+            '&:focus-visible': { outline: '2px solid rgba(158,50,52,.4)', outlineOffset: 2 },
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
             cursor: isClickable ? 'pointer' : 'default',
             padding: '4px 8px',
-            borderRadius: 1,
-            bgcolor: isUploaded ? '#e8f5e9' : '#ffebee',
-            border: '1px solid',
-            borderColor: isUploaded ? '#2e7d32' : '#d32f2f',
-            transition: 'all 0.2s',
+            borderRadius: 999,
+            bgcolor: isUploaded ? '#ecfdf3' : '#fef3f2',
+            color: isUploaded ? '#067647' : '#b42318',
+            transition: 'background-color 0.2s',
             '&:hover': isClickable ? {
-              boxShadow: 1,
-              transform: 'translateY(-1px)'
+              bgcolor: isUploaded ? '#d1fadf' : '#fee4e2',
             } : {}
           }}
         >
           {isUploaded ? (
-            <CheckIcon sx={{ fontSize: 16, color: '#2e7d32' }} />
+            <CheckIcon sx={{ fontSize: 16, color: '#067647' }} />
           ) : (
-            <CancelIcon sx={{ fontSize: 16, color: '#d32f2f' }} />
+            <CancelIcon sx={{ fontSize: 16, color: '#b42318' }} />
           )}
           <Typography variant="caption" sx={{ fontSize: '0.7rem', fontWeight: 500 }}>
             {getDocumentLabel(documentType)}
@@ -344,28 +348,21 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
       variant="contained"
       startIcon={<AddIcon />}
       onClick={() => setUploadDialogOpen(true)}
-      sx={{ bgcolor: '#800020', '&:hover': { bgcolor: '#600018' }, color: 'white', textTransform: 'none', fontWeight: 600 }}
     >
       {label}
     </Button>
   );
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.6rem', sm: '2rem' } }}>
-            Customer lists
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 620 }}>
-            Upload a list of your customers, then send each one a link to confirm their NIN or CAC
-            number.
-          </Typography>
-        </Box>
-        {uploadButton('Upload a list', 'upload-button')}
-      </Box>
+    <Box sx={{ maxWidth: 1100 }}>
+      <PageHeader
+        className="mb-6"
+        title="Customer lists"
+        description="Upload a list of your customers, then send each one a link to confirm their NIN or CAC number."
+        actions={uploadButton('Upload a list', 'upload-button')}
+      />
 
-      {error && (
+      {error && lists.length > 0 && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
           {error}
         </Alert>
@@ -377,8 +374,6 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           onChange={(_, newValue) => setCurrentTab(newValue)}
           sx={{
             '& .MuiTab-root': { textTransform: 'none', fontSize: '1rem', fontWeight: 500 },
-            '& .MuiTab-root.Mui-selected': { color: '#800020' },
-            '& .MuiTabs-indicator': { backgroundColor: '#800020' },
           }}
         >
           <Tab label="People (NIN)" value="individual" />
@@ -395,12 +390,16 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
         </Box>
       )}
 
-      {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-          <CircularProgress />
-        </Box>
+      {loading && lists.length === 0 ? (
+        <SkeletonRows rows={4} label="Loading your lists" />
+      ) : error && lists.length === 0 ? (
+        <ErrorState
+          title="Your lists didn’t load"
+          description="Check your connection and try again. Nothing on your lists has changed."
+          onRetry={fetchLists}
+        />
       ) : filteredLists.length === 0 ? (
-        <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
+        <Box sx={{ border: '1px dashed', borderColor: '#d9cfcb', borderRadius: 4, bgcolor: '#fff', p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
             {currentTab === 'individual' ? 'No lists of people yet' : 'No lists of companies yet'}
           </Typography>
@@ -422,7 +421,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
                 component="li"
                 key={list.id}
                 data-tour={index === 0 ? 'list-card' : undefined}
-                sx={{ minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', '&:hover': { borderColor: '#800020' } }}
+                sx={{ minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 4, bgcolor: 'background.paper', '&:hover': { borderColor: '#d9cfcb', bgcolor: '#fffdfc' } }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 2 }}>
                   <Box
@@ -444,8 +443,8 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
                         value={Math.min(100, list.progress || 0)}
                         aria-label={confirmedText(list)}
                         sx={{
-                          flex: '1 1 140px', maxWidth: 360, height: 6, borderRadius: 3, bgcolor: '#f1eceb',
-                          '& .MuiLinearProgress-bar': { bgcolor: list.progress >= 100 ? '#2e7d32' : '#800020' },
+                          flex: '1 1 140px', maxWidth: 360, height: 6, borderRadius: 3, bgcolor: '#f3ece9',
+                          '& .MuiLinearProgress-bar': { bgcolor: list.progress >= 100 ? '#067647' : '#9e3234' },
                         }}
                       />
                       <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>

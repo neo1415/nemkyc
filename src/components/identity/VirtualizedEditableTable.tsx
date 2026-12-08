@@ -173,7 +173,7 @@ export function VirtualizedEditableTable({
                       col === emailColumn
                         ? 'success.light'
                         : isNameColumn(col)
-                        ? '#e3f2fd'
+                        ? '#f8e9e9'
                         : 'background.paper',
                     fontWeight: 'bold',
                     flex: '1 1 150px',
@@ -186,7 +186,7 @@ export function VirtualizedEditableTable({
                   )}
                   {isNameColumn(col) && (
                     <PersonIcon
-                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: '#1976d2' }}
+                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: '#9e3234' }}
                     />
                   )}
                 </TableCell>

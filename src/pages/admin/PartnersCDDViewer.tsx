@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
@@ -31,6 +32,7 @@ const PartnersCDDViewer: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const [formData, setFormData] = useState<FormData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -50,21 +52,18 @@ const PartnersCDDViewer: React.FC = () => {
     
     try {
       setLoading(true);
+      setLoadError(false);
       const docRef = doc(db, 'partners-kyc', id);
       const docSnap = await getDoc(docRef);
       
       if (docSnap.exists()) {
         setFormData({ id: docSnap.id, ...docSnap.data() });
       } else {
-        toast({
-          title: "Error",
-          description: "Form data not found",
-          variant: "destructive"
-        });
-        navigate('/admin');
+        setFormData(null);
       }
     } catch (error) {
       console.error('Error fetching form data:', error);
+      setLoadError(true);
       toast({
         title: "Error",
         description: "Failed to fetch form data",
@@ -323,241 +322,150 @@ const PartnersCDDViewer: React.FC = () => {
     const displayValue = formatValue(value);
 
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 lg:gap-4 py-2">
-        <Label className="font-medium text-sm lg:text-base">{label}</Label>
+      <Answer
+        wide={isEditing || type === 'textarea'}
+        label={
+          <span className="flex items-center justify-between gap-2">
+            <span>{label}</span>
+            {!isEditing && (
+              <button
+                type="button"
+                onClick={() => handleEdit(fieldName, value || '')}
+                aria-label={`Edit ${label}`}
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#5b5150] hover:bg-[#f6efec] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                <Edit2 className="h-3.5 w-3.5" aria-hidden />
+                Edit
+              </button>
+            )}
+          </span>
+        }
+      >
         {isEditing ? (
-          <div className="lg:col-span-2 space-y-2">
+          <div className="mt-1 space-y-2">
             {type === 'textarea' ? (
               <Textarea
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
-                className="w-full text-sm lg:text-base"
+                aria-label={label}
+                className="w-full"
               />
             ) : (
               <Input
                 type={type}
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
-                className="w-full text-sm lg:text-base"
+                aria-label={label}
+                className="w-full"
               />
             )}
             <div className="flex gap-2">
-              <Button
-                size="sm"
-                onClick={() => handleSave(fieldName)}
-                disabled={isUpdating}
-              >
-                {isUpdating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
+              <Button size="sm" onClick={() => handleSave(fieldName)} disabled={isUpdating}>
+                {isUpdating ? <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden /> : <Save className="h-3.5 w-3.5" aria-hidden />}
+                Save
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleCancel}
-              >
-                <X className="w-3 h-3" />
+              <Button size="sm" variant="outline" onClick={handleCancel}>
+                <X className="h-3.5 w-3.5" aria-hidden />
+                Cancel
               </Button>
             </div>
           </div>
         ) : (
-          <div className="lg:col-span-2 flex items-center justify-between">
-            <span className={`text-sm lg:text-base break-words ${value ? '' : 'text-muted-foreground'}`}>
-              {type === 'date' ? formatDate(value) : displayValue}
-            </span>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleEdit(fieldName, value || '')}
-              className="flex-shrink-0"
-            >
-              <Edit2 className="w-3 h-3" />
-            </Button>
-          </div>
+          type === 'date' ? formatDate(value) : displayValue
         )}
-      </div>
+      </Answer>
     );
   };
 
   const renderFileField = (label: string, fieldKey: string, fileUrl: string) => (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 lg:gap-4 py-2">
-      <Label className="font-medium text-sm lg:text-base">{label}</Label>
-      <div className="lg:col-span-2">
-        {fileUrl ? (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => id && downloadSubmissionDocument('partnersCDD', id, fieldKey, `${label}.pdf`)
+    <DocumentRow
+      name={label}
+      available={Boolean(fileUrl)}
+      onDownload={() => id && downloadSubmissionDocument('partnersCDD', id, fieldKey, `${label}.pdf`)
               .catch(() => toast({ title: 'Download Error', description: 'Failed to download file', variant: 'destructive' }))}
-            className="flex items-center gap-2 text-sm lg:text-base"
-          >
-            <ExternalLink className="w-4 h-4" />
-            View Document
-          </Button>
-        ) : (
-          <span className="text-muted-foreground text-sm lg:text-base">Document not uploaded</span>
-        )}
-      </div>
-    </div>
+    />
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin" />
-      </div>
-    );
+    return <SubmissionSkeleton />;
+  }
+
+  if (loadError) {
+    return <SubmissionError onRetry={fetchFormData} />;
   }
 
   if (!formData) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <p>Form data not found</p>
-      </div>
-    );
+    return <SubmissionNotFound action={<BackToListLink to="/admin/cdd/partners" label="Back to Partners CDD" />} />;
   }
 
   const directors = extractDirectorsData(formData);
   const formType = isNaicomForm(formData) ? 'NAICOM Partners CDD' : 'Partners CDD';
 
   return (
-    <div className="container mx-auto p-3 lg:p-6 space-y-4 lg:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/admin')}
-            className="w-fit"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Admin
-          </Button>
-          <div>
-            <h1 className="text-xl lg:text-2xl font-bold">{formType}</h1>
-            <p className="text-sm lg:text-base text-muted-foreground break-words">
-              Company: {formatValue(formData.companyName)} • Submitted: {formatDate(formData.timestamp)}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
+    <div className="space-y-6">
+      <SubmissionHeader
+        onBack={() => navigate('/admin')}
+        backLabel="Back to dashboard"
+        title={formType}
+        ticketId={formData.ticketId}
+        submittedAt={formatSubmittedDate(formData.timestamp)}
+        status={formData.status}
+        meta={<span className="text-[13px] text-[#8a7d7a]">Company: {formatValue(formData.companyName)}</span>}
+        actions={
+          <HeaderButton
+            tone="primary"
             onClick={handleDownloadPDF}
             disabled={isGeneratingPDF}
-            className="text-sm lg:text-base"
+            icon={isGeneratingPDF ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
           >
-            {isGeneratingPDF ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Download className="w-4 h-4 mr-2" />
-            )}
-            Download PDF
-          </Button>
-        </div>
-      </div>
-
-      {/* Ticket ID Display - Prominent */}
-      {formData.ticketId && (
-        <Card className="bg-[#800020] text-white">
-          <CardContent className="pt-6 pb-6 text-center">
-            <p className="text-sm opacity-90 mb-1">Ticket ID</p>
-            <p className="text-3xl font-bold tracking-wider">{formData.ticketId}</p>
-          </CardContent>
-        </Card>
-      )}
+            {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
+          </HeaderButton>
+        }
+      />
 
       {/* PDF Content Wrapper */}
-      <div id="partners-cdd-pdf-content" className="space-y-6 bg-white p-6">
+      <div id="partners-cdd-pdf-content" className="space-y-6 bg-white">
         {/* Company Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileText className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Company Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Company Name</p>
-                <p className="font-medium">{formatValue(formData.companyName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Incorporation Number</p>
-                <p className="font-medium">{formatValue(formData.incorporationNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Incorporation State</p>
-                <p className="font-medium">{formatValue(formData.incorporationState)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Date of Incorporation</p>
-                <p className="font-medium">{formatDate(formData.dateOfIncorporationRegistration)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Company Type</p>
-                <p className="font-medium">{formatValue(formData.companyLegalForm)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Email Address</p>
-                <p className="font-medium">{formatValue(formData.emailAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Website</p>
-                <p className="font-medium">{formatValue(formData.website)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Tax ID Number</p>
-                <p className="font-medium">{formatValue(formData.taxIdentificationNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Telephone Number</p>
-                <p className="font-medium">{formatValue(formData.telephoneNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Registered Address</p>
-                <p className="font-medium">{formatValue(formData.registeredCompanyAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Nature of Business</p>
-                <p className="font-medium">{formatValue(formData.natureOfBusiness)}</p>
-              </div>
+            <AnswerList>
+              <Answer label="Company Name" value={formatValue(formData.companyName)} />
+              <Answer label="Incorporation Number" value={formatValue(formData.incorporationNumber)} />
+              <Answer label="Incorporation State" value={formatValue(formData.incorporationState)} />
+              <Answer label="Date of Incorporation" value={formatDate(formData.dateOfIncorporationRegistration)} />
+              <Answer label="Company Type" value={formatValue(formData.companyLegalForm)} />
+              <Answer label="Email Address" value={formatValue(formData.emailAddress)} />
+              <Answer label="Website" value={formatValue(formData.website)} />
+              <Answer label="Tax ID Number" value={formatValue(formData.taxIdentificationNumber)} />
+              <Answer label="Telephone Number" value={formatValue(formData.telephoneNumber)} />
+              <Answer label="Registered Address" value={formatValue(formData.registeredCompanyAddress)} />
+              <Answer label="Nature of Business" value={formatValue(formData.natureOfBusiness)} />
               
               {/* NAICOM-specific fields */}
               {isNaicomForm(formData) && (
                 <>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">NAICOM License Number</p>
-                    <p className="font-medium">{formatValue(formData.naicomLicenseNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">License Issue Date</p>
-                    <p className="font-medium">{formatDate(formData.licenseIssueDate)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">License Expiry Date</p>
-                    <p className="font-medium">{formatDate(formData.licenseExpiryDate)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">ARIAN Membership Number</p>
-                    <p className="font-medium">{formatValue(formData.arianMembershipNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Insurance License Type</p>
-                    <p className="font-medium">{formatValue(formData.insuranceLicenseType)}</p>
-                  </div>
+                  <Answer label="NAICOM License Number" value={formatValue(formData.naicomLicenseNumber)} />
+                  <Answer label="License Issue Date" value={formatDate(formData.licenseIssueDate)} />
+                  <Answer label="License Expiry Date" value={formatDate(formData.licenseExpiryDate)} />
+                  <Answer label="ARIAN Membership Number" value={formatValue(formData.arianMembershipNumber)} />
+                  <Answer label="Insurance License Type" value={formatValue(formData.insuranceLicenseType)} />
                 </>
               )}
-            </div>
+            </AnswerList>
           </CardContent>
         </Card>
 
         {/* Directors Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Directors/Partners Information
             </CardTitle>
           </CardHeader>
@@ -565,84 +473,27 @@ const PartnersCDDViewer: React.FC = () => {
             {directors.map((director: any, index: number) => (
               <div key={index} className="border rounded p-4">
                 <h4 className="font-semibold mb-3">Director/Partner {index + 1}</h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">First Name</p>
-                    <p className="font-medium">{formatValue(director.firstName)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Middle Name</p>
-                    <p className="font-medium">{formatValue(director.middleName)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Last Name</p>
-                    <p className="font-medium">{formatValue(director.lastName)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Email</p>
-                    <p className="font-medium">{formatValue(director.email)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Phone Number</p>
-                    <p className="font-medium">{formatValue(director.phoneNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Date of Birth</p>
-                    <p className="font-medium">{formatDate(director.dateOfBirth)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Place of Birth</p>
-                    <p className="font-medium">{formatValue(director.placeOfBirth)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Nationality</p>
-                    <p className="font-medium">{formatValue(director.nationality)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Occupation</p>
-                    <p className="font-medium">{formatValue(director.occupation)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Residential Address</p>
-                    <p className="font-medium">{formatValue(director.residentialAddress)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">BVN Number</p>
-                    <p className="font-medium">{formatValue(director.BVNNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">NIN Number</p>
-                    <p className="font-medium">{formatValue(director.NINNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Tax ID Number</p>
-                    <p className="font-medium">{formatValue(director.taxIDNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">ID Type</p>
-                    <p className="font-medium">{formatValue(director.idType)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">ID Number</p>
-                    <p className="font-medium">{formatValue(director.idNumber)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Issuing Body</p>
-                    <p className="font-medium">{formatValue(director.issuingBody)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Issued Date</p>
-                    <p className="font-medium">{formatDate(director.issuedDate)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Expiry Date</p>
-                    <p className="font-medium">{formatDate(director.expiryDate)}</p>
-                  </div>
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">Source of Income</p>
-                    <p className="font-medium">{formatValue(director.sourceOfIncome)}</p>
-                  </div>
-                </div>
+                <AnswerList>
+                  <Answer label="First Name" value={formatValue(director.firstName)} />
+                  <Answer label="Middle Name" value={formatValue(director.middleName)} />
+                  <Answer label="Last Name" value={formatValue(director.lastName)} />
+                  <Answer label="Email" value={formatValue(director.email)} />
+                  <Answer label="Phone Number" value={formatValue(director.phoneNumber)} />
+                  <Answer label="Date of Birth" value={formatDate(director.dateOfBirth)} />
+                  <Answer label="Place of Birth" value={formatValue(director.placeOfBirth)} />
+                  <Answer label="Nationality" value={formatValue(director.nationality)} />
+                  <Answer label="Occupation" value={formatValue(director.occupation)} />
+                  <Answer label="Residential Address" value={formatValue(director.residentialAddress)} />
+                  <Answer label="BVN Number" value={formatValue(director.BVNNumber)} />
+                  <Answer label="NIN Number" value={formatValue(director.NINNumber)} />
+                  <Answer label="Tax ID Number" value={formatValue(director.taxIDNumber)} />
+                  <Answer label="ID Type" value={formatValue(director.idType)} />
+                  <Answer label="ID Number" value={formatValue(director.idNumber)} />
+                  <Answer label="Issuing Body" value={formatValue(director.issuingBody)} />
+                  <Answer label="Issued Date" value={formatDate(director.issuedDate)} />
+                  <Answer label="Expiry Date" value={formatDate(director.expiryDate)} />
+                  <Answer label="Source of Income" value={formatValue(director.sourceOfIncome)} />
+                </AnswerList>
               </div>
             ))}
           </CardContent>
@@ -651,134 +502,35 @@ const PartnersCDDViewer: React.FC = () => {
         {/* Account Details & Files */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Account Details & Files
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Local Bank Name</p>
-                <p className="font-medium">{formatValue(formData.localBankName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Local Account Number</p>
-                <p className="font-medium">{formatValue(formData.localAccountNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Local Bank Branch</p>
-                <p className="font-medium">{formatValue(formData.localBankBranch)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Local Account Opening Date</p>
-                <p className="font-medium">{formatDate(formData.localAccountOpeningDate)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Foreign Bank Name</p>
-                <p className="font-medium">{formatValue(formData.foreignBankName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Foreign Account Number</p>
-                <p className="font-medium">{formatValue(formData.foreignAccountNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Foreign Bank Branch</p>
-                <p className="font-medium">{formatValue(formData.foreignBankBranch)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Foreign Account Opening Date</p>
-                <p className="font-medium">{formatDate(formData.foreignAccountOpeningDate)}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Local Bank Name" value={formatValue(formData.localBankName)} />
+              <Answer label="Local Account Number" value={formatValue(formData.localAccountNumber)} />
+              <Answer label="Local Bank Branch" value={formatValue(formData.localBankBranch)} />
+              <Answer label="Local Account Opening Date" value={formatDate(formData.localAccountOpeningDate)} />
+              <Answer label="Foreign Bank Name" value={formatValue(formData.foreignBankName)} />
+              <Answer label="Foreign Account Number" value={formatValue(formData.foreignAccountNumber)} />
+              <Answer label="Foreign Bank Branch" value={formatValue(formData.foreignBankBranch)} />
+              <Answer label="Foreign Account Opening Date" value={formatDate(formData.foreignAccountOpeningDate)} />
+            </AnswerList>
             
             <div className="mt-4">
-              <h4 className="font-medium text-sm text-muted-foreground mb-2">Document Uploads</h4>
-              <div className="space-y-3">
-                <div>
-                  <p className="font-medium text-sm text-muted-foreground">CAC Form</p>
-                  {formData.cacForm ? (
-                    <a 
-                      href={formData.cacForm} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-2"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <p className="text-muted-foreground">{formatValue(formData.cacForm, true)}</p>
-                  )}
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-muted-foreground">Incorporation Certificate</p>
-                  {formData.incorporationCertificate ? (
-                    <a 
-                      href={formData.incorporationCertificate} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-2"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <p className="text-muted-foreground">{formatValue(formData.incorporationCertificate, true)}</p>
-                  )}
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-muted-foreground">Memorandum of Association</p>
-                  {formData.memorandumOfAssociation ? (
-                    <a 
-                      href={formData.memorandumOfAssociation} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-2"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <p className="text-muted-foreground">{formatValue(formData.memorandumOfAssociation, true)}</p>
-                  )}
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-muted-foreground">Article of Association</p>
-                  {formData.articleOfAssociation ? (
-                    <a 
-                      href={formData.articleOfAssociation} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-2"
-                    >
-                      <FileText className="h-4 w-4" />
-                      View Document
-                    </a>
-                  ) : (
-                    <p className="text-muted-foreground">{formatValue(formData.articleOfAssociation, true)}</p>
-                  )}
-                </div>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+              <DocumentList>
+                <DocumentRow name="CAC Form" available={Boolean(formData.cacForm)} href={formData.cacForm} actionLabel="Open" />
+                <DocumentRow name="Incorporation Certificate" available={Boolean(formData.incorporationCertificate)} href={formData.incorporationCertificate} actionLabel="Open" />
+                <DocumentRow name="Memorandum of Association" available={Boolean(formData.memorandumOfAssociation)} href={formData.memorandumOfAssociation} actionLabel="Open" />
+                <DocumentRow name="Article of Association" available={Boolean(formData.articleOfAssociation)} href={formData.articleOfAssociation} actionLabel="Open" />
                 {/* NAICOM-specific documents */}
                 {isNaicomForm(formData) && (
-                  <div>
-                    <p className="font-medium text-sm text-muted-foreground">NAICOM License Certificate</p>
-                    {formData.naicomLicenseCertificate ? (
-                      <a 
-                        href={formData.naicomLicenseCertificate} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline flex items-center gap-2"
-                      >
-                        <FileText className="h-4 w-4" />
-                        View Document
-                      </a>
-                    ) : (
-                      <p className="text-muted-foreground">{formatValue(formData.naicomLicenseCertificate, true)}</p>
-                    )}
-                  </div>
+                  <DocumentRow name="NAICOM License Certificate" available={Boolean(formData.naicomLicenseCertificate)} href={formData.naicomLicenseCertificate} actionLabel="Open" />
                 )}
-              </div>
+              </DocumentList>
             </div>
           </CardContent>
         </Card>
@@ -786,32 +538,18 @@ const PartnersCDDViewer: React.FC = () => {
         {/* System Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileCheck className="w-5 h-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileCheck className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               System Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Status</p>
-                <Badge variant={formData.status === 'completed' ? 'default' : 'secondary'}>
-                  {formatValue(formData.status)}
-                </Badge>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Submitted At</p>
-                <p className="font-medium">{formatDate(formData.timestamp || formData.createdAt)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Digital Signature</p>
-                <p className="font-medium">{formatValue(formData.signature)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Data Privacy Agreement</p>
-                <p className="font-medium">{formData.agreeToDataPrivacy ? 'Agreed' : 'Not Agreed'}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Status" value={formData.status ? <SubmissionStatus status={formData.status} /> : null} />
+              <Answer label="Submitted At" value={formatDate(formData.timestamp || formData.createdAt)} />
+              <Answer label="Digital Signature" value={formatValue(formData.signature)} />
+              <Answer label="Data Privacy Agreement" value={formData.agreeToDataPrivacy ? 'Agreed' : 'Not Agreed'} />
+            </AnswerList>
           </CardContent>
         </Card>
       </div>

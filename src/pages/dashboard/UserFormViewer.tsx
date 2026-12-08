@@ -3,12 +3,22 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Download, ArrowLeft, Loader2, Hash, Calendar } from 'lucide-react';
+import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '../../hooks/use-toast';
-import { Button } from '../../components/ui/button';
-import { Badge } from '../../components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card';
-import { Separator } from '../../components/ui/separator';
+import {
+  Answer,
+  AnswerList,
+  AnswerSection,
+  BackToListLink,
+  HeaderButton,
+  NotAnswered,
+  SubmissionError,
+  SubmissionHeader,
+  SubmissionNoPermission,
+  SubmissionNotFound,
+  SubmissionSkeleton,
+  formatSubmittedDate,
+} from '../../components/common/SubmissionView';
 import ClaimProgress from '../../components/claims/ClaimProgress';
 import ClaimTimeline from '../../components/claims/ClaimTimeline';
 import OfferCard from '../../components/claims/OfferCard';
@@ -20,15 +30,6 @@ import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import { formatDate as formatDateUtil } from '../../utils/dateFormatter';
 import { toDateSafe } from '../../utils/toDateSafe';
-
-const STATUS_BADGE: Record<string, string> = {
-  approved: 'bg-green-100 text-green-800 border-green-300',
-  completed: 'bg-green-100 text-green-800 border-green-300',
-  rejected: 'bg-red-100 text-red-800 border-red-300',
-  cancelled: 'bg-red-100 text-red-800 border-red-300',
-};
-const statusBadgeClass = (status: unknown) =>
-  STATUS_BADGE[String(status || '').toLowerCase()] || 'bg-yellow-100 text-yellow-800 border-yellow-300';
 
 interface FormFieldWithValue extends FormField {
   value: any;
@@ -90,6 +91,7 @@ const UserFormViewer: React.FC = () => {
   const { toast } = useToast();
   const [formData, setFormData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<'ok' | 'not-found' | 'error' | 'no-access'>('ok');
   const [organizedFields, setOrganizedFields] = useState<Record<string, FormFieldWithValue[]>>({});
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
@@ -106,6 +108,8 @@ const UserFormViewer: React.FC = () => {
   const fetchFormData = async () => {
     try {
       if (!collection || !id) return;
+      setLoading(true);
+      setLoadState('ok');
 
       const docRef = doc(db, collection, id);
       const docSnap = await getDoc(docRef);
@@ -122,12 +126,7 @@ const UserFormViewer: React.FC = () => {
 
         // Verify user owns this submission
         if (!isSubmissionOwner(data, user)) {
-          toast({
-            title: 'Access Denied',
-            description: 'You do not have permission to view this submission',
-            variant: 'destructive',
-          });
-          navigate('/dashboard');
+          setLoadState('no-access');
           return;
         }
 
@@ -144,15 +143,16 @@ const UserFormViewer: React.FC = () => {
           setOrganizedFields(organized);
         }
       } else {
-        toast({
-          title: 'Error',
-          description: 'Form not found',
-          variant: 'destructive',
-        });
-        navigate('/dashboard');
+        setLoadState('not-found');
       }
     } catch (error) {
       console.error('Error fetching form data:', error);
+      // Firestore refuses a document the account may not read: say so rather than "error".
+      if ((error as { code?: string } | null)?.code === 'permission-denied') {
+        setLoadState('no-access');
+        return;
+      }
+      setLoadState('error');
       toast({
         title: 'Error',
         description: 'Failed to fetch form data',
@@ -373,76 +373,67 @@ const UserFormViewer: React.FC = () => {
       const fieldLabel = label.replace(/Url$/, '');
 
       if (!value || value === null || value === undefined || value === '') {
-        return <p className="text-sm text-gray-500">N/A</p>;
+        return <NotAnswered>Not uploaded</NotAnswered>;
       }
 
       return (
-        <Button
+        <button
           type="button"
-          size="sm"
-          variant="outline"
-          className="mt-1 border-[#800020] text-[#800020] hover:bg-[#800020] hover:text-white"
+          className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9cfcb] bg-white px-4 text-sm font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           onClick={() => handleDownloadFile(key, `${fieldLabel}.pdf`)}
         >
-          <Download className="h-4 w-4 mr-1" aria-hidden="true" />
+          <Download className="h-4 w-4" aria-hidden="true" />
           Download {fieldLabel}
-        </Button>
+        </button>
       );
     }
 
-    // Handle empty values
+    // Empty answers are shown, never hidden
     if (value === null || value === undefined || value === '') {
-      return <p className="text-sm text-gray-500">N/A</p>;
+      return <NotAnswered />;
     }
 
     switch (type) {
       case 'boolean':
-        return (
-          <Badge className={value ? 'bg-green-100 text-green-800 border-green-300' : 'bg-gray-100 text-gray-700 border-gray-300'}>
-            {value ? 'Yes' : 'No'}
-          </Badge>
-        );
+        return <span>{value ? 'Yes' : 'No'}</span>;
 
       case 'date':
-        return <p className="text-sm text-gray-900">{formatDate(value)}</p>;
+        return <span>{formatDate(value)}</span>;
 
       case 'currency':
-        return (
-          <p className="text-sm font-medium text-gray-900">
-            ₦{typeof value === 'number' ? value.toLocaleString() : value}
-          </p>
-        );
+        return <span className="font-medium">₦{typeof value === 'number' ? value.toLocaleString('en-NG') : value}</span>;
 
       case 'email':
         return (
-          <a href={`mailto:${value}`} className="text-sm text-[#800020] hover:underline break-all">
+          <a href={`mailto:${value}`} className="break-all text-primary underline-offset-2 hover:underline">
             {value}
           </a>
         );
 
       case 'array':
         if (!Array.isArray(value) || value.length === 0) {
-          return <p className="text-sm text-gray-500">N/A</p>;
+          return <NotAnswered />;
         }
 
         return (
           <div className="mt-1 flex flex-col gap-3">
             {value.map((item, index) => (
-              <div key={index} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
-                <p className="mb-3 text-sm font-semibold text-[#800020]">
+              <div key={index} className="rounded-xl border border-[#ece3df] bg-[#fbf8f6] p-4">
+                <p className="mb-3 text-sm font-semibold text-[#1f1a1a]">
                   {label} {index + 1}
                 </p>
                 {typeof item === 'object' && item !== null ? (
-                  <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  <AnswerList>
                     {Object.entries(item).map(([itemKey, itemValue]) => (
-                      <div key={itemKey}>
-                        <p className="text-xs font-semibold text-gray-500 mb-0.5">{formatFieldLabel(itemKey)}</p>
-                        <p className="text-sm font-medium text-gray-900 break-words">{String(itemValue || 'N/A')}</p>
-                      </div>
+                      <Answer
+                        key={itemKey}
+                        label={formatFieldLabel(itemKey)}
+                        value={itemValue === null || itemValue === undefined || itemValue === '' ? null : String(itemValue)}
+                      />
                     ))}
-                  </div>
+                  </AnswerList>
                 ) : (
-                  <p className="text-sm font-medium text-gray-900">{String(item)}</p>
+                  <span>{String(item)}</span>
                 )}
               </div>
             ))}
@@ -451,27 +442,23 @@ const UserFormViewer: React.FC = () => {
 
       case 'object':
         if (typeof value !== 'object' || value === null) {
-          return <p className="text-sm text-gray-900">{String(value)}</p>;
+          return <span>{String(value)}</span>;
         }
 
         return (
-          <div className="mt-1 space-y-1">
+          <AnswerList className="mt-1">
             {Object.entries(value).map(([objKey, objValue]) => (
-              <div key={objKey} className="text-sm">
-                <span className="text-xs text-gray-500">{formatFieldLabel(objKey)}: </span>
-                <span className="text-gray-900 break-words">{String(objValue)}</span>
-              </div>
+              <Answer
+                key={objKey}
+                label={formatFieldLabel(objKey)}
+                value={objValue === null || objValue === undefined || objValue === '' ? null : String(objValue)}
+              />
             ))}
-          </div>
+          </AnswerList>
         );
 
       default:
-        const displayValue = String(value);
-        return (
-          <p className={`text-sm text-gray-900 break-words ${type === 'textarea' ? 'whitespace-pre-wrap' : ''}`}>
-            {displayValue}
-          </p>
-        );
+        return <span>{String(value)}</span>;
     }
   };
 
@@ -479,24 +466,36 @@ const UserFormViewer: React.FC = () => {
     return null;
   }
 
+  const backToDashboard = <BackToListLink to="/dashboard" label="Back to your dashboard" />;
+  const page = (content: React.ReactNode) => (
+    <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 pb-16 pt-8 sm:px-6 lg:px-8">{content}</div>
+    </div>
+  );
+
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-6xl mx-auto p-6 text-center py-16">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-[#800020]"></div>
-          <p className="mt-4 text-gray-600">Loading your submission...</p>
-        </div>
-      </div>
+    return page(<SubmissionSkeleton label="Loading your submission" />);
+  }
+
+  if (loadState === 'no-access') {
+    return page(
+      <SubmissionNoPermission
+        description="This submission belongs to a different account. Sign in with the account you used to send it, or go back to your dashboard."
+        action={backToDashboard}
+      />,
     );
   }
 
+  if (loadState === 'error') {
+    return page(<SubmissionError onRetry={fetchFormData} />);
+  }
+
   if (!formData) {
-    return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="max-w-6xl mx-auto p-6">
-          <p className="text-gray-700">Form not found</p>
-        </div>
-      </div>
+    return page(
+      <SubmissionNotFound
+        description="We couldn’t find this submission. It may have been removed, or the link is wrong. Your dashboard lists everything you have sent."
+        action={backToDashboard}
+      />,
     );
   }
 
@@ -509,123 +508,78 @@ const UserFormViewer: React.FC = () => {
     setFormData((prev: any) => (prev ? { ...prev, claim: updated } : prev));
   };
 
-  const submittedBadge = formData.createdAt ? (
-    <Badge variant="outline" className="text-gray-700">
-      <Calendar className="h-3 w-3 mr-1" aria-hidden="true" />
-      Submitted: {formatDate(formData.createdAt)}
-    </Badge>
-  ) : null;
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            className="self-start text-[#800020] hover:bg-[#800020]/5"
-            onClick={() => navigate('/dashboard')}
-          >
-            <ArrowLeft className="h-4 w-4 mr-1" aria-hidden="true" />
-            Back to Dashboard
-          </Button>
-          <h1 className="flex-1 text-2xl md:text-3xl font-bold text-[#800020]">{formTitle}</h1>
-          <Button
-            type="button"
-            className="bg-[#800020] hover:bg-[#600018] text-white"
+  return page(
+    <>
+      <SubmissionHeader
+        backTo="/dashboard"
+        backLabel="Back to your dashboard"
+        title={formTitle}
+        ticketId={formData.ticketId}
+        submittedAt={formatSubmittedDate(formData.createdAt)}
+        status={isClaim ? undefined : formData.status || 'pending'}
+        actions={
+          <HeaderButton
+            tone="primary"
+            className="min-h-[44px]"
             onClick={generatePDF}
             disabled={isGeneratingPDF}
+            icon={isGeneratingPDF
+              ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              : <Download className="h-4 w-4" aria-hidden="true" />}
           >
-            {isGeneratingPDF ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" aria-hidden="true" /> Generating...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4 mr-1" aria-hidden="true" /> Download PDF
-              </>
-            )}
-          </Button>
-        </div>
+            {isGeneratingPDF ? 'Preparing PDF…' : 'Download PDF'}
+          </HeaderButton>
+        }
+      />
+      {formData.ticketId && (
+        <p className="-mt-3 text-sm text-[#5b5150]">Quote your ticket number whenever you contact us about this.</p>
+      )}
+      {!isClaim && <span className="sr-only" data-testid="submission-status">Status: {String(formData.status || 'pending')}</span>}
 
-        {isClaim && claim ? (
-          <>
-            {/* Claim tracker */}
-            <Card className="shadow-md border-2 border-[#800020]/20" data-testid="claim-tracker">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg font-semibold text-[#800020]">Claim progress</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ClaimProgress doc={formData} />
-              </CardContent>
-            </Card>
+      {isClaim && claim && (
+        <>
+          <section className="rounded-2xl border border-[#ece3df] bg-white" data-testid="claim-tracker">
+            <h2 className="border-b border-[#ece3df] px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
+            <div className="px-5 py-5 sm:px-6">
+              <ClaimProgress doc={formData} />
+            </div>
+          </section>
 
-            {collection && id && (
-              <>
-                <OfferCard collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
-                <OutstandingDocuments collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
-              </>
-            )}
+          {collection && id && (
+            <>
+              <OfferCard collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
+              <OutstandingDocuments collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
+            </>
+          )}
 
-            <ClaimTimeline claim={claim} />
-          </>
-        ) : (
-          <Card className="shadow-md">
-            <CardContent className="p-6">
-              {formData.ticketId && (
-                <div className="mb-5 rounded-lg border-2 border-[#800020] bg-gray-50 p-5 text-center">
-                  <p className="text-xs text-gray-500 mb-1">Your Ticket ID</p>
-                  <p className="text-2xl md:text-3xl font-bold font-mono text-[#800020]">{formData.ticketId}</p>
-                  <p className="text-xs text-gray-500 mt-1">Please reference this ID in all future correspondence</p>
-                </div>
-              )}
-              <h2 className="text-lg font-semibold text-gray-900 mb-2">Submission Details</h2>
-              <div className="flex flex-wrap gap-2">
-                <Badge className={statusBadgeClass(formData.status)} data-testid="submission-status">
-                  Status: {String(formData.status || 'pending')}
-                </Badge>
-                {submittedBadge}
-              </div>
-            </CardContent>
-          </Card>
+          <ClaimTimeline claim={claim} />
+        </>
+      )}
+
+      {/* What was sent */}
+      <div className="space-y-6" data-testid="submission-details">
+        {Object.keys(organizedFields).length === 0 && (
+          <p className="rounded-2xl border border-[#ece3df] bg-white px-5 py-5 text-[15px] text-[#5b5150]">
+            There are no answers to show for this submission.
+          </p>
         )}
-
-        {/* Submitted details */}
-        <Card className="shadow-md" data-testid="submission-details">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg font-semibold text-[#800020]">Submitted details</CardTitle>
-            {isClaim && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {formData.ticketId && (
-                  <Badge variant="outline" className="text-gray-700 font-mono">
-                    <Hash className="h-3 w-3 mr-1 text-[#DAA520]" aria-hidden="true" />
-                    {formData.ticketId}
-                  </Badge>
-                )}
-                {submittedBadge}
-              </div>
-            )}
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <Separator />
-            {Object.entries(organizedFields).map(([sectionTitle, fields]) => (
-              <section key={sectionTitle} className="rounded-lg bg-gray-50 border border-gray-100 p-4 sm:p-5">
-                <h3 className="text-base sm:text-lg font-semibold text-[#800020] mb-4">{sectionTitle}</h3>
-                <div className="grid gap-4 sm:gap-5 grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
-                  {fields.map((field) => (
-                    <div key={field.key} className="min-w-0">
-                      <p className="text-xs sm:text-sm font-medium text-gray-500 mb-1">{field.label}</p>
-                      <div className="min-w-0 overflow-hidden break-words">{renderFieldValue(field)}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </CardContent>
-        </Card>
+        {Object.entries(organizedFields).map(([sectionTitle, fields]) => (
+          <AnswerSection key={sectionTitle} title={sectionTitle}>
+            <AnswerList>
+              {fields.map((field) => (
+                <Answer
+                  key={field.key}
+                  label={field.label}
+                  wide={field.type === 'array' || field.type === 'object' || field.type === 'textarea'}
+                >
+                  {renderFieldValue(field)}
+                </Answer>
+              ))}
+            </AnswerList>
+          </AnswerSection>
+        ))}
       </div>
-    </div>
+    </>,
   );
 };
 

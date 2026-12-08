@@ -104,7 +104,7 @@ const RecordReviewDialog: React.FC<RecordReviewDialogProps> = ({ record, open, o
         </Button>
         <Button
           variant="contained" onClick={() => decide('approve')} disabled={Boolean(saving)}
-          sx={{ bgcolor: '#800020', '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}
+          sx={{ textTransform: 'none' }}
         >
           {saving === 'approve' ? 'Saving…' : 'Approve: same person'}
         </Button>

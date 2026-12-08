@@ -5,7 +5,7 @@ const AdminNEMHomeProtectionClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable
       collectionName="nem-home-protection-claims"
-      title="NEM Home Protection Claims"
+      title="NEM Home Protection claims"
       isClaim={true}
     />
   );

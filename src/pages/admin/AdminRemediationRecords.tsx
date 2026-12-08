@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { ErrorState, SkeletonRows } from '../../components/common/States';
 import {
   Alert,
   Box,
@@ -23,7 +24,7 @@ import { countGroups, describeRecord, RECORD_GROUPS, type RecordGroup } from '@/
 import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStatus';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-const BURGUNDY = '#800020';
+const BURGUNDY = '#9e3234';
 const PAGE = 50;
 
 type Confirm =
@@ -230,7 +231,7 @@ const AdminRemediationRecords: React.FC = () => {
   const chips: Array<RecordGroup | 'All'> = ['All', ...RECORD_GROUPS.filter((g) => counts[g] > 0)];
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+    <Box sx={{ maxWidth: 1100 }}>
       <Button startIcon={<ArrowBack />} onClick={() => navigate('/admin/remediation')} sx={{ textTransform: 'none', color: 'text.secondary', mb: 1, ml: -1 }}>
         Remediation batches
       </Button>
@@ -252,7 +253,7 @@ const AdminRemediationRecords: React.FC = () => {
           {notSent > 0 && (
             <Button
               variant="contained" disabled={busy === 'bulk'} onClick={() => setConfirm({ kind: 'send-all', count: notSent })}
-              sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none', fontWeight: 600 }}
+              sx={{ textTransform: 'none', fontWeight: 600 }}
             >
               Email {notSent} not sent yet
             </Button>
@@ -271,7 +272,7 @@ const AdminRemediationRecords: React.FC = () => {
         </Box>
       </Box>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {error && records.length > 0 && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       {total > 0 && (
         <Typography color="text.secondary" sx={{ mb: 2 }}>
@@ -289,7 +290,7 @@ const AdminRemediationRecords: React.FC = () => {
                 key={chip} component="button" type="button" aria-pressed={selected}
                 onClick={() => { setGroup(chip); setShown(PAGE); }}
                 sx={{
-                  border: 1, borderColor: selected ? BURGUNDY : 'divider', bgcolor: selected ? '#f8eef0' : 'background.paper',
+                  border: 1, borderColor: selected ? BURGUNDY : 'divider', bgcolor: selected ? '#f8e9e9' : 'background.paper',
                   color: selected ? BURGUNDY : 'text.primary', borderRadius: 999, px: 1.5, py: 0.5, font: 'inherit', fontSize: '0.875rem', cursor: 'pointer',
                 }}
               >
@@ -311,7 +312,9 @@ const AdminRemediationRecords: React.FC = () => {
       </Box>
 
       {loading && records.length === 0 ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress sx={{ color: BURGUNDY }} /></Box>
+        <SkeletonRows rows={5} label="Loading customers" />
+      ) : records.length === 0 && error ? (
+        <ErrorState title="This batch didn’t load" description={error} onRetry={load} />
       ) : visible.length === 0 ? (
         <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 4, textAlign: 'center' }}>
           <Typography color="text.secondary">
@@ -345,7 +348,7 @@ const AdminRemediationRecords: React.FC = () => {
                     {busy === record.id ? (
                       <CircularProgress size={20} sx={{ color: BURGUNDY }} />
                     ) : status.action === 'review' ? (
-                      <Button size="small" variant="contained" onClick={() => setReviewing(record)} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}>
+                      <Button size="small" variant="contained" onClick={() => setReviewing(record)} sx={{ textTransform: 'none' }}>
                         Review
                       </Button>
                     ) : status.action === 'send' ? (
@@ -395,7 +398,7 @@ const AdminRemediationRecords: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirm(null)} sx={{ textTransform: 'none' }}>Cancel</Button>
-          <Button variant="contained" onClick={onConfirm} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}>
+          <Button variant="contained" onClick={onConfirm} sx={{ textTransform: 'none' }}>
             Send
           </Button>
         </DialogActions>
