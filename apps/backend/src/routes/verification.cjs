@@ -6,6 +6,7 @@
  */
 
 const { createIdentityCache, minimalRecord } = require('../lib/identityCache.cjs');
+const { trackCacheHit } = require('../../server-utils/apiUsageTracker.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -117,6 +118,8 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
           provider: 'verifydata',
           verificationType: 'CAC',
           success: true,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -152,6 +155,8 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
           provider: 'verifydata',
           verificationType: 'CAC',
           success: false,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -243,8 +248,12 @@ app.post('/api/autofill/verify-nin',
   guestProtection.guestDailyCap,
   async (req, res) => {
   try {
-    const { nin, userId, formId, userName, userEmail } = req.body;
-    
+    const { nin, formId } = req.body;
+    // Who is asking comes from the session, never from the request body (AN-17).
+    const userId = req.user?.uid;
+    const userEmail = req.user?.email;
+    const userName = req.user?.name;
+
     // Input validation
     if (!nin || typeof nin !== 'string' || nin.length !== 11 || !/^\d{11}$/.test(nin)) {
       return res.status(400).json({ 
@@ -261,7 +270,8 @@ app.post('/api/autofill/verify-nin',
     // Cache HIT - return cached data
     if (cachedData) {
       console.log('✅ Cache HIT - returning cached NIN data (cost = ₦0)');
-      
+      await trackCacheHit(db, { apiProvider: 'datapro', maskedValue: nin.substring(0, 4) + '*******', actorUid: userId, actorEmail: userEmail });
+
       // Log cache hit with cost = 0
       try {
         await logVerificationAttempt({
@@ -344,6 +354,8 @@ app.post('/api/autofill/verify-nin',
           provider: 'datapro',
           verificationType: 'NIN',
           success: true,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: nin,
@@ -382,6 +394,8 @@ app.post('/api/autofill/verify-nin',
           provider: 'datapro',
           verificationType: 'NIN',
           success: false,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: nin,
@@ -417,8 +431,8 @@ app.post('/api/autofill/verify-nin',
       await logVerificationAttempt({
         verificationType: 'NIN',
         identityNumber: req.body.nin,
-        userId: req.body.userId || 'anonymous',
-        userEmail: req.body.userEmail || 'anonymous',
+        userId: req.user?.uid || 'anonymous',
+        userEmail: req.user?.email || 'anonymous',
         ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
         result: 'error',
         errorCode: 'INTERNAL_ERROR',
@@ -450,8 +464,12 @@ app.post('/api/autofill/verify-cac',
   guestProtection.guestDailyCap,
   async (req, res) => {
   try {
-    const { rc_number, userId, formId, userName, userEmail } = req.body;
-    
+    const { rc_number, formId } = req.body;
+    // Who is asking comes from the session, never from the request body (AN-17).
+    const userId = req.user?.uid;
+    const userEmail = req.user?.email;
+    const userName = req.user?.name;
+
     // Input validation - only RC number is required
     // The VerifyData API returns company name and other details based on RC number lookup
     if (!rc_number || typeof rc_number !== 'string' || rc_number.trim().length === 0) {
@@ -469,7 +487,8 @@ app.post('/api/autofill/verify-cac',
     // Cache HIT - return cached data
     if (cachedData) {
       console.log('✅ Cache HIT - returning cached CAC data (cost = ₦0)');
-      
+      await trackCacheHit(db, { apiProvider: 'verifydata', maskedValue: rc_number.substring(0, 4) + '*******', actorUid: userId, actorEmail: userEmail });
+
       // Log cache hit with cost = 0
       try {
         // Use company name from cached data if userName is Anonymous
@@ -541,6 +560,8 @@ app.post('/api/autofill/verify-cac',
           provider: 'verifydata',
           verificationType: 'CAC',
           success: true,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -579,6 +600,8 @@ app.post('/api/autofill/verify-cac',
           provider: 'verifydata',
           verificationType: 'CAC',
           success: false,
+          actorUid: req.user?.uid,
+          actorEmail: req.user?.email,
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -614,8 +637,8 @@ app.post('/api/autofill/verify-cac',
       await logVerificationAttempt({
         verificationType: 'CAC',
         identityNumber: req.body.rc_number,
-        userId: req.body.userId || 'anonymous',
-        userEmail: req.body.userEmail || 'anonymous',
+        userId: req.user?.uid || 'anonymous',
+        userEmail: req.user?.email || 'anonymous',
         ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
         result: 'error',
         errorCode: 'INTERNAL_ERROR',

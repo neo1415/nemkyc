@@ -15,6 +15,8 @@ module.exports = function register(app, ctx) {
 // ============= ANALYTICS API =============
 
 const usage = require('../../server-utils/usageMetrics.cjs');
+const auditScan = require('../../server-utils/auditLogScan.cjs');
+const documentAiUsage = require('../../server-utils/documentAiUsage.cjs');
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Call rows (api-usage-logs) whose Lagos day key is in [startDate, endDate]. */
@@ -133,6 +135,11 @@ app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, r
     ]);
     const current = usage.summariseUsage(usage.filterRows(rows, filters));
     const before = usage.summariseUsage(usage.filterRows(prevRows, filters));
+    // Google Document AI reads (AN-30): calls and pages; cost only once a price per page is set.
+    const documentAi = documentAiUsage.summariseDocumentAi(
+      (await db.collection('document-ai-usage').where('date', '>=', startDate).where('date', '<=', endDate).get())
+        .docs.map(doc => doc.data())
+    );
 
     res.status(200).json({
       totalCalls: current.totalCalls,
@@ -145,6 +152,11 @@ app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, r
       totalCost: current.totalCost,
       successRate: current.successRate,
       failureRate: current.failureRate,
+      // Provider calls that got no answer, and answers we served from our own cache (AN-06, AN-18).
+      availabilityRate: current.availabilityRate,
+      providerErrors: current.providerErrors,
+      cacheHits: current.cacheHits,
+      documentAi,
       periodStart: startDate,
       periodEnd: endDate,
       previousPeriodComparison: {
@@ -449,17 +461,10 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
       }
     });
     
-    // Query api-usage-logs for the date range with limit
-    // Use date field for filtering (more reliable than timestamp)
-    let logsSnapshot;
+    // Every call row of the range (AN-13: no 10,000-row cap), filtered like the other cards.
+    let rows;
     try {
-      logsSnapshot = await db.collection('api-usage-logs')
-        .where('date', '>=', startDate)
-        .where('date', '<=', endDate)
-        .limit(10000) // Hard limit to prevent memory issues
-        .get();
-      
-      console.log(`📊 [UserAttribution] Query returned ${logsSnapshot.size} api-usage-logs documents for ${startDate} to ${endDate}`);
+      rows = await loadUsageRows(startDate, endDate);
     } catch (error) {
       console.error('Error querying api-usage-logs by date:', error);
       return res.status(500).json({
@@ -467,149 +472,47 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
         message: 'Unable to query analytics data. This endpoint requires Firestore composite indexes. Please check Firebase console.'
       });
     }
-    
-    // Check if we hit the limit
-    const hitLimit = logsSnapshot.size >= 10000;
-    if (hitLimit) {
-      console.warn(`⚠️ User attribution query hit 10000 record limit for ${startDate} to ${endDate}`);
-    }
-    
-    // First, aggregate by listId (not userId, since customer verifications have userId = null)
-    const listStatsMap = new Map();
-    const listToUserIdMap = new Map(); // NEW: Track userId for fallback attribution
-    
-    console.log(`📊 [UserAttribution] Processing ${logsSnapshot.size} api-usage-logs documents`);
-    
-    const attributionRows = usage.filterRows(
-      logsSnapshot.docs.map(doc => doc.data()),
-      { provider: req.query.provider, status: req.query.status }
-    );
-    attributionRows.forEach(data => {
-      const listId = data.listId || 'unknown';
-      const userId = data.userId; // NEW: Capture userId for fallback
-      
-      if (!listStatsMap.has(listId)) {
-        listStatsMap.set(listId, {
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          totalCost: 0  // NEW: Track actual cost from logs
-        });
-      }
-      
-      const stats = listStatsMap.get(listId);
-      stats.totalCalls++;
-      
-      if (data.success) {
-        stats.successfulCalls++;
-      } else {
-        stats.failedCalls++;
-      }
-      
-      // Track by provider
-      if (data.apiProvider === 'datapro') {
-        stats.dataproCalls++;
-      } else if (data.apiProvider === 'verifydata') {
-        stats.verifydataCalls++;
-      }
-      
-      // Same cost rule as every other analytics number (stored cost per call).
-      stats.totalCost += usage.rowCost(data);
-      
-      // NEW: Store userId for fallback attribution
-      if (!listToUserIdMap.has(listId)) {
-        listToUserIdMap.set(listId, new Set());
-      }
-      if (userId) {
-        listToUserIdMap.get(listId).add(userId);
-      }
-    });
-    
-    console.log(`📊 [UserAttribution] Aggregated into ${listStatsMap.size} unique lists`);
-    
-    // Now look up createdBy for each listId and aggregate by user
+
+    // Each call is credited to the user stored on its row when it was made: the owner of the
+    // list, or the signed-in person who made a call with no list (AN-14). No guessing afterwards.
     const userStatsMap = new Map();
-    
-    console.log(`📊 [UserAttribution] Looking up createdBy for ${listStatsMap.size} lists`);
-    
-    for (const [listId, stats] of listStatsMap.entries()) {
-      console.log(`📊 [UserAttribution] Processing listId: ${listId}, calls: ${stats.totalCalls}, cost: ${stats.totalCost}`);
-      
-      let attributedUserId = null;
-      
-      // Try list-based attribution first (skip 'unknown' listIds)
-      if (listId !== 'unknown') {
-        try {
-          const listDoc = await db.collection('identity-lists').doc(listId).get();
-          if (listDoc.exists) {
-            const listData = listDoc.data();
-            attributedUserId = listData.createdBy;
-            console.log(`✅ [UserAttribution] List ${listId} created by: ${attributedUserId}`);
-          } else {
-            console.log(`⚠️ [UserAttribution] List ${listId} not found in identity-lists collection`);
-          }
-        } catch (err) {
-          console.error(`❌ [UserAttribution] Error fetching list ${listId}:`, err);
-        }
-      }
-      
-      // NEW: Fallback to userId from api-usage-logs if list lookup failed
-      if (!attributedUserId) {
-        const userIds = listToUserIdMap.get(listId);
-        if (userIds && userIds.size === 1) {
-          // Single userId for this listId - use it
-          attributedUserId = Array.from(userIds)[0];
-          console.log(`🔄 [UserAttribution] Using fallback attribution for listId ${listId} -> userId ${attributedUserId}`);
-        } else if (userIds && userIds.size > 1) {
-          // Multiple userIds - attribute to each proportionally
-          // For now, use the first one and log a warning
-          attributedUserId = Array.from(userIds)[0];
-          console.warn(`⚠️ [UserAttribution] Multiple userIds for listId ${listId}, using first: ${attributedUserId}`);
-        } else {
-          // No userId available - use 'unknown'
-          attributedUserId = 'unknown';
-          console.warn(`⚠️ [UserAttribution] No attribution available for listId ${listId}, using 'unknown'`);
-        }
-      }
-      
-      // Aggregate to userStatsMap (no more continue statements that drop entries)
-      if (!userStatsMap.has(attributedUserId)) {
-        userStatsMap.set(attributedUserId, {
-          userId: attributedUserId,
-          brokerId: attributedUserId, // Frontend expects brokerId
-          userName: 'Loading...', // User attribution - not broker-specific
-          userEmail: 'Loading...', // User attribution - not broker-specific
-          userRole: 'unknown',
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          totalCost: 0
-        });
-      }
-      
-      const userStats = userStatsMap.get(attributedUserId);
-      userStats.totalCalls += stats.totalCalls;
-      userStats.successfulCalls += stats.successfulCalls;
-      userStats.failedCalls += stats.failedCalls;
-      userStats.dataproCalls += stats.dataproCalls;
-      userStats.verifydataCalls += stats.verifydataCalls;
-      userStats.totalCost += stats.totalCost;  // NEW: Accumulate actual cost from logs
-      
-      console.log(`📊 [UserAttribution] User ${attributedUserId} now has ${userStats.totalCalls} calls, cost: ${userStats.totalCost}`);
+    for (const [userId, userRows] of usage.groupByUser(usage.filterRows(rows, { provider: req.query.provider, status: req.query.status }))) {
+      const u = usage.summariseUsage(userRows);
+      userStatsMap.set(userId, {
+        userId,
+        brokerId: userId, // Frontend expects brokerId
+        userName: 'Loading...',
+        userEmail: 'Loading...',
+        userRole: 'unknown',
+        totalCalls: u.totalCalls,
+        successfulCalls: u.successfulCalls,
+        failedCalls: u.failedCalls,
+        dataproCalls: u.dataproCalls,
+        verifydataCalls: u.verifydataCalls,
+        cacheHits: u.cacheHits,
+        totalCost: u.totalCost
+      });
     }
-    
+
     // Fetch user details including role and lastActivity
     const users = [];
     
     console.log(`📊 [UserAttribution] Looking up details for ${userStatsMap.size} users`);
     
     for (const [userId, data] of userStatsMap.entries()) {
-      console.log(`[UserAttribution] Processing userId: ${userId}, calls: ${data.totalCalls}, cost: ${data.totalCost}`);
-      
+      if (userId === 'unknown') {
+        // Calls with no list and no signed-in user: customer links and guests.
+        Object.assign(data, {
+          userName: 'Not signed in',
+          userEmail: 'customer links and guests',
+          userRole: 'unknown',
+          lastActivity: null
+        });
+        data.successRate = data.totalCalls > 0 ? parseFloat(((data.successfulCalls / data.totalCalls) * 100).toFixed(2)) : 0;
+        users.push(data);
+        continue;
+      }
+
       try {
         // Get user profile from users collection
         const userDoc = await db.collection('users').doc(userId).get();
@@ -698,7 +601,6 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
       metadata: {
         totalUsers: users.length,
         returnedUsers: limitedUsers.length,
-        hitQueryLimit: hitLimit,
         requestTime: Date.now() - startTime,
         generatedAt: new Date().toISOString()
       }
@@ -1276,13 +1178,7 @@ app.get('/api/analytics/export', requireAuth, requireSuperAdmin, async (req, res
     }
 
     if (sectionList.includes('brokers')) {
-      const byUser = new Map();
-      for (const row of rows) {
-        const userId = row.userId || 'unknown';
-        if (!byUser.has(userId)) byUser.set(userId, []);
-        byUser.get(userId).push(row);
-      }
-      reportData.sections.brokers = Array.from(byUser, ([userId, userRows]) => {
+      reportData.sections.brokers = Array.from(usage.groupByUser(rows), ([userId, userRows]) => {
         const u = usage.summariseUsage(userRows);
         return { userId, totalCalls: u.totalCalls, successfulCalls: u.successfulCalls, failedCalls: u.failedCalls, totalCost: u.totalCost };
       });
@@ -1340,101 +1236,18 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
     
     console.log(`📋 Super Admin ${req.user.email} fetching audit logs from ${start.toISOString()} to ${end.toISOString()}`);
     
-    // Build query
-    let query = db.collection('verification-audit-logs')
-      .where('createdAt', '>=', start)
-      .where('createdAt', '<', end)
-      .orderBy('createdAt', 'desc')
-      .limit(Math.min(parseInt(limit), 1000));
-    
-    // Apply event type filter if specified
-    if (eventType) {
-      query = db.collection('verification-audit-logs')
-        .where('eventType', '==', eventType)
-        .where('createdAt', '>=', start)
-        .where('createdAt', '<', end)
-        .orderBy('createdAt', 'desc')
-        .limit(Math.min(parseInt(limit), 1000));
-    }
-    
-    const snapshot = await query.get();
-    
-    // Process and filter results
-    const logs = [];
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      
-      // Convert Firestore Timestamp to ISO string for JSON serialization
-      let timestamp = new Date().toISOString();
-      if (data.createdAt) {
-        try {
-          timestamp = data.createdAt.toDate ? data.createdAt.toDate().toISOString() : new Date(data.createdAt).toISOString();
-        } catch (e) {
-          console.error('Error converting timestamp:', e);
-        }
-      }
-      
-      // Determine success from status code if not explicitly set
-      const isSuccess = data.success !== undefined 
-        ? data.success 
-        : data.statusCode >= 200 && data.statusCode < 300;
-      
-      // Skip non-verification events first (security_event, bulk_operation, encryption_operation, etc.)
-      if (data.eventType !== 'api_call' && data.eventType !== 'verification_attempt') {
-        return;
-      }
-      
-      // Handle different event types with appropriate field mappings
-      let logProvider = 'unknown';
-      let logVerificationType = 'unknown';
-      
-      if (data.eventType === 'api_call') {
-        // API calls have apiName as provider
-        logProvider = data.apiName || 'unknown';
-        logVerificationType = data.verificationType || 'unknown';
-      } else if (data.eventType === 'verification_attempt') {
-        // Verification attempts don't have provider, infer from verificationType
-        logVerificationType = data.verificationType || 'unknown';
-        // Infer provider: NIN uses Datapro, CAC uses VerifyData
-        if (logVerificationType.toLowerCase() === 'nin') {
-          logProvider = 'datapro';
-        } else if (logVerificationType.toLowerCase() === 'cac') {
-          logProvider = 'verifydata';
-        } else {
-          logProvider = 'unknown';
-        }
-      }
-      
-      // Apply additional filters (can't use multiple where clauses on different fields without composite index)
-      if (provider && logProvider.toLowerCase() !== provider.toLowerCase()) {
-        return;
-      }
-      if (status) {
-        const logStatus = data.result || (isSuccess ? 'success' : 'failure');
-        if (logStatus !== status) {
-          return;
-        }
-      }
-      
-      logs.push({
-        id: doc.id,
-        timestamp,
-        eventType: data.eventType || 'unknown',
-        userId: data.userId || 'unknown',
-        userName: data.userName || 'Unknown User',
-        userEmail: data.userEmail || 'N/A',
-        provider: logProvider,
-        verificationType: logVerificationType,
-        status: data.result || (isSuccess ? 'success' : 'failure'),
-        cost: data.cost || 0, // Read cost from top-level field (correct location)
-        ipAddress: data.ipAddress || 'unknown',
-        deviceInfo: data.metadata?.userAgent || 'unknown',
-        errorMessage: data.errorMessage || null,
-        requestData: data.requestDataMasked || null,
-        responseData: data.responseDataMasked || null
-      });
+    // Pages of the period, newest first, read until `limit` rows pass the provider and status
+    // filters, so a filter is applied to the whole period and not to the newest 1,000 rows (AN-12).
+    const wantedRows = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 5000);
+    let base = db.collection('verification-audit-logs');
+    if (eventType) base = base.where('eventType', '==', eventType);
+    base = base.where('createdAt', '>=', start).where('createdAt', '<', end).orderBy('createdAt', 'desc');
+    const { logs, scanned, truncated } = await auditScan.collectMatching({
+      fetchPage: async after => (after ? base.startAfter(after) : base).limit(auditScan.PAGE_SIZE).get(),
+      filters: { provider, status },
+      limit: wantedRows,
     });
-    
+
     // Log access
     await logAuditSecurityEvent({
       eventType: 'analytics_access',
@@ -1453,6 +1266,9 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
     res.json({
       logs,
       total: logs.length,
+      // true when more rows may match than were returned: raise the limit or narrow the dates
+      truncated,
+      scanned,
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       filters: { provider, status, eventType }

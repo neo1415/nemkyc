@@ -13,34 +13,27 @@
  */
 
 const admin = require('./firebaseAdminCompat.cjs');
-const { lagosDateKey } = require('./usageMetrics.cjs');
+const { lagosDateKey, lagosMonthKey, monthDateRange, summariseUsage, filterRows } = require('./usageMetrics.cjs');
+const { loadCostConfig } = require('./costCalculator.cjs');
+const mockIdentityProviders = require('../src/lib/mockIdentityProviders.cjs');
 
 /**
- * Calculate cost for an API call
- * 
- * Based on updated pricing policy:
- * - Datapro: ₦100 per successful verification
- * - VerifyData: ₦100 per successful verification
- * - Failed verifications: ₦0 (no charge)
- * 
- * @param {string} apiProvider - API provider ('datapro' or 'verifydata')
- * @param {boolean} success - Whether the call succeeded
- * @returns {number} Cost in Naira (₦100 for successful calls, ₦0 for failed calls)
+ * What one provider call costs, in Naira (AN-05).
+ *
+ * The price comes from costCalculator (NIN_VERIFICATION_COST / CAC_VERIFICATION_COST in the
+ * environment, default ₦100 each), so a tariff change is one setting. It is charged only when the
+ * call is billable: the provider answered with a record, whether or not it matched the customer's
+ * details (AN-06). An outage or "not found" is free.
+ *
+ * @param {string} apiProvider - 'datapro' (NIN) or 'verifydata' (CAC)
+ * @param {boolean} billable - Whether the provider billed for this call
+ * @returns {number} Cost in Naira
  */
-function calculateCost(apiProvider, success) {
-  // Only charge for successful verifications
-  // Failed verifications cost ₦0
-  if (!success) {
-    return 0;
-  }
-  
-  // Both Datapro and VerifyData cost ₦100 per successful verification
-  if (apiProvider === 'datapro') {
-    return 100;
-  } else if (apiProvider === 'verifydata') {
-    return 100;
-  }
-  
+function calculateCost(apiProvider, billable) {
+  if (!billable) return 0;
+  const tariff = loadCostConfig();
+  if (apiProvider === 'datapro') return tariff.NIN;
+  if (apiProvider === 'verifydata') return tariff.CAC;
   return 0;
 }
 
@@ -124,9 +117,9 @@ async function trackAPICall(db, { apiProvider, apiType, maskedField, maskedValue
   const dateKey = lagosDateKey(new Date());
   const monthKey = dateKey.substring(0, 7);
   const success = callData.success === true;
-  const cost = calculateCost(apiProvider, success);
   const brokerInfo = await lookupBrokerInfo(db, callData.listId);
   const now = FieldValue.serverTimestamp();
+  const row = buildUsageRow({ apiProvider, apiType, maskedField, maskedValue }, callData, brokerInfo);
 
   const counters = {
     apiProvider,
@@ -142,22 +135,84 @@ async function trackAPICall(db, { apiProvider, apiType, maskedField, maskedValue
     db.collection('api-usage').doc(`${apiProvider}-${monthKey}`).set({ ...counters, period: 'monthly', month: monthKey }, { merge: true })
   ]);
 
-  await db.collection('api-usage-logs').add({
+  await db.collection('api-usage-logs').add({ ...row, timestamp: now, date: dateKey, month: monthKey });
+}
+
+/**
+ * The `api-usage-logs` row for one call, without its time fields. Pure, so it is unit-tested.
+ *
+ * - `success`: did the lookup match (the outcome the customer sees).
+ * - `providerStatus`: 'ok' when the provider answered with a record, else 'error' (AN-06).
+ * - `billable` and `cost`: the provider billed this call; a mismatch is billable, an outage is not.
+ *   The cost is stored here and never recomputed (AN-05).
+ * - `mock`: the lookup came from the local stand-in provider, so it costs nothing (AN-22).
+ * - `userId`: the owner of the list; for a call with no list, the signed-in user who made it
+ *   (`actorUid`), else 'unknown' (AN-14).
+ */
+function buildUsageRow({ apiProvider, apiType, maskedField, maskedValue }, callData, brokerInfo) {
+  const success = callData.success === true;
+  const billable = callData.billable === undefined ? success : callData.billable === true;
+  const mock = mockIdentityProviders.isEnabled();
+  const owner = brokerInfo.userId !== 'unknown' ? brokerInfo : null;
+  // callCost() is the one place that knows mock lookups are free.
+  return {
     apiProvider,
     apiType,
     [maskedField]: maskedValue,
     success,
+    providerStatus: (billable || success) ? 'ok' : 'error',
+    billable,
+    mock,
+    source: 'provider',
     errorCode: callData.errorCode || null,
-    userId: brokerInfo.userId,
-    userName: brokerInfo.userName,
-    userEmail: brokerInfo.userEmail,
+    userId: owner ? owner.userId : callData.actorUid || 'unknown',
+    userName: owner ? owner.userName : brokerInfo.userName,
+    userEmail: owner ? owner.userEmail : callData.actorEmail || brokerInfo.userEmail,
     listId: callData.listId || null,
     entryId: callData.entryId || null,
-    cost,
-    timestamp: now,
-    date: dateKey,
-    month: monthKey
-  });
+    cost: callCost(apiProvider, billable)
+  };
+}
+
+/** calculateCost, except that lookups answered by the local mock provider cost nothing (AN-22). */
+function callCost(apiProvider, billable) {
+  return mockIdentityProviders.isEnabled() ? 0 : calculateCost(apiProvider, billable);
+}
+
+/**
+ * Record an answer served from our own cache (AN-18): no provider call, no cost, but visible, so
+ * lookup volume and harvesting through the cache show up. Never throws.
+ *
+ * @param {Object} callData - { apiProvider, maskedValue, actorUid, actorEmail }
+ */
+async function trackCacheHit(db, { apiProvider, maskedValue, actorUid, actorEmail }) {
+  try {
+    const { FieldValue } = admin.firestore;
+    const dateKey = lagosDateKey(new Date());
+    const isNin = apiProvider === 'datapro';
+    await db.collection('api-usage-logs').add({
+      apiProvider,
+      apiType: isNin ? 'nin_verification' : 'cac_verification',
+      [isNin ? 'ninMasked' : 'rcNumberMasked']: maskedValue,
+      success: true,
+      providerStatus: 'ok',
+      billable: false,
+      mock: false,
+      source: 'cache',
+      errorCode: null,
+      userId: actorUid || 'unknown',
+      userName: actorEmail || 'Unknown User',
+      userEmail: actorEmail || 'unknown',
+      listId: null,
+      entryId: null,
+      cost: 0,
+      timestamp: FieldValue.serverTimestamp(),
+      date: dateKey,
+      month: dateKey.substring(0, 7)
+    });
+  } catch (error) {
+    console.error('[APIUsageTracker] Error tracking cache hit:', error);
+  }
 }
 
 /**
@@ -314,98 +369,39 @@ async function getAPIUsageStats(db, startDate, endDate, apiProvider = null) {
 }
 
 /**
- * Get monthly API usage summary
- * 
+ * Monthly API usage summary, added up from the call rows (`api-usage-logs`) like every analytics
+ * screen, so the cost is the stored cost of each call, not calls times a fixed price (AN-05, AN-07).
+ *
  * @param {Object} db - Firestore database instance
- * @param {string} month - Month (YYYY-MM)
- * @param {string} apiProvider - API provider ('datapro' or 'verifydata', optional - returns both if not specified)
- * @returns {Promise<Object>} Monthly usage summary
+ * @param {string} month - Month (YYYY-MM, Lagos time)
+ * @param {string} apiProvider - 'datapro' or 'verifydata' (optional: returns both)
+ * @returns {Promise<Object>} One summary, or one per provider
  */
 async function getMonthlyUsageSummary(db, month, apiProvider = null) {
   try {
-    if (apiProvider) {
-      // Get summary for specific provider
-      const monthlyDocId = `${apiProvider}-${month}`;
-      const monthlyDoc = await db.collection('api-usage').doc(monthlyDocId).get();
-      
-      if (!monthlyDoc.exists) {
-        return {
-          apiProvider,
-          month,
-          totalCalls: 0,
-          successCalls: 0,
-          failedCalls: 0,
-          successRate: 0,
-          estimatedCost: 0
-        };
-      }
-      
-      const data = monthlyDoc.data();
-      const totalCalls = data.totalCalls || 0;
-      const successCalls = data.successCalls || 0;
-      const failedCalls = data.failedCalls || 0;
-      
-      // Calculate cost: Only successful calls are charged
-      // Datapro: ₦100 per successful call
-      // VerifyData: ₦100 per successful call
-      const costPerCall = 100; // Both providers cost ₦100
-      const estimatedCost = successCalls * costPerCall; // Only charge for successful calls
-      
+    const { startDate, endDate } = monthDateRange(month);
+    const snapshot = await db.collection('api-usage-logs')
+      .where('date', '>=', startDate)
+      .where('date', '<=', endDate)
+      .get();
+    const rows = snapshot.docs.map(doc => doc.data());
+
+    const summarise = provider => {
+      const s = summariseUsage(filterRows(rows, { provider }));
       return {
-        apiProvider,
+        apiProvider: provider,
         month,
-        totalCalls,
-        successCalls,
-        failedCalls,
-        successRate: totalCalls > 0 ? Math.round((successCalls / totalCalls) * 100) : 0,
-        estimatedCost,
+        totalCalls: s.totalCalls,
+        successCalls: s.successfulCalls,
+        failedCalls: s.failedCalls,
+        successRate: Math.round(s.successRate),
+        estimatedCost: s.totalCost,
         currency: 'NGN'
       };
-    } else {
-      // Get summary for all providers
-      const summaries = {};
-      
-      for (const provider of ['datapro', 'verifydata']) {
-        const monthlyDocId = `${provider}-${month}`;
-        const monthlyDoc = await db.collection('api-usage').doc(monthlyDocId).get();
-        
-        if (monthlyDoc.exists) {
-          const data = monthlyDoc.data();
-          const totalCalls = data.totalCalls || 0;
-          const successCalls = data.successCalls || 0;
-          const failedCalls = data.failedCalls || 0;
-          
-          // Calculate cost: Only successful calls are charged
-          const costPerCall = 100; // Both providers cost ₦100
-          const estimatedCost = successCalls * costPerCall; // Only charge for successful calls
-          
-          summaries[provider] = {
-            apiProvider: provider,
-            month,
-            totalCalls,
-            successCalls,
-            failedCalls,
-            successRate: totalCalls > 0 ? Math.round((successCalls / totalCalls) * 100) : 0,
-            estimatedCost,
-            currency: 'NGN'
-          };
-        } else {
-          summaries[provider] = {
-            apiProvider: provider,
-            month,
-            totalCalls: 0,
-            successCalls: 0,
-            failedCalls: 0,
-            successRate: 0,
-            estimatedCost: 0,
-            currency: 'NGN'
-          };
-        }
-      }
-      
-      return summaries;
-    }
-    
+    };
+
+    if (apiProvider) return summarise(apiProvider);
+    return { datapro: summarise('datapro'), verifydata: summarise('verifydata') };
   } catch (error) {
     console.error('[APIUsageTracker] Error fetching monthly summary:', error);
     throw error;
@@ -423,8 +419,7 @@ async function getMonthlyUsageSummary(db, month, apiProvider = null) {
  */
 async function checkUsageLimits(db, apiProvider, monthlyLimit = 10000, alertThreshold = 80) {
   try {
-    const now = new Date();
-    const currentMonth = now.toISOString().substring(0, 7); // YYYY-MM
+    const currentMonth = lagosMonthKey(new Date()); // YYYY-MM, Lagos time (AN-10)
     
     const summary = await getMonthlyUsageSummary(db, currentMonth, apiProvider);
     const usagePercent = (summary.totalCalls / monthlyLimit) * 100;
@@ -459,6 +454,9 @@ async function checkUsageLimits(db, apiProvider, monthlyLimit = 10000, alertThre
 module.exports = {
   trackDataproAPICall,
   trackVerifydataAPICall,
+  trackCacheHit,
+  buildUsageRow,
+  callCost,
   getAPIUsageStats,
   getMonthlyUsageSummary,
   checkUsageLimits,

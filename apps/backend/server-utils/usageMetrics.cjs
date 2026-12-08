@@ -7,8 +7,13 @@
  *
  * Rules:
  * - Cost is the `cost` stored on the row when the call was made. Rows written before that field
- *   existed fall back to the old tariff (₦100 per successful call, ₦0 otherwise).
- * - A row counts as successful only when `success === true`.
+ *   existed fall back to the old tariff (₦100 per successful call, ₦0 otherwise). Mock lookups
+ *   (`mock: true`) always cost ₦0 (AN-22).
+ * - A row counts as successful only when `success === true`. That is the lookup outcome ("did the
+ *   customer's details match"). Whether the provider answered is `providerStatus` ('ok' or
+ *   'error'): a billed lookup that did not match is `success:false, providerStatus:'ok'` (AN-06).
+ * - Answers served from our own cache (`source: 'cache'`) are counted as `cacheHits`, never as
+ *   provider calls, and cost nothing (AN-18).
  * - Days and months are Lagos time (WAT, UTC+1, no daylight saving), so a call at 00:30 WAT is
  *   counted on that day, not the day before.
  */
@@ -70,6 +75,7 @@ function previousRange(startKey, endKey) {
 
 /** What one call cost, in Naira. */
 function rowCost(row) {
+  if (row.mock === true) return 0;
   const stored = Number(row.cost);
   if (row.cost !== undefined && row.cost !== null && Number.isFinite(stored)) return stored;
   return row.success === true ? LEGACY_TARIFF[row.apiProvider] || 0 : 0;
@@ -88,6 +94,18 @@ function filterRows(rows, { provider, status } = {}) {
   });
 }
 
+/** True when the row is an answer from our own cache, not a provider call. */
+const isCacheHit = row => row.source === 'cache';
+
+/**
+ * Did the provider answer? Rows with `providerStatus` say so; older rows did not record it, so
+ * a failed row is counted as a provider failure (the old, pessimistic reading).
+ */
+function providerAnswered(row) {
+  if (row.providerStatus) return row.providerStatus === 'ok';
+  return row.success === true;
+}
+
 const round2 = n => Math.round(n * 100) / 100;
 const percent = (part, whole) => (whole > 0 ? round2((part / whole) * 100) : 0);
 
@@ -97,12 +115,16 @@ function summariseUsage(rows) {
     totalCalls: 0, successfulCalls: 0, failedCalls: 0,
     dataproCalls: 0, verifydataCalls: 0, dataproSuccessCalls: 0, verifydataSuccessCalls: 0,
     dataproCost: 0, verifydataCost: 0, totalCost: 0,
+    cacheHits: 0, providerErrors: 0, mockCalls: 0,
   };
   for (const row of rows) {
+    if (isCacheHit(row)) { s.cacheHits++; continue; }
     const ok = row.success === true;
     const cost = rowCost(row);
     s.totalCalls++;
     if (ok) s.successfulCalls++; else s.failedCalls++;
+    if (!providerAnswered(row)) s.providerErrors++;
+    if (row.mock === true) s.mockCalls++;
     s.totalCost += cost;
     if (row.apiProvider === 'datapro' || row.apiProvider === 'verifydata') {
       s[`${row.apiProvider}Calls`]++;
@@ -110,7 +132,13 @@ function summariseUsage(rows) {
       s[`${row.apiProvider}Cost`] += cost;
     }
   }
-  return { ...s, successRate: percent(s.successfulCalls, s.totalCalls), failureRate: percent(s.failedCalls, s.totalCalls) };
+  return {
+    ...s,
+    successRate: percent(s.successfulCalls, s.totalCalls),
+    failureRate: percent(s.failedCalls, s.totalCalls),
+    // Share of calls the provider answered, whether or not the customer's details matched.
+    availabilityRate: percent(s.totalCalls - s.providerErrors, s.totalCalls),
+  };
 }
 
 /** One summary per Lagos day from startKey to endKey, zero-filled. Rows are grouped by their `date` key. */
@@ -121,9 +149,23 @@ function summariseByDay(rows, startKey, endKey) {
     byDay.get(row.date).push(row);
   }
   return eachDateKey(startKey, endKey).map(date => {
-    const { successRate, failureRate, ...counts } = summariseUsage(byDay.get(date) || []);
+    const { successRate, failureRate, availabilityRate, ...counts } = summariseUsage(byDay.get(date) || []);
     return { date, ...counts };
   });
+}
+
+/**
+ * Rows grouped by the user stored on each row ('unknown' when none: customer links and guests who
+ * are not signed in), so every call is credited to exactly one user (AN-14).
+ */
+function groupByUser(rows) {
+  const byUser = new Map();
+  for (const row of rows) {
+    const userId = row.userId || 'unknown';
+    if (!byUser.has(userId)) byUser.set(userId, []);
+    byUser.get(userId).push(row);
+  }
+  return byUser;
 }
 
 /** Percentage change from `before` to `now`; 0 when there is nothing to compare with. */
@@ -132,11 +174,12 @@ function percentChange(now, before) {
 }
 
 /**
- * Error rate over verification audit-log rows (`verification-audit-logs`). Only
- * `verification_attempt` rows count; a row failed when its `result` is not 'success'.
+ * Error rate over verification audit-log rows (`verification-audit-logs`). Only finished
+ * `verification_attempt` rows count (the 'pending' row written before the lookup is not an
+ * outcome, AN-16); a row failed when its `result` is not 'success'.
  */
 function summariseErrorRate(auditRows) {
-  const attempts = auditRows.filter(row => row.eventType === 'verification_attempt');
+  const attempts = auditRows.filter(row => row.eventType === 'verification_attempt' && row.result !== 'pending');
   const failed = attempts.filter(row => row.result !== 'success').length;
   const total = attempts.length;
   return { errorRate: total > 0 ? failed / total : 0, total, failed };
@@ -151,9 +194,12 @@ module.exports = {
   eachDateKey,
   previousRange,
   rowCost,
+  isCacheHit,
+  providerAnswered,
   filterRows,
   summariseUsage,
   summariseByDay,
+  groupByUser,
   percentChange,
   summariseErrorRate,
 };

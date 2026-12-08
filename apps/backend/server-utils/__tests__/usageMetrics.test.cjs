@@ -21,7 +21,8 @@ test('AN-03/05/07: totals, provider split and cost all come from the same rows',
     totalCalls: 6, successfulCalls: 4, failedCalls: 2,
     dataproCalls: 3, verifydataCalls: 2, dataproSuccessCalls: 2, verifydataSuccessCalls: 2,
     dataproCost: 200, verifydataCost: 150, totalCost: 350,
-    successRate: 66.67, failureRate: 33.33,
+    cacheHits: 0, providerErrors: 2, mockCalls: 0, // old rows have no providerStatus: a failure counts as a provider error
+    successRate: 66.67, failureRate: 33.33, availabilityRate: 66.67,
   });
 });
 

@@ -1,5 +1,7 @@
 'use strict';
 
+const { trackDocumentAiCall } = require('../../server-utils/documentAiUsage.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     guestProtection,
@@ -68,16 +70,26 @@ app.post('/api/document-ai/process',
       contentLength: document.content.length
     });
 
-    // Process document
-    const [result] = await client.processDocument({
-      name,
-      rawDocument: {
-        content: Buffer.from(document.content, 'base64'),
-        mimeType: document.mimeType,
-      },
+    // Process document. The call is paid, so every one that reaches Google is recorded (AN-30).
+    const record = (pages, success) => trackDocumentAiCall(ctx.db, {
+      documentType, mimeType: document.mimeType, pages, success, userId: req.user?.uid,
     });
+    let result;
+    try {
+      [result] = await client.processDocument({
+        name,
+        rawDocument: {
+          content: Buffer.from(document.content, 'base64'),
+          mimeType: document.mimeType,
+        },
+      });
+    } catch (processError) {
+      await record(0, false);
+      throw processError;
+    }
 
     const { document: processedDoc } = result;
+    await record(processedDoc?.pages?.length, Boolean(processedDoc && processedDoc.text));
 
     if (!processedDoc || !processedDoc.text) {
       console.error('❌ Document AI returned no text');
