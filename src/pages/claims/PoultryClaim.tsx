@@ -22,6 +22,7 @@ import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import DatePicker from '@/components/common/DatePicker';
 import { format } from 'date-fns';
+import { formatNaira } from '../../utils/naira';
 
 // Poultry Claim Schema - Matching JSON Schema Exactly
 const poultrySchema = yup.object().shape({
@@ -571,7 +572,7 @@ const PoultryClaim: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-medium text-gray-600">Claim Estimate:</span>
-                    <p className="text-gray-900">₦{data.claimEstimate || 'Not provided'}</p>
+                    <p className="text-gray-900">{formatNaira(data.claimEstimate)}</p>
                   </div>
                   {data.previousLossParticulars && (
                     <div>

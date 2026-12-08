@@ -35,6 +35,7 @@ import { FieldValidationIndicator } from '@/components/validation/FieldValidatio
 import { ValidationTooltip } from '@/components/validation/ValidationTooltip';
 import { ValidationAnnouncer } from '@/components/validation/ValidationAnnouncer';
 import { FieldValidationStatus } from '@/types/realtimeVerificationValidation';
+import { AttachedDocumentRow } from '../../components/common/AttachedDocumentRow';
 
 // CRITICAL: Define form components OUTSIDE main component to prevent focus loss
 const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
@@ -1722,26 +1723,7 @@ const CorporateNFIU: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Uploaded Documents</h3>
                   <div className="space-y-3 text-sm">
-                    {data.verificationDocUrl && typeof data.verificationDocUrl === 'string' && data.verificationDocUrl.startsWith('http') ? (
-                      <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <FileText className="w-5 h-5 text-green-600" />
-                          <div>
-                            <p className="font-medium text-green-800">CAC Verification Document</p>
-                            <p className="text-green-600 text-xs">Document uploaded successfully</p>
-                          </div>
-                        </div>
-                        <CheckCircle className="w-5 h-5 text-green-600" />
-                      </div>
-                    ) : (
-                      <div className="flex items-center space-x-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                        <FileText className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="font-medium text-gray-600">CAC Verification Document</p>
-                          <p className="text-gray-500 text-xs">No document uploaded</p>
-                        </div>
-                      </div>
-                    )}
+                    <AttachedDocumentRow label="CAC Verification Document" value={data.verificationDocUrl} />
                   </div>
                 </div>
               </div>

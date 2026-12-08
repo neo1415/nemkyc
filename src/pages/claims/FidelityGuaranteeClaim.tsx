@@ -23,6 +23,7 @@ import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
 import FileUpload from '@/components/common/FileUpload';
 import { cn } from '@/lib/utils';
+import { formatNaira } from '../../utils/naira';
 
 interface FidelityGuaranteeClaimData {
   // Policy Details
@@ -680,7 +681,7 @@ const FidelityGuaranteeClaim: React.FC = () => {
                 </div>
                 <div>
                   <span className="font-medium">Default Amount:</span>
-                  <p>₦{watchedValues.defaultAmount?.toLocaleString()}</p>
+                  <p>{formatNaira(watchedValues.defaultAmount)}</p>
                 </div>
                 <div>
                   <span className="font-medium">Email:</span>

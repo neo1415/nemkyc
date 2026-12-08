@@ -22,6 +22,7 @@ import FormLoadingModal from '@/components/common/FormLoadingModal';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { format } from 'date-fns';
+import { formatNaira } from '../../utils/naira';
 
 // NEM Home Protection Claim Schema
 const nemHomeProtectionSchema = yup.object().shape({
@@ -800,7 +801,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
                         </div>
                         <div>
                           <span className="font-medium text-gray-600">Cost of Item:</span>
-                          <p className="text-gray-900">₦{item.costOfItem || 'Not provided'}</p>
+                          <p className="text-gray-900">{formatNaira(item.costOfItem)}</p>
                         </div>
                         <div>
                           <span className="font-medium text-gray-600">Date of Purchase:</span>
@@ -808,7 +809,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
                         </div>
                         <div>
                           <span className="font-medium text-gray-600">Value at Time of Loss:</span>
-                          <p className="text-gray-900">₦{item.valueAtTimeOfLoss || 'Not provided'}</p>
+                          <p className="text-gray-900">{formatNaira(item.valueAtTimeOfLoss)}</p>
                         </div>
                       </div>
                     </div>

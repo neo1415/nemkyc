@@ -21,6 +21,7 @@ import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import DatePicker from '@/components/common/DatePicker';
 import { format } from 'date-fns';
+import { formatNaira } from '../../utils/naira';
 
 // Multi-Perils Crop Insurance Schema
 const multiPerilsCropSchema = yup.object().shape({
@@ -817,7 +818,7 @@ const MultiPerilsCropClaim: React.FC = () => {
                   </div>
                   <div>
                     <span className="font-medium text-gray-600">Claim Estimate:</span>
-                    <p className="text-gray-900">₦{data.claimEstimate || 'Not provided'}</p>
+                    <p className="text-gray-900">{formatNaira(data.claimEstimate)}</p>
                   </div>
                   <div>
                     <span className="font-medium text-gray-600">Estimated Area of Damage:</span>
