@@ -1181,6 +1181,11 @@ const requestLoggingMiddleware = async (req, res, next) => {
     let severity = 'info';
     if (res.statusCode >= 500) severity = 'error';
     else if (res.statusCode >= 400) severity = 'warning';
+
+    // A successful GET with no named action (status checks such as the two-step status, polled
+    // on every page) wrote one events-log document per call and buried the entries staff read
+    // (audit P-02). Writes, errors and named views (forms, users, claims, downloads) are kept.
+    if (action === 'view' && severity === 'info') return;
     
     // Get location
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1250,24 +1255,14 @@ const requestLoggingMiddleware = async (req, res, next) => {
 // Apply centralized request logging (after IP processing)
 app.use(requestLoggingMiddleware);
 
-// Location enrichment function (optional)
-const getLocationFromIP = async (ip) => {
-  if (!EVENTS_CONFIG.ENABLE_IP_GEOLOCATION || ip === '0.0.0.0' || ip.includes('127.0.0.1')) {
-    return 'Local/Unknown';
-  }
-
-  try {
-    // Using a free IP geolocation service - you can replace with your preferred service
-    const response = await axios.get(`http://ip-api.com/json/${ip}`, { timeout: 2000 });
-    if (response.data.status === 'success') {
-      return `${response.data.city || 'Unknown'}, ${response.data.country || 'Unknown'}`;
-    }
-  } catch (error) {
-    console.warn('IP geolocation failed:', error.message);
-  }
-  
-  return 'Unknown';
-};
+// Location enrichment for the events log (optional; see server-utils/ipLocation.cjs).
+const getLocationFromIP = require('./server-utils/ipLocation.cjs').createIpLocator({
+  enabled: EVENTS_CONFIG.ENABLE_IP_GEOLOCATION,
+  lookup: async (ip) => {
+    const response = await axios.get(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { timeout: 2000 });
+    return response.data.status === 'success' ? `${response.data.city || 'Unknown'}, ${response.data.country || 'Unknown'}` : null;
+  },
+});
 
 // ============= ENHANCED SIEM-LIKE LOGGING SYSTEM =============
 

@@ -81,6 +81,10 @@ app.get('/api/analytics/health', async (req, res) => {
  * Performance: Cached for 2 minutes
  */
 app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, res) => {
+  // The dashboard's 30-second connection check sends HEAD. Express routes HEAD here, which ran
+  // the whole overview and an audit write every 30 seconds per open tab (audit P-02). Having
+  // passed the auth checks above is the answer.
+  if (req.method === 'HEAD') return res.status(204).end();
   const startTime = Date.now();
   
   try {

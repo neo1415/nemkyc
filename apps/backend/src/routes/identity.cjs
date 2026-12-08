@@ -992,9 +992,6 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
       query = query.where('status', '==', status);
     }
     
-    // Get all matching entries (we'll filter and paginate in memory for search)
-    const entriesSnapshot = await query.orderBy('createdAt', 'desc').get();
-    
     const maskedColumns = (row) => {
       const masked = { ...(row || {}) };
       for (const { column, value } of identityRedaction.plaintextIdentityColumns(row)) {
@@ -1003,7 +1000,7 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
       return masked;
     };
 
-    let entries = entriesSnapshot.docs.map(doc => {
+    const toEntry = (doc) => {
       const data = doc.data();
       return {
         id: doc.id,
@@ -1028,33 +1025,32 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
         createdAt: data.createdAt?.toDate?.() ? data.createdAt.toDate().toISOString() : data.createdAt,
         updatedAt: data.updatedAt?.toDate?.() ? data.updatedAt.toDate().toISOString() : data.updatedAt
       };
-    });
-    
-    // Apply search filter if provided (search across all data fields and email)
+    };
+
+    // Audit P-02: without a search, Firestore pages and counts (the whole list was read, and every
+    // identity number decrypted, on each page view). Free-text search still filters in memory,
+    // because it matches any column, but only the page shown is decrypted.
+    const ordered = query.orderBy('createdAt', 'desc');
+    const startIndex = (pageNum - 1) * limitNum;
+    let total;
+    let pageDocs;
     if (search && search.trim().length > 0) {
       const searchLower = search.toLowerCase().trim();
-      entries = entries.filter(entry => {
-        // Search in email
-        if (entry.email && entry.email.toLowerCase().includes(searchLower)) {
-          return true;
-        }
-        // Search in all data fields
-        if (entry.data) {
-          for (const value of Object.values(entry.data)) {
-            if (value && String(value).toLowerCase().includes(searchLower)) {
-              return true;
-            }
-          }
-        }
-        return false;
+      const matches = (await ordered.get()).docs.filter((doc) => {
+        const data = doc.data();
+        if (data.email && String(data.email).toLowerCase().includes(searchLower)) return true;
+        return Object.values(maskedColumns(data.data)).some(
+          (value) => value && String(value).toLowerCase().includes(searchLower)
+        );
       });
+      total = matches.length;
+      pageDocs = matches.slice(startIndex, startIndex + limitNum);
+    } else {
+      total = (await query.count().get()).data().count;
+      pageDocs = (await ordered.offset(startIndex).limit(limitNum).get()).docs;
     }
-    
-    // Calculate pagination
-    const total = entries.length;
+    const paginatedEntries = pageDocs.map(toEntry);
     const totalPages = Math.ceil(total / limitNum);
-    const startIndex = (pageNum - 1) * limitNum;
-    const paginatedEntries = entries.slice(startIndex, startIndex + limitNum);
     
     console.log(`✅ Retrieved ${paginatedEntries.length} entries for list ${listId} (page ${pageNum}/${totalPages})`);
     

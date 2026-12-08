@@ -195,6 +195,11 @@ The critical fixes are on this branch only. To put them live (staging first):
     (`emailVerified` stays false). The pages to handle the link already exist (`/resetpassword`
     shows "Email verified"); sending it is a new email to customers, so it waits for you. The
     password rule (12 characters with required symbol types) is item 9.
+17. **IP geolocation (P-02).** With `ENABLE_IP_GEOLOCATION=true` the events log sends visitors'
+    IP addresses to ip-api.com over plain HTTP (the free tier has no HTTPS). It is now looked up
+    once a day per address and never for private addresses, but it is still a third party
+    receiving customer IPs. Choose: turn it off, or use an offline database (MaxMind GeoLite2,
+    which needs a free licence key) or a paid HTTPS service.
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -367,7 +372,18 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    and then deleted it (Firebase, tour and other keys); it now touches only its own encrypted
    entries (`secureStorageSweep.test.ts`). Three dialogs put an `<h6>` inside the dialog's `<h2>`;
    they render as spans. A console crawl of the staff and customer pages (desktop and phone)
-   showed no MUI "empty width" warning any more. The 12 admin tables share one cell formatter
+   showed no MUI "empty width" warning any more. P-02: `/api/forms/:collection` counts with a
+   `count()` aggregate (it downloaded the whole collection for the total); identity list entries
+   are paged and counted by Firestore unless there is a search, and only the page shown is
+   decrypted (e2e `identity-entries-paging.cjs`); the analytics connection check (HEAD every 30
+   seconds) stops after the auth checks instead of running the whole overview and an audit write;
+   the request logger no longer writes a document for every successful GET that has no named
+   action (status checks such as the two-step status); IP lookups are cached per address. Left:
+   the admin dashboard still reads every submission (once, shared by the stats and the chart) to
+   count them, because older records mix date fields and status fields that aggregate queries
+   cannot reproduce; it should move to a server summary with the analytics work.
+   `/api/forms/multiple` is only used by `formsService` and keeps its 25-collection limit.
+   P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

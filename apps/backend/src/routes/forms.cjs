@@ -1171,9 +1171,8 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
       ...doc.data(),
     }));
 
-    // Get total count for pagination
-    const totalSnapshot = await db.collection(collection).get();
-    const totalCount = totalSnapshot.size;
+    // Total for pagination: a count() aggregate instead of downloading the collection (P-02).
+    const totalCount = (await db.collection(collection).count().get()).data().count;
 
     // 📝 LOG THE DATA RETRIEVAL EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
