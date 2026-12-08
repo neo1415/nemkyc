@@ -281,13 +281,13 @@ const IndividualKYC: React.FC = () => {
   const { user } = useAuth();
   const isAuthenticated = user !== null && user !== undefined;
   const formRef = React.useRef<HTMLFormElement>(null);
-  const ninInputRef = React.useRef<HTMLInputElement>(null);
+  const ninInputRef = React.useRef<HTMLInputElement | null>(null);
   
   // Make toast available globally for MultiStepForm
   useEffect(() => {
     (window as any).toast = toast;
   }, [toast]);
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const [ninValidation, setNinValidation] = useState<FormatValidationResult | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [documentVerificationStatus, setDocumentVerificationStatus] = useState<DocumentVerificationStatus>('idle');
@@ -962,7 +962,7 @@ const IndividualKYC: React.FC = () => {
                     formMethods.setValue('identification', null);
                     formMethods.trigger('identification');
                   }}
-                  currentFile={uploadedFiles.identification}
+                  currentFile={uploadedFiles.identification ?? undefined}
                   error={formMethods.formState.errors.identification?.message?.toString()}
                 />
                 {uploadedFiles.identification && (
@@ -1061,7 +1061,7 @@ const IndividualKYC: React.FC = () => {
   ];
 
   // Define field mappings for each step
-  const stepFieldMappings = {
+  const stepFieldMappings: Record<number, string[]> = {
     0: ['officeLocation', 'title', 'firstName', 'middleName', 'lastName', 'contactAddress', 'occupation', 'gender', 'dateOfBirth', 'mothersMaidenName', 'city', 'state', 'country', 'nationality', 'residentialAddress', 'GSMno', 'emailAddress', 'NIN', 'identificationType', 'idNumber', 'issuingCountry', 'issuedDate', 'sourceOfIncome', 'sourceOfIncomeOther', 'annualIncomeRange', 'premiumPaymentSource', 'premiumPaymentSourceOther'],
     1: ['bankName', 'accountNumber', 'bankBranch', 'accountOpeningDate'],
     2: ['identification'], // File upload validation

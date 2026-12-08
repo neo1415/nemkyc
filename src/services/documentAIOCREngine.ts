@@ -11,7 +11,8 @@ import {
 import { 
   GeminiErrorHandler, 
   ErrorCode, 
-  withRetry 
+  withRetry,
+  type GeminiError
 } from '../utils/geminiErrorHandling';
 import {
   DocumentValidator,
@@ -100,9 +101,9 @@ export class DocumentAIOCREngine {
       };
 
     } catch (error) {
-      const geminiError = error instanceof Error 
+      const geminiError: GeminiError = error instanceof Error 
         ? GeminiErrorHandler.handleApiError(error)
-        : error;
+        : (error as GeminiError);
 
       GeminiErrorHandler.logError(geminiError, {
         documentId: document.id,
@@ -166,9 +167,9 @@ export class DocumentAIOCREngine {
       };
 
     } catch (error) {
-      const geminiError = error instanceof Error 
+      const geminiError: GeminiError = error instanceof Error 
         ? GeminiErrorHandler.handleApiError(error)
-        : error;
+        : (error as GeminiError);
 
       GeminiErrorHandler.logError(geminiError, {
         documentId: document.id,

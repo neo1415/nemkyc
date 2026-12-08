@@ -195,7 +195,7 @@ const AdminSmartArtisanProtectionClaimsTable: React.FC = () => {
     return cellText(form[field]);
   };
 
-  const formatWitnesses = (witnesses: any[]): string => {
+  const formatWitnesses = (witnesses?: any[]): string => {
     if (!witnesses || !Array.isArray(witnesses) || witnesses.length === 0) {
       return 'N/A';
     }

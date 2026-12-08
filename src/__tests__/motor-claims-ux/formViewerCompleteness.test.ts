@@ -76,15 +76,15 @@ describe('Property 12: Form Viewer Completeness', () => {
           
           // Property: All fields with non-null/non-undefined values should be displayed
           for (const key of formSchema) {
-            if (formData[key] !== null && formData[key] !== undefined) {
+            if ((formData as Record<string, unknown>)[key] !== null && (formData as Record<string, unknown>)[key] !== undefined) {
               expect(displayedFields).toHaveProperty(key);
-              expect(displayedFields[key]).toBe(formData[key]);
+              expect((displayedFields as Record<string, unknown>)[key]).toBe((formData as Record<string, unknown>)[key]);
             }
           }
           
           // Property: Fields with null/undefined should NOT be displayed
           for (const key of formSchema) {
-            if (formData[key] === null || formData[key] === undefined) {
+            if ((formData as Record<string, unknown>)[key] === null || (formData as Record<string, unknown>)[key] === undefined) {
               expect(displayedFields).not.toHaveProperty(key);
             }
           }
@@ -224,7 +224,7 @@ describe('Property 12: Form Viewer Completeness', () => {
           
           // Property: All non-null schema fields should be present
           for (const key of formSchema) {
-            if (formData[key] !== null && formData[key] !== undefined) {
+            if ((formData as Record<string, unknown>)[key] !== null && (formData as Record<string, unknown>)[key] !== undefined) {
               expect(displayedFields).toHaveProperty(key);
             }
           }

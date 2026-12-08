@@ -300,11 +300,11 @@ describe('Feature: identity-remediation, Property 16: Token Resend Invalidation'
           const { updatedRecord } = simulateTokenResend(record, expirationDays);
           
           // New expiration must be in the future
-          expect(updatedRecord.tokenExpiresAt.getTime()).toBeGreaterThan(now.getTime());
+          expect(updatedRecord.tokenExpiresAt!.getTime()).toBeGreaterThan(now.getTime());
           
           // Expiration should be approximately expirationDays from now
           const expectedMs = expirationDays * 24 * 60 * 60 * 1000;
-          const actualMs = updatedRecord.tokenExpiresAt.getTime() - now.getTime();
+          const actualMs = updatedRecord.tokenExpiresAt!.getTime() - now.getTime();
           // Allow 2 second tolerance for test execution time
           expect(Math.abs(actualMs - expectedMs)).toBeLessThan(2000);
         }

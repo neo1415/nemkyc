@@ -113,7 +113,7 @@ const AdminProfile: React.FC = () => {
                 <Calendar className="h-4 w-4 text-gray-400" />
                 <Input
                   id="createdAt"
-                  value={(user as unknown as FirebaseUser)?.metadata?.creationTime ? new Date((user as unknown as FirebaseUser).metadata.creationTime).toLocaleDateString() : 'Unknown'}
+                  value={(user as unknown as FirebaseUser)?.metadata?.creationTime ? new Date((user as unknown as FirebaseUser).metadata.creationTime!).toLocaleDateString() : 'Unknown'}
                   disabled
                   className="bg-gray-50"
                 />
@@ -126,7 +126,7 @@ const AdminProfile: React.FC = () => {
                 <Calendar className="h-4 w-4 text-gray-400" />
                 <Input
                   id="lastSignIn"
-                  value={(user as unknown as FirebaseUser)?.metadata?.lastSignInTime ? new Date((user as unknown as FirebaseUser).metadata.lastSignInTime).toLocaleDateString() : 'Unknown'}
+                  value={(user as unknown as FirebaseUser)?.metadata?.lastSignInTime ? new Date((user as unknown as FirebaseUser).metadata.lastSignInTime!).toLocaleDateString() : 'Unknown'}
                   disabled
                   className="bg-gray-50"
                 />

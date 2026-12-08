@@ -474,7 +474,7 @@ const MoneyInsuranceClaim: React.FC = () => {
   };
 
   // Step field mappings for validation
-  const stepFieldMappings = {
+  const stepFieldMappings: Record<number, string[]> = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'],
     1: ['companyName', 'address', 'phone', 'email'],
     2: [], // Custom validation for merged section

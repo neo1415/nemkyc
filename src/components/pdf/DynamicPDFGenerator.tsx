@@ -307,7 +307,7 @@ export class DynamicPDFGenerator {
       console.warn('Failed to add logo:', error);
       // Add text logo as fallback
       this.pdf.setFontSize(14);
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       const textWidth = this.pdf.getTextWidth('NEM');
       const centerX = (this.pageWidth - textWidth) / 2;
       this.pdf.text('NEM', centerX, 25);
@@ -315,13 +315,13 @@ export class DynamicPDFGenerator {
 
     // Company identity block - center aligned below logo
     this.pdf.setFontSize(12);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     const companyWidth = this.pdf.getTextWidth(LETTERHEAD.company);
     this.pdf.text(LETTERHEAD.company, (this.pageWidth - companyWidth) / 2, 38);
 
     this.pdf.setFontSize(9);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
     this.pdf.setTextColor(0, 0, 0);
     
     const addressWidth = this.pdf.getTextWidth(LETTERHEAD.address);
@@ -341,7 +341,7 @@ export class DynamicPDFGenerator {
 
   private addTitle(): void {
     this.pdf.setFontSize(16);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     const title = this.blueprint.title.toUpperCase();
     const titleWidth = this.pdf.getTextWidth(title);
@@ -379,7 +379,7 @@ export class DynamicPDFGenerator {
     this.pdf.rect(this.margin, this.yPosition - 2, this.contentWidth, 10, 'F');
     
     this.pdf.setFontSize(13);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     this.pdf.text(section.title.toUpperCase(), this.margin + 2, this.yPosition + 4);
     this.yPosition += 12;
@@ -436,9 +436,9 @@ export class DynamicPDFGenerator {
 
   private async addDirectorsArray(directors: any[]): Promise<void> {
     if (!Array.isArray(directors) || directors.length === 0) {
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       this.pdf.text('Directors:', this.margin, this.yPosition);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       this.pdf.text('N/A', this.margin + 70, this.yPosition);
       this.yPosition += 6;
       return;
@@ -448,7 +448,7 @@ export class DynamicPDFGenerator {
       this.checkPageBreak(20);
       
       this.pdf.setFontSize(11);
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       setBurgundyText(this.pdf);
       this.pdf.text(`Director ${index + 1}`, this.margin, this.yPosition);
       this.yPosition += 8;
@@ -459,9 +459,9 @@ export class DynamicPDFGenerator {
       Object.entries(director).forEach(([key, value]) => {
         this.checkPageBreak(6);
         const label = this.formatFieldLabel(key);
-        this.pdf.setFont(undefined, 'bold');
+        this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
         this.pdf.text(`${label}:`, this.margin + 5, this.yPosition);
-        this.pdf.setFont(undefined, 'normal');
+        this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
         
         const displayValue = this.sanitizeAndFormatValue(value, 'text');
         const lines = this.pdf.splitTextToSize(displayValue, 90);
@@ -477,11 +477,11 @@ export class DynamicPDFGenerator {
       ? value.filter((item) => !isStorageOrFileUrl(item))
       : [];
 
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     this.pdf.text(`${label}:`, this.margin, this.yPosition);
     
     if (printableItems.length === 0) {
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       this.pdf.text('N/A', this.margin + 70, this.yPosition);
       this.yPosition += 6;
       return;
@@ -491,7 +491,7 @@ export class DynamicPDFGenerator {
 
     printableItems.forEach((item, index) => {
       this.checkPageBreak(8);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       const itemText = typeof item === 'object' ? JSON.stringify(item) : String(item);
       const sanitizedText = this.sanitizeText(itemText);
       const lines = this.pdf.splitTextToSize(`${index + 1}. ${sanitizedText}`, 130);
@@ -512,7 +512,7 @@ export class DynamicPDFGenerator {
     if (isLongContent) {
       // Full-width layout for long content
       this.pdf.setFontSize(10.5);
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       this.pdf.text(`${label}:`, this.margin, this.yPosition);
       this.yPosition += 6;
       
@@ -522,7 +522,7 @@ export class DynamicPDFGenerator {
       this.pdf.rect(this.margin, this.yPosition - 3, this.contentWidth, blockHeight, 'F');
       
       this.pdf.setFontSize(10);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       const lines = this.pdf.splitTextToSize(displayValue, this.contentWidth - 6);
       this.pdf.text(lines, this.margin + 3, this.yPosition + 3);
       this.yPosition += blockHeight + 4;
@@ -722,9 +722,9 @@ export class DynamicPDFGenerator {
   // Handle complex data structures with tables or sections
   private async addComplexDataStructure(label: string, key: string, value: any[]): Promise<void> {
     if (!Array.isArray(value) || value.length === 0) {
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       this.pdf.text(`${label}:`, this.margin, this.yPosition);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       this.pdf.text('N/A', this.margin + 70, this.yPosition);
       this.yPosition += 6;
       return;
@@ -770,7 +770,7 @@ export class DynamicPDFGenerator {
 
     // Table title
     this.pdf.setFontSize(11);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     this.pdf.text(label, this.margin, this.yPosition);
     this.yPosition += 8;
@@ -790,7 +790,7 @@ export class DynamicPDFGenerator {
     this.pdf.rect(this.margin, this.yPosition, tableWidth, 8, 'FD');
 
     this.pdf.setFontSize(9);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     this.pdf.setTextColor(255, 255, 255); // White text on burgundy header
 
     let currentX = this.margin;
@@ -807,7 +807,7 @@ export class DynamicPDFGenerator {
 
     // Table rows
     this.pdf.setTextColor(0, 0, 0);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
 
     let grandTotal = 0;
     let hasNumericColumns = false;
@@ -900,7 +900,7 @@ export class DynamicPDFGenerator {
       this.pdf.setFillColor(BURGUNDY.r, BURGUNDY.g, BURGUNDY.b);
       this.pdf.rect(this.margin, this.yPosition, tableWidth, 6, 'FD');
 
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       this.pdf.setTextColor(255, 255, 255);
       this.pdf.text('TOTAL:', this.margin + 1, this.yPosition + 4);
       
@@ -960,7 +960,7 @@ export class DynamicPDFGenerator {
   // Add data as individual sections (for witnesses, etc.)
   private async addDataSections(label: string, data: any[]): Promise<void> {
     this.pdf.setFontSize(11);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     this.pdf.text(label, this.margin, this.yPosition);
     this.yPosition += 8;
@@ -970,7 +970,7 @@ export class DynamicPDFGenerator {
       
       // Section header (e.g., "Witness 1")
       this.pdf.setFontSize(10);
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       setBurgundyText(this.pdf);
       
       const sectionTitle = this.getSectionTitle(label, index + 1);
@@ -980,16 +980,16 @@ export class DynamicPDFGenerator {
       // Section content
       this.pdf.setFontSize(9);
       this.pdf.setTextColor(0, 0, 0);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
 
       if (typeof item === 'object' && item !== null) {
         Object.entries(item).forEach(([key, value]) => {
           if (!EXCLUDED_FIELDS.includes(key) && value !== null && value !== undefined && value !== '' && !isStorageOrFileUrl(value)) {
             this.checkPageBreak(5);
             const fieldLabel = this.formatFieldLabel(key);
-            this.pdf.setFont(undefined, 'bold');
+            this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
             this.pdf.text(`${fieldLabel}:`, this.margin + 10, this.yPosition);
-            this.pdf.setFont(undefined, 'normal');
+            this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
             
             const displayValue = this.sanitizeAndFormatValue(value, this.inferFieldType(key, value));
             const lines = this.pdf.splitTextToSize(displayValue, 100);
@@ -1029,14 +1029,14 @@ export class DynamicPDFGenerator {
       this.checkPageBreak(20);
       
       this.pdf.setFontSize(12);
-      this.pdf.setFont(undefined, 'bold');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
       setBurgundyText(this.pdf);
       this.pdf.text('Attachments', this.margin, this.yPosition);
       this.yPosition += 8;
 
       this.pdf.setFontSize(10);
       this.pdf.setTextColor(0, 0, 0);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
 
       attachments.forEach(attachment => {
         this.checkPageBreak(6);
@@ -1067,13 +1067,13 @@ export class DynamicPDFGenerator {
     this.checkPageBreak(content.length * 5 + 15);
     
     this.pdf.setFontSize(11);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     this.pdf.text(title, this.margin, this.yPosition);
     this.yPosition += 6;
 
     this.pdf.setFontSize(9);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
     this.pdf.setTextColor(0, 0, 0);
 
     content.forEach(item => {
@@ -1092,7 +1092,7 @@ export class DynamicPDFGenerator {
     const claimAmount = this.formatCurrency(this.submissionData.amountDefaulted);
     
     this.pdf.setFontSize(10);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
     this.pdf.setTextColor(0, 0, 0);
     
     const noteText = `I ${insuredName} of ${address} do hereby warrant the truth of the answers given above and claim for loss amounting in all to ${claimAmount}. Dated this _____ day of _____ 20___.`;
@@ -1104,7 +1104,7 @@ export class DynamicPDFGenerator {
     this.pdf.text('Signature of Insured: _________________________________', this.margin, this.yPosition);
     this.yPosition += 10;
     
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     this.pdf.text('Note: attach a copy of the rent agreement and demand note on renewal and/or quit notice.', this.margin, this.yPosition);
     this.yPosition += 10;
   }
@@ -1113,13 +1113,13 @@ export class DynamicPDFGenerator {
     this.checkPageBreak(25);
     
     this.pdf.setFontSize(11);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf);
     this.pdf.text('Data Privacy', this.margin, this.yPosition);
     this.yPosition += 6;
 
     this.pdf.setFontSize(10);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
     this.pdf.setTextColor(0, 0, 0);
 
     DATA_PRIVACY.forEach((item, index) => {
@@ -1229,7 +1229,7 @@ export class DynamicPDFGenerator {
     
     // Center-aligned final section
     this.pdf.setFontSize(10);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     this.pdf.setTextColor(0, 0, 0);
     const fraudText = 'NEM Insurance Plc. reserves the right to refute any fraudulent claims';
     const fraudWidth = this.pdf.getTextWidth(fraudText);
@@ -1237,7 +1237,7 @@ export class DynamicPDFGenerator {
     this.yPosition += 8;
     
     this.pdf.setFontSize(11);
-    this.pdf.setFont(undefined, 'bold');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'bold');
     setBurgundyText(this.pdf); // Burgundy
     const procedureTitle = 'CLAIMS PROCEDURE (Please read carefully to understand the claim process)';
     const titleWidth = this.pdf.getTextWidth(procedureTitle);
@@ -1245,7 +1245,7 @@ export class DynamicPDFGenerator {
     this.yPosition += 8;
 
     this.pdf.setFontSize(9);
-    this.pdf.setFont(undefined, 'normal');
+    this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
     this.pdf.setTextColor(0, 0, 0);
 
     CLAIMS_PROCEDURE.forEach(item => {
@@ -1294,7 +1294,7 @@ export class DynamicPDFGenerator {
       this.yPosition = this.margin;
       // Reset default body style to avoid footer styles carrying over
       this.pdf.setFontSize(10);
-      this.pdf.setFont(undefined, 'normal');
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
       this.pdf.setTextColor(0, 0, 0);
     }
   }

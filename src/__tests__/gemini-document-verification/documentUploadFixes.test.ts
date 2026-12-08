@@ -97,7 +97,7 @@ describe('Document Upload Section Fixes', () => {
 
       // Verify file was saved
       expect(savedFile).toBe(mockFile);
-      expect(savedFile?.name).toBe('test-cac.pdf');
+      expect((savedFile as File | null)?.name).toBe('test-cac.pdf');
     });
 
     it('should maintain file reference even if verification fails', async () => {

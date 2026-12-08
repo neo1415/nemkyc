@@ -196,7 +196,7 @@ const AdminFarmPropertyProduceClaimsTable: React.FC = () => {
     return cellText(form[field]);
   };
 
-  const formatDamagedItems = (items: any[]): string => {
+  const formatDamagedItems = (items?: any[]): string => {
     if (!items || !Array.isArray(items) || items.length === 0) {
       return 'N/A';
     }

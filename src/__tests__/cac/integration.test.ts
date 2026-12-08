@@ -366,7 +366,7 @@ describe('VerifyData Integration - Complete Workflow', () => {
       };
       expect(entry.status).toBe('verified');
       expect(entry.verifiedAt).toBeDefined();
-      expect(entry.verificationDetails.matched).toBe(true);
+      expect(entry.verificationDetails!.matched).toBe(true);
     });
 
     it('should handle failed verification status correctly', () => {
@@ -383,8 +383,8 @@ describe('VerifyData Integration - Complete Workflow', () => {
       };
 
       expect(entry.status).toBe('verification_failed');
-      expect(entry.verificationDetails.matched).toBe(false);
-      expect(entry.verificationDetails.failedFields.length).toBeGreaterThan(0);
+      expect(entry.verificationDetails!.matched).toBe(false);
+      expect(entry.verificationDetails!.failedFields.length).toBeGreaterThan(0);
     });
   });
 

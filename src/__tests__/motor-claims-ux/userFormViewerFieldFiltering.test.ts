@@ -84,7 +84,7 @@ describe('Property 6: User Form Viewer Field Filtering', () => {
         
         for (const field of nonAdminFields) {
           expect(filteredData).toHaveProperty(field);
-          expect(filteredData[field]).toEqual(formData[field]);
+          expect((filteredData as Record<string, unknown>)[field]).toEqual((formData as Record<string, unknown>)[field]);
         }
       }),
       { numRuns: 100 }

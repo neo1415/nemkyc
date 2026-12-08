@@ -353,10 +353,10 @@ const corporateNFIUSchema = yup.object().shape({
 const CorporateNFIU: React.FC = () => {
   const { user } = useAuth();
   const isAuthenticated = user !== null && user !== undefined;
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const [verificationResults, setVerificationResults] = useState<Record<string, any>>({});
   const formRef = useRef<HTMLFormElement>(null);
-  const cacInputRef = useRef<HTMLInputElement>(null);
+  const cacInputRef = useRef<HTMLInputElement | null>(null);
   
   // Store refs for each director's NIN field
   const directorNinRefs = useRef<Map<number, HTMLInputElement>>(new Map());

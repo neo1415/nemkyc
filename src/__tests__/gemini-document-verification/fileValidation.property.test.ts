@@ -118,8 +118,8 @@ describe('File Validation Property Tests', () => {
         expect(result).toBeDefined();
       } catch (error) {
         // If it fails, it shouldn't be due to unsupported format
-        expect(error.message).not.toContain('format');
-        expect(error.message).not.toContain('supported');
+        expect((error as Error).message).not.toContain('format');
+        expect((error as Error).message).not.toContain('supported');
       }
     }
 

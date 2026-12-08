@@ -74,7 +74,8 @@ export class VerificationAPIClient {
     }
 
     // Create new AbortController for this request
-    this.abortController = new AbortController();
+    const abortController = new AbortController();
+    this.abortController = abortController;
     this.pendingRequest = true;
 
     try {
@@ -106,10 +107,10 @@ export class VerificationAPIClient {
             userName,
             userEmail
           }),
-          signal: this.abortController.signal
+          signal: abortController.signal
         }).then(async (response) => {
           // Check if request was aborted
-          if (this.abortController.signal.aborted) {
+          if (abortController.signal.aborted) {
             throw new Error('AbortError');
           }
           // Parse JSON immediately
@@ -266,7 +267,8 @@ export class VerificationAPIClient {
     }
 
     // Create new AbortController for this request
-    this.abortController = new AbortController();
+    const abortController = new AbortController();
+    this.abortController = abortController;
     this.pendingRequest = true;
 
     try {
@@ -297,10 +299,10 @@ export class VerificationAPIClient {
             userName,
             userEmail
           }),
-          signal: this.abortController.signal
+          signal: abortController.signal
         }).then(async (response) => {
           // Check if request was aborted
-          if (this.abortController.signal.aborted) {
+          if (abortController.signal.aborted) {
             throw new Error('AbortError');
           }
           // Parse JSON immediately

@@ -102,7 +102,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
       }
     } else if (stepFieldMappings) {
       // If step field mappings are provided, validate only current step fields
-      const currentStepFields = stepFieldMappings[currentStep] || [];
+      const currentStepFields = (stepFieldMappings as Record<number, string[]>)[currentStep] || [];
       
       if (currentStepFields.length > 0) {
         const isValid = await formMethods.trigger(currentStepFields);
@@ -204,12 +204,12 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                 
                 try {
                   await formMethods.handleSubmit(
-                    async (data) => {
+                    async (data: Record<string, unknown>) => {
                       console.log('Form validation passed, calling onSubmit with data:', data);
                       await onSubmit(data);
                       setIsValidating(false);
                     },
-                    (errors) => {
+                    (errors: Record<string, unknown>) => {
                       console.error('Form validation failed with errors:', errors);
                       setIsValidating(false);
                       // Take the customer back to the step with the problem, so the message sits

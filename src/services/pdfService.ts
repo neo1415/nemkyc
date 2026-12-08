@@ -223,13 +223,13 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
       if (Array.isArray(value)) {
         // Handle arrays (like witnesses, items, etc.)
         const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-        pdf.setFont(undefined, 'bold');
+        pdf.setFont(pdf.getFont().fontName, 'bold');
         pdf.text(`${label}:`, 15, yPosition);
         yPosition += 8;
         
         value.forEach((item, index) => {
           if (typeof item === 'object' && item !== null) {
-            pdf.setFont(undefined, 'normal');
+            pdf.setFont(pdf.getFont().fontName, 'normal');
             pdf.text(`${index + 1}.`, 20, yPosition);
             yPosition += 6;
             
@@ -260,14 +260,14 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
       } else if (typeof value === 'object' && value !== null) {
         // Handle objects
         const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-        pdf.setFont(undefined, 'bold');
+        pdf.setFont(pdf.getFont().fontName, 'bold');
         pdf.text(`${label}:`, 15, yPosition);
         yPosition += 8;
         
         Object.entries(value).forEach(([objKey, objValue]) => {
           if (objValue !== undefined && objValue !== null && objValue !== '') {
             const objLabel = objKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-            pdf.setFont(undefined, 'normal');
+            pdf.setFont(pdf.getFont().fontName, 'normal');
             pdf.text(`   ${objLabel}: ${String(objValue)}`, 20, yPosition);
             yPosition += 6;
           }

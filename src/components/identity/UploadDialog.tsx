@@ -804,7 +804,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
           data-tour="create-list-button"
           onClick={handleSubmit}
           variant="contained"
-          disabled={
+          disabled={Boolean(
             !parseResult || 
             !listName.trim() || 
             !emailColumn || 
@@ -812,7 +812,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
             validating ||
             (uploadMode === 'template' && templateValidation && !templateValidation.valid) ||
             (validationResult && !validationResult.valid)
-          }
+          )}
         >
           {loading ? 'Creating...' : 'Create List'}
         </Button>

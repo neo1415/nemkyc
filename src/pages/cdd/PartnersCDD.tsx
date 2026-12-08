@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
+import { useForm, useFieldArray, FormProvider, useFormContext, type DefaultValues } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { get } from 'lodash'; // CRITICAL for nested errors
@@ -286,7 +286,7 @@ const partnersCDDSchema = yup.object().shape({
 });
 
 // ========== DEFAULT VALUES ==========
-const defaultValues: Partial<PartnersCDDData> = {
+const defaultValues: DefaultValues<PartnersCDDData> = {
   companyName: '',
   registeredAddress: '',
   city: '',

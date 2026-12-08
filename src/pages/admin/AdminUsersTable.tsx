@@ -48,7 +48,7 @@ interface UserRole {
   dateCreated?: any;
   dateModified?: any;
   mfaEnrolled?: boolean | null;
-  assignedClaimCollections?: string[];
+  assignedClaimCollections?: string[] | null;
   claimAccessAll?: boolean;
   brokerRequest?: { status?: string } | null;
   roleRequest?: { status?: string; role?: string } | null;

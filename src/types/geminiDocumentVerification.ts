@@ -20,7 +20,7 @@ export interface DocumentMetadata {
 export interface CACData {
   companyName: string;
   rcNumber: string;
-  registrationDate: string;
+  registrationDate: string | null;
   address: string;
   companyType?: string;
   directors?: string[];
@@ -40,7 +40,7 @@ export interface IndividualData {
   firstName?: string; // Parsed first name only
   middleName?: string; // Parsed middle name
   lastName?: string;  // Parsed last name (surname)
-  dateOfBirth?: string; // Made optional since not all documents have DOB
+  dateOfBirth?: string | null; // Made optional since not all documents have DOB
   nin?: string;
   bvn?: string;
   gender?: string;

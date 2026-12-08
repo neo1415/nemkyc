@@ -118,7 +118,7 @@ describe('Property 9: Edit State Structure and Tracking', () => {
           // Verify unedited columns have original values
           for (const col of Object.keys(originalRow)) {
             if (!editedColumns.has(col)) {
-              expect(mergedRow[col]).toBe(originalRow[col]);
+              expect((mergedRow as Record<string, unknown>)[col]).toBe((originalRow as Record<string, unknown>)[col]);
             }
           }
         }

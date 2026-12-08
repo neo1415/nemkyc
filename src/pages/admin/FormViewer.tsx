@@ -566,7 +566,7 @@ const FormViewer: React.FC = () => {
         updatedAt: new Date()
       });
       
-      setFormData(prev => ({ ...prev, [fieldKey]: editValues[fieldKey] }));
+      setFormData((prev: any) => ({ ...prev, [fieldKey]: editValues[fieldKey] }));
       setEditingFields(prev => ({ ...prev, [fieldKey]: false }));
       
       // Update organized fields
@@ -617,7 +617,7 @@ const FormViewer: React.FC = () => {
       });
       
       setStatus(pendingStatus);
-      setFormData(prev => prev ? { ...prev, status: pendingStatus } : null);
+      setFormData((prev: any) => prev ? { ...prev, status: pendingStatus } : null);
       
       // Tell the customer. The server finds their email on the saved submission (audit S-20).
       if (pendingStatus === 'approved' || pendingStatus === 'rejected') {

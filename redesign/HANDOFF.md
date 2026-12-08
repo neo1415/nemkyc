@@ -393,6 +393,17 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    end of `server.js`, and `handleFormSubmission`. The 11 retired `/submit-*` paths still answer
    410 "please refresh" for old open tabs, now from one list. `scripts/route-table.baseline.jsonl`
    regenerated (it was already stale from earlier work).
+   P-05: the app now compiles with `strict` (it was off). The 95 strict errors were type-only
+   fixes; the few with runtime effect were checked to behave the same: jsPDF's
+   `setFont(undefined, style)` became `setFont(pdf.getFont().fontName, style)` (checked
+   identical in node), and the NIN/CAC auto-fill client keeps its own `AbortController` per
+   request instead of reading `this.abortController`, which a cancel sets to null. The test
+   typecheck is strict too. Explicit `any` (1,248 today, most in `pages/admin` and
+   `pages/claims`) is held by a ratchet, `src/__tests__/typing/anyBudget.test.ts`: per folder it
+   may only go down, and the budget must be lowered when some are removed. Not changed: the
+   KYC/NFIU pages put a `<form>` inside the step `<form>` (auto-fill finds its fields through
+   it), so React warns about nested forms; pressing Enter in a field does not submit or reload
+   (checked), so it waits for the form engine.
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

@@ -65,7 +65,7 @@ describe('Property-Based Tests: Password Strength Indicator', () => {
             requirements.hasNumber &&
             requirements.hasSpecialChar;
 
-          if (strengthText.includes('Strong')) {
+          if (strengthText!.includes('Strong')) {
             expect(allRequirementsMet).toBe(true);
           }
 

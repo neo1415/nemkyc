@@ -281,12 +281,12 @@ const IndividualNFIU: React.FC = () => {
   const { user } = useAuth();
   const isAuthenticated = user !== null && user !== undefined;
   const formRef = React.useRef<HTMLFormElement>(null);
-  const ninInputRef = React.useRef<HTMLInputElement>(null);
+  const ninInputRef = React.useRef<HTMLInputElement | null>(null);
   
   useEffect(() => {
     (window as any).toast = toast;
   }, [toast]);
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const [ninValidation, setNinValidation] = useState<FormatValidationResult | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   
@@ -911,7 +911,7 @@ const IndividualNFIU: React.FC = () => {
     }
   ];
 
-  const stepFieldMappings = {
+  const stepFieldMappings: Record<number, string[]> = {
     0: ['officeLocation', 'title', 'firstName', 'middleName', 'lastName', 'contactAddress', 'occupation', 'gender', 'dateOfBirth', 'mothersMaidenName', 'city', 'state', 'country', 'nationality', 'residentialAddress', 'GSMno', 'emailAddress', 'NIN', 'BVN', 'taxIDNo', 'identificationType', 'idNumber', 'issuingCountry', 'issuedDate', 'sourceOfIncome', 'sourceOfIncomeOther', 'annualIncomeRange', 'premiumPaymentSource', 'premiumPaymentSourceOther'],
     1: ['bankName', 'accountNumber', 'bankBranch', 'accountOpeningDate'],
     2: ['identification'],

@@ -10,7 +10,7 @@ export type FieldAddr = { s: number; f: number[] };
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 export function getField(schema: FormSchema, a: FieldAddr): Field | undefined {
-  let list = schema.sections[a.s]?.fields;
+  let list: Field[] | undefined = schema.sections[a.s]?.fields;
   let field: Field | undefined;
   for (const i of a.f) {
     field = list?.[i];

@@ -286,11 +286,11 @@ const CorporateKYC: React.FC = () => {
   const { user } = useAuth();
   const isAuthenticated = user !== null && user !== undefined;
   const [currentStep, setCurrentStep] = useState(0);
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const [verificationResults, setVerificationResults] = useState<Record<string, any>>({});
   const [cacValidation, setCacValidation] = useState<FormatValidationResult | null>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
-  const cacInputRef = React.useRef<HTMLInputElement>(null);
+  const cacInputRef = React.useRef<HTMLInputElement | null>(null);
   
   // Store refs for each director's NIN field
   const directorNinRefs = React.useRef<Map<number, HTMLInputElement>>(new Map());
@@ -1186,7 +1186,7 @@ const CorporateKYC: React.FC = () => {
               cacNumber: formMethods.watch('cacNumber'), // Use cacNumber instead of rcNumber
               incorporationDate: formMethods.watch('dateOfIncorporationRegistration'), // Use incorporationDate to match matcher
               officeAddress: formMethods.watch('officeAddress'),
-              directors: formMethods.watch('directors')?.map(d => `${d.firstName} ${d.lastName}`) || []
+              directors: formMethods.watch('directors')?.map((d: any) => `${d.firstName} ${d.lastName}`) || []
             }}
             currentFile={uploadedFiles.cacDocument || null}
             verificationResult={verificationResults.cacDocument}

@@ -348,7 +348,7 @@ const GoodsInTransitClaim: React.FC = () => {
   // Calculate total value from goods items in real-time
   useEffect(() => {
     const subscription = formMethods.watch((data) => {
-      const total = data.goodsItems?.reduce((sum, item) => 
+      const total = data.goodsItems?.reduce((sum: number, item: any) => 
         sum + ((item.quantity || 0) * (item.value || 0)), 0) || 0;
       if (total !== data.totalValue) {
         formMethods.setValue('totalValue', total);
@@ -1943,7 +1943,7 @@ const GoodsInTransitClaim: React.FC = () => {
               {watchedValues.goodsItems && watchedValues.goodsItems.length > 0 && (
                 <div>
                   <h3 className="font-semibold mb-2">Goods Items</h3>
-                  {watchedValues.goodsItems.map((item, index) => (
+                  {watchedValues.goodsItems.map((item: any, index: number) => (
                     <div key={index} className="text-sm mb-2 p-2 bg-gray-50 rounded">
                       <div>Quantity: {item.quantity}</div>
                       <div>Description: {item.description}</div>

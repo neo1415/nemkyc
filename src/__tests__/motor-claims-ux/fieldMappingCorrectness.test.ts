@@ -72,7 +72,7 @@ describe('Property 11: Field Mapping Correctness', () => {
           motorClaimsFields.forEach(fieldKey => {
             if (Object.prototype.hasOwnProperty.call(mockData, fieldKey)) {
               const retrievedValue = getFieldValue(mockData, fieldKey);
-              expect(retrievedValue).toBe(mockData[fieldKey]);
+              expect(retrievedValue).toBe((mockData as Record<string, unknown>)[fieldKey]);
             }
           });
         }

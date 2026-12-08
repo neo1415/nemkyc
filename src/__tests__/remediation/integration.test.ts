@@ -365,7 +365,7 @@ class RemediationService {
     let failed = 0;
     
     for (const record of records) {
-      const expirationDate = record.tokenExpiresAt.toLocaleDateString('en-US', {
+      const expirationDate = record.tokenExpiresAt!.toLocaleDateString('en-US', {
         weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
       });
       
@@ -426,7 +426,7 @@ class RemediationService {
       return { valid: false, used: true, record };
     }
     
-    if (isTokenExpired(record.tokenExpiresAt)) {
+    if (isTokenExpired(record.tokenExpiresAt!)) {
       this.db.updateRecord(record.id, { status: 'link_expired' });
       return { valid: false, expired: true, record };
     }

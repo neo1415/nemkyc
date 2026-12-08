@@ -409,7 +409,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPostAuthLoading, setShowPostAuthLoading] = useState(false);
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const { 
     handleSubmitWithAuth, 
     showAuthDialog, 
@@ -1143,7 +1143,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
                <FileUpload
                  onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, supportingDocuments: file }))}
                  onFileRemove={() => setUploadedFiles(prev => ({ ...prev, supportingDocuments: undefined }))}
-                 currentFile={uploadedFiles.supportingDocuments}
+                 currentFile={uploadedFiles.supportingDocuments ?? undefined}
                  accept=".jpg,.jpeg,.png,.pdf"
                  label="Upload Supporting Documents"
                />

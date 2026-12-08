@@ -485,7 +485,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
 
     // Verify all three documents can be previewed
     vi.mocked(cacMetadataService.getDocumentsByType).mockImplementation(async (type, listId) => {
-      return [createMockDocument(type, listId)];
+      return [createMockDocument(type, listId!)];
     });
 
     // Click on each document status

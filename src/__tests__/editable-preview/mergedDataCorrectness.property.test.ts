@@ -63,7 +63,7 @@ describe('Property 10: Merged Data Correctness', () => {
           const editedColumns = new Set<string>(edits.map((e) => e.column));
           for (const col of Object.keys(originalRow)) {
             if (!editedColumns.has(col)) {
-              expect(mergedRow[col]).toBe(originalRow[col]);
+              expect((mergedRow as Record<string, unknown>)[col]).toBe((originalRow as Record<string, unknown>)[col]);
             }
           }
         }
@@ -181,7 +181,7 @@ describe('Property 10: Merged Data Correctness', () => {
               // Verify unedited columns
               for (const col of Object.keys(originalRow)) {
                 if (!rowEdits.has(col)) {
-                  expect(mergedRow[col]).toBe(originalRow[col]);
+                  expect((mergedRow as Record<string, unknown>)[col]).toBe((originalRow as Record<string, unknown>)[col]);
                 }
               }
             } else {
