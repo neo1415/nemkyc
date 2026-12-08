@@ -108,10 +108,10 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 53 files, 753 tests pass. |
-| `cd apps/backend && npm test` | 207 pass. |
-| `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
-| The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
+| `npm run -s test:critical` | 58 files, 799 tests pass. |
+| `cd apps/backend && npm test` | 234 pass. |
+| `npx tsc --noEmit -p tsconfig.app.json` and `npm run -s typecheck:test` | 0 errors each, both under `strict` (P-05). |
+| The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, `encryptionService.test.ts` has 4 old failures and `kyc-nfiu-separation` 70. To tell old failures from new ones, run the same files in a temporary `git worktree` of the previous commit (symlink `node_modules`); do not `git stash`. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
 
 ## 5. What the owner needs to do to ship the fixes
