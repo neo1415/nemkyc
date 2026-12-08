@@ -12,6 +12,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { documentProcessor } from '../../services/geminiDocumentProcessor';
 import { formSubmissionController } from '../../services/geminiFormSubmissionController';
 import { simpleVerificationMatcher } from '../../services/simpleVerificationMatcher';
+import type { CACData } from '../../types/geminiDocumentVerification';
 
 describe('Document Upload Section Fixes', () => {
   beforeEach(() => {
@@ -39,7 +40,7 @@ describe('Document Upload Section Fixes', () => {
 
       // Verify that verification returns isMatch: true
       const verificationResult = await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 
@@ -66,7 +67,7 @@ describe('Document Upload Section Fixes', () => {
 
       // Verify that verification returns isMatch: false
       const verificationResult = await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 
@@ -204,7 +205,7 @@ describe('Document Upload Section Fixes', () => {
 
       // Verify that matcher uses form data for comparison
       const result = await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 
@@ -234,7 +235,7 @@ describe('Document Upload Section Fixes', () => {
 
       // Verify that mismatches are detected
       const result = await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 
@@ -268,7 +269,7 @@ describe('Document Upload Section Fixes', () => {
       };
 
       await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 
@@ -319,7 +320,7 @@ describe('Document Upload Section Fixes', () => {
       };
 
       const verificationResult = await simpleVerificationMatcher.verifyCACDocument(
-        extractedData,
+        extractedData as CACData, // fixture omits address
         formData
       );
 

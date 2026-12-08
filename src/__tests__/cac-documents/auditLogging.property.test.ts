@@ -114,7 +114,7 @@ describe('Property 7: Audit Log Completeness', () => {
             // Verify addDoc was called
             expect(mockAddDoc).toHaveBeenCalled();
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: All required fields must be present
             expect(logEntry.eventType).toBe('cac_document_access');
@@ -172,7 +172,7 @@ describe('Property 7: Audit Log Completeness', () => {
 
             expect(mockAddDoc).toHaveBeenCalled();
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: All required fields must be present
             expect(logEntry.eventType).toBe('cac_document_access');
@@ -225,7 +225,7 @@ describe('Property 7: Audit Log Completeness', () => {
 
             expect(mockAddDoc).toHaveBeenCalled();
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: All required fields must be present
             expect(logEntry.eventType).toBe('cac_document_access');
@@ -289,7 +289,7 @@ describe('Property 7: Audit Log Completeness', () => {
 
             expect(mockAddDoc).toHaveBeenCalled();
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: All required fields must be present
             expect(logEntry.eventType).toBe('cac_document_access');
@@ -362,7 +362,7 @@ describe('Property 7: Audit Log Completeness', () => {
               });
             }
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: Action type must be one of the valid DocumentAction values
             expect(Object.values(DocumentAction)).toContain(logEntry.action);
@@ -438,7 +438,7 @@ describe('Property 7: Audit Log Completeness', () => {
 
           // Property: All logs must have complete data
           for (let i = initialCallCount; i < newCallCount; i++) {
-            const logEntry = mockAddDoc.mock.calls[i][1];
+            const logEntry = mockAddDoc.mock.calls[i][1] as Record<string, any>;
             expect(logEntry.eventType).toBe('cac_document_access');
             expect(logEntry.action).toBeDefined();
             expect(logEntry.documentId).toBeDefined();
@@ -476,7 +476,7 @@ describe('Property 7: Audit Log Completeness', () => {
               userRole: role
             });
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: Timestamp must always be present and valid
             expect(logEntry.createdAt).toBeDefined();
@@ -512,7 +512,7 @@ describe('Property 7: Audit Log Completeness', () => {
               userRole: role
             });
 
-            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1];
+            const logEntry = mockAddDoc.mock.calls[mockAddDoc.mock.calls.length - 1][1] as Record<string, any>;
 
             // Property: All user information fields must be present
             expect(logEntry.userId).toBe(userId);

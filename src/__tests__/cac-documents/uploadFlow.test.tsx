@@ -15,7 +15,14 @@ import { CACDocumentType, DocumentStatus } from '../../types/cacDocuments';
 import type { CACDocumentMetadata } from '../../types/cacDocuments';
 
 // Mock dependencies
-const mockValidateFile = vi.fn((file: File) => ({
+interface MockValidationResult {
+  isValid: boolean;
+  error?: string;
+  errorCode?: string;
+  metadata?: { filename: string; fileSize: number; mimeType: string };
+}
+
+const mockValidateFile = vi.fn((file: File): MockValidationResult => ({
   isValid: true,
   metadata: {
     filename: file.name,
@@ -24,11 +31,11 @@ const mockValidateFile = vi.fn((file: File) => ({
   },
 }));
 
-const mockValidateContent = vi.fn(() => Promise.resolve({ isValid: true }));
+const mockValidateContent = vi.fn((): Promise<MockValidationResult> => Promise.resolve({ isValid: true }));
 
 const mockUploadDocument = vi.fn();
-const mockStoreMetadata = vi.fn(() => Promise.resolve());
-const mockLogUpload = vi.fn(() => Promise.resolve());
+const mockStoreMetadata = vi.fn((_metadata?: unknown) => Promise.resolve());
+const mockLogUpload = vi.fn((_params?: unknown) => Promise.resolve());
 
 vi.mock('../../utils/cacFileValidator', () => ({
   validateCACDocumentFile: (file: File) => mockValidateFile(file),

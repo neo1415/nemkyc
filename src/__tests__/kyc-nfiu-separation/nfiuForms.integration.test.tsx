@@ -58,6 +58,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
     state: {
       status: 'idle',
       populatedFieldCount: 0,
+      autoFilledFields: [],
       cached: false,
       error: null
     },
@@ -321,13 +322,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -349,13 +351,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={false}>
@@ -377,13 +380,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 5,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -402,13 +406,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'error',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: { message: 'Verification failed', code: 'VERIFICATION_ERROR' }
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -612,13 +617,14 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -638,13 +644,14 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 8,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>

@@ -25,7 +25,7 @@ import {
   getVersionHistory
 } from '../../services/cacMetadataService';
 import { uploadDocument } from '../../services/cacStorageService';
-import { logDocumentUpload, queryAuditLogs } from '../../services/cacAuditLogger';
+import { DocumentAction, logDocumentUpload, queryAuditLogs } from '../../services/cacAuditLogger';
 import {
   CACDocumentType,
   DocumentStatus,
@@ -381,7 +381,7 @@ describe('Integration Tests: Document Replacement', () => {
       const mockAuditLogs = [
         {
           eventType: 'cac_document_access' as const,
-          action: 'upload' as const,
+          action: DocumentAction.UPLOAD,
           documentId: 'doc-1',
           documentType: CACDocumentType.CERTIFICATE_OF_INCORPORATION,
           identityRecordId: 'identity-456',
@@ -394,7 +394,7 @@ describe('Integration Tests: Document Replacement', () => {
         },
         {
           eventType: 'cac_document_access' as const,
-          action: 'upload' as const,
+          action: DocumentAction.UPLOAD,
           documentId: 'doc-2',
           documentType: CACDocumentType.CERTIFICATE_OF_INCORPORATION,
           identityRecordId: 'identity-456',

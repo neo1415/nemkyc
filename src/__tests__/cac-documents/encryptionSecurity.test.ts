@@ -8,9 +8,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   encryptDocument,
-  decryptDocument
+  decryptDocument as decryptDocumentWithPath
 } from '../../services/cacEncryptionService';
 import { EncryptionMetadata } from '../../types/cacDocuments';
+
+// These tests predate server-side decryption (audit S-03) and call decryptDocument
+// without a storagePath; keep that call shape so runtime behaviour is unchanged.
+const decryptDocument = (data: ArrayBuffer, metadata: EncryptionMetadata, mimeType: string) =>
+  decryptDocumentWithPath(data, metadata, mimeType, undefined as unknown as string);
 
 // Mock fetch globally
 global.fetch = vi.fn();

@@ -42,7 +42,7 @@ const analyticsSummaryArb = fc.record({
     costChange: fc.float({ min: -100, max: 100 }),
     successRateChange: fc.float({ min: -100, max: 100 }),
   }),
-}) as fc.Arbitrary<AnalyticsSummary>;
+}) as unknown as fc.Arbitrary<AnalyticsSummary>; // arbitrary emits Date periods (legacy shape)
 
 const usageDataPointArb = fc.record({
   date: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') })
@@ -60,15 +60,15 @@ const usageDataPointArb = fc.record({
 
 const brokerUsageArb = fc.record({
   brokerId: fc.uuid(),
-  brokerName: fc.string({ minLength: 3, maxLength: 50 }).filter(s => s.trim().length > 0),
-  brokerEmail: fc.emailAddress(),
+  userName: fc.string({ minLength: 3, maxLength: 50 }).filter(s => s.trim().length > 0),
+  userEmail: fc.emailAddress(),
   totalCalls: fc.nat(1000),
   dataproCalls: fc.nat(500),
   verifydataCalls: fc.nat(500),
   totalCost: fc.nat(100000),
   successRate: fc.float({ min: 0, max: 100 }),
   lastActivity: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
-}) as fc.Arbitrary<BrokerUsage>;
+}) as unknown as fc.Arbitrary<BrokerUsage>; // arbitrary emits Date periods (legacy shape)
 
 const auditLogEntryArb = fc.record({
   id: fc.uuid(),
@@ -166,7 +166,7 @@ describe('Report Generation Property Tests', () => {
         fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
         fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
         reportMetadataArb,
-        async (allUsageData, filterStart, filterEnd) => {
+        async (allUsageData, filterStart, filterEnd, _unusedMetadata) => {
           // Ensure filterStart <= filterEnd
           const [start, end] = filterStart <= filterEnd 
             ? [filterStart, filterEnd] 
@@ -374,8 +374,8 @@ describe('Report Generation Property Tests', () => {
         fc.array(
           fc.record({
             brokerId: fc.uuid(),
-            brokerName: fc.string({ minLength: 5, maxLength: 50 }).map(s => s + ',"special'),
-            brokerEmail: fc.emailAddress(),
+            userName: fc.string({ minLength: 5, maxLength: 50 }).map(s => s + ',"special'),
+            userEmail: fc.emailAddress(),
             totalCalls: fc.nat(1000),
             dataproCalls: fc.nat(500),
             verifydataCalls: fc.nat(500),
@@ -405,8 +405,8 @@ describe('Report Generation Property Tests', () => {
             // For names with commas or quotes, they should be wrapped in quotes
             // The actual escaping in the CSV is: "name,"special" (quotes around the whole field)
             // We just need to verify the name appears somewhere in the CSV
-            const hasName = csvText.includes(broker.brokerName) || 
-                           csvText.includes(broker.brokerName.replace(/"/g, '""')); // CSV escapes quotes by doubling them
+            const hasName = csvText.includes(broker.userName) || 
+                           csvText.includes(broker.userName.replace(/"/g, '""')); // CSV escapes quotes by doubling them
             expect(hasName).toBe(true);
           });
         }

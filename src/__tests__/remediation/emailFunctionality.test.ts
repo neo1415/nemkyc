@@ -20,10 +20,15 @@ import {
   generateVerificationEmail,
 } from '../../templates/verificationEmail';
 import type { 
-  VerificationEmailData, 
-  RemediationRecord, 
+  LegacyVerificationEmailData as VerificationEmailData, 
+  RemediationRecord as BaseRemediationRecord, 
   RemediationRecordStatus 
 } from '../../types/remediation';
+
+// The production RemediationRecord no longer exposes the raw token to the browser
+// (audit S-10); these in-memory simulations still model it, so extend the type.
+type RemediationRecord = BaseRemediationRecord & { token: string };
+
 import { generateSecureToken } from '../../utils/tokenUtils';
 
 // ========== Helper Functions for Testing ==========
@@ -419,6 +424,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
         (recordId) => {
           const mockRecord: RemediationRecord = {
             id: recordId,
+            listId: 'batch-123',
             batchId: 'batch-123',
             customerName: 'Test Customer',
             email: 'test@example.com',
@@ -454,6 +460,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
         (recordId, errorMessage) => {
           const mockRecord: RemediationRecord = {
             id: recordId,
+            listId: 'batch-123',
             batchId: 'batch-123',
             customerName: 'Test Customer',
             email: 'test@example.com',
@@ -488,6 +495,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
         (recordId, errorMessage) => {
           const mockRecord: RemediationRecord = {
             id: recordId,
+            listId: 'batch-123',
             batchId: 'batch-123',
             customerName: 'Test Customer',
             email: 'test@example.com',
@@ -521,6 +529,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
         (recordId) => {
           const mockRecord: RemediationRecord = {
             id: recordId,
+            listId: 'batch-123',
             batchId: 'batch-123',
             customerName: 'Test Customer',
             email: 'test@example.com',
@@ -553,6 +562,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
         (recordId, errorMessage) => {
           const mockRecord: RemediationRecord = {
             id: recordId,
+            listId: 'batch-123',
             batchId: 'batch-123',
             customerName: 'Test Customer',
             email: 'test@example.com',
@@ -585,6 +595,7 @@ describe('Feature: identity-remediation, Property 6: Email Status Tracking', () 
           const results = recordsWithResults.map(([recordId, success]) => {
             const mockRecord: RemediationRecord = {
               id: recordId,
+              listId: 'batch-123',
               batchId: 'batch-123',
               customerName: 'Test Customer',
               email: 'test@example.com',

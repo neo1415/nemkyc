@@ -132,7 +132,7 @@ describe('AutoFillEngine - Unit Tests', () => {
         onError
       });
 
-      const result = await engine.executeAutoFillCAC('RC123456', 'Test Company');
+      const result = await engine.executeAutoFillCAC('RC123456');
 
       expect(result.success).toBe(false);
       expect(result.error).toBeDefined();

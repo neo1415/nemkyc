@@ -153,7 +153,7 @@ describe('Authentication Middleware Unit Tests', () => {
 
   describe('Missing Token', () => {
     it('should reject request with no session token in cookie or header', () => {
-      const mockRequest = {
+      const mockRequest: { cookies: Record<string, string>; headers: Record<string, string>; [key: string]: unknown } = {
         cookies: {},
         headers: {},
         body: {},
@@ -193,7 +193,7 @@ describe('Authentication Middleware Unit Tests', () => {
     });
 
     it('should reject request with empty session token', () => {
-      const mockRequest = {
+      const mockRequest: { cookies: Record<string, string>; headers: Record<string, string>; [key: string]: unknown } = {
         cookies: { __session: '' },
         headers: {},
         body: {},
@@ -231,7 +231,7 @@ describe('Authentication Middleware Unit Tests', () => {
 
   describe('Expired Token', () => {
     it('should reject request with expired session (simulated)', () => {
-      const mockRequest = {
+      const mockRequest: { cookies: Record<string, string>; headers: Record<string, string>; [key: string]: unknown } = {
         cookies: { __session: 'valid-but-expired-token-12345678901234567890' },
         headers: {},
         body: {},
@@ -280,7 +280,7 @@ describe('Authentication Middleware Unit Tests', () => {
         securityEvents.push(event);
       };
 
-      const mockRequest = {
+      const mockRequest: { cookies: Record<string, string>; headers: Record<string, string>; [key: string]: unknown } = {
         cookies: {},
         headers: {},
         body: {},

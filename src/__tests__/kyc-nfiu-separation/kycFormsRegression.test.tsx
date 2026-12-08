@@ -59,6 +59,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
     state: {
       status: 'idle',
       populatedFieldCount: 0,
+      autoFilledFields: [],
       cached: false,
       error: null
     },
@@ -290,13 +291,14 @@ describe('IndividualKYC Form Regression Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -342,13 +344,14 @@ describe('IndividualKYC Form Regression Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 5,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -418,7 +421,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         saveDraft: mockSaveDraft,
         clearDraft: vi.fn(),
         loadDraft: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useFormDraft>);
 
       render(
         <TestWrapper>
@@ -651,13 +654,14 @@ describe('CorporateKYC Form Regression Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -690,13 +694,14 @@ describe('CorporateKYC Form Regression Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 8,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -753,7 +758,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         saveDraft: mockSaveDraft,
         clearDraft: vi.fn(),
         loadDraft: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useFormDraft>);
 
       render(
         <TestWrapper>

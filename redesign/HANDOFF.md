@@ -274,7 +274,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    `companyStatus` are no longer saved as stray keys and the real `dateOfBirth` / `placeOfBirth`
    are filled; forms that name the field `dob` (Corporate KYC directors) still get it. The
    submit-time check already runs for everyone (S-08). In `src/__tests__/autoFill` 15 old failing
-   tests now pass (40 to 25 failing; the rest failed before). The 12 admin tables share one cell formatter
+   tests now pass (40 to 25 failing; the rest failed before). Test files are now type-checked:
+   `npm run typecheck:test` (`tsconfig.test.json`) reports 0 errors (was 366). Stale tests found on
+   the way, left failing as they were: `cac-documents/performance.test.ts` calls `preloadDocuments`
+   without `visibleIndices`; `bugConditionExploration.property.test.ts` passes an async predicate to
+   `fc.property`, so its assertions never run; some identity and tour tests use the role
+   `super_admin` where the app says `super admin`. `BrokerUsage.lastActivity` is typed `Date` but
+   arrives as a string. A full `npx vitest run` does not finish in 30 minutes; use `test:critical`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

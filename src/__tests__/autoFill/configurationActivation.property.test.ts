@@ -27,7 +27,7 @@ describe('Feature: nin-cac-autofill, Property 33: Configuration-Based Activation
           })
         }),
         // Generate random form type
-        fc.constantFrom<FormType>('individual', 'corporate', 'mixed'),
+        fc.constantFrom(FormType.INDIVIDUAL, FormType.CORPORATE, FormType.MIXED),
         (config, formType) => {
           const result = isAutoFillEnabled(config as AutoFillConfiguration, formType);
 
@@ -52,7 +52,7 @@ describe('Feature: nin-cac-autofill, Property 33: Configuration-Based Activation
             mixed: fc.boolean()
           })
         }),
-        fc.constantFrom<FormType>('individual', 'corporate', 'mixed'),
+        fc.constantFrom(FormType.INDIVIDUAL, FormType.CORPORATE, FormType.MIXED),
         (partialConfig, formType) => {
           const config: AutoFillConfiguration = {
             enabled: false, // Globally disabled
@@ -72,7 +72,7 @@ describe('Feature: nin-cac-autofill, Property 33: Configuration-Based Activation
   it('should respect form-specific settings when globally enabled', () => {
     fc.assert(
       fc.property(
-        fc.constantFrom<FormType>('individual', 'corporate', 'mixed'),
+        fc.constantFrom(FormType.INDIVIDUAL, FormType.CORPORATE, FormType.MIXED),
         fc.boolean(),
         (formType, formEnabled) => {
           const config: AutoFillConfiguration = {
@@ -111,9 +111,9 @@ describe('Feature: nin-cac-autofill, Property 33: Configuration-Based Activation
             }
           };
 
-          const individualResult = isAutoFillEnabled(config, 'individual');
-          const corporateResult = isAutoFillEnabled(config, 'corporate');
-          const mixedResult = isAutoFillEnabled(config, 'mixed');
+          const individualResult = isAutoFillEnabled(config, FormType.INDIVIDUAL);
+          const corporateResult = isAutoFillEnabled(config, FormType.CORPORATE);
+          const mixedResult = isAutoFillEnabled(config, FormType.MIXED);
 
           // Property: each form type's result is independent and follows the rule
           expect(individualResult).toBe(globalEnabled && individualEnabled);
@@ -136,7 +136,7 @@ describe('Feature: nin-cac-autofill, Property 33: Configuration-Based Activation
             mixed: fc.boolean()
           })
         }),
-        fc.constantFrom<FormType>('individual', 'corporate', 'mixed'),
+        fc.constantFrom(FormType.INDIVIDUAL, FormType.CORPORATE, FormType.MIXED),
         (config, formType) => {
           const result1 = isAutoFillEnabled(config as AutoFillConfiguration, formType);
           const result2 = isAutoFillEnabled(config as AutoFillConfiguration, formType);

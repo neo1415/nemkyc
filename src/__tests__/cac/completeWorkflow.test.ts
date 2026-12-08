@@ -318,7 +318,8 @@ To ensure confidentiality and data protection, we have provided a secured link t
       });
       
       // Test empty/null/undefined separately
-      expect(Boolean('' && /^(RC[\s\-\/]*)?\d+$/i.test(''))).toBe(false);
+      const emptyInput: string = '';
+      expect(Boolean(emptyInput && /^(RC[\s\-\/]*)?\d+$/i.test(emptyInput))).toBe(false);
       expect(Boolean(null)).toBe(false);
       expect(Boolean(undefined)).toBe(false);
     });

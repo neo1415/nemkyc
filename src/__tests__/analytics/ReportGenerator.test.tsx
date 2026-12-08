@@ -41,8 +41,8 @@ describe('ReportGenerator Component', () => {
       dataproCost: 30000,
       verifydataCalls: 400,
       verifydataCost: 40000,
-      periodStart: new Date('2024-01-01'),
-      periodEnd: new Date('2024-01-31'),
+      periodStart: '2024-01-01',
+      periodEnd: '2024-01-31',
       previousPeriodComparison: {
         callsChange: 10.5,
         costChange: 8.2,
@@ -65,8 +65,8 @@ describe('ReportGenerator Component', () => {
     brokerUsage: [
       {
         brokerId: 'broker-1',
-        brokerName: 'John Doe',
-        brokerEmail: 'john@example.com',
+        userName: 'John Doe',
+        userEmail: 'john@example.com',
         totalCalls: 100,
         dataproCalls: 60,
         verifydataCalls: 40,

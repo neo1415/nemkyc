@@ -70,7 +70,7 @@ describe('Property 12: Form Viewer Completeness', () => {
           optionalField2: fc.option(fc.integer(), { nil: undefined })
         }),
         // Generate form schema (list of valid fields)
-        fc.constant(['claimantName', 'policyNumber', 'incidentDate', 'description', 'amount', 'optionalField1', 'optionalField2']),
+        fc.constant<string[]>(['claimantName', 'policyNumber', 'incidentDate', 'description', 'amount', 'optionalField1', 'optionalField2']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           
@@ -165,7 +165,7 @@ describe('Property 12: Form Viewer Completeness', () => {
           deprecatedField: fc.string() // Not in schema
         }),
         // Generate form schema (only valid fields)
-        fc.constant(['validField1', 'validField2']),
+        fc.constant<string[]>(['validField1', 'validField2']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           
@@ -218,7 +218,7 @@ describe('Property 12: Form Viewer Completeness', () => {
           // Deprecated field (not in schema)
           oldField: fc.string()
         }),
-        fc.constant(['name', 'age', 'email', 'witnesses', 'notes']),
+        fc.constant<string[]>(['name', 'age', 'email', 'witnesses', 'notes']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           

@@ -41,7 +41,12 @@ describe('Feature: api-analytics-dashboard, Property 7: Date Range Filtering', (
             timestamp: item.date,
           }));
 
-          const filtered = applyDateRangeFilter(dataWithDates, start, end);
+          const filtered = applyDateRangeFilter(
+            // fixture rows carry a Date `date`; the filter only reads `timestamp`
+            dataWithDates as unknown as Parameters<typeof applyDateRangeFilter>[0],
+            start,
+            end
+          );
 
           filtered.forEach((item) => {
             expect(item.timestamp).toBeInstanceOf(Date);

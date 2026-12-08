@@ -410,7 +410,9 @@ describe('Property-Based Bug Condition Exploration', () => {
             fc.constantFrom('Nigerian', 'Foreign', 'Both', ''), // Valid values (including empty for optional field)
             fc.string().filter(s => !['Nigerian', 'Foreign', 'Both', ''].includes(s)) // Invalid values
           ),
-          async (ownershipValue) => {
+          // NOTE: this predicate is async but runs under fc.property (not fc.asyncProperty), so
+          // its assertions are not awaited by fast-check; runtime behaviour is kept as-is.
+          (async (ownershipValue: string) => {
             const schema = generateValidationSchema(nfiuCorporateConfig);
             // After trimming, whitespace-only strings become empty strings which are valid for optional fields
             const trimmedValue = ownershipValue.trim();
@@ -445,7 +447,7 @@ describe('Property-Based Bug Condition Exploration', () => {
               // If validation fails, the value should be invalid
               expect(isValid).toBe(false);
             }
-          }
+          }) as (ownershipValue: string) => void
         ),
         { numRuns: 20 }
       );

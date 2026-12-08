@@ -751,7 +751,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
           ['first name', 'last name', 'email', 'phone number', 'address', 'gender', 'title', 'occupation', 'policy number', 'bvn']
         ),
         (columns) => {
-          const result = detectTemplateType(columns);
+          const result = detectTemplateType([...columns]);
           
           expect(result.detectedType).toBe('individual');
           
@@ -784,7 +784,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
           ['company name', 'company type', 'email address', 'phone number', 'company address', 'director 1', 'policy number', 'registration number', 'registration date', 'business address']
         ),
         (columns) => {
-          const result = detectTemplateType(columns);
+          const result = detectTemplateType([...columns]);
           
           expect(result.detectedType).toBe('corporate');
           
@@ -810,7 +810,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
    */
   it('should prioritize Individual when Individual indicators are present without company type', () => {
     const columns = ['first name', 'last name', 'email', 'phone number', 'address', 'gender', 'title'];
-    const result = detectTemplateType(columns);
+    const result = detectTemplateType([...columns]);
     
     // Should detect as Individual because it has first/last name and gender
     expect(result.detectedType).toBe('individual');
@@ -825,7 +825,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
    */
   it('should prioritize Corporate when company type is present', () => {
     const columns = ['company name', 'company type', 'email address', 'phone number', 'company address'];
-    const result = detectTemplateType(columns);
+    const result = detectTemplateType([...columns]);
     
     expect(result.detectedType).toBe('corporate');
   });

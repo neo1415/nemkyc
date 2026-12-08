@@ -17,6 +17,9 @@ import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { UserRole } from '../../types';
 
+// Local role union: these tests simulate server logic that still uses the legacy 'super_admin' spelling.
+type TestRole = UserRole | 'super_admin';
+
 // ========== Test Utilities ==========
 
 /**
@@ -26,7 +29,7 @@ interface MockUserDocument {
   uid: string;
   email: string;
   displayName: string;
-  role: UserRole;
+  role: TestRole;
   onboardingTourCompleted?: boolean;
   onboardingTourCompletedAt?: Date;
   createdAt: Date;
@@ -119,7 +122,7 @@ const displayNameArbitrary = fc.string({ minLength: 2, maxLength: 50 }).filter(s
 /**
  * Generate a user role
  */
-const roleArbitrary = fc.constantFrom<UserRole>(
+const roleArbitrary = fc.constantFrom<TestRole>(
   'default',
   'broker',
   'compliance',
@@ -131,12 +134,12 @@ const roleArbitrary = fc.constantFrom<UserRole>(
 /**
  * Generate a broker role
  */
-const brokerRoleArbitrary = fc.constant<UserRole>('broker');
+const brokerRoleArbitrary = fc.constant<TestRole>('broker');
 
 /**
  * Generate a non-broker role
  */
-const nonBrokerRoleArbitrary = fc.constantFrom<UserRole>(
+const nonBrokerRoleArbitrary = fc.constantFrom<TestRole>(
   'default',
   'compliance',
   'claims',

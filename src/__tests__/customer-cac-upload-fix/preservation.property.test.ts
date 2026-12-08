@@ -306,7 +306,7 @@ describe('Preservation: Non-CAC Verification Behavior', () => {
         fc.property(ninArb, (nin) => {
           const isValidNIN = /^\d{11}$/.test(nin);
           const isVerifying = false; // Not in verifying state
-          const attemptsRemaining = 3; // Has attempts remaining
+          const attemptsRemaining: number = 3; // Has attempts remaining
           
           // Button disabled state logic for NIN
           const shouldBeDisabled = isVerifying || !isValidNIN || attemptsRemaining === 0;
@@ -342,7 +342,7 @@ describe('Preservation: Non-CAC Verification Behavior', () => {
           const isValidCAC = scenario.cacNumber.trim().length > 0;
           const allDocsUploaded = scenario.hasDoc1 && scenario.hasDoc2 && scenario.hasDoc3;
           const isVerifying = false;
-          const attemptsRemaining = 3;
+          const attemptsRemaining: number = 3;
           
           // Button disabled state logic for CAC
           const shouldBeDisabled = isVerifying || !isValidCAC || !allDocsUploaded || attemptsRemaining === 0;
