@@ -8,7 +8,6 @@ import {
 } from '@mui/x-data-grid';
 import { 
   ThemeProvider, 
-  createTheme,
   Button,
   Dialog,
   DialogTitle,
@@ -42,22 +41,9 @@ import {
 import { db } from '@/firebase/config';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
-// CSV export - no PDF library needed
+import { staffTheme as theme } from '@/theme/staffTheme';
 
-// Custom theme with burgundy and gold
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+// CSV export - no PDF library needed
 
 interface FormData {
   id: string;

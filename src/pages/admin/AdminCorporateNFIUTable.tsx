@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -12,20 +12,7 @@ import { auditService } from '../../services/auditService';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
 import { canOpen } from '../../config/staffAccess';
-
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 const AdminCorporateNFIUTable: React.FC = () => {
   const { user } = useAuth();

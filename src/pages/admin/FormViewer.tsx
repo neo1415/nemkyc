@@ -6,7 +6,7 @@ import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { Alert, AlertTitle, Button, Typography, Box, Paper, Divider, Chip, TextField, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { Download, Edit, ArrowLeft, Save, X, ArrowRightCircle } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
 import {
@@ -32,14 +32,7 @@ import IndividualNFIUViewer from './IndividualNFIUViewer';
 import IndividualCDDViewer from './IndividualCDDViewer';
 import BrokersCDDViewer from './BrokersCDDViewer';
 import AgentsCDDViewer from './AgentsCDDViewer';
-
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: 'hsl(350, 50%, 30%)', // Burgundy from design system
-    },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 interface FormFieldWithValue extends FormField {
   value: any;

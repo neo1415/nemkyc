@@ -8,7 +8,6 @@ import {
 } from '@mui/x-data-grid';
 import { 
   ThemeProvider, 
-  createTheme,
   Button,
   Dialog,
   DialogTitle,
@@ -40,21 +39,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { cellText } from '../../utils/cellText';
-
-// Custom theme with burgundy and gold
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 interface FormData {
   id: string;

@@ -29,7 +29,7 @@ const renderSidebar = () =>
     </MemoryRouter>,
   );
 
-const sectionNames = ['Claims Queue', 'Claims Forms', 'KYC Forms', 'CDD Forms', 'NFIU Forms', 'Identity Collection', 'Users'];
+const sectionNames = ['Claims Queue', 'Claims Forms', 'KYC Forms', 'CDD Forms', 'NFIU Forms', 'Customer lists', 'Users'];
 const visibleSections = () => sectionNames.filter((name) => screen.queryByText(name) !== null);
 
 describe('AdminSidebar role scoping', () => {
@@ -58,14 +58,14 @@ describe('AdminSidebar role scoping', () => {
     asUser({ role: 'compliance' });
     renderSidebar();
 
-    expect(visibleSections()).toEqual(['KYC Forms', 'CDD Forms', 'NFIU Forms', 'Identity Collection']);
+    expect(visibleSections()).toEqual(['KYC Forms', 'CDD Forms', 'NFIU Forms', 'Customer lists']);
   });
 
   it('admin sees everything except user management', () => {
     asUser({ role: 'admin' });
     renderSidebar();
 
-    expect(visibleSections()).toEqual(['Claims Forms', 'KYC Forms', 'CDD Forms', 'NFIU Forms', 'Identity Collection']);
+    expect(visibleSections()).toEqual(['Claims Forms', 'KYC Forms', 'CDD Forms', 'NFIU Forms', 'Customer lists']);
   });
 
   it('super admin sees everything', () => {

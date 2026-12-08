@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,21 +9,9 @@ import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/fi
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
-// CSV export - no PDF library needed
+import { staffTheme as theme } from '@/theme/staffTheme';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+// CSV export - no PDF library needed
 
 const AdminIndividualKYCTable: React.FC = () => {
   const { user, isAdmin } = useAuth();

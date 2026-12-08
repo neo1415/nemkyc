@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DataGrid, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import { Box, Chip, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import { collection as firestoreCollection, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useAuth } from '@/contexts/AuthContext';
@@ -18,13 +18,7 @@ import {
   daysSinceNotification,
   resolveClaimBlock,
 } from '@/lib/claimLifecycle';
-
-const theme = createTheme({
-  palette: {
-    primary: { main: '#800020' },
-    secondary: { main: '#FFD700' },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 interface QueueRow {
   id: string;

@@ -8,7 +8,6 @@ import {
 } from '@mui/x-data-grid';
 import {
   ThemeProvider,
-  createTheme,
   Box,
   Typography,
   TextField,
@@ -44,15 +43,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import type { RemediationAuditLog, AuditLogAction, AuditActorType } from '@/types/remediation';
 import { formatDateTime } from '@/utils/dateFormatter';
-
-// Custom theme with burgundy and gold (matching existing admin tables)
-const theme = createTheme({
-  palette: {
-    primary: { main: '#800020' }, // Burgundy
-    secondary: { main: '#FFD700' }, // Gold
-    background: { default: '#ffffff' },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 // Valid action types for filtering
 const ACTION_TYPES: AuditLogAction[] = [

@@ -36,6 +36,8 @@ export default {
 					dark: 'hsl(var(--gold-dark))'
 				},
 				'footer-dark': 'hsl(var(--footer-dark))',
+				success: 'hsl(var(--success))',
+				warning: 'hsl(var(--warning))',
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))'

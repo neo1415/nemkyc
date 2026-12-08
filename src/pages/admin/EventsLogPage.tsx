@@ -9,7 +9,6 @@ import {
 } from '@mui/x-data-grid';
 import { 
   ThemeProvider, 
-  createTheme,
   Box,
   Typography,
   TextField,
@@ -43,15 +42,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/firebase/app';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
-
-// Custom theme with burgundy and gold
-const theme = createTheme({
-  palette: {
-    primary: { main: '#9E3234' }, // Updated burgundy color
-    secondary: { main: '#FFD700' },
-    background: { default: '#ffffff' },
-  },
-});
+import { staffTheme as theme } from '@/theme/staffTheme';
 
 interface EventLog {
   id: string;

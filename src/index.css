@@ -18,72 +18,65 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Warm neutrals shared by every screen (customer side and staff panel). */
+    --background: 24 38% 97%;      /* #fbf8f6 page */
+    --foreground: 0 9% 11%;        /* #1f1a1a ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 0 9% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 0 9% 11%;
 
-    /* NEM Insurance Brand Colors - Updated to #9e3234 */
+    /* NEM brand red #9e3234 */
     --primary: 358 52% 41%;
-    --primary-foreground: 0 0% 98%;
+    --primary-foreground: 0 0% 100%;
     --primary-light: 358 40% 51%;
     --primary-dark: 358 62% 31%;
 
-    /* Gold accents */
     --gold: 45 100% 50%;
     --gold-light: 45 100% 60%;
     --gold-dark: 45 100% 40%;
 
-    /* Very dark burgundy for footer - almost black */
     --footer-dark: 350 90% 3%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 18 29% 93%;       /* #f3ece9 */
+    --secondary-foreground: 0 9% 11%;
 
-    /* Gradients */
     --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
     --gradient-gold: linear-gradient(135deg, hsl(var(--gold)), hsl(var(--gold-light)));
     --gradient-gold-shine: linear-gradient(135deg, hsl(var(--gold-light)) 0%, hsl(var(--gold)) 45%, hsl(var(--gold-light)) 100%);
     --gradient-hero: linear-gradient(135deg, hsl(var(--primary-dark)), hsl(var(--primary)), hsl(var(--gold-dark)));
     --gradient-footer: linear-gradient(135deg, hsl(var(--footer-dark)), hsl(var(--primary-dark)));
 
-    /* Animations */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 18 29% 93%;           /* #f3ece9 */
+    --muted-foreground: 5 6% 34%;  /* #5b5150 */
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 18 36% 95%;          /* #f6efec hover */
+    --accent-foreground: 0 9% 11%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 4 76% 40%;      /* #b42318 */
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --success: 155 90% 24%;        /* #067647 */
+    --warning: 22 92% 37%;         /* #b54708 */
 
-    --radius: 0.5rem;
+    --border: 18 25% 90%;          /* #ece3df */
+    --input: 17 16% 82%;           /* #d9cfcb */
+    --ring: 358 52% 41%;
 
-    --sidebar-background: 0 0% 98%;
+    --radius: 0.75rem;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
-    --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
-    --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 7 8% 22%;
+    --sidebar-primary: 358 52% 41%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 18 36% 95%;
+    --sidebar-accent-foreground: 0 9% 11%;
+    --sidebar-border: 18 25% 90%;
+    --sidebar-ring: 358 52% 41%;
   }
 
   .dark {

@@ -1,29 +1,28 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
-  BarChart3,
+  LayoutDashboard,
   Users,
-  FileText,
+  ScrollText,
   UserCheck,
   Building2,
-  Car,
+  FileStack,
   ChevronDown,
   X,
-  User,
-  Home,
+  UserRound,
   Shield,
   IdCard,
   FileEdit,
   LifeBuoy,
   ListChecks,
+  type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
-import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { normalizeRole } from '../../utils/roleNormalization';
 import { canOpen } from '../../config/staffAccess';
 import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 /**
  * Sidebar sections per role. 'admin' and 'super admin' see everything; 'claims' sees only the
@@ -48,254 +47,194 @@ interface AdminSidebarProps {
   onClose: () => void;
 }
 
+interface LinkItem {
+  name: string;
+  href: string;
+  icon?: LucideIcon;
+}
+
+const linkClass = (isActive: boolean, nested = false) =>
+  cn(
+    'flex min-h-[40px] items-center gap-3 rounded-lg text-[14px] font-medium transition-colors',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+    nested ? 'pl-10 pr-3' : 'px-3',
+    isActive ? 'bg-[#f8e9e9] text-primary' : 'text-[#3d3534] hover:bg-[#f6efec] hover:text-[#1f1a1a]',
+  );
+
+const SideLink: React.FC<{ item: LinkItem; nested?: boolean; onNavigate: () => void }> = ({ item, nested, onNavigate }) => {
+  const Icon = item.icon;
+  return (
+    <NavLink to={item.href} end={item.href === '/admin'} onClick={onNavigate} className={({ isActive }) => linkClass(isActive, nested)}>
+      {Icon && <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />}
+      <span className="truncate">{item.name}</span>
+    </NavLink>
+  );
+};
+
+/** A folding group of form tables. Opens by itself when the current page is inside it. */
+const Group: React.FC<{ name: string; icon: LucideIcon; items: LinkItem[]; pathname: string; onNavigate: () => void }> = ({
+  name,
+  icon: Icon,
+  items,
+  pathname,
+  onNavigate,
+}) => {
+  const containsCurrent = items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const [open, setOpen] = useState(containsCurrent);
+  useEffect(() => {
+    if (containsCurrent) setOpen(true);
+  }, [containsCurrent]);
+  const id = `sidebar-group-${name.replace(/\W+/g, '-').toLowerCase()}`;
+
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(linkClass(false), 'w-full', containsCurrent && !open && 'text-primary')}
+      >
+        <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+        <span className="truncate">{name}</span>
+        <ChevronDown className={cn('ml-auto h-4 w-4 shrink-0 text-[#8a7d7a] transition-transform', open && 'rotate-180')} aria-hidden />
+      </button>
+      {open && (
+        <div id={id} className="mt-0.5 flex flex-col gap-0.5">
+          {items.map((item) => (
+            <SideLink key={item.href} item={item} nested onNavigate={onNavigate} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <div className="flex flex-col gap-0.5">
+    <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a7d7a]">{title}</p>
+    {children}
+  </div>
+);
+
+const kycItems: LinkItem[] = [
+  { name: 'Individual KYC', href: '/admin/kyc/individual' },
+  { name: 'Corporate KYC', href: '/admin/kyc/corporate' },
+];
+
+const nfiuItems: LinkItem[] = [
+  { name: 'Individual NFIU', href: '/admin/nfiu/individual' },
+  { name: 'Corporate NFIU', href: '/admin/nfiu/corporate' },
+];
+
+const cddItems: LinkItem[] = [
+  { name: 'Individual CDD', href: '/admin/cdd/individual' },
+  { name: 'Corporate CDD', href: '/admin/cdd/corporate' },
+  { name: 'Partners CDD', href: '/admin/cdd/partners' },
+  { name: 'Agents CDD', href: '/admin/cdd/agents' },
+  { name: 'Brokers CDD', href: '/admin/cdd/brokers' },
+];
+
+const roleLabel: Record<string, string> = {
+  'super admin': 'Super admin',
+  admin: 'Admin',
+  claims: 'Claims officer',
+  compliance: 'Compliance',
+};
+
 const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const { user } = useAuth();
-  const location = useLocation();
-  const [kycOpen, setKycOpen] = useState(false);
-  const [nfiuOpen, setNfiuOpen] = useState(false);
-  const [cddOpen, setCddOpen] = useState(false);
-  const [claimsOpen, setClaimsOpen] = useState(false);
+  const { pathname } = useLocation();
+  const access = resolveSidebarAccess(user?.role);
+  const cmsOn = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
+  const claimsItems: LinkItem[] = filterAccessibleClaimNavItems(user);
 
-  // Role-based access control - using normalized role comparison
-  const { canViewUsers, canViewClaims, canViewKYCCDD, canViewIdentityCollection, canViewSupport, canViewRemediation } = resolveSidebarAccess(user?.role);
+  // Escape closes the drawer on small screens.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
-  const navigationItems = [
-    {
-      name: 'Dashboard',
-      href: '/admin',
-      icon: BarChart3
-    },
-    // Claims Queue is hidden until it gets filters and row controls; the page and its
-    // /admin/claims-queue route still exist.
-    // ...(canViewClaims ? [{
-    //   name: 'Claims Queue',
-    //   href: '/admin/claims-queue',
-    //   icon: ClipboardCheck
-    // }] : []),
-    ...(canViewUsers ? [{
-      name: 'Users',
-      href: '/admin/users', 
-      icon: Users
-    }, {
-      name: 'Events Log',
-      href: '/admin/events-log',
-      icon: Users
-    }] : []),
-    ...((import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true') && (canViewClaims || canViewKYCCDD) ? [{
-      name: 'Form CMS',
-      href: '/admin/forms',
-      icon: FileEdit
-    }] : []),
-    ...(canViewIdentityCollection ? [{
-      name: 'Identity Collection',
-      href: '/admin/identity',
-      icon: IdCard
-    }] : []),
-    // The remediation pages had no link anywhere (audit U-09).
-    ...(canViewRemediation ? [{
-      name: 'Remediation',
-      href: '/admin/remediation',
-      icon: ListChecks
-    }] : []),
-    ...(canViewSupport ? [{
-      name: 'Support',
-      href: '/admin/support',
-      icon: LifeBuoy
-    }] : []),
-    {
-      name: 'Profile',
-      href: '/admin/profile',
-      icon: User
-    }
-  ];
-
-  const kycItems = [
-    { name: 'Individual KYC', href: '/admin/kyc/individual' },
-    { name: 'Corporate KYC', href: '/admin/kyc/corporate' }
-  ];
-
-  const nfiuItems = [
-    { name: 'Individual NFIU', href: '/admin/nfiu/individual' },
-    { name: 'Corporate NFIU', href: '/admin/nfiu/corporate' }
-  ];
-
-  const cddItems = [
-    { name: 'Individual CDD', href: '/admin/cdd/individual' },
-    { name: 'Corporate CDD', href: '/admin/cdd/corporate' },
-    { name: 'Partners CDD', href: '/admin/cdd/partners' },
-    { name: 'Agents CDD', href: '/admin/cdd/agents' },
-    { name: 'Brokers CDD', href: '/admin/cdd/brokers' }
-  ];
-
-  const claimsItems = filterAccessibleClaimNavItems(user);
+  const hasSubmissions = access.canViewClaims || access.canViewKYCCDD;
+  const hasCustomers = access.canViewIdentityCollection || access.canViewRemediation || access.canViewSupport;
+  const hasManage = access.canViewUsers || (cmsOn && hasSubmissions);
 
   return (
     <>
-      {/* Mobile overlay */}
-      {open && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
-          onClick={onClose}
-        />
-      )}
+      {open && <div className="fixed inset-0 z-40 bg-[#1f1a1a]/40 lg:hidden" onClick={onClose} aria-hidden />}
 
-      {/* Sidebar */}
-      <div
+      <aside
+        aria-label="Staff menu"
         className={cn(
-          "fixed left-0 top-0 z-50 h-full w-64 bg-background border-r border-border transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0",
-          open ? "translate-x-0" : "-translate-x-full"
+          'fixed left-0 top-0 z-50 flex h-full w-[264px] flex-col border-r border-[#ece3df] bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0',
+          open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex items-center justify-between h-16 px-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Admin Panel</h2>
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#ece3df] px-4">
+          <NavLink to="/admin" onClick={onClose} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            <img src={logoImage} alt="" className="h-8 w-8 rounded object-contain" />
+            <span className="leading-tight">
+              <span className="block text-[15px] font-semibold text-[#1f1a1a]">NEM Forms</span>
+              <span className="block text-xs text-[#5b5150]">Staff</span>
+            </span>
+          </NavLink>
           <button
+            type="button"
             onClick={onClose}
-            className="lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            aria-label="Close menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5b5150] hover:bg-[#f6efec] lg:hidden"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
-        <nav className="mt-5 px-2 space-y-1 overflow-y-auto h-full pb-20">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.name}
-                to={item.href}
-                end={item.href === '/admin'}
-                className={({ isActive }) =>
-                  cn(
-                    "group flex items-center px-2 py-2 text-sm font-medium rounded-md",
-                    isActive
-                      ? "bg-red-100 text-red-900"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  )
-                }
-              >
-                <Icon className="mr-3 h-5 w-5" />
-                {item.name}
-              </NavLink>
-            );
-          })}
+        <nav className="flex-1 overflow-y-auto px-3 pb-6 pt-2">
+          <SideLink item={{ name: 'Dashboard', href: '/admin', icon: LayoutDashboard }} onNavigate={onClose} />
 
-          {/* KYC Section - Only for compliance, admin, and super admin */}
-          {canViewKYCCDD && (
-            <Collapsible open={kycOpen} onOpenChange={setKycOpen}>
-              <CollapsibleTrigger className="group flex items-center w-full px-2 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50 hover:text-gray-900">
-                <UserCheck className="mr-3 h-5 w-5" />
-                KYC Forms
-                <ChevronDown className={cn("ml-auto h-4 w-4 transition-transform", kycOpen && "rotate-180")} />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-1">
-                {kycItems.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    to={item.href}
-                    className={({ isActive }) =>
-                      cn(
-                        "group flex items-center pl-11 pr-2 py-2 text-sm font-medium rounded-md",
-                        isActive
-                          ? "bg-red-100 text-red-900"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                      )
-                    }
-                  >
-                    {item.name}
-                  </NavLink>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
+          {hasSubmissions && (
+            <Section title="Submissions">
+              {access.canViewClaims && <Group name="Claims Forms" icon={FileStack} items={claimsItems} pathname={pathname} onNavigate={onClose} />}
+              {access.canViewKYCCDD && <Group name="KYC Forms" icon={UserCheck} items={kycItems} pathname={pathname} onNavigate={onClose} />}
+              {access.canViewKYCCDD && <Group name="CDD Forms" icon={Building2} items={cddItems} pathname={pathname} onNavigate={onClose} />}
+              {access.canViewKYCCDD && <Group name="NFIU Forms" icon={Shield} items={nfiuItems} pathname={pathname} onNavigate={onClose} />}
+            </Section>
           )}
 
-          {/* NFIU Section - Only for compliance, admin, and super admin */}
-          {canViewKYCCDD && (
-            <Collapsible open={nfiuOpen} onOpenChange={setNfiuOpen}>
-              <CollapsibleTrigger className="group flex items-center w-full px-2 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50 hover:text-gray-900">
-                <Shield className="mr-3 h-5 w-5" />
-                NFIU Forms
-                <ChevronDown className={cn("ml-auto h-4 w-4 transition-transform", nfiuOpen && "rotate-180")} />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-1">
-                {nfiuItems.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    to={item.href}
-                    className={({ isActive }) =>
-                      cn(
-                        "group flex items-center pl-11 pr-2 py-2 text-sm font-medium rounded-md",
-                        isActive
-                          ? "bg-red-100 text-red-900"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                      )
-                    }
-                  >
-                    {item.name}
-                  </NavLink>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
+          {hasCustomers && (
+            <Section title="Customers">
+              {access.canViewIdentityCollection && <SideLink item={{ name: 'Customer lists', href: '/admin/identity', icon: IdCard }} onNavigate={onClose} />}
+              {/* The remediation pages had no link anywhere (audit U-09). */}
+              {access.canViewRemediation && <SideLink item={{ name: 'Remediation', href: '/admin/remediation', icon: ListChecks }} onNavigate={onClose} />}
+              {access.canViewSupport && <SideLink item={{ name: 'Support', href: '/admin/support', icon: LifeBuoy }} onNavigate={onClose} />}
+            </Section>
           )}
 
-          {/* CDD Section - Only for compliance, admin, and super admin */}
-          {canViewKYCCDD && (
-            <Collapsible open={cddOpen} onOpenChange={setCddOpen}>
-              <CollapsibleTrigger className="group flex items-center w-full px-2 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50 hover:text-gray-900">
-                <Building2 className="mr-3 h-5 w-5" />
-                CDD Forms
-                <ChevronDown className={cn("ml-auto h-4 w-4 transition-transform", cddOpen && "rotate-180")} />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-1">
-                {cddItems.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    to={item.href}
-                    className={({ isActive }) =>
-                      cn(
-                        "group flex items-center pl-11 pr-2 py-2 text-sm font-medium rounded-md",
-                        isActive
-                          ? "bg-red-100 text-red-900"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                      )
-                    }
-                  >
-                    {item.name}
-                  </NavLink>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
+          {hasManage && (
+            <Section title="Manage">
+              {access.canViewUsers && <SideLink item={{ name: 'Users', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
+              {access.canViewUsers && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
+              {cmsOn && hasSubmissions && <SideLink item={{ name: 'Form CMS', href: '/admin/forms', icon: FileEdit }} onNavigate={onClose} />}
+            </Section>
           )}
-
-          {/* Claims Section - Only for claims, admin, and super admin */}
-          {canViewClaims && (
-            <Collapsible open={claimsOpen} onOpenChange={setClaimsOpen}>
-              <CollapsibleTrigger className="group flex items-center w-full px-2 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-50 hover:text-gray-900">
-                <Car className="mr-3 h-5 w-5" />
-                Claims Forms
-                <ChevronDown className={cn("ml-auto h-4 w-4 transition-transform", claimsOpen && "rotate-180")} />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="space-y-1">
-                {claimsItems.map((item) => (
-                  <NavLink
-                    key={item.name}
-                    to={item.href}
-                    className={({ isActive }) =>
-                      cn(
-                        "group flex items-center pl-11 pr-2 py-2 text-sm font-medium rounded-md",
-                        isActive
-                          ? "bg-red-100 text-red-900"
-                          : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                      )
-                    }
-                  >
-                    {item.name}
-                  </NavLink>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
+          {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}
         </nav>
-      </div>
+
+        <div className="shrink-0 border-t border-[#ece3df] p-3">
+          <NavLink to="/admin/profile" onClick={onClose} className={({ isActive }) => cn(linkClass(isActive), 'min-h-[52px]')}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3ece9] text-[#5b5150]">
+              <UserRound className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate">{user?.name || user?.email || 'Your profile'}</span>
+              <span className="block truncate text-xs font-normal text-[#5b5150]">{roleLabel[access.role] ?? 'Profile'}</span>
+            </span>
+          </NavLink>
+        </div>
+      </aside>
     </>
   );
 };
