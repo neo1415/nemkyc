@@ -58,6 +58,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
     state: {
       status: 'idle',
       populatedFieldCount: 0,
+      autoFilledFields: [],
       cached: false,
       error: null
     },
@@ -321,6 +322,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -349,6 +351,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -377,6 +380,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 5,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -402,6 +406,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'error',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: { message: 'Verification failed', code: 'VERIFICATION_ERROR' }
         },
@@ -612,6 +617,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -638,6 +644,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 8,
+          autoFilledFields: [],
           cached: false,
           error: null
         },

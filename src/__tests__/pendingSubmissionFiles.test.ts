@@ -42,7 +42,7 @@ describe('pending submission file safety helpers', () => {
 
   it('never lets a stored null overwrite a value present in the current form', () => {
     const reattached = new File(['id'], 'id.pdf', { type: 'application/pdf' });
-    const merged = mergePendingFormData(
+    const merged: Record<string, unknown> = mergePendingFormData(
       { identification: null, cacUrl: 'https://storage.example/cac.pdf', companyName: 'Old Name', onlyStored: 'kept' },
       { identification: reattached, cacUrl: undefined, companyName: 'New Name', onlyCurrent: 'added' },
     );

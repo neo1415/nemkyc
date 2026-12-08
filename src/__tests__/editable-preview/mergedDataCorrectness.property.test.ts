@@ -60,7 +60,7 @@ describe('Property 10: Merged Data Correctness', () => {
           }
 
           // Verify unedited columns have original values
-          const editedColumns = new Set(edits.map((e) => e.column));
+          const editedColumns = new Set<string>(edits.map((e) => e.column));
           for (const col of Object.keys(originalRow)) {
             if (!editedColumns.has(col)) {
               expect(mergedRow[col]).toBe(originalRow[col]);

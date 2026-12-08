@@ -126,7 +126,7 @@ describe('account-bound customer submission flow', () => {
   );
 
   it('submits as a guest with the captured identity and no bearer token', async () => {
-    const fetchMock = vi.fn(async (url: string) => (
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => (
       String(url).includes('/csrf-token')
         ? successResponse({ csrfToken: 'csrf-token' })
         : successResponse({ success: true, ticketId: 'CDD-1' })
@@ -153,8 +153,8 @@ describe('account-bound customer submission flow', () => {
     const submitCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'));
     expect(submitCalls).toHaveLength(1);
     const [, init] = submitCalls[0];
-    expect(init.headers.Authorization).toBeUndefined();
-    const body = JSON.parse(init.body);
+    expect((init!.headers as Record<string, string>).Authorization).toBeUndefined();
+    const body = JSON.parse(init!.body as string);
     expect(body.guest).toEqual({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(body.userEmail).toBe('ada@example.com');
     expect(body.userUid).toBeUndefined();
@@ -167,7 +167,7 @@ describe('account-bound customer submission flow', () => {
   // Audit L-01: the registration wall. The same email can submit as a guest again and again;
   // nothing asks for a password, and the dialog is shown once per submission.
   it('lets the same guest email submit a second time without signing in', async () => {
-    const fetchMock = vi.fn(async (url: string) => (
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => (
       String(url).includes('/csrf-token')
         ? successResponse({ csrfToken: 'csrf-token' })
         : successResponse({ success: true, ticketId: 'CDD-2' })

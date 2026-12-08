@@ -105,7 +105,7 @@ describe('Feature: motor-claims-ux-improvements, Property 7: Welcome Message Con
             signUp: vi.fn(),
             signOut: vi.fn(),
             resetPassword: vi.fn()
-          });
+          } as unknown as ReturnType<typeof useAuth>);
 
           const { container } = render(
             <BrowserRouter>
@@ -149,7 +149,7 @@ describe('Feature: motor-claims-ux-improvements, Property 7: Welcome Message Con
             signUp: vi.fn(),
             signOut: vi.fn(),
             resetPassword: vi.fn()
-          });
+          } as unknown as ReturnType<typeof useAuth>);
 
           const { container } = render(
             <BrowserRouter>
@@ -188,7 +188,7 @@ describe('Feature: motor-claims-ux-improvements, Property 7: Welcome Message Con
             signUp: vi.fn(),
             signOut: vi.fn(),
             resetPassword: vi.fn()
-          });
+          } as unknown as ReturnType<typeof useAuth>);
 
           const { container } = render(
             <BrowserRouter>
@@ -230,7 +230,7 @@ describe('Feature: motor-claims-ux-improvements, Property 7: Welcome Message Con
             signUp: vi.fn(),
             signOut: vi.fn(),
             resetPassword: vi.fn()
-          });
+          } as unknown as ReturnType<typeof useAuth>);
 
           const { container } = render(
             <BrowserRouter>
@@ -269,7 +269,7 @@ describe('Feature: motor-claims-ux-improvements, Property 7: Welcome Message Con
             signUp: vi.fn(),
             signOut: vi.fn(),
             resetPassword: vi.fn()
-          });
+          } as unknown as ReturnType<typeof useAuth>);
 
           const { container } = render(
             <BrowserRouter>

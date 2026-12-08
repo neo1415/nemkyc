@@ -264,7 +264,7 @@ describe('useAutoFill Hook - Unit Tests', () => {
       const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       await act(async () => {
-        await result.current.executeAutoFillCAC('RC123456', 'Test Company');
+        await result.current.executeAutoFillCAC('RC123456');
       });
 
       expect(consoleSpy).toHaveBeenCalledWith(
@@ -290,7 +290,7 @@ describe('useAutoFill Hook - Unit Tests', () => {
       );
 
       act(() => {
-        result.current.executeAutoFillCAC('RC123456', 'Test Company');
+        result.current.executeAutoFillCAC('RC123456');
       });
 
       expect(result.current.state.status).toBe('loading');

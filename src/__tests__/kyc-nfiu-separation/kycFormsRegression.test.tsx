@@ -59,6 +59,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
     state: {
       status: 'idle',
       populatedFieldCount: 0,
+      autoFilledFields: [],
       cached: false,
       error: null
     },
@@ -290,6 +291,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -342,6 +344,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 5,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -651,6 +654,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
@@ -690,6 +694,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 8,
+          autoFilledFields: [],
           cached: false,
           error: null
         },

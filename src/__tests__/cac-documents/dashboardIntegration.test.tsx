@@ -121,7 +121,7 @@ const createDocumentStatusSummary = (
   certStatus: DocumentStatus = DocumentStatus.MISSING,
   directorsStatus: DocumentStatus = DocumentStatus.MISSING,
   sharesStatus: DocumentStatus = DocumentStatus.MISSING,
-  timestamps: Record<CACDocumentType, Date> = {}
+  timestamps: Partial<Record<CACDocumentType, Date>> = {}
 ): DocumentStatusSummary => ({
   identityRecordId: listId,
   certificateOfIncorporation: certStatus,

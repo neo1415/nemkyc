@@ -19,6 +19,7 @@ import { DocumentUploadSection } from '@/components/gemini/DocumentUploadSection
 import { documentProcessor } from '@/services/geminiDocumentProcessor';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import '@testing-library/jest-dom';
+import type { ProcessingResult } from '@/types/geminiDocumentVerification';
 
 // Mock the document processor
 vi.mock('@/services/geminiDocumentProcessor', () => ({
@@ -75,7 +76,7 @@ describe('Date Format Display Fix', () => {
       }
     };
     
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue(mockProcessorResult);
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(mockProcessorResult as unknown as ProcessingResult);
     
     // Render component
     const { container } = render(

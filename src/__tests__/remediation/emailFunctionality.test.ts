@@ -20,7 +20,7 @@ import {
   generateVerificationEmail,
 } from '../../templates/verificationEmail';
 import type { 
-  VerificationEmailData, 
+  LegacyVerificationEmailData as VerificationEmailData, 
   RemediationRecord, 
   RemediationRecordStatus 
 } from '../../types/remediation';

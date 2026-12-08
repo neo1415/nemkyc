@@ -8,7 +8,7 @@
  * verification when a valid identifier is entered and the field loses focus.
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
 import { InputTriggerHandler } from '../../services/autoFill/InputTriggerHandler';
 import { IdentifierType } from '../../types/autoFill';
 
@@ -16,7 +16,7 @@ describe('Property 1: API Trigger on Identifier Completion', () => {
   let inputElement: HTMLInputElement;
   let handler: InputTriggerHandler;
   let onVerificationStartMock: () => void;
-  let onVerificationCompleteMock: (success: boolean, data?: any) => void;
+  let onVerificationCompleteMock: Mock<(success: boolean, data?: any) => void>;
   let onVerificationErrorMock: (error: { code: string; message: string }) => void;
 
   beforeEach(() => {

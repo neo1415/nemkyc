@@ -108,7 +108,7 @@ describe('Property 9: Edit State Structure and Tracking', () => {
           const mergedRow = getMergedRowData(originalRow, rowIndex, editState);
 
           // Verify edited columns have new values
-          const editedColumns = new Set(edits.map((e) => e.column));
+          const editedColumns = new Set<string>(edits.map((e) => e.column));
           for (const edit of edits) {
             // Get the last edit for this column (in case of multiple edits)
             const lastEdit = edits.filter((e) => e.column === edit.column).pop();

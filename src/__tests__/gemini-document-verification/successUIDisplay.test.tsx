@@ -24,7 +24,12 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { DocumentUploadSection } from '../../components/gemini/DocumentUploadSection';
 import { documentProcessor } from '../../services/geminiDocumentProcessor';
-import { ProcessingResult, VerificationResult } from '../../types/geminiDocumentVerification';
+import type { ProcessingResult, VerificationResult } from '../../types/geminiDocumentVerification';
+
+// Fixtures here predate the current ProcessingResult/VerificationResult types
+// (extractedData, string errors, missing processingTime); cast at the boundary.
+const asProcessingResult = (value: unknown) => value as ProcessingResult;
+
 
 // Mock the document processor
 vi.mock('../../services/geminiDocumentProcessor', () => ({
@@ -60,7 +65,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
 
   it('should display success UI when verification succeeds with isMatch: true', async () => {
     // Arrange: Create a successful verification result
-    const successfulVerificationResult: VerificationResult = {
+    const successfulVerificationResult = {
       success: true,
       isMatch: true,
       confidence: 100,
@@ -75,7 +80,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }
     };
 
-    const successfulProcessingResult: ProcessingResult = {
+    const successfulProcessingResult = {
       success: true,
       processingId: 'test_proc_123',
       verificationResult: successfulVerificationResult,
@@ -86,7 +91,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
     };
 
     // Mock the document processor to return success
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue(successfulProcessingResult);
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(asProcessingResult(successfulProcessingResult));
 
     const onVerificationComplete = vi.fn();
     const onStatusChange = vi.fn();
@@ -148,7 +153,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
 
   it('should maintain verified state and not reset to idle', async () => {
     // Arrange: Create a successful verification result
-    const successfulVerificationResult: VerificationResult = {
+    const successfulVerificationResult = {
       success: true,
       isMatch: true,
       confidence: 100,
@@ -163,7 +168,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }
     };
 
-    const successfulProcessingResult: ProcessingResult = {
+    const successfulProcessingResult = {
       success: true,
       processingId: 'test_proc_123',
       verificationResult: successfulVerificationResult,
@@ -173,7 +178,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }
     };
 
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue(successfulProcessingResult);
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(asProcessingResult(successfulProcessingResult));
 
     const onStatusChange = vi.fn();
 
@@ -219,7 +224,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
   });
 
   it('keeps the selected file and a useful failure message visible after a mismatch', async () => {
-    const mismatchResult: VerificationResult = {
+    const mismatchResult = {
       success: true,
       isMatch: false,
       confidence: 0,
@@ -233,12 +238,12 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }]
     };
 
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue({
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(asProcessingResult({
       success: true,
       processingId: 'mismatch_123',
       verificationResult: mismatchResult,
       extractedData: { companyName: 'ANOTHER COMPANY LTD' }
-    });
+    }));
 
     const onFileSelect = vi.fn();
     const onStatusChange = vi.fn();
@@ -273,11 +278,11 @@ describe('DocumentUploadSection - Success UI Display', () => {
   });
 
   it('lets the customer remove a failed file and choose a replacement', async () => {
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue({
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(asProcessingResult({
       success: false,
       processingId: 'failed_123',
       error: 'This is not the requested document.'
-    });
+    }));
 
     const onFileRemove = vi.fn();
     const onStatusChange = vi.fn();
@@ -312,7 +317,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
     // Arrange: Create a file and verification result
     const testFile = new File(['test content'], 'test-document.pdf', { type: 'application/pdf' });
     
-    const verificationResult: VerificationResult = {
+    const verificationResult = {
       success: true,
       isMatch: true,
       confidence: 100,
@@ -335,7 +340,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
         formId="test-form"
         documentType="cac"
         currentFile={testFile}
-        verificationResult={verificationResult}
+        verificationResult={verificationResult as unknown as VerificationResult}
         onStatusChange={onStatusChange}
       />
     );
@@ -349,7 +354,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
     // This test specifically checks for the race condition bug
     
     // Arrange
-    const successfulVerificationResult: VerificationResult = {
+    const successfulVerificationResult = {
       success: true,
       isMatch: true,
       confidence: 100,
@@ -364,7 +369,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }
     };
 
-    const successfulProcessingResult: ProcessingResult = {
+    const successfulProcessingResult = {
       success: true,
       processingId: 'test_proc_123',
       verificationResult: successfulVerificationResult,
@@ -374,7 +379,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       }
     };
 
-    vi.mocked(documentProcessor.processDocument).mockResolvedValue(successfulProcessingResult);
+    vi.mocked(documentProcessor.processDocument).mockResolvedValue(asProcessingResult(successfulProcessingResult));
 
     const onStatusChange = vi.fn();
     const onFileSelect = vi.fn();

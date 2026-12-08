@@ -36,7 +36,7 @@ describe('logout', () => {
   });
 
   it('sends the stored session to /api/logout so the server destroys it', async () => {
-    const fetchMock = vi.fn(async () => new Response('{}', { status: 200 }));
+    const fetchMock = vi.fn(async (_url?: unknown, _init?: RequestInit) => new Response('{}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
     localStorage.setItem('__session', 'a'.repeat(64));
 

@@ -52,7 +52,7 @@ describe('Property 12: Verification on form submission', () => {
         }), // User object
         (cac, user) => {
           // Simulate the logic that determines if verification is needed
-          const formType = 'Corporate KYC';
+          const formType: string = 'Corporate KYC';
           const isKYCForm = formType === 'Individual KYC' || formType === 'Corporate KYC';
           const hasIdentityNumber = cac && cac.length > 2;
           const isVerified = false; // Not verified yet
@@ -107,7 +107,7 @@ describe('Property 12: Verification on form submission', () => {
           email: fc.emailAddress(),
           displayName: fc.string()
         }), // User object
-        (formType, nin, user) => {
+        (formType: string, nin, user) => {
           // Simulate the logic that determines if verification is needed
           const isKYCForm = formType === 'Individual KYC' || formType === 'Corporate KYC';
           const hasIdentityNumber = nin && nin.length === 11;

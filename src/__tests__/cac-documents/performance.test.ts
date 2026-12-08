@@ -174,7 +174,8 @@ describe('CAC Document Performance Tests', () => {
         storagePath: path,
         encryptionMetadata: mockEncryptionMetadata,
         mimeType: 'application/pdf'
-      })));
+      })), // TEST BUG: visibleIndices is required, the call omits it (throws in Math.max); runtime kept as-is
+      undefined as unknown as number[]);
 
       expect(cacStorageService.getDocumentForPreview).toHaveBeenCalledTimes(3);
 
