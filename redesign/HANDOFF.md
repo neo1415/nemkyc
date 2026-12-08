@@ -140,6 +140,12 @@ The critical fixes are on this branch only. To put them live (staging first):
    `Content-Security-Policy: frame-ancestors 'self'` to `firebase.json` hosting headers. A full CSP
    needs a test against Turnstile, Firebase and the fonts first.
 
+8. **Unattached uploads (S-22).** Files uploaded by a guest who then never submits stay in Storage.
+   A bucket lifecycle rule (Cloud Console, Storage, the bucket, Lifecycle) can delete them, but
+   uploads currently go straight to each form's folder, so a rule cannot tell them apart. Decide
+   whether to move guest uploads to an `incoming/` folder that is moved on submission (code work)
+   and then add "delete after 7 days" on `incoming/`.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -217,7 +223,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    whoever queued it (or admin/compliance); the `/demo/*` pages (which kept a Paystack secret key in
    the browser and called a route that no longer exists) and `/api/test-endpoint` are deleted;
    hosting sends HSTS, `nosniff` and a referrer policy. The test NIN text was already gone.
-   Two S-26 points wait for the owner (section 5, item 7). The 12 admin tables share one cell formatter
+   Two S-26 points wait for the owner (section 5, item 7). S-22 (part): the anonymous upload checks each file's
+   first bytes and refuses one that is not the PDF, Word file or image it claims to be; the stored
+   type is the checked one (`server-utils/fileSignature.cjs`, e2e `public-upload.cjs`). A wrong type
+   or a file over 10 MB now gets a 400/413 with a plain message (it used to be a 500). Left for S-22:
+   upload slots tied to a draft, and cleaning up files never attached to a submission (owner:
+   section 5, item 8). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items

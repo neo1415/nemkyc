@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const { escapeHtml, generateAccountLinkEmail } = require('../../server-utils/emailTemplates.cjs');
 const { recipientOf, formLabel } = require('../../server-utils/decisionEmail.cjs');
+const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields, isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
@@ -593,6 +594,12 @@ app.post('/api/public/upload', publicUploadLimiter, guestProtection.requireHuman
       return res.status(400).json({ error: 'Unsupported document category' });
     }
 
+    // Trust the file's first bytes, not the type the browser declared (audit S-22).
+    const contentType = verifiedFileType(req.file.buffer, req.file.mimetype);
+    if (!contentType) {
+      return res.status(400).json({ error: 'This file does not look like a PDF, Word document or image. Please choose another file.' });
+    }
+
     const safeName = String(req.file.originalname || 'document')
       .normalize('NFKC')
       .replace(/[^a-zA-Z0-9._-]/g, '_')
@@ -604,7 +611,7 @@ app.post('/api/public/upload', publicUploadLimiter, guestProtection.requireHuman
       resumable: false,
       validation: 'crc32c',
       metadata: {
-        contentType: req.file.mimetype,
+        contentType,
         cacheControl: 'private, max-age=0, no-store'
       }
     });

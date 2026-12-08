@@ -903,7 +903,10 @@ const upload = multer({
     if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error(`Invalid file type: ${file.mimetype}. Allowed types: ${allowedMimes.join(', ')}`));
+      const err = new Error(`Invalid file type: ${file.mimetype}`);
+      err.statusCode = 400;
+      err.uploadMessage = 'Please upload a PDF, Word document or image (JPG, PNG or GIF).';
+      cb(err);
     }
   }
 });
@@ -2526,6 +2529,14 @@ app.use((err, req, res, next) => {
     }
   }).catch(logErr => console.error('Failed to log error:', logErr));
 
+  // Upload problems are the sender's, not the server's: say what to change.
+  if (err instanceof multer.MulterError) {
+    err.statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    err.uploadMessage = err.code === 'LIMIT_FILE_SIZE'
+      ? 'This file is larger than 10 MB. Please choose a smaller file.'
+      : 'This upload could not be read. Please choose the file again.';
+  }
+
   // Determine status code
   const statusCode = err.statusCode || err.status || 500;
 
@@ -2547,6 +2558,7 @@ app.use((err, req, res, next) => {
   } else if (statusCode === 503) {
     userMessage = 'Service temporarily unavailable. Please try again in a few moments.';
   }
+  if (err.uploadMessage) userMessage = err.uploadMessage;
 
   // Send error response
   res.status(statusCode).json({
