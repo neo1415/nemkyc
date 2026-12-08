@@ -108,9 +108,9 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 34 files pass (includes the form data coverage and staff two-step sign-in checks). |
-| `cd apps/backend && npm test` | 93 pass. |
-| `npx tsc --noEmit -p tsconfig.app.json` | 189 errors, all in `previewPerformance.test.ts` (pre-existing). Any new error is yours. |
+| `npm run -s test:critical` | 49 files, 725 tests pass. |
+| `cd apps/backend && npm test` | 165 pass. |
+| `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
 
@@ -183,7 +183,10 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    outages refund the try); staff list `IdentityListDetail` shows one plain status per person.
    Decisions **(decide later: owner)**: the public link shows only first name, policy ending and
    tries left; staff resending a link gives the customer 3 fresh tries; a registry outage does not
-   use up a try. Left: redesign `IdentityListsDashboard` and the remediation batch screens the same way.
+   use up a try. `IdentityListsDashboard` is now "Customer lists" (tabs People / Companies, one
+   line per list: "x of y confirmed"); the upload dialog opens by itself only for a broker with no
+   lists. Left: the remediation batch screens. **Known bug:** list counters drift
+   (`linkSentCount` is never decremented; the bulk recount folds link_sent into pending).
 2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
@@ -197,10 +200,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    3.8 MB preload removed, Firestore/Storage and the sign-in and dashboard pages load on demand,
    a 2.5 kB on-screen logo (PDFs keep the original), WebP photos with JPEG fallback.
    `src/firebase/app.ts` has the app and Auth only; import `src/firebase/config.ts` for `db`/`storage`.
-7. **Done (branch `wip/drafts`): saved drafts for the 37 customer forms.** See "Saved drafts" below.
+7. **Done: saved drafts for the 37 customer forms.** See "Saved drafts" below.
    **Open:** support tickets that email the super admins, email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
-8. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
+8. **Open, in this order:** list counter drift; type the test files; remediation batch screens;
+   U-03 leftovers; support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
+9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
 
