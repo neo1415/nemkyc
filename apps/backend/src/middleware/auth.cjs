@@ -5,8 +5,10 @@
  * moved verbatim from server.js. Returned functions keep their names (the route table and the
  * security policy tests identify handlers by name). `sessions` is the store from src/lib/sessions.cjs.
  */
-function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions }) {
-  const { resolveSessionUid } = sessions;
+const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
+
+function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
+  const { resolveSession } = sessions;
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
@@ -30,17 +32,18 @@ async function getCachedSession(sessionToken, db) {
   if (cached && (now - cached.timestamp) < SESSION_CACHE_TTL) {
     return cached.data;
   }
-  const uid = await resolveSessionUid(sessionToken);
-  if (!uid) {
+  const session = await resolveSession(sessionToken);
+  if (!session) {
     sessionCache.delete(sessionToken);
     return null;
   }
+  const { uid } = session;
   const userDoc = await db.collection('userroles').doc(uid).get();
   if (!userDoc.exists) {
     sessionCache.delete(sessionToken);
     return null;
   }
-  const userData = { ...userDoc.data(), uid };
+  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor };
   sessionCache.set(sessionToken, { data: userData, timestamp: now });
   return userData;
 }
@@ -123,6 +126,10 @@ const isClaimsOrAdminOrCompliance = (role) => {
   return normalized === 'claims' || normalized === 'compliance' || normalized === 'admin' || normalized === 'super admin';
 };
 
+// Staff roles listed in MFA_REQUIRED_ROLES must have passed a second factor (audit S-04).
+const mfaRequiredRoles = parseRequiredRoles(env.MFA_REQUIRED_ROLES, normalizeRole);
+const isMfaMissingFor = (role, secondFactor) => isMfaMissing(normalizeRole(role), secondFactor, mfaRequiredRoles);
+
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE =============
 
 /**
@@ -168,7 +175,11 @@ const requireAuth = async (req, res, next) => {
             role: normalizeRole(userData.role),
             name: userData.name
           };
-          
+
+          if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
+            return res.status(403).json(MFA_REQUIRED_RESPONSE);
+          }
+
           isFirebaseIdToken = true;
           return next();
         } catch (firebaseError) {
@@ -297,6 +308,10 @@ const requireAuth = async (req, res, next) => {
         role: normalizeRole(userData.role),
         rawRole: userData.role // Keep original for logging
       };
+
+      if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
+        return res.status(403).json(MFA_REQUIRED_RESPONSE);
+      }
 
       console.log('✅ Auth success:', req.user.email, 'Role:', req.user.role);
     }
@@ -506,6 +521,7 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     isAdminOrCompliance,
     isAdminOrSuperAdmin,
     isClaimsOrAdminOrCompliance,
+    isMfaMissingFor,
     isSuperAdmin,
     normalizeRole,
     requireAdmin,

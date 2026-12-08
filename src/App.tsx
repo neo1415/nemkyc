@@ -22,8 +22,7 @@ import Unauthorized from './pages/Unauthorized';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import RoleProtectedRoute from './components/auth/RoleProtectedRoute';
 import SuperAdminRoute from './components/auth/SuperAdminRoute';
-import MFAEnrollment from './components/auth/MFAEnrollment';
-import MFAVerification from './components/auth/MFAVerification';
+import TwoStepGate from './components/auth/TwoStepGate';
 import PasswordResetPage from './pages/auth/PasswordResetPage';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
 
@@ -220,6 +219,7 @@ function App() {
         <InactivityHandler>
           <Router>
             <Suspense fallback={<PageLoader />}>
+              <TwoStepGate>
               <Routes>
             {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
                 minimal header so the customer sees only the task. */}
@@ -237,10 +237,6 @@ function App() {
               
               {/* Password reset confirmation from email link */}
               <Route path="resetpassword" element={<ResetPasswordConfirm />} />
-              
-              {/* MFA Routes */}
-              <Route path="auth/mfa/enroll" element={<MFAEnrollment />} />
-              <Route path="auth/mfa/verify" element={<MFAVerification />} />
               
               {/* Password Reset Route - Task 17: Authentication Flow Integration */}
               <Route path="auth/password-reset" element={<PasswordResetPage />} />
@@ -758,6 +754,7 @@ function App() {
              <Route path="*" element={<NotFound />} />
             </Route>
             </Routes>
+              </TwoStepGate>
           </Suspense>
           <Toaster />
           <SonnerToaster richColors closeButton />

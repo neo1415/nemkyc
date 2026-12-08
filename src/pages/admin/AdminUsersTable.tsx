@@ -36,6 +36,7 @@ import { ChevronDown, Trash2, UserPlus, Shield } from 'lucide-react';
 import { normalizeRole, isAdminRole } from '../../utils/roleNormalization';
 import { CreateUserModal } from '../../components/admin/CreateUserModal';
 import { EditUserClaimAccessModal } from '../../components/admin/EditUserClaimAccessModal';
+import { TurnOffTwoStepButton } from '../../components/admin/TurnOffTwoStepButton';
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
 
 interface UserRole {
@@ -45,6 +46,7 @@ interface UserRole {
   role: string;
   dateCreated?: any;
   dateModified?: any;
+  mfaEnrolled?: boolean | null;
 }
 
 const AdminUsersTable: React.FC = () => {
@@ -175,6 +177,15 @@ const AdminUsersTable: React.FC = () => {
     }
   };
 
+  const handleTwoStepTurnedOff = (userId: string, result: { ok: true } | { ok: false; message: string }) => {
+    if (!result.ok) {
+      toast({ title: "Error", description: result.message, variant: "destructive" });
+      return;
+    }
+    setUsers(prevUsers => prevUsers.map(u => (u.id === userId ? { ...u, mfaEnrolled: false } : u)));
+    toast({ title: "Two-step sign-in turned off", description: "They will set it up again at their next sign-in if their role needs it.", duration: 5000 });
+  };
+
   const handleDeleteUser = async (userId: string, userName: string) => {
     try {
       // Backend verifies session token and extracts deleter UID automatically
@@ -233,23 +244,23 @@ const AdminUsersTable: React.FC = () => {
                   <TableCell>{userRole.email}</TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <span className="capitalize">{userRole.role}</span>
-                      <Select
-                        value={userRole.role}
-                        onValueChange={(value) => handleRoleChange(userRole.id, value)}
-                      >
-                        <SelectTrigger className="w-auto border-none shadow-none p-0 h-auto">
-                          <ChevronDown className="h-4 w-4" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="default">Default</SelectItem>
-                          <SelectItem value="broker">Broker</SelectItem>
-                          <SelectItem value="claims">Claims</SelectItem>
-                          <SelectItem value="compliance">Compliance</SelectItem>
-                          <SelectItem value="admin">Admin</SelectItem>
-                          <SelectItem value="super admin">Super Admin</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        <span className="capitalize">{userRole.role}</span>
+                        <Select
+                          value={userRole.role}
+                          onValueChange={(value) => handleRoleChange(userRole.id, value)}
+                        >
+                          <SelectTrigger className="w-auto border-none shadow-none p-0 h-auto">
+                            <ChevronDown className="h-4 w-4" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="default">Default</SelectItem>
+                            <SelectItem value="broker">Broker</SelectItem>
+                            <SelectItem value="claims">Claims</SelectItem>
+                            <SelectItem value="compliance">Compliance</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                            <SelectItem value="super admin">Super Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -282,6 +293,14 @@ const AdminUsersTable: React.FC = () => {
                   <TableCell>{formatDateTime(userRole.dateCreated)}</TableCell>
                   <TableCell>{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
+                    <div className="flex items-center gap-2">
+                    {userRole.mfaEnrolled && userRole.id !== user?.uid && (
+                      <TurnOffTwoStepButton
+                        userId={userRole.id}
+                        userName={userRole.name}
+                        onDone={(result) => handleTwoStepTurnedOff(userRole.id, result)}
+                      />
+                    )}
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm">
@@ -307,6 +326,7 @@ const AdminUsersTable: React.FC = () => {
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

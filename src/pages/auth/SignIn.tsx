@@ -11,7 +11,6 @@ import { Alert, AlertDescription } from '../../components/ui/alert';
 import { LogIn, Mail, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isAdminRole, rolesMatch } from '../../utils/roleNormalization';
-import MFAModal from '../../components/auth/MFAModal';
 import EmailVerificationModal from '../../components/auth/EmailVerificationModal';
 import logoImage from '../../assets/NEMs-Logo.jpg';
 
@@ -425,16 +424,6 @@ const SignIn: React.FC = () => {
         email={email}
         onResendVerification={sendVerificationEmail}
         onCheckVerification={checkEmailVerification}
-      />
-
-      {/* MFA Modal */}
-      <MFAModal
-        isOpen={mfaRequired || mfaEnrollmentRequired}
-        onClose={() => {}}
-        type={mfaEnrollmentRequired ? 'enrollment' : 'verification'}
-        onSuccess={() => {
-          setShouldRedirect(true);
-        }}
       />
     </div>
   );

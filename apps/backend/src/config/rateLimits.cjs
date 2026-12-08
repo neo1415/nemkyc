@@ -86,18 +86,6 @@ const sensitiveOperationLimiter = rateLimit({
   legacyHeaders: false
 });
 
-// MFA rate limiting (existing, but improved)
-const mfaAttemptLimit = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 8, // Increased from 5 to 8 for better UX
-  message: {
-    error: 'Too many MFA attempts. Please try again in 15 minutes.',
-    retryAfter: '15 minutes'
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
 // Email rate limiting - prevents email spam
 const emailLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -156,7 +144,6 @@ const publicUploadLimiter = rateLimit({
     submissionLimiter,
     apiLimiter,
     sensitiveOperationLimiter,
-    mfaAttemptLimit,
     emailLimiter,
     guestProvisionLimiter,
     publicFormSubmissionLimiter,

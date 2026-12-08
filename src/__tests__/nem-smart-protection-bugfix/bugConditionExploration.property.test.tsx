@@ -62,7 +62,6 @@ describe('Bug Condition Exploration: Smart Protection Forms Complete Functionali
       mfaRequired: false,
       mfaEnrollmentRequired: false,
       emailVerificationRequired: false,
-      mfaResolver: null,
       signIn: vi.fn(),
       signUp: vi.fn(),
       signInWithGoogle: vi.fn(),
@@ -74,12 +73,9 @@ describe('Bug Condition Exploration: Smart Protection Forms Complete Functionali
       clearFormDraft: vi.fn(),
       sendVerificationEmail: vi.fn(),
       checkEmailVerification: vi.fn(),
-      enrollMFA: vi.fn(),
-      verifyMFAEnrollment: vi.fn(),
-      verifyMFA: vi.fn(),
-      resendMFACode: vi.fn(),
-      initiateMFAVerification: vi.fn(),
-      setVerificationId: vi.fn()
+      completeMfaSignIn: vi.fn(),
+      cancelMfaSignIn: vi.fn(),
+      completeMfaEnrollment: vi.fn()
     });
   });
 

@@ -73,6 +73,24 @@ function buildClaimAccessRoleFields(role, claimAccessAll = false, assignedClaimC
   };
 }
 
+/** Uids of Firebase Auth users with a second factor enrolled, or null if Auth cannot be read. */
+async function uidsWithSecondFactor() {
+  try {
+    const uids = new Set();
+    let pageToken;
+    do {
+      const page = await admin.auth().listUsers(1000, pageToken);
+      for (const u of page.users) {
+        if ((u.multiFactor?.enrolledFactors || []).length > 0) uids.add(u.uid);
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    return uids;
+  } catch (error) {
+    console.error('Could not read two-step sign-in status from Firebase Auth:', error.message);
+    return null;
+  }
+}
 
 app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
   try {
@@ -89,9 +107,12 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
 
     // Fetch all users from userroles collection
     const usersSnapshot = await db.collection('userroles').get();
+    const withSecondFactor = await uidsWithSecondFactor();
     const users = usersSnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
+      // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
+      mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
     }));
 
     // 📝 LOG USERS FETCH EVENT
@@ -826,6 +847,66 @@ app.put('/api/users/:userId/status', requireAuth, requireSuperAdmin, [
       error: 'Failed to update user status',
       code: 'INTERNAL_SERVER_ERROR'
     });
+  }
+});
+
+/**
+ * Turn off a user's two-step sign-in, e.g. when they lost their phone (audit S-04). They set it
+ * up again at their next sign-in if their role requires it. A super admin cannot do this to
+ * themselves: another super admin (or the Firebase console) must, so a stolen session cannot
+ * remove the factor that protects it.
+ *
+ * @route DELETE /api/users/:userId/mfa
+ * @access Super Admin only
+ */
+app.delete('/api/users/:userId/mfa', requireAuth, requireSuperAdmin, [
+  param('userId').trim().notEmpty().withMessage('User ID is required')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, error: errors.array()[0].msg, code: 'VALIDATION_ERROR' });
+    }
+
+    const { userId } = req.params;
+    if (userId === req.user.uid) {
+      return res.status(400).json({
+        success: false,
+        error: 'You cannot turn off your own two-step sign-in. Ask another super admin.',
+        code: 'CANNOT_RESET_OWN_MFA'
+      });
+    }
+
+    let authUser;
+    try {
+      authUser = await admin.auth().getUser(userId);
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        return res.status(404).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
+      }
+      throw error;
+    }
+
+    const removedFactors = (authUser.multiFactor?.enrolledFactors || []).map((f) => f.factorId);
+    await admin.auth().updateUser(userId, { multiFactor: { enrolledFactors: [] } });
+
+    await logAuditSecurityEvent({
+      eventType: 'MFA_RESET_BY_ADMIN',
+      severity: 'info',
+      description: `Two-step sign-in turned off by admin for user: ${authUser.email}`,
+      userId,
+      metadata: {
+        performedBy: req.user.uid,
+        performedByEmail: req.user.email,
+        targetUserEmail: authUser.email,
+        removedFactors
+      }
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ Error turning off two-step sign-in:', error);
+    res.status(500).json({ success: false, error: 'Failed to turn off two-step sign-in', code: 'INTERNAL_SERVER_ERROR' });
   }
 });
 

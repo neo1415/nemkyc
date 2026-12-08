@@ -13,6 +13,8 @@ export interface UserRole {
   dateModified?: any;
   assignedClaimCollections?: string[] | null;
   claimAccessAll?: boolean;
+  /** True when the account has two-step sign-in; null when the server could not tell. */
+  mfaEnrolled?: boolean | null;
 }
 
 // Helper function to get CSRF token
@@ -130,6 +132,15 @@ export const updateUserRole = async (userId: string, newRole: string): Promise<v
 };
 
 // Delete user via backend with event logging
+/** Super admin only: removes a user's two-step sign-in, e.g. after they lost their phone. */
+export const turnOffTwoStepSignIn = async (userId: string): Promise<void> => {
+  const response = await makeAuthenticatedRequest(`${API_BASE_URL}/api/users/${userId}/mfa`, 'DELETE');
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to turn off two-step sign-in');
+  }
+};
+
 export const deleteUser = async (userId: string, userName: string): Promise<void> => {
   try {
     console.log(`📤 Deleting user via backend: ${userId} (${userName})`);
