@@ -7,6 +7,7 @@ const identityRedaction = require('../../server-utils/identityRedaction.cjs');
 const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
 
 const { createBulkJobStore } = require('../../server-utils/bulkJobStore.cjs');
+const { identityLinkEmail, identityIssueEmail, identityFailureStaffEmail } = require('../../server-utils/emailTemplates.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -134,139 +135,15 @@ const sendCustomerErrorNotification = async (entry, verificationError) => {
     const brokerEmail = verificationError.brokerEmail;
     const failedFields = verificationError.failedFields;
     
-    const documentType = verificationType === 'NIN' ? 'NIN' : 'CAC Registration Number';
+    const mail = identityIssueEmail({
+      customerName,
+      policyNumber,
+      verificationType,
+      customerMessage: errorMessage,
+      brokerEmail,
+    });
     
-    const subject = `Action Required: ${verificationType} Verification Issue${policyNumber ? ` - Policy ${policyNumber}` : ''} - NEM Insurance`;
-    
-    const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verification Issue - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header with NEM Insurance Branding -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #800020 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td>
-                    <h1 style="color: #FFD700; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Verification Update</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <!-- Greeting -->
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                Dear ${customerName ? `<strong>${customerName}</strong>` : 'Client'},
-              </p>
-              
-              <!-- Issue Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 0 6px 6px 0; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #856404; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
-                      ⚠️ Verification Issue
-                    </p>
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
-                      We encountered an issue while verifying your ${documentType}.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              ${policyNumber ? `
-              <!-- Policy Information -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 15px 20px;">
-                    <p style="color: #666666; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 5px 0;">Policy Reference</p>
-                    <p style="color: #333333; font-size: 14px; font-weight: bold; margin: 0;">${policyNumber}</p>
-                  </td>
-                </tr>
-              </table>
-              ` : ''}
-              
-              <!-- What Went Wrong -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">What Went Wrong</h2>
-              <div style="background-color: #f9f9f9; padding: 20px; border-radius: 6px; margin: 0 0 25px 0;">
-                <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 0; white-space: pre-line;">
-${errorMessage}
-                </p>
-              </div>
-              
-              <!-- Next Steps -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Next Steps</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e8f5e9; border-left: 4px solid #4caf50; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #2e7d32; font-size: 15px; line-height: 1.8; margin: 0;">
-                      <strong>Please contact your broker${brokerEmail ? ` at <a href="mailto:${brokerEmail}" style="color: #800020;">${brokerEmail}</a>` : ''}</strong> to resolve this issue.
-                      <br><br>
-                      Your broker will:
-                      <br>• Verify your information is correct
-                      <br>• Help update any outdated details
-                      <br>• Send you a new verification link if needed
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Reassurance -->
-              <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 25px 0 0 0;">
-                We understand this may be frustrating, and we're here to help. This verification is required by NAICOM regulations to ensure the security and accuracy of your policy information.
-              </p>
-              
-              <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 20px 0 0 0;">
-                Thank you for your patience and cooperation.
-              </p>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0 0 10px 0;">
-                If you need immediate assistance, please contact us:
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 5px 0;">
-                📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: #800020;">nemsupport@nem-insurance.com</a>
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489570" style="color: #800020;">0201-4489570-2</a>
-              </p>
-              <p style="color: #333333; font-size: 16px; margin: 20px 0 10px 0;">
-                Yours faithfully,<br>
-                <strong>NEM Insurance</strong>
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-    `;
-    
-    await sendEmail(entry.email, subject, html);
+    await sendEmail(entry.email, mail.subject, mail);
     console.log(`✅ Customer error notification sent to ${entry.email}`);
     
     // Log email send
@@ -342,170 +219,21 @@ const sendStaffErrorNotification = async (entry, verificationError, listId) => {
     const verificationType = entry.verificationType || 'NIN';
     const errorType = verificationError.errorType || 'Unknown';
     const failedFields = verificationError.failedFields || [];
-    const technicalDetails = verificationError.technicalDetails;
     
-    const documentType = verificationType === 'NIN' ? 'NIN' : 'CAC Registration Number';
-    const customerRef = customerName || (policyNumber ? `Policy ${policyNumber}` : 'Customer');
-    const subject = `⚠️ Verification Failure: ${customerRef} - Action Required`;
+    // The staff list page for this upload.
+    const portalUrl = `${process.env.VITE_APP_URL || 'http://localhost:5173'}/admin/identity/${listId}`;
+    const mail = identityFailureStaffEmail({
+      customerName,
+      customerEmail,
+      policyNumber,
+      verificationType,
+      errorType,
+      failedFields,
+      staffMessage: verificationError.staffMessage,
+      portalUrl,
+    });
     
-    // Generate admin portal link
-    const adminPortalLink = `${process.env.VITE_APP_URL || 'http://localhost:5173'}/admin/identity/${listId}`;
-    
-    const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verification Failure Alert - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="700" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td>
-                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold;">⚠️ Verification Failure Alert</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Staff Notification - Action Required</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <!-- Alert Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffebee; border-left: 4px solid #d32f2f; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #c62828; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
-                      A customer verification has failed and requires attention.
-                    </p>
-                    <p style="color: #c62828; font-size: 14px; margin: 0;">
-                      Please review the details below and take appropriate action.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Customer Information -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Customer Information</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    ${customerName ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Customer Name:</strong> ${customerName}</p>` : ''}
-                    ${customerEmail ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Email:</strong> ${customerEmail}</p>` : ''}
-                    ${policyNumber ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Policy Number:</strong> ${policyNumber}</p>` : ''}
-                    <p style="color: #333333; font-size: 14px; margin: 0;"><strong>Verification Type:</strong> ${documentType}</p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Error Details -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Error Details</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Error Type:</strong> ${errorType}</p>
-                    ${failedFields && failedFields.length > 0 ? `
-                    <p style="color: #333333; font-size: 14px; margin: 0 0 5px 0;"><strong>Failed Fields:</strong></p>
-                    <ul style="color: #333333; font-size: 14px; margin: 5px 0 10px 20px; padding: 0;">
-                      ${failedFields.map(field => `<li>${field}</li>`).join('')}
-                    </ul>
-                    ` : ''}
-                  </td>
-                </tr>
-              </table>
-              
-              ${technicalDetails ? `
-              <!-- Technical Details -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Technical Details</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f5f5f5; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <pre style="color: #333333; font-size: 12px; font-family: 'Courier New', monospace; margin: 0; white-space: pre-wrap; word-wrap: break-word;">${JSON.stringify(technicalDetails, null, 2)}</pre>
-                  </td>
-                </tr>
-              </table>
-              ` : ''}
-              
-              <!-- Staff Message -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Detailed Analysis</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <pre style="color: #333333; font-size: 13px; font-family: Arial, sans-serif; margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.6;">${verificationError.staffMessage}</pre>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Action Required -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Action Required</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e3f2fd; border-left: 4px solid #1976d2; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #0d47a1; font-size: 15px; line-height: 1.8; margin: 0;">
-                      <strong>Please take the following actions:</strong>
-                      <br><br>
-                      1. Review the customer's information in the uploaded list
-                      <br>2. Verify the data matches the customer's official documents
-                      <br>3. Contact the customer if necessary to confirm their information
-                      <br>4. Update the list with correct information if needed
-                      <br>5. Resend verification link if appropriate
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Admin Portal Link -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="padding: 10px 0 25px 0;">
-                    <a href="${adminPortalLink}" 
-                       style="display: inline-block; background-color: #800020; color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      View in Admin Portal
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Footer Note -->
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 25px 0 0 0;">
-                This is an automated notification sent to compliance, admin, and broker staff. Please do not reply to this email.
-              </p>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #333333; font-size: 16px; margin: 0 0 10px 0;">
-                <strong>NEM Insurance</strong><br>
-                Identity Verification System
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-    `;
-    
-    await sendEmail(staffEmails, subject, html);
+    await sendEmail(staffEmails, mail.subject, mail);
     console.log(`✅ Staff error notification sent to ${staffEmails.length} recipients`);
     
     // Log email send
@@ -1740,22 +1468,19 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
           continue;
         }
         
+        const linkMail = identityLinkEmail({
+          recipientName,
+          verificationUrl,
+          expirationDate: expirationDateStr,
+          verificationType,
+          policyNumber: entry.policyNumber,
+        });
         const mailOptions = {
           from: '"NEM Insurance" <kyc@nem-insurance.com>',
           to: sanitizedEmail,
           subject: sanitizedSubject,
-          html: generateIdentityVerificationEmailHtml({
-            recipientName,
-            verificationUrl,
-            expirationDate: expirationDateStr,
-            verificationType
-          }),
-          text: generateIdentityVerificationEmailText({
-            recipientName,
-            verificationUrl,
-            expirationDate: expirationDateStr,
-            verificationType
-          })
+          html: linkMail.html,
+          text: linkMail.text
         };
         
         await transporter.sendMail(mailOptions);
@@ -1820,167 +1545,6 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
     });
   }
 });
-
-/**
- * Helper function to generate identity verification email HTML
- * Simplified version for the new flexible schema
- */
-function generateIdentityVerificationEmailHtml({ recipientName, verificationUrl, expirationDate, verificationType }) {
-  const verificationTypeLabel = verificationType === 'NIN' ? 'National Identification Number (NIN)' : 'CAC Registration Number';
-  
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Identity Verification Required - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header with NEM Insurance Branding -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #800020 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <h1 style="color: #FFD700; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-              <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                Dear <strong>${escapeHtmlServer(recipientName)}</strong>,
-              </p>
-              
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                As part of our ongoing commitment to regulatory compliance and the security of your insurance records, 
-                we need to verify your <strong>${verificationTypeLabel}</strong>.
-              </p>
-              
-              <!-- CTA Button -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="padding: 25px 0;">
-                    <a href="${escapeHtmlServer(verificationUrl)}" 
-                       style="display: inline-block; background-color: #800020; color: #FFD700; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      Verify My ${verificationType}
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Expiration Warning -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff8e6; border-left: 4px solid #f0ad4e; border-radius: 0 4px 4px 0; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 15px 20px;">
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
-                      <strong>⏰ Important:</strong> This verification link will expire on <strong>${escapeHtmlServer(expirationDate)}</strong>. 
-                      Please complete your verification before this date.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Alternative Link -->
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 25px 0 0 0;">
-                If the button above doesn't work, copy and paste this link into your browser:
-              </p>
-              <p style="color: #800020; font-size: 13px; word-break: break-all; margin: 5px 0 25px 0;">
-                <a href="${escapeHtmlServer(verificationUrl)}" style="color: #800020;">${escapeHtmlServer(verificationUrl)}</a>
-              </p>
-              
-              <!-- Security Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #dddddd; margin-top: 25px;">
-                <tr>
-                  <td style="padding-top: 20px;">
-                    <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0;">
-                      <strong>🔒 Security Notice:</strong> This is a secure, one-time verification link unique to you. 
-                      Do not share this link with anyone. NEM Insurance will never ask for your password or PIN via email.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0 0 10px 0;">
-                If you have any questions or need assistance, please contact us at:
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 0;">
-                📧 <a href="mailto:kyc@nem-insurance.com" style="color: #800020;">kyc@nem-insurance.com</a>
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `.trim();
-}
-
-/**
- * Helper function to generate identity verification email plain text
- */
-function generateIdentityVerificationEmailText({ recipientName, verificationUrl, expirationDate, verificationType }) {
-  const verificationTypeLabel = verificationType === 'NIN' ? 'National Identification Number (NIN)' : 'CAC Registration Number';
-  
-  return `
-NEM Insurance - Identity Verification Request
-=============================================
-
-Dear ${recipientName},
-
-As part of our ongoing commitment to regulatory compliance and the security of your insurance records, we need to verify your ${verificationTypeLabel}.
-
-VERIFY YOUR IDENTITY
---------------------
-Please click the link below to complete your identity verification:
-
-${verificationUrl}
-
-IMPORTANT: This verification link will expire on ${expirationDate}. Please complete your verification before this date.
-
-SECURITY NOTICE
----------------
-This is a secure, one-time verification link unique to you. Do not share this link with anyone. NEM Insurance will never ask for your password or PIN via email.
-
-NEED HELP?
-----------
-If you have any questions or need assistance, please contact us at:
-Email: kyc@nem-insurance.com
-
-© ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-  `.trim();
-}
-
-/**
- * Helper function to escape HTML for server-side email generation
- */
-function escapeHtmlServer(text) {
-  if (!text) return '';
-  const htmlEntities = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  };
-  return String(text).replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
-}
 
 /**
  * OPTIONS /api/identity/verify/:token
@@ -3716,22 +3280,19 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
       });
     }
     
+    const linkMail = identityLinkEmail({
+      recipientName,
+      verificationUrl,
+      expirationDate: expirationDateStr,
+      verificationType: entry.verificationType,
+      policyNumber: entry.policyNumber,
+    });
     const mailOptions = {
       from: '"NEM Insurance" <kyc@nem-insurance.com>',
       to: sanitizedEmail,
       subject: sanitizedSubject,
-      html: generateIdentityVerificationEmailHtml({
-        recipientName,
-        verificationUrl,
-        expirationDate: expirationDateStr,
-        verificationType: entry.verificationType
-      }),
-      text: generateIdentityVerificationEmailText({
-        recipientName,
-        verificationUrl,
-        expirationDate: expirationDateStr,
-        verificationType: entry.verificationType
-      })
+      html: linkMail.html,
+      text: linkMail.text
     };
     
     await transporter.sendMail(mailOptions);

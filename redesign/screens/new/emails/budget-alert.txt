@@ -1,0 +1,22 @@
+Subject: Critical: API Budget 90% Threshold Reached
+
+Identity-check spend is at 90.5% of the monthly budget
+
+Spent this month: ₦452,300.00
+Monthly budget: ₦500,000.00
+Remaining: ₦47,700.00
+Threshold: 90%
+
+WHAT TO DO
+
+- Review current usage now.
+- Consider pausing checks that are not urgent.
+- Raise the budget if the extra spend is justified.
+
+Open analytics: https://nemforms.com/admin/analytics
+
+--
+
+Sent to super admins.
+
+NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos

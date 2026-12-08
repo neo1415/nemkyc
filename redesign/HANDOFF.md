@@ -449,6 +449,24 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    `npm ci`, and it matches `apps/backend/package.json`. Left: the backend still uses `xss-clean`
    (unmaintained) and `express-mongo-sanitize` (written for MongoDB, little use with Firestore);
    replacing them needs its own change and tests.
+   Email templates (BRIEF line 53): every email the platform sends (19, listed with subjects in
+   `redesign/screens/new/emails/README.md`, with desktop and phone screenshots and the text version)
+   is built from one layout, `apps/backend/server-utils/emailLayout.cjs`, to the design in
+   `design-canvas/project/Emails.dc.html`: single column, one button, the button's address also
+   written out, dates in WAT. Builders live in `server-utils/emailTemplates.cjs` and return
+   `{ subject, html, text }`; `sendEmail`/`sendEmailWithRetry` take that object, so every email now
+   has a plain-text part. The layout escapes every value and only links http(s)/mailto addresses.
+   Fixed on the way: the identity-failure staff alert and the customer notice put the customer's
+   name, policy number, broker email, error text and a raw JSON dump into HTML unescaped; the
+   birthday email did the same with the display name; the dead `sendEmailToAdmins` (pasted the
+   first four form answers, which can be a NIN, into an email) is removed. Subjects staff may filter
+   on keep their wording; emoji left the subjects. Remediation emails now say NIN or CAC by the
+   record's `identityType`. Tests: `emailTemplates.test.cjs` (26); e2e `email-delivery.cjs` starts
+   its own backend that sends real SMTP to a local sink (STARTTLS with a throwaway certificate,
+   allow-list of the run's own addresses) and checks 32 things. `redesign/tools/email-previews.cjs`
+   regenerates the previews. Not done (needs owner input): a real reply-to address per team, and
+   the scheduled emails in the design that do not exist yet (draft about to expire, information
+   reminder, staff daily summary).
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
@@ -461,11 +479,10 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    a 2.5 kB on-screen logo (PDFs keep the original), WebP photos with JPEG fallback.
    `src/firebase/app.ts` has the app and Auth only; import `src/firebase/config.ts` for `db`/`storage`.
 7. **Done: saved drafts for the 37 customer forms.** See "Saved drafts" below.
-   **Open:** email templates, and moving forms onto
-   the Form CMS one at a time (with the parity check).
+   **Open:** moving forms onto the Form CMS one at a time (with the parity check).
 8. **Done: support tickets** (BRIEF line 52). See "Support tickets" below.
    **Open, in this order:** type the test files (agent on `wip/test-types`);
-   email templates; forms onto the Form CMS; the analytics follow-ups (owner decisions under "Dates and analytics"); Medium/Low.
+   forms onto the Form CMS; the analytics follow-ups (owner decisions under "Dates and analytics"); Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)

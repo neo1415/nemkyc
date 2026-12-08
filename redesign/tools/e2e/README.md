@@ -36,7 +36,7 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
 | `support-screens.cjs` | Every support-ticket screen and state, desktop and phone (form, mistakes, too many reports, not sent, confirmation, dashboard section, customer conversation, staff list empty / full / filtered, staff ticket open / replied / resolved / missing). Needs the seed. Deletes the emulator's support tickets first. Fails on a page error or sideways scroll. | `node --env-file=<backend.env> redesign/tools/e2e/support-screens.cjs redesign/screens/new/support` |
 
-`critical-fixes`, `identity-link`, `identity-trust`, `registration-wall`, `remediation-counts`, `identity-rules`, `decision-email`, `public-upload` and `support-tickets` print PASS/FAIL lines and exit non-zero on any failure;
+`critical-fixes`, `identity-link`, `identity-trust`, `registration-wall`, `remediation-counts`, `identity-rules`, `decision-email`, `public-upload`, `support-tickets` and `email-delivery` print PASS/FAIL lines and exit non-zero on any failure;
 `nin-lookup-roles` prints one line per role, and the Form CMS scripts print each request's status
 next to what was expected, so read their output. The PASS/FAIL scripts create their own users with a
 timestamp in the email, so they can run more than once on the same seeded emulator.
@@ -50,3 +50,7 @@ restart the backend.
 To run a second copy of the stack on other ports, change `PORT`, `FRONTEND_URL`,
 `FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` and `FIREBASE_STORAGE_EMULATOR_HOST` in
 your copy of `backend.env`: those scripts read them from there.
+
+`email-delivery.cjs` starts its own backend on `PORT_UNDER_TEST` (default 3008) whose SMTP host is
+a sink inside the script, so the emails are really sent and parsed without leaving the machine. It
+needs `openssl` for the sink's throwaway certificate.

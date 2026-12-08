@@ -1,426 +1,355 @@
-/**
- * Email Template Service
- * 
- * Generates HTML email templates for user management operations.
- * Templates use inline CSS for maximum email client compatibility.
- * 
- * Templates:
- * - Welcome email: Sent when a new user account is created
- * - Password reset email: Sent when a super admin resets a user's password
- * 
- * Branding: NEM Forms (burgundy #800020 and gold #DAA520)
- */
+'use strict';
 
 /**
- * Escapes HTML to prevent XSS attacks in email templates
- * 
- * @param {string} text - Text to escape
- * @returns {string} Escaped text
+ * Every email NEM Forms sends, built on the shared layout in emailLayout.cjs
+ * (design: redesign/design-canvas/project/Emails.dc.html).
+ *
+ * Each builder returns { subject, html, text }. sendEmail and sendEmailWithRetry accept that
+ * object in place of an HTML string, so the plain-text version always goes out with the HTML.
+ *
+ * Rules every template keeps:
+ * - values from forms, lists or staff are escaped by the layout; templates never build HTML;
+ * - no NIN, BVN, CAC number, bank account or date of birth in an email;
+ * - one button, and its address is also written out for clients that hide buttons;
+ * - no emoji in subjects (they read as spam and break some filters).
  */
-function escapeHtml(text) {
-  if (!text) return '';
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+
+const { escapeHtml, formatWatDate, renderEmail } = require('./emailLayout.cjs');
+
+const SUPPORT_EMAIL = 'nemsupport@nem-insurance.com';
+const KYC_EMAIL = 'kyc@nem-insurance.com';
+const CLAIMS_LINE = '+234 811 793 5563';
+const SUPPORT_PHONE = '0201-4489570-2';
+
+const clean = (value) => String(value === null || value === undefined ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
+const firstOr = (value, fallback) => clean(value) || fallback;
+
+/** Subjects are one line; the mailer strips anything else too. */
+const subjectLine = (text) => clean(text).slice(0, 200);
+
+const money = (amount, currency = 'NGN') => {
+  const n = Number(amount);
+  if (!Number.isFinite(n)) return '';
+  const value = n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return currency === 'NGN' ? `₦${value}` : `${currency} ${value}`;
+};
+
+// ---------------------------------------------------------------------------------------------
+// Accounts
+// ---------------------------------------------------------------------------------------------
+
+/** A super admin created a staff account; the temporary password is in the email. */
+function generateWelcomeEmail({ fullName, email, temporaryPassword, loginUrl }) {
+  const mail = renderEmail({
+    title: 'Your NEM Forms account is ready',
+    preheader: 'Sign in with the temporary password and choose your own',
+    greeting: `Hello ${firstOr(fullName, 'there')},`,
+    blocks: [
+      { p: 'A system administrator created a NEM Forms account for you. Sign in with these details:' },
+      { facts: [['Email', email], ['Temporary password', temporaryPassword, { mono: true }]] },
+      { p: ['You will be asked to choose a new password when you first sign in. ', { b: 'The temporary password expires in 7 days.' }] },
+    ],
+    button: { label: 'Sign in', url: loginUrl },
+    after: [
+      { small: 'NEM staff will never ask for your password. Delete this email once you have chosen a new one.' },
+      { small: 'If you did not expect this account, tell the support team at ' + SUPPORT_EMAIL + '.' },
+    ],
+  });
+  return { subject: 'Welcome to NEM Forms - Your Account Has Been Created', ...mail };
 }
 
-/**
- * Generates welcome email HTML for new user accounts
- * 
- * @param {Object} userData - User data for email
- * @param {string} userData.fullName - User's full name
- * @param {string} userData.email - User's email address
- * @param {string} userData.temporaryPassword - Temporary password (plaintext)
- * @param {string} userData.loginUrl - URL to login page
- * @returns {string} HTML email template
- * 
- * @example
- * const html = generateWelcomeEmail({
- *   fullName: 'John Doe',
- *   email: 'john@example.com',
- *   temporaryPassword: 'aB3$xY9!mN2@',
- *   loginUrl: 'https://app.example.com/auth/signin'
- * });
- */
-function generateWelcomeEmail(userData) {
-  const { fullName, email, temporaryPassword, loginUrl } = userData;
-  
-  // Escape user-provided data to prevent XSS
-  const safeName = escapeHtml(fullName);
-  const safeEmail = escapeHtml(email);
-  const safePassword = escapeHtml(temporaryPassword);
-  const safeLoginUrl = escapeHtml(loginUrl);
-  
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to NEM Forms</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <!-- Header -->
-    <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: bold;">Welcome to NEM Forms</h1>
-    </div>
-    
-    <!-- Body -->
-    <div style="padding: 40px 30px;">
-      <h2 style="color: #800020; margin-top: 0; font-size: 24px;">Hello ${safeName},</h2>
-      
-      <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 20px 0;">
-        Your account has been created by a system administrator. You can now access NEM Forms using the credentials below.
-      </p>
-      
-      <!-- Credentials Box -->
-      <div style="background-color: #f5f5f5; border: 2px solid #800020; border-radius: 8px; padding: 20px; margin: 30px 0;">
-        <p style="margin: 0 0 15px 0; color: #666666; font-size: 14px; font-weight: bold; text-transform: uppercase;">
-          Your Login Credentials
-        </p>
-        <div style="margin-bottom: 15px;">
-          <p style="margin: 0 0 5px 0; color: #666666; font-size: 12px;">Email Address:</p>
-          <p style="margin: 0; color: #333333; font-size: 16px; font-weight: bold;">${safeEmail}</p>
-        </div>
-        <div>
-          <p style="margin: 0 0 5px 0; color: #666666; font-size: 12px;">Temporary Password:</p>
-          <p style="margin: 0; color: #333333; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace; background-color: #ffffff; padding: 10px; border-radius: 4px;">${safePassword}</p>
-        </div>
-      </div>
-      
-      <!-- Important Notice -->
-      <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 30px 0;">
-        <p style="margin: 0; color: #856404; font-size: 14px; font-weight: bold;">
-          ⚠️ Important: You must change your password on first login
-        </p>
-        <p style="margin: 10px 0 0 0; color: #856404; font-size: 13px;">
-          This temporary password will expire in 7 days. For security reasons, you will be required to create a new password when you first log in.
-        </p>
-      </div>
-      
-      <!-- Login Button -->
-      <div style="text-align: center; margin: 40px 0;">
-        <a href="${safeLoginUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; text-decoration: none; padding: 15px 40px; border-radius: 5px; font-size: 16px; font-weight: bold;">
-          Login Now
-        </a>
-      </div>
-      
-      <!-- Security Notice -->
-      <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; margin: 30px 0;">
-        <p style="margin: 0 0 10px 0; color: #333333; font-size: 14px; font-weight: bold;">
-          🔒 Security Notice
-        </p>
-        <ul style="margin: 0; padding-left: 20px; color: #666666; font-size: 13px; line-height: 1.6;">
-          <li>Never share your password with anyone</li>
-          <li>NEM Forms staff will never ask for your password</li>
-          <li>If you did not request this account, please contact support immediately</li>
-          <li>This email contains sensitive information - please delete it after changing your password</li>
-        </ul>
-      </div>
-      
-      <p style="color: #666666; font-size: 14px; line-height: 1.6; margin: 30px 0 0 0;">
-        If you have any questions or need assistance, please contact our support team.
-      </p>
-    </div>
-    
-    <!-- Footer -->
-    <div style="background-color: #f8f9fa; padding: 20px 30px; border-top: 1px solid #dee2e6;">
-      <p style="margin: 0; color: #999999; font-size: 12px; text-align: center;">
-        This is an automated email from NEM Forms. Please do not reply to this message.
-      </p>
-      <p style="margin: 10px 0 0 0; color: #999999; font-size: 12px; text-align: center;">
-        © ${new Date().getFullYear()} NEM Forms. All rights reserved.
-      </p>
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
+/** A super admin reset a staff member's password. */
+function generatePasswordResetEmail({ fullName, email, temporaryPassword, loginUrl, resetBy }) {
+  const mail = renderEmail({
+    title: 'Your password was reset',
+    preheader: 'Sign in with the temporary password and choose a new one',
+    greeting: `Hello ${firstOr(fullName, 'there')},`,
+    blocks: [
+      { p: `${firstOr(resetBy, 'A system administrator')} reset your NEM Forms password. Sign in with these details:` },
+      { facts: [['Email', email], ['Temporary password', temporaryPassword, { mono: true }]] },
+      { p: ['You will be asked to choose a new password when you sign in. ', { b: 'The temporary password expires in 7 days.' }] },
+    ],
+    button: { label: 'Sign in', url: loginUrl },
+    after: [
+      { small: 'If you did not ask for this, tell the support team at ' + SUPPORT_EMAIL + ' straight away.' },
+      { small: 'NEM staff will never ask for your password. Delete this email once you have chosen a new one.' },
+    ],
+  });
+  return { subject: 'Password Reset - NEM Forms', ...mail };
 }
 
-/**
- * Generates password reset email HTML for admin-initiated resets
- * 
- * @param {Object} userData - User data for email
- * @param {string} userData.fullName - User's full name
- * @param {string} userData.email - User's email address
- * @param {string} userData.temporaryPassword - New temporary password (plaintext)
- * @param {string} userData.loginUrl - URL to login page
- * @param {string} userData.resetBy - Name of admin who initiated reset (optional)
- * @returns {string} HTML email template
- * 
- * @example
- * const html = generatePasswordResetEmail({
- *   fullName: 'John Doe',
- *   email: 'john@example.com',
- *   temporaryPassword: 'aB3$xY9!mN2@',
- *   loginUrl: 'https://app.example.com/auth/signin',
- *   resetBy: 'Admin User'
- * });
- */
-function generatePasswordResetEmail(userData) {
-  const { fullName, email, temporaryPassword, loginUrl, resetBy } = userData;
-  
-  // Escape user-provided data to prevent XSS
-  const safeName = escapeHtml(fullName);
-  const safeEmail = escapeHtml(email);
-  const safePassword = escapeHtml(temporaryPassword);
-  const safeLoginUrl = escapeHtml(loginUrl);
-  const safeResetBy = resetBy ? escapeHtml(resetBy) : 'a system administrator';
-  
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Password Reset - NEM Forms</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <!-- Header -->
-    <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 28px; font-weight: bold;">Password Reset</h1>
-    </div>
-    
-    <!-- Body -->
-    <div style="padding: 40px 30px;">
-      <h2 style="color: #800020; margin-top: 0; font-size: 24px;">Hello ${safeName},</h2>
-      
-      <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 20px 0;">
-        Your password has been reset by ${safeResetBy}. You can now log in using the temporary password below.
-      </p>
-      
-      <!-- Credentials Box -->
-      <div style="background-color: #f5f5f5; border: 2px solid #800020; border-radius: 8px; padding: 20px; margin: 30px 0;">
-        <p style="margin: 0 0 15px 0; color: #666666; font-size: 14px; font-weight: bold; text-transform: uppercase;">
-          Your New Login Credentials
-        </p>
-        <div style="margin-bottom: 15px;">
-          <p style="margin: 0 0 5px 0; color: #666666; font-size: 12px;">Email Address:</p>
-          <p style="margin: 0; color: #333333; font-size: 16px; font-weight: bold;">${safeEmail}</p>
-        </div>
-        <div>
-          <p style="margin: 0 0 5px 0; color: #666666; font-size: 12px;">Temporary Password:</p>
-          <p style="margin: 0; color: #333333; font-size: 16px; font-weight: bold; font-family: 'Courier New', monospace; background-color: #ffffff; padding: 10px; border-radius: 4px;">${safePassword}</p>
-        </div>
-      </div>
-      
-      <!-- Important Notice -->
-      <div style="background-color: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 30px 0;">
-        <p style="margin: 0; color: #856404; font-size: 14px; font-weight: bold;">
-          ⚠️ Important: You must change this password on your next login
-        </p>
-        <p style="margin: 10px 0 0 0; color: #856404; font-size: 13px;">
-          This temporary password will expire in 7 days. You will be required to create a new password when you log in.
-        </p>
-      </div>
-      
-      <!-- Login Button -->
-      <div style="text-align: center; margin: 40px 0;">
-        <a href="${safeLoginUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; text-decoration: none; padding: 15px 40px; border-radius: 5px; font-size: 16px; font-weight: bold;">
-          Login Now
-        </a>
-      </div>
-      
-      <!-- Security Notice -->
-      <div style="background-color: #f8f9fa; border-radius: 8px; padding: 20px; margin: 30px 0;">
-        <p style="margin: 0 0 10px 0; color: #333333; font-size: 14px; font-weight: bold;">
-          🔒 Security Notice
-        </p>
-        <ul style="margin: 0; padding-left: 20px; color: #666666; font-size: 13px; line-height: 1.6;">
-          <li>If you did not request this password reset, please contact support immediately</li>
-          <li>Never share your password with anyone</li>
-          <li>NEM Forms staff will never ask for your password</li>
-          <li>This email contains sensitive information - please delete it after changing your password</li>
-        </ul>
-      </div>
-      
-      <p style="color: #666666; font-size: 14px; line-height: 1.6; margin: 30px 0 0 0;">
-        If you have any questions or need assistance, please contact our support team.
-      </p>
-    </div>
-    
-    <!-- Footer -->
-    <div style="background-color: #f8f9fa; padding: 20px 30px; border-top: 1px solid #dee2e6;">
-      <p style="margin: 0; color: #999999; font-size: 12px; text-align: center;">
-        This is an automated email from NEM Forms. Please do not reply to this message.
-      </p>
-      <p style="margin: 10px 0 0 0; color: #999999; font-size: 12px; text-align: center;">
-        © ${new Date().getFullYear()} NEM Forms. All rights reserved.
-      </p>
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
-}
-
-
-/**
- * Email a guest asks for after sending a form: one link that creates their account when opened.
- * Nothing exists until they open it, so ignoring the email is safe.
- */
+/** A guest asked for an account after sending a form; nothing exists until the link is opened. */
 function generateAccountLinkEmail({ fullName, linkUrl }) {
-  const safeName = escapeHtml(fullName || 'there');
-  const safeUrl = escapeHtml(linkUrl);
-
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Create your NEM Forms account</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: bold;">Create your NEM Forms account</h1>
-    </div>
-    <div style="padding: 40px 30px;">
-      <h2 style="color: #800020; margin-top: 0; font-size: 22px;">Hello ${safeName},</h2>
-      <p style="color: #333333; font-size: 16px; line-height: 1.6;">
-        You asked for an account so you can follow the forms you sent to NEM Insurance.
-        Open the link below and choose a password.
-      </p>
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Create my account</a>
-      </div>
-      <p style="color: #666666; font-size: 14px; line-height: 1.6;">
-        This link works once and expires in 24 hours.
-      </p>
-      <p style="color: #666666; font-size: 14px; line-height: 1.6;">
-        If you did not ask for this, ignore this email. No account is created unless the link is opened, and your form is not affected.
-      </p>
-    </div>
-    <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;">
-      <p style="color: #999999; font-size: 12px; margin: 0;">NEM Insurance Plc &middot; 199 Ikorodu Road, Obanikoro, Lagos</p>
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
+  const mail = renderEmail({
+    title: 'Create your NEM Forms account',
+    preheader: 'One link, works once, expires in 24 hours',
+    greeting: `Hello ${firstOr(fullName, 'there')},`,
+    blocks: [
+      { p: 'You asked for an account so you can follow the forms you sent to NEM Insurance. Open the link and choose a password.' },
+    ],
+    button: { label: 'Create my account', url: linkUrl },
+    after: [
+      { link: linkUrl },
+      { small: 'The link works once and expires in 24 hours. If you did not ask for this, ignore this email: no account is created and your form is not affected.' },
+    ],
+  });
+  return { subject: 'Create your NEM Forms account', ...mail };
 }
 
-/**
- * Forgot-password email sent from NEM's own mailbox. Firebase's default sender
- * (noreply@<project>.firebaseapp.com) is often quarantined by the nem-insurance.com mail filter.
- */
+/** Forgot password, sent from NEM's own mailbox (Firebase's sender is often quarantined). */
 function generateResetPasswordLinkEmail({ email, resetUrl }) {
-  const safeEmail = escapeHtml(email);
-  const safeUrl = escapeHtml(resetUrl);
+  const mail = renderEmail({
+    title: 'Reset your password',
+    preheader: 'The link works once and expires in 1 hour',
+    blocks: [{ p: ['We received a request to reset the password for the NEM Forms account ', { b: clean(email) }, '.'] }],
+    button: { label: 'Choose a new password', url: resetUrl },
+    after: [
+      { link: resetUrl },
+      { small: 'The link works once and expires in 1 hour. If you did not ask for this, ignore this email; your password stays the same.' },
+    ],
+  });
+  return { subject: 'Reset your NEM Forms password', ...mail };
+}
 
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reset your NEM Forms password</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 30px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 26px; font-weight: bold;">Reset your password</h1>
-    </div>
-    <div style="padding: 40px 30px;">
-      <p style="color: #333333; font-size: 16px; line-height: 1.6;">
-        We received a request to reset the password for the NEM Forms account <strong>${safeEmail}</strong>.
-      </p>
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${safeUrl}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">Choose a new password</a>
-      </div>
-      <p style="color: #666666; font-size: 14px; line-height: 1.6;">
-        This link works once and expires in 1 hour. If you did not ask to reset your password, you can ignore this email; your password stays the same.
-      </p>
-    </div>
-    <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;">
-      <p style="color: #999999; font-size: 12px; margin: 0;">NEM Insurance Plc &middot; 199 Ikorodu Road, Obanikoro, Lagos</p>
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
+// ---------------------------------------------------------------------------------------------
+// Form submissions
+// ---------------------------------------------------------------------------------------------
+
+/** To the person who sent a form. */
+function submissionConfirmationEmail({ formType, ticketId, name, receivedAt = new Date(), trackUrl }) {
+  const form = firstOr(formType, 'form');
+  const mail = renderEmail({
+    title: `We've received your ${form}`,
+    preheader: `Ticket ${clean(ticketId)} · how to follow it`,
+    greeting: `Hello ${firstOr(name, 'there')},`,
+    blocks: [
+      { facts: [['Ticket', ticketId], ['Received', formatWatDate(receivedAt)]] },
+      { p: 'Our team will review it. We will email you when it has been reviewed, and you can follow it from your dashboard at any time.' },
+      { p: 'Please quote the ticket number if you contact us about this form.' },
+    ],
+    button: { label: 'Track my submission', url: trackUrl },
+    after: [{ small: 'Your identity numbers and bank details are not included in this email.' }],
+  });
+  return { subject: subjectLine(`${form} Submission Confirmation - Ticket #${clean(ticketId)}`), ...mail };
+}
+
+/** To the staff who review a new submission. Only who sent it; the answers stay on the platform. */
+function staffSubmissionEmail({ formType, ticketId, submitterName, submitterEmail, phone, documentId, reviewUrl }) {
+  const form = firstOr(formType, 'form');
+  const mail = renderEmail({
+    title: `New ${form} to review`,
+    preheader: `Ticket ${clean(ticketId)} · ${firstOr(submitterName, 'submitter')}`,
+    blocks: [
+      { facts: [['Ticket', ticketId], ['Sent by', submitterName], ['Email', submitterEmail], ['Phone', phone], ['Record', documentId]] },
+      { p: 'Sign in to see the full answers and documents and to download the PDF.' },
+    ],
+    button: { label: 'Review the submission', url: reviewUrl },
+    footer: 'Staff notification. Sensitive details stay on the platform and are not in this email.',
+  });
+  return { subject: subjectLine(`New ${form} Submission - Ticket #${clean(ticketId)} - Review Required`), ...mail };
+}
+
+/** To the customer, when staff approve or reject a submission from the review screen. */
+function formStatusEmail({ formType, status, reference, comment, dashboardUrl }) {
+  const form = firstOr(formType, 'form');
+  const approved = status === 'approved';
+  const mail = renderEmail({
+    title: approved ? `Your ${form} has been approved` : `Your ${form} was not approved`,
+    preheader: approved ? 'There is nothing more you need to do' : 'Sign in to see what to do next',
+    greeting: 'Hello,',
+    blocks: [
+      { p: approved
+        ? `We reviewed your ${form} and approved it.`
+        : `We reviewed your ${form} and could not approve it as submitted.` },
+      { facts: [['Reference', reference], ['Status', approved ? 'Approved' : 'Rejected']] },
+      comment ? { heading: 'Note from our team' } : null,
+      comment ? { quote: comment } : null,
+    ],
+    button: { label: 'Open my dashboard', url: dashboardUrl },
+  });
+  return { subject: subjectLine(`${form} Status Update - ${approved ? 'Approved' : 'Rejected'}`), ...mail };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Claims
+// ---------------------------------------------------------------------------------------------
+
+const STAGE_NAMES = { report: 'Report', submit: 'Submit', review: 'Review', accept: 'Accept', pay: 'Pay', closed: 'Closed', declined: 'Declined' };
+const STAGE_ORDER = ['report', 'submit', 'review', 'accept', 'pay'];
+
+function stageText(stage) {
+  const at = STAGE_ORDER.indexOf(stage);
+  return at === -1 ? (STAGE_NAMES[stage] || '') : `${STAGE_NAMES[stage]} (step ${at + 1} of ${STAGE_ORDER.length})`;
 }
 
 /**
  * One template for every claim lifecycle stage. `offer`, `outstandingDocuments` and `reason`
- * are optional and rendered only when present.
+ * are optional and shown only when present. Returns the HTML/text pair; the caller picks the subject.
  */
 function generateClaimStageEmail(input) {
   const {
     fullName, ticketId, formType, stage, stepLabel, customerMessage, note, reason,
-    outstandingDocuments = [], offer = null, link
+    outstandingDocuments = [], offer = null, link,
   } = input;
-  const safe = (v) => escapeHtml(String(v == null ? '' : v));
-  const money = (amount, currency = 'NGN') => {
-    const n = Number(amount);
-    return Number.isFinite(n) ? `${currency} ${n.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
-  };
-  const stageNames = { report: 'Report', submit: 'Submit', review: 'Review', accept: 'Accept', pay: 'Pay', closed: 'Closed', declined: 'Declined' };
-  const rail = ['report', 'submit', 'review', 'accept', 'pay'].map((s) => {
-    const active = s === stage;
-    return `<td style="padding:6px 4px;text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:${active ? '#800020' : '#999999'};font-weight:${active ? 'bold' : 'normal'};border-top:3px solid ${active ? '#DAA520' : '#e0e0e0'}">${stageNames[s]}</td>`;
-  }).join('');
-  const docs = outstandingDocuments.length ? `
-      <p style="color:#333;font-size:15px;margin:18px 0 6px;"><strong>Documents we need from you</strong></p>
-      <ul style="color:#333;font-size:15px;line-height:1.6;padding-left:20px;margin:0;">
-        ${outstandingDocuments.map((d) => `<li>${safe(d.label)}${d.required === false ? ' (optional)' : ''}</li>`).join('')}
-      </ul>` : '';
-  const offerBlock = offer ? `
-      <div style="border:1px solid #e0e0e0;border-radius:6px;padding:16px;margin:18px 0;">
-        <p style="margin:0 0 6px;color:#800020;font-size:15px;"><strong>Settlement offer${offer.version > 1 ? ` (revised, version ${offer.version})` : ''}</strong></p>
-        <p style="margin:0;font-size:22px;color:#1a1a1a;"><strong>${safe(money(offer.amount, offer.currency))}</strong></p>
-        ${offer.basis ? `<p style="margin:8px 0 0;color:#333;font-size:14px;">${safe(offer.basis)}</p>` : ''}
-        ${offer.excess != null ? `<p style="margin:6px 0 0;color:#666;font-size:13px;">Excess: ${safe(money(offer.excess, offer.currency))}</p>` : ''}
-        ${Array.isArray(offer.deductions) && offer.deductions.length ? `<p style="margin:6px 0 0;color:#666;font-size:13px;">Deductions: ${offer.deductions.map((d) => `${safe(d.label)} ${safe(money(d.amount, offer.currency))}`).join('; ')}</p>` : ''}
-        <p style="margin:10px 0 0;color:#333;font-size:14px;">Sign in to accept the offer or query it.</p>
-      </div>` : '';
-  const reasonBlock = reason ? `
-      <div style="background:#fff4f4;border-left:4px solid #A02020;padding:12px 16px;margin:18px 0;">
-        <p style="margin:0;color:#6e1322;font-size:14px;"><strong>Reason</strong></p>
-        <p style="margin:6px 0 0;color:#333;font-size:14px;line-height:1.6;">${safe(reason)}</p>
-      </div>` : '';
-  const noteBlock = note ? `<p style="color:#333;font-size:15px;line-height:1.6;margin:18px 0 0;"><strong>Message from our claims team:</strong><br>${safe(note)}</p>` : '';
+  const offerBlocks = offer ? [
+    { heading: offer.version > 1 ? `Revised settlement offer (version ${offer.version})` : 'Settlement offer' },
+    { facts: [
+      ['Amount', money(offer.amount, offer.currency)],
+      ['Basis', offer.basis],
+      ['Excess', offer.excess != null ? money(offer.excess, offer.currency) : ''],
+      ['Deductions', Array.isArray(offer.deductions) && offer.deductions.length
+        ? offer.deductions.map((d) => `${clean(d.label)} ${money(d.amount, offer.currency)}`).join('\n') : ''],
+    ] },
+    { p: 'Sign in to accept the offer or query it.' },
+  ] : [];
+  const docs = outstandingDocuments.length ? [
+    { heading: 'Documents we need from you' },
+    { list: outstandingDocuments.map((d) => `${clean(d.label)}${d.required === false ? ' (optional)' : ''}`) },
+  ] : [];
+  return renderEmail({
+    title: firstOr(stepLabel, 'Claim update'),
+    preheader: `${firstOr(formType, 'Claim')} claim ${clean(ticketId)}`,
+    greeting: `Hello ${firstOr(fullName, 'there')},`,
+    blocks: [
+      { p: customerMessage },
+      { facts: [['Claim', `${firstOr(formType, 'Claim')} · ${clean(ticketId)}`], ['Stage', stageText(stage)]] },
+      reason ? { heading: 'Reason' } : null,
+      reason ? { quote: reason, tone: 'warn' } : null,
+      ...docs,
+      ...offerBlocks,
+      note ? { heading: 'Message from our claims team' } : null,
+      note ? { quote: note } : null,
+    ],
+    button: { label: 'View my claim', url: link },
+    footer: `Claims line ${CLAIMS_LINE}`,
+  });
+}
 
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${safe(formType)} claim update</title></head>
-<body style="margin:0;padding:0;font-family:Arial,sans-serif;background-color:#f4f4f4;">
-  <div style="max-width:600px;margin:0 auto;background-color:#ffffff;">
-    <div style="background:linear-gradient(90deg,#800020,#DAA520);padding:26px 20px;text-align:center;">
-      <h1 style="color:#ffffff;margin:0;font-size:22px;">${safe(formType)} claim update</h1>
-      <p style="color:#fff;opacity:.9;margin:6px 0 0;font-size:14px;">Claim number ${safe(ticketId)}</p>
-    </div>
-    <div style="padding:32px 30px;">
-      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:22px;"><tr>${rail}</tr></table>
-      <h2 style="color:#800020;margin:0 0 10px;font-size:20px;">Hello ${safe(fullName)},</h2>
-      <p style="color:#1a1a1a;font-size:16px;margin:0;"><strong>${safe(stepLabel)}</strong></p>
-      <p style="color:#333;font-size:15px;line-height:1.6;margin:8px 0 0;">${safe(customerMessage)}</p>
-      ${reasonBlock}${docs}${offerBlock}${noteBlock}
-      <div style="text-align:center;margin:28px 0 6px;">
-        <a href="${safe(link)}" style="display:inline-block;background-color:#800020;color:#ffffff;padding:13px 30px;text-decoration:none;border-radius:5px;font-size:15px;font-weight:bold;">View my claim</a>
-      </div>
-    </div>
-    <div style="background-color:#f8f8f8;padding:18px 30px;text-align:center;border-top:1px solid #e0e0e0;">
-      <p style="color:#999;font-size:12px;margin:0;">NEM Insurance Plc &middot; 199 Ikorodu Road, Obanikoro, Lagos &middot; Claims line +234-811-793-5563</p>
-    </div>
-  </div>
-</body>
-</html>`.trim();
+// ---------------------------------------------------------------------------------------------
+// Identity collection
+// ---------------------------------------------------------------------------------------------
+
+const isNin = (type) => !type || String(type).toUpperCase() === 'NIN';
+const idLabel = (type) => (isNin(type) ? 'National Identification Number (NIN)' : 'CAC registration number');
+const idShort = (type) => (isNin(type) ? 'NIN' : 'CAC number');
+
+/** The personal link a policyholder gets to confirm their NIN or CAC number. */
+function identityLinkEmail({ recipientName, verificationUrl, expirationDate, verificationType, policyNumber, brokerName }) {
+  const mail = renderEmail({
+    title: `Please confirm your ${idShort(verificationType)}`,
+    preheader: 'NAICOM requires a verified identity number · about 1 minute',
+    greeting: `Hello ${firstOr(recipientName, 'there')},`,
+    blocks: [
+      { p: `NAICOM requires us to hold a verified ${idLabel(verificationType)} for every policyholder. It takes about a minute.` },
+      { facts: [['Policy', policyNumber], ['Broker', brokerName]] },
+    ],
+    button: { label: `Confirm my ${idShort(verificationType)}`, url: verificationUrl },
+    after: [
+      { link: verificationUrl },
+      { small: ['This link is personal to you. It works once and stops working on ', { b: clean(expirationDate) }, '.'] },
+      { small: 'We will never ask for your password, PIN or card details. If you are unsure this email is from us, write to ' + KYC_EMAIL + '.' },
+    ],
+  });
+  return { subject: subjectLine(`Action Required: ${idShort(verificationType)} Verification - NEM Insurance`), ...mail };
+}
+
+/** To the policyholder when their number could not be confirmed. */
+function identityIssueEmail({ customerName, policyNumber, verificationType, customerMessage, brokerEmail }) {
+  const mail = renderEmail({
+    title: `We could not confirm your ${idShort(verificationType)}`,
+    preheader: 'Your broker can help put it right',
+    greeting: `Hello ${firstOr(customerName, 'there')},`,
+    blocks: [
+      { facts: [['Policy', policyNumber]] },
+      { heading: 'What happened' },
+      { quote: firstOr(customerMessage, 'The details we hold did not match the official record.'), tone: 'warn' },
+      { heading: 'What to do' },
+      { p: brokerEmail
+        ? ['Please contact your broker at ', { b: clean(brokerEmail) }, '. They can check your details, correct anything out of date and send you a new link.']
+        : 'Please contact your broker. They can check your details, correct anything out of date and send you a new link.' },
+      { p: 'NAICOM requires this check to keep your policy records accurate. Thank you for your patience.' },
+    ],
+    after: [{ small: `Need help now? Email ${SUPPORT_EMAIL} or call ${SUPPORT_PHONE}.` }],
+  });
+  const policy = clean(policyNumber);
+  return { subject: subjectLine(`Action Required: ${idShort(verificationType)} Verification Issue${policy ? ` - Policy ${policy}` : ''} - NEM Insurance`), ...mail };
+}
+
+/** To compliance, admins and the broker when a policyholder's check fails. */
+function identityFailureStaffEmail({ customerName, customerEmail, policyNumber, verificationType, errorType, failedFields = [], staffMessage, portalUrl }) {
+  const who = firstOr(customerName, clean(policyNumber) ? `Policy ${clean(policyNumber)}` : 'Customer');
+  const mail = renderEmail({
+    title: 'A verification failed',
+    preheader: `${who} · ${idShort(verificationType)}`,
+    blocks: [
+      { facts: [['Customer', customerName], ['Email', customerEmail], ['Policy', policyNumber], ['Check', idLabel(verificationType)], ['Error', errorType], ['Fields that did not match', failedFields.join(', ')]] },
+      staffMessage ? { heading: 'Details' } : null,
+      staffMessage ? { quote: staffMessage } : null,
+      { heading: 'What to do' },
+      { list: [
+        "Check the customer's row in the uploaded list against their official documents.",
+        'Contact the customer if something needs confirming.',
+        'Correct the list, then resend the link if appropriate.',
+      ], ordered: true },
+    ],
+    button: { label: 'Open the list', url: portalUrl },
+    footer: 'Staff notification sent to compliance, admins and the broker.',
+  });
+  return { subject: subjectLine(`Verification Failure: ${who} - Action Required`), ...mail };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Other
+// ---------------------------------------------------------------------------------------------
+
+function birthdayEmail({ displayName }) {
+  const mail = renderEmail({
+    title: clean(displayName) ? `Happy birthday, ${clean(displayName)}` : 'Happy birthday',
+    preheader: 'Best wishes from NEM Insurance',
+    blocks: [
+      { p: 'Everyone at NEM Insurance wishes you a very happy birthday.' },
+      { p: 'Thank you for trusting us with your cover. We hope the year ahead is a good one.' },
+      { p: 'Warm wishes,\nNEM Insurance' },
+    ],
+  });
+  return { subject: 'Happy Birthday from NEM Insurance', ...mail };
+}
+
+/** To super admins when the identity-check spend passes a threshold. */
+function budgetAlertEmail({ threshold, currentSpending, budgetLimit, utilizationPercent, dashboardUrl }) {
+  const pct = utilizationPercent !== undefined && utilizationPercent !== null
+    ? utilizationPercent
+    : (budgetLimit > 0 ? ((currentSpending / budgetLimit) * 100).toFixed(1) : '0.0');
+  const urgent = threshold >= 90;
+  const mail = renderEmail({
+    title: `Identity-check spend is at ${pct}% of the monthly budget`,
+    preheader: `${threshold}% threshold reached`,
+    blocks: [
+      { facts: [['Spent this month', money(currentSpending)], ['Monthly budget', money(budgetLimit)], ['Remaining', money(budgetLimit - currentSpending)], ['Threshold', `${threshold}%`]] },
+      { heading: 'What to do' },
+      { list: urgent
+        ? ['Review current usage now.', 'Consider pausing checks that are not urgent.', 'Raise the budget if the extra spend is justified.']
+        : ['Keep an eye on usage for the rest of the month.', 'Look for repeated or unnecessary checks.', "Plan next month's budget if needed."] },
+    ],
+    button: { label: 'Open analytics', url: dashboardUrl },
+    footer: 'Sent to super admins.',
+  });
+  return { subject: subjectLine(`${urgent ? 'Critical' : 'Warning'}: API Budget ${threshold}% Threshold Reached`), ...mail };
 }
 
 module.exports = {
+  escapeHtml,
   generateWelcomeEmail,
   generatePasswordResetEmail,
   generateAccountLinkEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
-  escapeHtml
+  submissionConfirmationEmail,
+  staffSubmissionEmail,
+  formStatusEmail,
+  identityLinkEmail,
+  identityIssueEmail,
+  identityFailureStaffEmail,
+  birthdayEmail,
+  budgetAlertEmail,
 };

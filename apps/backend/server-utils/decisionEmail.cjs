@@ -3,7 +3,7 @@
  * Everything comes from the stored submission, never from the request, and every value is
  * escaped before it goes into HTML.
  */
-const { escapeHtml } = require('./emailTemplates.cjs');
+const { renderEmail } = require('./emailLayout.cjs');
 
 const DECISIONS = new Set(['approved', 'rejected']);
 
@@ -30,28 +30,23 @@ function recipientOf(data = {}) {
 }
 
 function decisionEmail({ collection, decision, name, siteUrl }) {
-  const label = escapeHtml(formLabel(collection));
-  const greeting = name ? `Dear ${escapeHtml(name)},` : 'Hello,';
-  const link = escapeHtml(`${String(siteUrl || 'https://nemforms.com').replace(/\/+$/, '')}/signin`);
+  const label = formLabel(collection);
+  const link = `${String(siteUrl || 'https://nemforms.com').replace(/\/+$/, '')}/signin`;
   const approved = decision === 'approved';
-  const subject = approved ? `Your ${formLabel(collection)} has been approved` : `Update on your ${formLabel(collection)}`;
-  const body = approved
-    ? `<p>Your <strong>${label}</strong> has been reviewed and approved. There is nothing more you need to do.</p>`
-    : `<p>We reviewed your <strong>${label}</strong> and could not approve it as submitted.</p>
-       <p>Please sign in to see your submission, or reply to your NEM contact if you have questions.</p>`;
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1f1f1f;">
-      <div style="background: #800020; padding: 20px; text-align: center;">
-        <h1 style="color: #ffffff; margin: 0; font-size: 20px;">NEM Insurance</h1>
-      </div>
-      <div style="padding: 24px; background: #ffffff;">
-        <p>${greeting}</p>
-        ${body}
-        <p><a href="${link}" style="display: inline-block; padding: 10px 18px; background: #800020; color: #ffffff; text-decoration: none; border-radius: 6px;">Sign in to NEM Forms</a></p>
-        <p>NEM Insurance</p>
-      </div>
-    </div>`;
-  return { subject, html };
+  const subject = approved ? `Your ${label} has been approved` : `Update on your ${label}`;
+  const mail = renderEmail({
+    title: approved ? `Your ${label} has been approved` : `We could not approve your ${label}`,
+    preheader: approved ? 'There is nothing more you need to do' : 'Sign in to see your submission',
+    greeting: name ? `Dear ${name},` : 'Hello,',
+    blocks: approved
+      ? [{ p: [`Your `, { b: label }, ` has been reviewed and approved. There is nothing more you need to do.`] }]
+      : [
+        { p: ['We reviewed your ', { b: label }, ' and could not approve it as submitted.'] },
+        { p: 'Please sign in to see your submission, or reply to your NEM contact if you have questions.' },
+      ],
+    button: { label: 'Sign in to NEM Forms', url: link },
+  });
+  return { subject, ...mail };
 }
 
 module.exports = { DECISIONS, formLabel, recipientOf, decisionEmail };

@@ -1960,7 +1960,6 @@ const createCACDocumentAuditLog = async (action, params) => {
 // ============= MAIL HELPERS (src/lib/mail.cjs; definitions unchanged) =============
 const {
   getAllAdminEmails,
-  sendEmailToAdmins,
   getEmailsByRoles,
   getClaimStaffEmails,
   sendEmail,
@@ -2013,7 +2012,6 @@ const ctx = {
   get transporter() { return transporter; },
   sendEmail,
   sendEmailWithRetry,
-  sendEmailToAdmins,
   getAllAdminEmails,
   getEmailsByRoles,
   getClaimStaffEmails,

@@ -2,7 +2,12 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
-const { escapeHtml, generateAccountLinkEmail } = require('../../server-utils/emailTemplates.cjs');
+const {
+  generateAccountLinkEmail,
+  submissionConfirmationEmail,
+  staffSubmissionEmail,
+  formStatusEmail,
+} = require('../../server-utils/emailTemplates.cjs');
 const { recipientOf, formLabel } = require('../../server-utils/decisionEmail.cjs');
 const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
@@ -77,7 +82,6 @@ module.exports = function register(app, ctx) {
     resolveClaimNotificationEmails,
     sanitizeHtmlFields,
     sendEmail,
-    sendEmailToAdmins,
     upload,
     uuidv4,
     validateCollectionName,
@@ -474,9 +478,13 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       
       // Send user confirmation email with ticket ID
       if (submitterEmail) {
-        await sendEmail(submitterEmail, 
-          `${formType} Submission Confirmation - Ticket #${ticketId}`, 
-          generateConfirmationEmailHTML(formType, ticketId, recipientName));
+        const confirmation = submissionConfirmationEmail({
+          formType,
+          ticketId,
+          name: recipientName,
+          trackUrl: buildCustomerDashboardLink(process.env.FRONTEND_URL || 'https://nemforms.com'),
+        });
+        await sendEmail(submitterEmail, confirmation.subject, confirmation);
         console.log('📧 User confirmation email sent to:', submitterEmail);
       }
 
@@ -497,19 +505,16 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       }
 
       if (notificationEmails.length > 0) {
-        await sendEmail(
-          notificationEmails,
-          `New ${formType} Submission - Ticket #${ticketId} - Review Required`,
-          generateAdminNotificationHTML(
-            formType,
-            formData,
-            docRef.id,
-            ticketId,
-            submitterName,
-            submitterEmail,
-            collectionName
-          )
-        );
+        const staffAlert = staffSubmissionEmail({
+          formType,
+          ticketId,
+          submitterName,
+          submitterEmail,
+          phone: formData?.phone || formData?.phoneNumber || '',
+          documentId: docRef.id,
+          reviewUrl: buildAdminSubmissionDeepLink(collectionName, docRef.id, process.env.FRONTEND_URL || 'https://nemforms.com'),
+        });
+        await sendEmail(notificationEmails, staffAlert.subject, staffAlert);
         console.log('📧 Staff notification email sent to:', notificationEmails);
       } else {
         console.warn('⚠️ No notification recipients found for submission:', { formType, collectionName });
@@ -656,114 +661,6 @@ const getFirestoreCollection = (formType) => {
   return validateCollectionName(collection);
 };
 
-// Helper functions for email HTML generation
-const generateConfirmationEmailHTML = (rawFormType, ticketId, rawUserName = 'Valued Customer') => {
-  // Name and form type come from the request body; escape so a submission cannot inject markup
-  // (phishing links) into mail sent from NEM's own address.
-  const formType = escapeHtml(rawFormType);
-  const userName = escapeHtml(rawUserName);
-  const dashboardUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  const customerDashboardLink = buildCustomerDashboardLink(dashboardUrl);
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-      </div>
-      <div style="padding: 20px; background: #f9f9f9;">
-        <h2 style="color: #800020;">Thank you for your submission!</h2>
-        <p>Dear ${userName},</p>
-        <p>We have successfully received your <strong>${formType}</strong> form.</p>
-        
-        <div style="background: #fff; border: 2px solid #800020; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; color: #666;">Your Ticket ID</p>
-          <h2 style="margin: 10px 0; color: #800020; font-size: 28px; letter-spacing: 2px;">${ticketId}</h2>
-          <p style="margin: 0; font-size: 12px; color: #666;">Please reference this ID in all future correspondence</p>
-        </div>
-        
-        <p>Our team will review your submission and get back to you shortly.</p>
-        <p>You can track your submission status by logging into your dashboard:</p>
-        
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${customerDashboardLink}" style="background: #800020; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
-            View or Track Submission
-          </a>
-        </div>
-        
-        <p>We will notify you via email once your submission has been reviewed.</p>
-        
-        <hr style="border: 1px solid #ddd; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          This is an automated email. Please do not reply to this message.<br>
-          If you have any questions, please contact our support team.
-        </p>
-        <p>Best regards,<br><strong>NEM Insurance Team</strong></p>
-      </div>
-    </div>
-  `;
-};
-
-const generateAdminNotificationHTML = (rawFormType, formData, documentId, ticketId, rawSubmitterName, rawSubmitterEmail, collectionName) => {
-  const formType = escapeHtml(rawFormType);
-  const submitterName = rawSubmitterName ? escapeHtml(rawSubmitterName) : '';
-  const submitterEmail = rawSubmitterEmail ? escapeHtml(rawSubmitterEmail) : '';
-  const phone = escapeHtml(formData?.phone || formData?.phoneNumber || 'N/A');
-  const adminDashboardUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  const reviewUrl = buildAdminSubmissionDeepLink(collectionName, documentId, adminDashboardUrl);
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-      </div>
-      <div style="padding: 20px; background: #f9f9f9;">
-        <h2 style="color: #800020;">New ${formType} Submission</h2>
-        <p>A new <strong>${formType}</strong> form has been submitted and requires review.</p>
-        
-        <div style="background: #fff; border: 2px solid #800020; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; color: #666;">Ticket ID</p>
-          <h2 style="margin: 10px 0; color: #800020; font-size: 24px; letter-spacing: 2px;">${ticketId}</h2>
-        </div>
-        
-        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Submitter Name:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${submitterName || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Email:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${submitterEmail || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Document ID:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-family: monospace;">${documentId}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Phone:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${phone}</td>
-          </tr>
-        </table>
-        
-        <div style="margin: 20px 0; padding: 15px; background: #fff3cd; border-left: 4px solid #DAA520; border-radius: 4px;">
-          <p style="margin: 0; color: #856404;"><strong>⚠️ Action Required:</strong> Please review this submission in the admin dashboard.</p>
-        </div>
-        
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${reviewUrl}" style="background: #800020; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
-            Review Submission Securely
-          </a>
-        </div>
-        <p style="color: #666; font-size: 12px; text-align: center;">
-          Sign in to view the full submission, uploaded documents, and download the PDF from the platform.
-        </p>
-        
-        <hr style="border: 1px solid #ddd; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          This is an automated notification from NEM Forms System. Sensitive details are not attached to this email.
-        </p>
-        <p>Best regards,<br><strong>NEM Forms System</strong></p>
-      </div>
-    </div>
-  `;
-};
 };
 
 module.exports.dataRoutes = function dataRoutes(app, ctx) {
@@ -1134,41 +1031,15 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     // Email the customer at the address on the submission, for a decision only.
     if (userEmail && (status === 'approved' || status === 'rejected')) {
       try {
-        const isApproved = status === 'approved';
-        const statusText = isApproved ? 'approved' : (status === 'rejected' ? 'rejected' : 'updated');
-        const statusColor = isApproved ? '#22c55e' : (status === 'rejected' ? '#ef4444' : '#f59e0b');
-        const statusEmoji = isApproved ? '🎉' : (status === 'rejected' ? '❌' : '📝');
-
-        const subject = `${formType} Status Update - ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`;
-        
-        const html = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-              <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-            </div>
-            <div style="padding: 20px; background: #f9f9f9;">
-              <h2 style="color: ${statusColor};">Your ${escapeHtml(formType)} has been ${statusText}! ${statusEmoji}</h2>
-              
-              <p>Dear Valued Customer,</p>
-              
-              <p>We wanted to update you on the status of your <strong>${escapeHtml(formType)}</strong> submission.</p>
-              
-              <div style="background: #f0f8ff; padding: 15px; border-left: 4px solid ${statusColor}; margin: 20px 0;">
-                <p style="margin: 0;"><strong>New Status:</strong> ${escapeHtml(status.charAt(0).toUpperCase() + status.slice(1))}</p>
-                <p style="margin: 5px 0 0 0;"><strong>Reference ID:</strong> ${escapeHtml(id)}</p>
-                ${comment ? `<p style="margin: 5px 0 0 0;"><strong>Notes:</strong> ${escapeHtml(comment)}</p>` : ''}
-              </div>
-              
-              <p>
-                <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">View Your Dashboard</a>
-              </p>
-              
-              <p>Best regards,<br/>NEM Insurance Team</p>
-            </div>
-          </div>
-        `;
-
-        await sendEmail(userEmail, subject, html);
+        const decision = formStatusEmail({
+          formType,
+          status,
+          reference: id,
+          comment,
+          dashboardUrl: `${String(process.env.FRONTEND_URL || 'https://nemforms.com').replace(/\/+$/, '')}/signin`,
+        });
+        const subject = decision.subject;
+        await sendEmail(userEmail, subject, decision);
         
         // 📝 LOG EMAIL SENT EVENT
         await logAction({

@@ -1,5 +1,6 @@
 'use strict';
 
+const { birthdayEmail } = require('../../server-utils/emailTemplates.cjs');
 module.exports = function register(app, ctx) {
   const {
     db,
@@ -28,7 +29,7 @@ const isBirthdayToday = (dateOfBirth) => {
 // Function to send birthday email
 const sendBirthdayEmail = async (email, displayName) => {
   const sanitizedEmail = sanitizeEmail(email);
-  const sanitizedDisplayName = displayName ? displayName.replace(/[\r\n\0]/g, '').trim() : 'Valued Customer';
+  const sanitizedDisplayName = displayName ? displayName.replace(/[\r\n\0]/g, '').trim() : '';
   
   // Validate email before sending
   if (!isValidEmail(sanitizedEmail)) {
@@ -36,44 +37,13 @@ const sendBirthdayEmail = async (email, displayName) => {
     return false;
   }
   
+  const greeting = birthdayEmail({ displayName: sanitizedDisplayName });
   const mailOptions = {
     from: 'kyc@nem-insurance.com',
     to: sanitizedEmail,
-    subject: sanitizeEmailSubject(`🎉 Happy Birthday from NEM Insurance!`),
-    html: `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-        <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-          <h1 style="color: white; margin: 0;">🎂 Happy Birthday ${sanitizedDisplayName}! 🎂</h1>
-        </div>
-        <div style="padding: 30px; background: #f9f9f9;">
-          <h2 style="color: #8B4513;">Wishing you a wonderful day!</h2>
-          <p style="font-size: 16px; line-height: 1.6;">
-            Happy Birthday to you from all of us at NEM Insurance! 🎉
-          </p>
-          <p style="font-size: 16px; line-height: 1.6;">
-            We truly appreciate having you as a valued member of our community. 
-            Your trust in us means the world, and we're committed to serving you with excellence.
-          </p>
-          <p style="font-size: 16px; line-height: 1.6;">
-            May this special day bring you joy, happiness, and wonderful memories. 
-            Here's to another amazing year ahead! 🥳
-          </p>
-          <div style="margin: 30px 0; padding: 20px; background: white; border-left: 4px solid #DAA520;">
-            <p style="font-style: italic; color: #666; margin: 0;">
-              "Celebrate every moment, cherish every memory, and embrace every opportunity!"
-            </p>
-          </div>
-          <p style="font-size: 16px; line-height: 1.6;">
-            Warmest wishes,<br>
-            <strong>The NEM Insurance Team</strong>
-          </p>
-          <hr style="border: 1px solid #ddd; margin: 20px 0;">
-          <p style="color: #666; font-size: 12px;">
-            This is an automated birthday greeting from NEM Insurance.
-          </p>
-        </div>
-      </div>
-    `
+    subject: sanitizeEmailSubject(greeting.subject),
+    html: greeting.html,
+    text: greeting.text
   };
 
   try {

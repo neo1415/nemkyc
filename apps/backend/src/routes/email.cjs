@@ -49,8 +49,8 @@ module.exports = function register(app, ctx) {
       const { email, name } = recipientOf(data);
       if (!email) return res.status(422).json({ error: 'This submission has no email address to write to' });
 
-      const { subject, html } = decisionEmail({ collection, decision: status, name, siteUrl: process.env.FRONTEND_URL });
-      await sendEmail(email, subject, html);
+      const mail = decisionEmail({ collection, decision: status, name, siteUrl: process.env.FRONTEND_URL });
+      await sendEmail(email, mail.subject, mail);
       res.status(200).json({ message: 'Email sent', status });
     } catch (error) {
       console.error('Error sending decision email:', error);

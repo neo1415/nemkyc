@@ -464,7 +464,7 @@ app.post('/api/users/create', requireAuth, requireSuperAdmin, userCreationRateLi
 
       // Step 3: Send welcome email (BLOCKING - must succeed for transaction to complete)
       const loginUrl = `${process.env.APP_URL || 'http://localhost:8080'}/signin`;
-      const emailHtml = generateWelcomeEmail({
+      const welcome = generateWelcomeEmail({
         fullName,
         email,
         temporaryPassword,
@@ -474,8 +474,9 @@ app.post('/api/users/create', requireAuth, requireSuperAdmin, userCreationRateLi
       // Send email with retry logic - MUST succeed or transaction fails
       const emailResult = await sendEmailWithRetry({
         to: email,
-        subject: 'Welcome to NEM Forms - Your Account Has Been Created',
-        html: emailHtml,
+        subject: welcome.subject,
+        html: welcome.html,
+        text: welcome.text,
         userId: firebaseUser.uid
       });
 
@@ -934,7 +935,7 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
 
     // Send password reset email
     const loginUrl = `${process.env.APP_URL || 'http://localhost:5173'}/auth/signin`;
-    const emailHtml = generatePasswordResetEmail({
+    const resetMail = generatePasswordResetEmail({
       fullName: userData.name,
       email: userData.email,
       temporaryPassword,
@@ -944,8 +945,9 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
 
     sendEmailWithRetry({
       to: userData.email,
-      subject: 'Password Reset - NEM Forms',
-      html: emailHtml,
+      subject: resetMail.subject,
+      html: resetMail.html,
+      text: resetMail.text,
       userId
     }).catch(error => {
       console.error(`❌ Failed to send password reset email to ${userData.email}:`, error.message);

@@ -4,7 +4,7 @@
  * Support tickets: the parts with no I/O (validation, references, status rules, who is emailed,
  * what the emails say, what each audience may see). The routes are in src/routes/support.cjs.
  */
-const { escapeHtml } = require('./emailTemplates.cjs');
+const { renderEmail } = require('./emailLayout.cjs');
 
 const COLLECTION = 'support-tickets';
 const STATUSES = Object.freeze(['open', 'in_progress', 'resolved']);
@@ -164,61 +164,21 @@ const adminTicketUrl = (ref, frontendUrl) => viaSignIn(`/admin/support/${ref}`, 
 const customerTicketUrl = (ref, frontendUrl) => viaSignIn(`/support/requests/${ref}`, frontendUrl);
 const reportUrl = (frontendUrl) => `${baseUrl(frontendUrl)}/support`;
 
-/** Escaped text with line breaks kept. */
-const htmlLines = (text) => escapeHtml(text).replace(/\n/g, '<br>');
-
-/** Same look as the templates in emailTemplates.cjs: burgundy heading, one button, plain footer. */
-function layout({ heading, bodyHtml, button }) {
-  const buttonHtml = button
-    ? `<div style="text-align: center; margin: 30px 0;">
-        <a href="${escapeHtml(button.url)}" style="display: inline-block; background-color: #800020; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 5px; font-size: 16px; font-weight: bold;">${escapeHtml(button.label)}</a>
-      </div>`
-    : '';
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapeHtml(heading)}</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
-    <div style="background-color: #800020; padding: 24px 20px; text-align: center;">
-      <h1 style="color: #ffffff; margin: 0; font-size: 22px; font-weight: bold;">${escapeHtml(heading)}</h1>
-    </div>
-    <div style="padding: 32px 30px; color: #333333; font-size: 16px; line-height: 1.6;">
-      ${bodyHtml}
-      ${buttonHtml}
-    </div>
-    <div style="background-color: #f8f8f8; padding: 20px 30px; text-align: center; border-top: 1px solid #e0e0e0;">
-      <p style="color: #999999; font-size: 12px; margin: 0;">NEM Insurance Plc &middot; 199 Ikorodu Road, Obanikoro, Lagos</p>
-    </div>
-  </div>
-</body>
-</html>`.trim();
-}
-
-const quote = (text) => `<div style="background-color: #f5f5f5; border-left: 4px solid #800020; padding: 14px 16px; margin: 16px 0;">${htmlLines(text)}</div>`;
-
 /** To each super admin: a new ticket, or a customer's follow-up on one. */
 function buildStaffEmail({ ticket, kind = 'new', text = ticket.description, frontendUrl }) {
   const who = ticket.name ? `${ticket.name} (${ticket.email})` : ticket.email;
   const heading = kind === 'new' ? `New support ticket ${ticket.ref}` : `Customer replied on ${ticket.ref}`;
-  const url = adminTicketUrl(ticket.ref, frontendUrl);
-  const page = ticket.page ? `<p style="margin: 0 0 8px 0;"><strong>Page:</strong> ${escapeHtml(ticket.page)}</p>` : '';
-  return {
-    subject: `[${ticket.ref}] ${summarise(text, 80)}`,
-    html: layout({
-      heading,
-      bodyHtml: `<p style="margin: 0 0 8px 0;"><strong>From:</strong> ${escapeHtml(who)}${ticket.uid ? '' : ' (no account)'}</p>
-      ${page}
-      ${quote(text)}`,
-      button: { label: 'Open the ticket', url },
-    }),
-    text: [heading, `From: ${who}`, ticket.page ? `Page: ${ticket.page}` : null, '', text, '', `Open the ticket: ${url}`]
-      .filter((line) => line !== null).join('\n'),
-  };
+  const mail = renderEmail({
+    title: heading,
+    preheader: summarise(text, 90),
+    blocks: [
+      { facts: [['From', `${who}${ticket.uid ? '' : ' (no account)'}`], ['Page', ticket.page || '']] },
+      { quote: text },
+    ],
+    button: { label: 'Open the ticket', url: adminTicketUrl(ticket.ref, frontendUrl) },
+    footer: 'Sent to super admins. Staff alert, not shown to customers.',
+  });
+  return { subject: `[${ticket.ref}] ${summarise(text, 80)}`, ...mail };
 }
 
 /** To the customer: staff replied, or marked the ticket resolved. */
@@ -233,18 +193,20 @@ function buildCustomerEmail({ ticket, kind, text = '', frontendUrl }) {
     ? 'We have marked your support request as resolved.'
     : 'A member of the NEM Insurance support team wrote:';
   const again = resolved ? `If it is not sorted, ${next.how}.` : `To answer, ${next.how}.`;
+  const mail = renderEmail({
+    title: heading,
+    preheader: resolved ? 'Tell us if it is not sorted' : summarise(text, 90),
+    blocks: [
+      { p: intro },
+      text ? { quote: text } : null,
+      { p: [{ b: 'You told us: ' }, summarise(ticket.description)] },
+      { p: again },
+    ],
+    button: { label: next.label, url: next.url },
+  });
   return {
     subject: resolved ? `Resolved: your NEM Forms support request ${ticket.ref}` : `Reply to your NEM Forms support request ${ticket.ref}`,
-    html: layout({
-      heading,
-      bodyHtml: `<p style="margin: 0 0 8px 0;">${escapeHtml(intro)}</p>
-      ${text ? quote(text) : ''}
-      <p style="margin: 16px 0 0 0;"><strong>You told us:</strong> ${escapeHtml(summarise(ticket.description))}</p>
-      <p style="margin: 16px 0 0 0;">${escapeHtml(again)}</p>`,
-      button: { label: next.label, url: next.url },
-    }),
-    text: [heading, '', intro, text || null, '', `You told us: ${summarise(ticket.description)}`, '', again, `${next.label}: ${next.url}`]
-      .filter((line) => line !== null).join('\n'),
+    ...mail,
   };
 }
 

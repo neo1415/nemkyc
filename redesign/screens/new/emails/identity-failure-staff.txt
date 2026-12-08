@@ -1,0 +1,31 @@
+Subject: Verification Failure: Mr Bello - Action Required
+
+A verification failed
+
+Customer: Mr Bello
+Email: bello@example.com
+Policy: P/04/2023/FIR/00218
+Check: National Identification Number (NIN)
+Error: field_mismatch
+Fields that did not match: First name, Date of birth
+
+DETAILS
+
+> Field mismatch on attempt 1 of 3.
+> The following fields did not match:
+>   - First name
+>   - Date of birth
+
+WHAT TO DO
+
+1. Check the customer's row in the uploaded list against their official documents.
+2. Contact the customer if something needs confirming.
+3. Correct the list, then resend the link if appropriate.
+
+Open the list: https://nemforms.com/admin/identity/list1
+
+--
+
+Staff notification sent to compliance, admins and the broker.
+
+NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos

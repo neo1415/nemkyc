@@ -1,5 +1,6 @@
 'use strict';
 
+const { budgetAlertEmail } = require('../../server-utils/emailTemplates.cjs');
 module.exports = function register(app, ctx) {
   const {
     db,
@@ -974,89 +975,13 @@ async function sendBudgetAlert(threshold, currentSpending, budgetLimit, utilizat
       return;
     }
     
-    const alertLevel = threshold >= 90 ? 'CRITICAL' : 'WARNING';
-    const alertColor = threshold >= 90 ? '#d32f2f' : '#ed6c02';
-    const alertIcon = threshold >= 90 ? '🚨' : '⚠️';
-    
-    const emailContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background-color: ${alertColor}; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0; }
-          .content { background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-top: none; }
-          .alert-box { background-color: white; border-left: 4px solid ${alertColor}; padding: 15px; margin: 15px 0; }
-          .stats { background-color: white; padding: 15px; margin: 15px 0; border-radius: 5px; }
-          .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
-          .stat-label { font-weight: bold; }
-          .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
-          .button { display: inline-block; padding: 12px 24px; background-color: #800020; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>${alertIcon} Budget ${alertLevel} Alert</h1>
-            <p>API Usage Budget Threshold Reached</p>
-          </div>
-          <div class="content">
-            <div class="alert-box">
-              <h2 style="margin-top: 0; color: ${alertColor};">${threshold}% Budget Threshold Reached</h2>
-              <p>Your monthly API usage budget has reached ${utilizationPercent}% utilization.</p>
-            </div>
-            
-            <div class="stats">
-              <h3>Current Month Budget Status</h3>
-              <div class="stat-row">
-                <span class="stat-label">Current Spending:</span>
-                <span>₦${currentSpending.toFixed(2)}</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Monthly Budget:</span>
-                <span>₦${budgetLimit.toFixed(2)}</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Utilization:</span>
-                <span style="color: ${alertColor}; font-weight: bold;">${utilizationPercent}%</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Remaining Budget:</span>
-                <span>₦${(budgetLimit - currentSpending).toFixed(2)}</span>
-              </div>
-            </div>
-            
-            <div style="margin: 20px 0;">
-              <h3>Recommended Actions:</h3>
-              <ul>
-                ${threshold >= 90 ? `
-                  <li><strong>Review current API usage immediately</strong></li>
-                  <li>Consider temporarily pausing non-critical verification operations</li>
-                  <li>Increase monthly budget if additional spending is justified</li>
-                ` : `
-                  <li>Monitor API usage closely for the remainder of the month</li>
-                  <li>Review verification patterns to identify optimization opportunities</li>
-                  <li>Plan budget adjustments for next month if needed</li>
-                `}
-                <li>Check the Analytics Dashboard for detailed usage breakdown</li>
-              </ul>
-            </div>
-            
-            <div style="text-align: center;">
-              <a href="${process.env.FRONTEND_URL || 'https://kyc.nem-insurance.com'}/admin/analytics" class="button">
-                View Analytics Dashboard
-              </a>
-            </div>
-          </div>
-          <div class="footer">
-            <p>This is an automated alert from NEM Insurance KYC System</p>
-            <p>You are receiving this because you are a Super Admin</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
+    const alert = budgetAlertEmail({
+      threshold,
+      currentSpending,
+      budgetLimit,
+      utilizationPercent,
+      dashboardUrl: `${process.env.FRONTEND_URL || 'https://kyc.nem-insurance.com'}/admin/analytics`,
+    });
     
     // Send email to all super admins
     const sanitizedEmails = superAdminEmails.map(email => sanitizeEmail(email)).filter(email => isValidEmail(email));
@@ -1069,8 +994,9 @@ async function sendBudgetAlert(threshold, currentSpending, budgetLimit, utilizat
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: sanitizedEmails.join(', '),
-      subject: sanitizeEmailSubject(`${alertIcon} ${alertLevel}: API Budget ${threshold}% Threshold Reached`),
-      html: emailContent
+      subject: sanitizeEmailSubject(alert.subject),
+      html: alert.html,
+      text: alert.text
     };
     
     await transporter.sendMail(mailOptions);
