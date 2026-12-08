@@ -108,8 +108,8 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 51 files, 738 tests pass. |
-| `cd apps/backend && npm test` | 170 pass. |
+| `npm run -s test:critical` | 52 files, 742 tests pass. |
+| `cd apps/backend && npm test` | 182 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
@@ -246,7 +246,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    synchronous reads async, with a real risk of losing answers. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
-   leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items
+   leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups
    listed under "Dates and analytics" below, and the Medium/Low items in `AUDIT.md`.
 4. **Done: navigation.** New navbar and footer.
 5. **Done: registration wall** (L-01), guest-first; see `REGISTRATION-WALL.md` section 6.
@@ -258,7 +258,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    **Open:** support tickets that email the super admins, email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
 8. **Open, in this order:** type the test files (agent on `wip/test-types`);
-   support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
+   support tickets; email templates; forms onto the Form CMS; the analytics follow-ups (owner decisions under "Dates and analytics"); Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
@@ -280,6 +280,34 @@ from one module (`apps/backend/server-utils/usageMetrics.cjs`) and the dashboard
   stays monthly (the month the range ends in), because the budget is monthly.
 - Days and months are Lagos time for new rows. Existing `api-usage-logs` keep their UTC `date`
   keys (no back-fill, no data rewrite).
+- **Analytics bug list closed out (branch `wip/analytics-an`).** All 31 items are in the status
+  table at the top of `ANALYTICS-BUGS.md`: 17 Done, 13 Fixed now, 1 Needs owner (AN-21). Decisions
+  **(decide later: owner)**:
+  - A call row stores `success` (the details matched), `providerStatus` (ok/error), `billable`,
+    `cost`, `mock`, `source`. A lookup that reached the provider but did not match is **billed**
+    (cost = tariff); an outage or "not found" is free. "Success rate" stays the match rate; the card
+    adds "Provider answered x%". Rows written before this keep the old rule.
+  - Tariff = `NIN_VERIFICATION_COST` / `CAC_VERIFICATION_COST` (default 100 each), stored on every
+    new row. Confirm them against the Datapro and VerifyData invoices.
+  - Answers served from our own cache are written as free rows and shown as "served from cache";
+    they are **not** counted in total calls or success rate.
+  - Mock lookups (`MOCK_IDENTITY_PROVIDERS`) cost ₦0 and are tagged `mock:true`.
+  - Error rate ignores the `pending` row that is written before a lookup (it inflated the rate);
+    the separate "mismatch" row from the submission check still counts as a failure.
+  - Per-user attribution uses the user stored on each row: the list owner, else the signed-in
+    caller, else a "Not signed in" bucket. Autofill ignores `userId`/`userEmail` in the request body.
+  - The audit-log list scans up to 20,000 rows to fill its limit and says `truncated` when it stops
+    early. It reads pages and filters in memory; there is no Firestore index on provider/status.
+  - The analytics page no longer polls; Refresh clears the 2-minute cache; "Last updated" is the
+    real fetch time. Each fetch still writes one "viewed analytics" audit event.
+  - Google Document AI calls are logged to `document-ai-usage` (pages, success, user). The overview
+    shows pages. Cost stays empty until the owner sets `DOCUMENT_AI_COST_PER_PAGE` (Naira).
+  - **Left for the owner:** (1) AN-21: the budget still defaults to ₦100,000 when none is saved
+    (decide the real budget, or "no budget set"); (2) old `api-usage-logs` rows (no cost, UTC day
+    keys, billed mismatches saved as free): run the dry run
+    `apps/backend/scripts/report-usage-rows.cjs` and decide on a back-fill; (3) the admin dashboard
+    still reads whole collections to count them: fine at today's size, move to a server `count()`
+    endpoint when production volume needs it (ask the owner for the real numbers).
 - Existing `createdAt` strings are not migrated. `apps/backend/scripts/report-date-formats.cjs`
   is a dry run that reports them (emulator only unless `--allow-production`).
 

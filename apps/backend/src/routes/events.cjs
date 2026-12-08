@@ -1,5 +1,7 @@
 'use strict';
 
+const usage = require('../../server-utils/usageMetrics.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     admin,
@@ -119,10 +121,14 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
       query = query.where('actorEmail', '==', actorEmail);
     }
 
-    // Date range filtering
+    // Date range filtering. A plain date (YYYY-MM-DD) is a Lagos day: the range is
+    // [start of startDate, start of the day after endDate) in Lagos time (AN-11).
+    const lagosDay = /^\d{4}-\d{2}-\d{2}$/;
     if (startDate) {
       try {
-        const start = admin.firestore.Timestamp.fromDate(new Date(startDate));
+        const start = admin.firestore.Timestamp.fromDate(
+          lagosDay.test(startDate) ? usage.lagosDayStart(startDate) : new Date(startDate)
+        );
         console.log('🔽 Filtering by startDate:', startDate, '→', start.toDate());
         query = query.where('ts', '>=', start);
       } catch (dateError) {
@@ -133,9 +139,10 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
 
     if (endDate) {
       try {
-        const end = admin.firestore.Timestamp.fromDate(new Date(endDate + 'T23:59:59'));
-        console.log('🔽 Filtering by endDate:', endDate, '→', end.toDate());
-        query = query.where('ts', '<=', end);
+        if (!lagosDay.test(endDate)) throw new Error('endDate must be YYYY-MM-DD');
+        const end = admin.firestore.Timestamp.fromDate(usage.lagosRange(endDate, endDate).end);
+        console.log('🔽 Filtering by endDate:', endDate, '→ before', end.toDate());
+        query = query.where('ts', '<', end);
       } catch (dateError) {
         console.error('❌ Invalid endDate:', endDate, dateError);
         return res.status(400).json({ error: 'Invalid endDate format' });

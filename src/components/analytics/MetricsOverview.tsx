@@ -119,6 +119,12 @@ export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{successRate.toFixed(1)}%</div>
+          {summary.availabilityRate !== undefined && (
+            <p className="text-xs text-muted-foreground mt-1" data-testid="availability-line">
+              Details matched. Provider answered {summary.availabilityRate.toFixed(1)}% of calls
+              {summary.cacheHits ? ` · ${summary.cacheHits.toLocaleString()} served from cache` : ''}
+            </p>
+          )}
           <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
             {getTrendIcon(comparison.successRateChange)}
             <span className={getTrendColor(comparison.successRateChange)}>
@@ -145,6 +151,12 @@ export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
               <span className="text-sm text-muted-foreground">VerifyData (CAC)</span>
               <span className="text-sm font-medium">{verifydataCalls.toLocaleString()}</span>
             </div>
+            {summary.documentAi && summary.documentAi.calls > 0 && (
+              <div className="flex justify-between items-center" data-testid="document-ai-line">
+                <span className="text-sm text-muted-foreground">Document AI (pages)</span>
+                <span className="text-sm font-medium">{summary.documentAi.pages.toLocaleString()}</span>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

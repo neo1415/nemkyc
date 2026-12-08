@@ -2907,6 +2907,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
                 provider: 'datapro',
                 verificationType: 'NIN',
                 success: matchResult.matched,
+                billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
                 listId: entry.listId,
                 entryId: entryDoc.id,
                 identityNumber: decryptedNIN,
@@ -3093,6 +3094,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
                 provider: 'verifydata',
                 verificationType: 'CAC',
                 success: matchResult.matched,
+                billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
                 listId: entry.listId,
                 entryId: entryDoc.id,
                 identityNumber: decryptedCAC,
@@ -4768,6 +4770,7 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
             provider: 'datapro',
             verificationType: 'NIN',
             success: matchResult.matched,
+            billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
             listId,
             entryId,
             identityNumber,
@@ -4884,6 +4887,7 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
             provider: 'verifydata',
             verificationType: 'CAC',
             success: matchResult.matched,
+            billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
             listId,
             entryId,
             identityNumber,

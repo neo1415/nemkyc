@@ -9,6 +9,12 @@ export interface AnalyticsSummary {
   totalCost: number;
   successRate: number;
   failureRate: number;
+  /** Share of provider calls that got an answer, whether or not the customer's details matched (AN-06). */
+  availabilityRate?: number;
+  /** Answers served from our own cache: no provider call, no cost (AN-18). */
+  cacheHits?: number;
+  /** Google Document AI reads (AN-30); cost is null until a price per page is set. */
+  documentAi?: { calls: number; failedCalls: number; pages: number; cost: number | null };
   dataproCalls: number;
   dataproCost: number;
   verifydataCalls: number;

@@ -350,7 +350,11 @@ const logger = {
  * @param {Object} params - Logging parameters
  * @param {string} params.provider - API provider ('datapro' or 'verifydata')
  * @param {string} params.verificationType - Type of verification ('NIN' or 'CAC')
- * @param {boolean} params.success - Whether verification succeeded
+ * @param {boolean} params.success - Whether verification succeeded (the details matched)
+ * @param {boolean} [params.billable] - Whether the provider billed this call. Defaults to
+ *   `success`; pass true for a lookup that reached the provider but did not match (AN-06).
+ * @param {string} [params.actorUid] - Signed-in user who made the call, for calls with no list (AN-14)
+ * @param {string} [params.actorEmail] - Their email
  * @param {string} params.listId - Identity list ID
  * @param {string} params.entryId - Entry ID being verified
  * @param {string} params.identityNumber - Identity number (will be masked)
@@ -368,6 +372,9 @@ async function logVerificationComplete(db, params) {
     provider,
     verificationType,
     success,
+    billable = success,
+    actorUid,
+    actorEmail,
     listId,
     entryId,
     identityNumber,
@@ -383,10 +390,10 @@ async function logVerificationComplete(db, params) {
 
   try {
     // Import helper functions from apiUsageTracker
-    const { calculateCost, lookupBrokerInfo } = require('./server-utils/apiUsageTracker.cjs');
-    
-    // Calculate cost based on provider and success
-    const cost = calculateCost(provider, success);
+    const { callCost, lookupBrokerInfo } = require('./server-utils/apiUsageTracker.cjs');
+
+    // Same cost the usage row stores: the tariff for a billable call, nothing otherwise
+    const cost = callCost(provider, billable);
     
     // Look up broker information from listId for API usage tracking only
     const brokerInfo = await lookupBrokerInfo(db, listId);
@@ -396,6 +403,9 @@ async function logVerificationComplete(db, params) {
       await trackDataproAPICall(db, {
         nin: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
         success,
+        billable,
+        actorUid,
+        actorEmail,
         errorCode: errorCode || null,
         userId: brokerInfo.userId,
         listId: listId || null,
@@ -405,6 +415,9 @@ async function logVerificationComplete(db, params) {
       await trackVerifydataAPICall(db, {
         rcNumber: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
         success,
+        billable,
+        actorUid,
+        actorEmail,
         errorCode: errorCode || null,
         userId: brokerInfo.userId,
         listId: listId || null,

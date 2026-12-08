@@ -2,6 +2,55 @@
 
 Companion to `redesign/AUDIT.md` (finding L-06). Every item was checked against the code on branch `redesign/platform-audit-31kc1c`. Sources: A-14, A-15, A-16, B-14..B-18, runtime F5/F10, plus new findings from this pass.
 
+## Status (2026-12-08)
+
+Every item re-checked against the code on branch `wip/analytics-an` (not against this document).
+**Done** = already fixed by the earlier "Dates and analytics" commit (1e69530); **Fixed now** = fixed
+in this pass, with tests; **Needs owner** = waits for a decision. Nothing is **Won't fix**.
+Counts: 17 Done, 13 Fixed now, 1 Needs owner, 0 Won't fix. The sections below keep the original
+finding text for history; where it says "Fix:" the table is the current state.
+
+| Item | Status | Evidence (paths under `apps/backend/` unless `src/`) |
+|---|---|---|
+| AN-01 | Done | `src/hooks/analytics/useAnalyticsDashboard.ts:54-60` sends provider and status; `src/routes/analytics.cjs:136` filters the rows. |
+| AN-02 | Done | Same hook sends `startDate`/`endDate`; `analytics.cjs:99` validates them; the whole range is summed. |
+| AN-03 | Done | Totals, provider split and cost all come from `summariseUsage` over the same `api-usage-logs` rows (`analytics.cjs:136`, `:703`). |
+| AN-04 | Done | `server-utils/apiUsageTracker.cjs:127` uses `FieldValue.increment`; test "AN-04" in `usageMetrics.test.cjs`. |
+| AN-05 | Fixed now | Price from `costCalculator` (`NIN_VERIFICATION_COST`/`CAC_VERIFICATION_COST`) stored per row by `buildUsageRow`; `getMonthlyUsageSummary` now adds rows instead of `successes x 100`. Old rows: see owner follow-ups. |
+| AN-06 | Fixed now | `identity.cjs:2917,3104,4788,4905` pass `billable:true` for a billed "no match"; rows store `success`, `providerStatus`, `billable`; overview shows "Provider answered x%". Old rows: owner follow-up. |
+| AN-07 | Done | One `summariseUsage` feeds overview, cost tab, attribution and export; the monthly summary route now uses it too. |
+| AN-08 | Done | `analytics.cjs:162` computes the change against the previous period; the placeholder `avgResponseTime`/`costChange` are gone; `periodStart`/`periodEnd` are the range. |
+| AN-09 | Done | `server-utils/securityMiddleware.cjs:115` turns Dates and Timestamps into ISO strings. |
+| AN-10 | Done | New rows use `lagosDateKey` (`apiUsageTracker.cjs:117`); ranges use `lagosRange` (`analytics.cjs:1235`); `checkUsageLimits` now uses the Lagos month. Old rows keep UTC keys (owner follow-up). |
+| AN-11 | Fixed now | Analytics routes were already on `lagosRange`; `src/routes/events.cjs:130-143` (events log) now uses Lagos days, half-open. |
+| AN-12 | Fixed now | `server-utils/auditLogScan.cjs` reads pages until `limit` rows match the filters (up to 20,000 scanned) and returns `truncated`; test "AN-12". |
+| AN-13 | Fixed now | `user-attribution` reads every row of the range (no `limit(10000)`) via `loadUsageRows`. |
+| AN-14 | Fixed now | Each call is credited to the list owner or the signed-in caller stored on its row (`buildUsageRow`, `groupByUser`); "first user wins" is gone; calls with neither show as "Not signed in". |
+| AN-15 | Done | `analytics.cjs:486,508` default the role to `'unknown'`. |
+| AN-16 | Fixed now | The `pending` row written before a lookup is ignored by the error rate and the audit list (`summariseErrorRate`, `auditLogScan.matchesFilters`); one lookup is one outcome. The extra row is still written. |
+| AN-17 | Fixed now | `verification.cjs:253,469` take user id, email and name from `req.user`, never the body; the limiter was already off the body. |
+| AN-18 | Fixed now | `trackCacheHit` writes a free `source:'cache'` row (`verification.cjs:273,490`); the overview shows "served from cache"; cache rows are not provider calls. |
+| AN-19 | Fixed now | The 30-second `HEAD /overview` polling is removed from the page; Refresh clears the cache (`useAnalyticsDashboard.ts`); "Last updated" shows the real fetch time. |
+| AN-20 | Fixed now | `AdminAnalyticsDashboard.tsx` passes the signed-in user to the report. |
+| AN-21 | Needs owner | Budget default is still ₦100,000 when none is saved (`analytics.cjs:697,788,888`). The `0` threshold bug is fixed (`??` in `AnalyticsAPI.ts:233`). Decision: what is the real monthly budget, or should an unset budget read "no budget set"? |
+| AN-22 | Fixed now | `MOCK_IDENTITY_PROVIDERS` rows are tagged `mock:true` and cost ₦0 (`callCost`, `rowCost`). |
+| AN-23 | Done | `healthMonitor.cjs:408` reads `createdAt`/`result`; `pending` rows no longer count as failures. |
+| AN-24 | Done | `healthMonitor.cjs:446` sums today's `api-usage-logs`. |
+| AN-25 | Done | `src/utils/submissionStats.ts` `dashboardCollectionsForRole` counts all 35 catalog collections. |
+| AN-26 | Done | Cards and chart share one list; NFIU has its own family (`submissionStats.ts`). |
+| AN-27 | Done | "Recent" merges every catalog collection (`submissionStats.ts:141`). |
+| AN-28 | Done | `claimBucket` (`submissionStats.ts:46`) buckets by lifecycle step. |
+| AN-29 | Done | A collection that cannot be read is reported (`useAdminDashboard.ts:59`, banner in `AdminDashboard.tsx`); health widgets are gated by role (`AdminDashboard.tsx:44-45`). Still downloads whole collections to count (see HANDOFF). |
+| AN-30 | Fixed now | `documentAi.cjs` writes one `document-ai-usage` row per processor call (pages, success, user); overview returns `documentAi {calls, pages, cost}`. Cost stays null until a price per page is set (owner follow-up). |
+| AN-31 | Done | `events.cjs:153` uses a `count()` aggregate for the real total. |
+
+Owner follow-ups (none blocks the code above):
+
+1. **Old `api-usage-logs` rows** (written before this work) have no `cost`/`billable`, UTC day keys, and billed mismatches saved as free failures. They are shown with the old rule (₦100 per match). To see how many rows and how much spend would change, run the dry run `apps/backend/scripts/report-usage-rows.cjs` (emulator only unless `--allow-production`). A back-fill is a separate decision.
+2. **Confirm the real tariffs** (`NIN_VERIFICATION_COST`, `CAC_VERIFICATION_COST` on Render; default 100 each) against the Datapro and VerifyData invoices.
+3. **Document AI price per page**: set `DOCUMENT_AI_COST_PER_PAGE` (Naira) once known.
+4. **Budget** (AN-21), above.
+
 ## Summary for the owner
 
 The analytics screens were built quickly, in layers, and the layers disagree with each other.
