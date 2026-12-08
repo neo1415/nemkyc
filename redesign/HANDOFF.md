@@ -202,6 +202,14 @@ The critical fixes are on this branch only. To put them live (staging first):
     once a day per address and never for private addresses, but it is still a third party
     receiving customer IPs. Choose: turn it off, or use an offline database (MaxMind GeoLite2,
     which needs a free licence key) or a paid HTTPS service.
+18. **Owning a submission by email (S-13).** Typed emails no longer grant access (done, see
+    section 6). What is left: a customer whose account email matches `submittedBy` still owns the
+    submission even if they never proved that email, in the backend and in `firestore.rules`
+    (`isOwner`). Anyone can create a password account for any address, so whoever signs up first
+    with a customer's address can read that customer's older submissions (new ones also carry the
+    uid). Requiring a verified email would lock out today's unverified customers from their
+    older submissions until they verify, so it goes with item 16: send the verification email
+    first, then require `email_verified` for the email path.
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -467,6 +475,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    regenerates the previews. Not done (needs owner input): a real reply-to address per team, and
    the scheduled emails in the design that do not exist yet (draft about to expire, information
    reminder, staff daily summary).
+   S-13: one ownership rule for customers, `customerOwnsSubmission` in `src/lib/formAccess.cjs`,
+   used by the submission viewer, its documents and the claim offer actions: the uid fields or the
+   server-set `submittedBy`. Emails typed into a form (`email`, `emailAddress`, `userEmail`) no
+   longer give their owner the file, so a broker filing for a client and the client cannot read each
+   other's. e2e `ownership.cjs` (5). Left: verified email (section 5, item 18).
+   L-08 was already fixed in `server-services/dataproClient.cjs`: Excel serial and ISO dates parse,
+   and a list without a gender column no longer fails the customer.
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

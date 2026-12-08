@@ -235,3 +235,32 @@ test('user management ends sessions when an account is disabled, deleted or chan
   const del = source.slice(source.indexOf("app.delete('/api/users/:userId'"));
   assert.ok(del.indexOf('revokeUserAccess(userId)') < del.indexOf('deleteUser(userId)'));
 });
+
+// Audit S-13: only server-set fields decide who owns a submission.
+{
+  const { customerOwnsSubmission } = require('../../src/lib/formAccess.cjs');
+  const ada = { uid: 'ada-uid', email: 'Ada@Example.com' };
+
+  test('S-13 the account that sent it owns it, by uid or by the server-set submittedBy', () => {
+    assert.equal(customerOwnsSubmission(ada, { submittedByUid: 'ada-uid' }), true);
+    assert.equal(customerOwnsSubmission(ada, { userUid: 'ada-uid' }), true);
+    assert.equal(customerOwnsSubmission(ada, { submittedBy: 'ada@example.com ' }), true);
+  });
+
+  test('S-13 an email typed into the form grants nothing', () => {
+    const brokerFiled = { submittedBy: 'broker@example.com', submittedByUid: 'broker-uid', email: 'ada@example.com', emailAddress: 'ada@example.com', userEmail: 'ada@example.com', submittedByEmail: 'ada@example.com' };
+    assert.equal(customerOwnsSubmission(ada, brokerFiled), false);
+    assert.equal(customerOwnsSubmission({ uid: 'broker-uid', email: 'broker@example.com' }, brokerFiled), true);
+  });
+
+  test('S-13 an unclaimed guest submission has no owner yet', () => {
+    assert.equal(customerOwnsSubmission(ada, { guestEmail: 'ada@example.com', submittedBy: 'ada@example.com', submittedByUid: null }), false);
+    assert.equal(customerOwnsSubmission(ada, { guestEmail: 'ada@example.com', submittedBy: 'ada@example.com', submittedByUid: 'ada-uid' }), true);
+  });
+
+  test('S-13 no user, no data or no email never matches', () => {
+    assert.equal(customerOwnsSubmission(null, { submittedBy: 'x@example.com' }), false);
+    assert.equal(customerOwnsSubmission(ada, null), false);
+    assert.equal(customerOwnsSubmission({ uid: 'u' }, { submittedBy: '' }), false);
+  });
+}

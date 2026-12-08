@@ -36,7 +36,7 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
 | `support-screens.cjs` | Every support-ticket screen and state, desktop and phone (form, mistakes, too many reports, not sent, confirmation, dashboard section, customer conversation, staff list empty / full / filtered, staff ticket open / replied / resolved / missing). Needs the seed. Deletes the emulator's support tickets first. Fails on a page error or sideways scroll. | `node --env-file=<backend.env> redesign/tools/e2e/support-screens.cjs redesign/screens/new/support` |
 
-`critical-fixes`, `identity-link`, `identity-trust`, `registration-wall`, `remediation-counts`, `identity-rules`, `decision-email`, `public-upload`, `support-tickets` and `email-delivery` print PASS/FAIL lines and exit non-zero on any failure;
+`critical-fixes`, `identity-link`, `identity-trust`, `registration-wall`, `remediation-counts`, `identity-rules`, `decision-email`, `public-upload`, `support-tickets`, `email-delivery` and `ownership` print PASS/FAIL lines and exit non-zero on any failure;
 `nin-lookup-roles` prints one line per role, and the Form CMS scripts print each request's status
 next to what was expected, so read their output. The PASS/FAIL scripts create their own users with a
 timestamp in the email, so they can run more than once on the same seeded emulator.

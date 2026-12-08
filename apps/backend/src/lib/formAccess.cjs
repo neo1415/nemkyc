@@ -13,6 +13,7 @@
  * `user` is req.user: `role` already normalized by requireAuth, plus the userroles profile fields.
  */
 const { getAllClaimCollections, resolveAssignedClaimCollections } = require('../../server-utils/customerFormPolicy.cjs');
+const { isUnclaimedGuestSubmission } = require('./guestSubmissions.cjs');
 
 const COMPLIANCE_COLLECTIONS = new Set([
   'Individual-kyc-form',
@@ -45,4 +46,19 @@ function staffCanAccessCollection(user, collection) {
   return false;
 }
 
-module.exports = { staffCanAccessCollection, COMPLIANCE_COLLECTIONS, CLAIM_COLLECTIONS };
+/**
+ * Whether a signed-in customer owns a submission (audit S-13). Only fields the server sets count:
+ * the uid fields, and `submittedBy`, which the server sets to the account's (or proven guest's)
+ * email. Emails typed into the form (`email`, `emailAddress`, `userEmail`) grant nothing: a broker
+ * who types a client's address must not hand the client their file, nor the other way round. A
+ * guest's submission has no owner until the guest proves the email (guestSubmissions.cjs).
+ */
+function customerOwnsSubmission(user, data) {
+  if (!user || !data || isUnclaimedGuestSubmission(data)) return false;
+  const uids = [data.submittedByUid, data.userUid, data.userId, data.uid].filter(Boolean);
+  if (user.uid && uids.includes(user.uid)) return true;
+  const email = String(user.email || '').trim().toLowerCase();
+  return Boolean(email) && String(data.submittedBy || '').trim().toLowerCase() === email;
+}
+
+module.exports = { staffCanAccessCollection, customerOwnsSubmission, COMPLIANCE_COLLECTIONS, CLAIM_COLLECTIONS };

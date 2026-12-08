@@ -12,7 +12,7 @@ const { recipientOf, formLabel } = require('../../server-utils/decisionEmail.cjs
 const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
-const { guestOwnerFields, isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
+const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
 
 /**
@@ -683,7 +683,7 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
 
 // Role and claim-assignment scope for staff (audit S-06): claims officers see only their assigned
 // claim collections, compliance only KYC/CDD/NFIU, admins everything.
-const { staffCanAccessCollection } = require('../lib/formAccess.cjs');
+const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
 
 // ============= DATA RETRIEVAL BACKEND ENDPOINTS =============
@@ -830,15 +830,7 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
 
     const submissionData = submission.data();
     if (!staffAccess) {
-      const ownerIds = [submissionData.userUid, submissionData.userId, submissionData.uid,
-        submissionData.submittedByUid, submissionData.submittedBy].filter(Boolean);
-      const ownerEmails = [submissionData.userEmail, submissionData.email, submissionData.emailAddress,
-        submissionData.submittedByEmail, submissionData.submittedBy]
-        .filter(Boolean)
-        .map((value) => String(value).trim().toLowerCase());
-      const isOwner = !isUnclaimedGuestSubmission(submissionData) && (ownerIds.includes(req.user.uid)
-        || ownerEmails.includes(String(req.user.email || '').trim().toLowerCase()));
-      if (!isOwner) {
+      if (!customerOwnsSubmission(req.user, submissionData)) {
         return res.status(403).json({ error: 'You do not have access to this document' });
       }
     }
@@ -909,13 +901,7 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
     };
 
     if (!staffCanAccessCollection(req.user, collection)) {
-      const ownerIds = [data.userUid, data.userId, data.uid, data.submittedBy].filter(Boolean);
-      const ownerEmails = [data.userEmail, data.email, data.emailAddress, data.submittedByEmail]
-        .filter(Boolean)
-        .map(value => String(value).trim().toLowerCase());
-      const isOwner = !isUnclaimedGuestSubmission(data)
-        && (ownerIds.includes(req.user.uid) || ownerEmails.includes(String(req.user.email).toLowerCase()));
-      if (!isOwner) {
+      if (!customerOwnsSubmission(req.user, data)) {
         return res.status(403).json({ error: 'You do not have access to this submission' });
       }
     }

@@ -9,8 +9,7 @@
  * only adds authorization, persistence, audit and notification.
  */
 const lifecycle = require('../lib/claimLifecycle.cjs');
-const { staffCanAccessCollection } = require('../lib/formAccess.cjs');
-const { isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
+const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -61,15 +60,7 @@ module.exports = function register(app, ctx) {
     return { ref, data: snapshot.data(), collection, id: String(id) };
   }
 
-  function isOwner(user, data) {
-    // A guest's claim has no owner until its email is proven; emails typed into it grant nothing.
-    if (isUnclaimedGuestSubmission(data)) return false;
-    const ownerIds = [data.userUid, data.submittedByUid, data.userId, data.uid].filter(Boolean);
-    const ownerEmails = [data.submittedBy, data.userEmail, data.email, data.emailAddress]
-      .filter(Boolean)
-      .map((value) => String(value).trim().toLowerCase());
-    return ownerIds.includes(user.uid) || (user.email && ownerEmails.includes(String(user.email).toLowerCase()));
-  }
+  const isOwner = customerOwnsSubmission;
 
   /**
    * Claims officers only move claims of the units they are assigned to; admins move any claim;
