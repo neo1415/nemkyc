@@ -230,8 +230,8 @@ export class AnalyticsAPI {
     // Map backend response to frontend interface
     return {
       monthlyLimit: data.monthlyBudget || 100000,
-      warningThreshold: (data.warningThreshold || 0.8) * 100, // Convert 0.8 to 80
-      criticalThreshold: (data.criticalThreshold || 0.95) * 100, // Convert 0.95 to 95
+      warningThreshold: (data.warningThreshold ?? 0.8) * 100, // Convert 0.8 to 80
+      criticalThreshold: (data.criticalThreshold ?? 0.95) * 100, // Convert 0.95 to 95
       notificationEnabled: data.notificationEnabled !== false
     };
   }

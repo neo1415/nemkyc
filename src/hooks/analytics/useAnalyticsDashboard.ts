@@ -8,6 +8,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { analyticsAPI } from '../../services/analytics/AnalyticsAPI';
+import { queryCache } from '../../services/analytics/queryOptimization';
 import { formatDateForAPI, formatMonthForAPI } from '../../services/analytics/filterUtils';
 import type {
   AnalyticsSummary,
@@ -24,6 +25,9 @@ interface UseAnalyticsDashboardResult {
   dailyUsage: UsageDataPoint[];
   loading: boolean;
   error: Error | null;
+  /** When the numbers on screen were last fetched, or null before the first fetch. */
+  lastUpdated: Date | null;
+  /** Fetch again, ignoring the two-minute cache (AN-19). */
   refetch: () => void;
 }
 
@@ -40,6 +44,7 @@ export function useAnalyticsDashboard(filters: FilterState): UseAnalyticsDashboa
   const [dailyUsage, setDailyUsage] = useState<UsageDataPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -64,6 +69,7 @@ export function useAnalyticsDashboard(filters: FilterState): UseAnalyticsDashboa
       setUserAttribution(userData);
       setCostTracking(costData);
       setDailyUsage(usageData);
+      setLastUpdated(new Date());
     } catch (err) {
       console.error('Error fetching analytics data:', err);
       setError(err as Error);
@@ -77,6 +83,7 @@ export function useAnalyticsDashboard(filters: FilterState): UseAnalyticsDashboa
   }, [fetchData]);
 
   const refetch = useCallback(() => {
+    queryCache.clear(); // Refresh must not show a cached answer
     fetchData();
   }, [fetchData]);
 
@@ -87,6 +94,7 @@ export function useAnalyticsDashboard(filters: FilterState): UseAnalyticsDashboa
     dailyUsage,
     loading,
     error,
+    lastUpdated,
     refetch,
   };
 }

@@ -5,11 +5,9 @@ import { BrowserRouter } from 'react-router-dom';
 import AdminAnalyticsDashboard from '../../pages/admin/AdminAnalyticsDashboard';
 import type { AnalyticsSummary, BrokerUsage, CostTrackingData } from '../../types/analytics';
 import * as useAnalyticsDashboardModule from '../../hooks/analytics/useAnalyticsDashboard';
-import * as useRealtimeUpdatesModule from '../../hooks/analytics/useRealtimeUpdates';
 
 // Mock the hooks
 vi.mock('../../hooks/analytics/useAnalyticsDashboard');
-vi.mock('../../hooks/analytics/useRealtimeUpdates');
 
 // Mock the auth hook
 vi.mock('../../contexts/AuthContext', () => ({
@@ -143,6 +141,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     costTracking: mockCostTracking,
     loading: false,
     error: null,
+    lastUpdated: new Date(),
     refetch: vi.fn(),
   };
 
@@ -157,12 +156,6 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
   beforeEach(() => {
     mockConnectionStatus = true; // Reset to connected state
     vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue(mockUseAnalyticsDashboard);
-    vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-      connected: true,
-      lastUpdate: new Date(),
-      isPaused: false,
-      refresh: vi.fn(),
-    });
   });
 
   afterEach(() => {
@@ -274,13 +267,6 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
     it('should show disconnected status when connection is lost', () => {
       mockConnectionStatus = false;
-      vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-        connected: false,
-        lastUpdate: new Date(),
-        isPaused: false,
-        refresh: vi.fn(),
-      });
-
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       expect(screen.getByText('Disconnected')).toBeInTheDocument();
@@ -421,11 +407,9 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
   describe('Last Update Timestamp', () => {
     it('should display last update timestamp when available', () => {
       const testDate = new Date('2024-01-31T10:30:00');
-      vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-        connected: true,
-        lastUpdate: testDate,
-        isPaused: false,
-        refresh: vi.fn(),
+      vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
+        ...mockUseAnalyticsDashboard,
+        lastUpdated: testDate,
       });
 
       renderWithRouter(<AdminAnalyticsDashboard />);

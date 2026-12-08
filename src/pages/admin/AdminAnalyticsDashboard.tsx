@@ -15,7 +15,7 @@ import { AuditLogsViewer } from '../../components/analytics/AuditLogsViewer';
 import { ReportGenerator } from '../../components/analytics/ReportGenerator';
 import { useAnalyticsDashboard } from '../../hooks/analytics/useAnalyticsDashboard';
 import { useBudgetMonitoring } from '../../hooks/analytics/useBudgetMonitoring';
-import { useRealtimeUpdates } from '../../hooks/analytics/useRealtimeUpdates';
+import { useAuth } from '../../contexts/AuthContext';
 import { FilterState } from '../../types/analytics';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ConnectionStatus from '../../components/analytics/ConnectionStatus';
@@ -47,8 +47,10 @@ const AdminAnalyticsDashboard: React.FC = () => {
     dailyUsage,
     loading,
     error,
+    lastUpdated,
     refetch
   } = useAnalyticsDashboard(filters);
+  const { user } = useAuth();
 
   // Budget monitoring
   const {
@@ -57,9 +59,6 @@ const AdminAnalyticsDashboard: React.FC = () => {
     refetch: refetchBudget,
     loading: budgetLoading
   } = useBudgetMonitoring();
-
-  // Real-time updates
-  const { lastUpdate } = useRealtimeUpdates(30000); // 30 seconds
 
   // Fetch audit logs for report generation
   useEffect(() => {
@@ -401,17 +400,18 @@ const AdminAnalyticsDashboard: React.FC = () => {
               auditLogs: auditLogs && auditLogs.length > 0 ? auditLogs : undefined
             }}
             currentUser={{
-              email: 'admin@example.com',
-              displayName: 'Admin User'
+              // Reports name the person who made them (AN-20)
+              email: user?.email ?? 'unknown',
+              displayName: user?.name || user?.email || 'Unknown user'
             }}
           />
         </>
       )}
 
       {/* Last Update Timestamp */}
-      {lastUpdate && (
+      {lastUpdated && (
         <div className="text-xs text-gray-500 text-center py-2">
-          Last updated: {format(lastUpdate, "PPp")}
+          Last updated: {format(lastUpdated, "PPp")}
         </div>
       )}
     </div>
