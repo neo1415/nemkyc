@@ -109,6 +109,16 @@ function sanitizeObject(obj) {
   if (Array.isArray(obj)) {
     return obj.map(item => sanitizeObject(item));
   }
+
+  // Dates leave the server as ISO strings. Rebuilding a Date from its (zero) own keys used to turn
+  // it into {} (audit F1/AN-09); Firestore Timestamps arrived as {_seconds,_nanoseconds}.
+  if (obj instanceof Date) {
+    return Number.isNaN(obj.getTime()) ? null : obj.toISOString();
+  }
+  if (typeof obj === 'object' && typeof obj.toDate === 'function') {
+    const date = obj.toDate();
+    return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+  }
   
   if (typeof obj === 'object') {
     const sanitized = {};
@@ -211,5 +221,6 @@ module.exports = {
   stripServiceId,
   additionalSecurityHeaders,
   validateOrigin,
-  logSecurityEvent
+  logSecurityEvent,
+  sanitizeObject
 };

@@ -46,17 +46,18 @@ export function useAnalyticsDashboard(filters: FilterState): UseAnalyticsDashboa
       setLoading(true);
       setError(null);
 
-      // Format dates for API
+      // The whole chosen range, provider and status go to the server (AN-01, AN-02).
       const startDate = formatDateForAPI(filters.dateRange.start);
       const endDate = formatDateForAPI(filters.dateRange.end);
-      const month = formatMonthForAPI(filters.dateRange.end);
+      const query = { startDate, endDate, provider: filters.provider, status: filters.status };
+      // The budget is monthly, so cost tracking shows the month the range ends in.
+      const budgetMonth = formatMonthForAPI(filters.dateRange.end);
 
-      // Fetch all dashboard data from backend
       const [overviewData, userData, costData, usageData] = await Promise.all([
-        analyticsAPI.fetchOverview(month),
-        analyticsAPI.fetchUserAttribution(startDate, endDate),
-        analyticsAPI.fetchCostTracking(month),
-        analyticsAPI.fetchDailyUsage(startDate, endDate),
+        analyticsAPI.fetchOverview(undefined, query),
+        analyticsAPI.fetchUserAttribution(startDate, endDate, undefined, undefined, query),
+        analyticsAPI.fetchCostTracking(budgetMonth),
+        analyticsAPI.fetchDailyUsage(startDate, endDate, query),
       ]);
 
       setSummary(overviewData);

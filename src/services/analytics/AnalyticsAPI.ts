@@ -17,6 +17,23 @@ import type {
 import { queryCache, generateCacheKey, queryBatcher } from './queryOptimization';
 import { API_BASE_URL } from '../../config/constants';
 
+/** Screen filters the server applies: an exact date range plus provider and status (AN-01, AN-02). */
+export interface AnalyticsQuery {
+  startDate?: string;
+  endDate?: string;
+  provider?: string;
+  status?: string;
+}
+
+/** Query-string pairs for the set filters; 'all' means no filter. */
+function filterParams(query: AnalyticsQuery = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value && value !== 'all') out[key] = value;
+  }
+  return out;
+}
+
 export class AnalyticsAPI {
   private baseURL = `${API_BASE_URL}/api/analytics`;
 
@@ -46,8 +63,9 @@ export class AnalyticsAPI {
    * 
    * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
    */
-  async fetchOverview(month?: string): Promise<AnalyticsSummary> {
-    const cacheKey = generateCacheKey('overview', { month: month || 'current' });
+  async fetchOverview(month?: string, query?: AnalyticsQuery): Promise<AnalyticsSummary> {
+    const search = new URLSearchParams({ ...(month ? { month } : {}), ...filterParams(query) }).toString();
+    const cacheKey = generateCacheKey('overview', { query: search || 'current' });
     
     // Check cache first
     const cached = queryCache.get<AnalyticsSummary>(cacheKey);
@@ -57,7 +75,7 @@ export class AnalyticsAPI {
 
     // Use query batcher to deduplicate concurrent requests
     return queryBatcher.execute(cacheKey, async () => {
-      const params = month ? `?month=${month}` : '';
+      const params = search ? `?${search}` : '';
       const response = await fetch(`${this.baseURL}/overview${params}`, {
         headers: this.getHeaders(),
         credentials: 'include', // Include session cookie
@@ -92,9 +110,11 @@ export class AnalyticsAPI {
     startDate: string,
     endDate: string,
     sortBy?: 'calls' | 'cost' | 'successRate' | 'role',
-    order?: 'asc' | 'desc'
+    order?: 'asc' | 'desc',
+    query?: AnalyticsQuery
   ): Promise<BrokerUsage[]> {
     const params = new URLSearchParams({
+      ...filterParams(query),
       startDate,
       endDate,
       ...(sortBy && { sortBy }),
@@ -158,8 +178,8 @@ export class AnalyticsAPI {
    * 
    * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5
    */
-  async fetchDailyUsage(startDate: string, endDate: string): Promise<any[]> {
-    const params = new URLSearchParams({ startDate, endDate });
+  async fetchDailyUsage(startDate: string, endDate: string, query?: AnalyticsQuery): Promise<any[]> {
+    const params = new URLSearchParams({ ...filterParams(query), startDate, endDate });
     const response = await fetch(`${this.baseURL}/daily-usage?${params}`, {
       headers: this.getHeaders(),
       credentials: 'include',

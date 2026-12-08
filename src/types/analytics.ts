@@ -13,8 +13,9 @@ export interface AnalyticsSummary {
   dataproCost: number;
   verifydataCalls: number;
   verifydataCost: number;
-  periodStart: Date;
-  periodEnd: Date;
+  /** First and last Lagos day of the period, 'YYYY-MM-DD'. */
+  periodStart: string;
+  periodEnd: string;
   previousPeriodComparison: {
     callsChange: number;
     costChange: number;

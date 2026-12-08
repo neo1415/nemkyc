@@ -141,3 +141,25 @@ Decisions made without the owner are marked **(decide later: owner)**. Add to th
 6. Earlier asks still open: saved drafts for long forms, support tickets that email the super
    admins, email templates, and moving forms onto the Form CMS one at a time (with the parity check).
 7. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
+
+### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
+
+Done: one date reader `src/utils/toDateSafe.ts` (`02/12/2026` is 2 December); new submissions store
+`createdAt` as a server Timestamp; API responses send dates as ISO strings; analytics numbers come
+from one module (`apps/backend/server-utils/usageMetrics.cjs`) and the dashboard numbers from
+`src/utils/submissionStats.ts`, both tested with hand-checked fixtures. Decisions
+**(decide later: owner)**:
+
+- Old `/admin/claims/<type>` links now open the working `/admin/<type>-claims` table;
+  `AdminClaimsTable` (which crashed and let staff "approve" outside the claim lifecycle) is deleted.
+- "Pending claims" = open claims before the customer accepts an offer (an offer waiting for an
+  answer is pending); "Approved claims" = offer accepted, discharged, paid or closed. Declined in neither.
+- Error rate (health card) counts every verification attempt whose result is not `success`, so a
+  "no match" counts as failed, as before. Splitting provider errors from mismatches needs AN-06.
+- Cost = the `cost` stored on each call row; rows without one fall back to ₦100 per success.
+- The analytics date range, provider and status now filter every card and chart; cost tracking
+  stays monthly (the month the range ends in), because the budget is monthly.
+- Days and months are Lagos time for new rows. Existing `api-usage-logs` keep their UTC `date`
+  keys (no back-fill, no data rewrite).
+- Existing `createdAt` strings are not migrated. `apps/backend/scripts/report-date-formats.cjs`
+  is a dry run that reports them (emulator only unless `--allow-production`).

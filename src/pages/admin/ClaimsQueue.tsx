@@ -7,6 +7,7 @@ import { collection as firestoreCollection, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { toDateSafe as toDate } from '@/utils/toDateSafe';
 import { CLAIM_NAV_ITEMS, canAccessClaimCollection, getClaimTypeLabel } from '@/config/claimAccessPolicy';
 import {
   ClaimStage,
@@ -40,20 +41,6 @@ interface QueueRow {
 }
 
 const WAITING_LABELS: Record<WaitingOn, string> = { customer: 'Customer', nem: 'NEM', none: '—' };
-
-function toDate(value: unknown): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value === 'number') return new Date(value);
-  if (typeof value === 'object' && value !== null && typeof (value as { toDate?: () => Date }).toDate === 'function') {
-    return (value as { toDate: () => Date }).toDate();
-  }
-  if (typeof value === 'object' && value !== null && 'seconds' in value) {
-    return new Date(Number((value as { seconds: number }).seconds) * 1000);
-  }
-  const parsed = Date.parse(String(value));
-  return Number.isNaN(parsed) ? null : new Date(parsed);
-}
 
 function claimantName(data: Record<string, any>): string {
   const composite = [data.firstName, data.lastName].filter(Boolean).join(' ').trim();

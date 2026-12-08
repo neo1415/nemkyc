@@ -117,6 +117,8 @@ npx vite --configLoader runner --port 5173 --strictPort
 `VITE_USE_FIREBASE_EMULATORS=true` makes `src/firebase/config.ts` call `connectAuthEmulator`,
 `connectFirestoreEmulator` and `connectStorageEmulator` (host from
 `VITE_FIREBASE_EMULATOR_HOST`, default `127.0.0.1`). Without it the app behaves exactly as before.
+To run a second emulator copy on other ports, also set `VITE_AUTH_EMULATOR_PORT`,
+`VITE_FIRESTORE_EMULATOR_PORT` and `VITE_STORAGE_EMULATOR_PORT`.
 Open http://localhost:5173/signin and sign in as any user above.
 
 ## 5. Capture screenshots

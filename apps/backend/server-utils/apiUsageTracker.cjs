@@ -12,6 +12,9 @@
  * - Generate usage reports
  */
 
+const admin = require('./firebaseAdminCompat.cjs');
+const { lagosDateKey } = require('./usageMetrics.cjs');
+
 /**
  * Calculate cost for an API call
  * 
@@ -110,228 +113,80 @@ async function lookupBrokerInfo(db, listId) {
 }
 
 /**
- * Track a Datapro API call
- * 
+ * Record one provider call: bump the daily and monthly counters and write one row to
+ * `api-usage-logs` (the rows the analytics screens add up).
+ *
+ * Counters use FieldValue.increment, so calls finishing at the same moment (bulk runs) are not
+ * lost (AN-04). Day and month keys are Lagos time (AN-10). Times are server timestamps.
+ */
+async function trackAPICall(db, { apiProvider, apiType, maskedField, maskedValue }, callData) {
+  const { FieldValue } = admin.firestore;
+  const dateKey = lagosDateKey(new Date());
+  const monthKey = dateKey.substring(0, 7);
+  const success = callData.success === true;
+  const cost = calculateCost(apiProvider, success);
+  const brokerInfo = await lookupBrokerInfo(db, callData.listId);
+  const now = FieldValue.serverTimestamp();
+
+  const counters = {
+    apiProvider,
+    apiType,
+    totalCalls: FieldValue.increment(1),
+    successCalls: FieldValue.increment(success ? 1 : 0),
+    failedCalls: FieldValue.increment(success ? 0 : 1),
+    lastCallAt: now,
+    updatedAt: now
+  };
+  await Promise.all([
+    db.collection('api-usage').doc(`${apiProvider}-${dateKey}`).set({ ...counters, period: 'daily', date: dateKey }, { merge: true }),
+    db.collection('api-usage').doc(`${apiProvider}-${monthKey}`).set({ ...counters, period: 'monthly', month: monthKey }, { merge: true })
+  ]);
+
+  await db.collection('api-usage-logs').add({
+    apiProvider,
+    apiType,
+    [maskedField]: maskedValue,
+    success,
+    errorCode: callData.errorCode || null,
+    userId: brokerInfo.userId,
+    userName: brokerInfo.userName,
+    userEmail: brokerInfo.userEmail,
+    listId: callData.listId || null,
+    entryId: callData.entryId || null,
+    cost,
+    timestamp: now,
+    date: dateKey,
+    month: monthKey
+  });
+}
+
+/**
+ * Track a Datapro (NIN) API call. Never throws: tracking must not break verification.
+ *
  * @param {Object} db - Firestore database instance
- * @param {Object} callData - API call data
- * @param {string} callData.nin - Masked NIN (first 4 digits only)
- * @param {boolean} callData.success - Whether the call succeeded
- * @param {string} callData.errorCode - Error code if failed
- * @param {string} callData.userId - User ID who initiated the call
- * @param {string} callData.listId - List ID if part of bulk verification
- * @param {string} callData.entryId - Entry ID being verified
- * @returns {Promise<void>}
+ * @param {Object} callData - { nin (masked), success, errorCode, userId, listId, entryId }
  */
 async function trackDataproAPICall(db, callData) {
   try {
-    const now = new Date();
-    const dateKey = now.toISOString().split('T')[0]; // YYYY-MM-DD
-    const monthKey = dateKey.substring(0, 7); // YYYY-MM
-    
-    // Calculate cost for this API call
-    const cost = calculateCost('datapro', callData.success);
-    
-    // Look up broker information if listId is provided
-    const brokerInfo = await lookupBrokerInfo(db, callData.listId);
-    
-    // Create usage document ID based on date
-    const dailyDocId = `datapro-${dateKey}`;
-    const monthlyDocId = `datapro-${monthKey}`;
-    
-    // Update daily usage
-    const dailyRef = db.collection('api-usage').doc(dailyDocId);
-    const dailyDoc = await dailyRef.get();
-    
-    if (dailyDoc.exists) {
-      // Increment counters
-      await dailyRef.update({
-        totalCalls: (dailyDoc.data().totalCalls || 0) + 1,
-        successCalls: (dailyDoc.data().successCalls || 0) + (callData.success ? 1 : 0),
-        failedCalls: (dailyDoc.data().failedCalls || 0) + (callData.success ? 0 : 1),
-        lastCallAt: now,
-        updatedAt: now
-      });
-    } else {
-      // Create new daily document
-      await dailyRef.set({
-        apiProvider: 'datapro',
-        apiType: 'nin_verification',
-        period: 'daily',
-        date: dateKey,
-        totalCalls: 1,
-        successCalls: callData.success ? 1 : 0,
-        failedCalls: callData.success ? 0 : 1,
-        createdAt: now,
-        lastCallAt: now,
-        updatedAt: now
-      });
-    }
-    
-    // Update monthly usage
-    const monthlyRef = db.collection('api-usage').doc(monthlyDocId);
-    const monthlyDoc = await monthlyRef.get();
-    
-    if (monthlyDoc.exists) {
-      // Increment counters
-      await monthlyRef.update({
-        totalCalls: (monthlyDoc.data().totalCalls || 0) + 1,
-        successCalls: (monthlyDoc.data().successCalls || 0) + (callData.success ? 1 : 0),
-        failedCalls: (monthlyDoc.data().failedCalls || 0) + (callData.success ? 0 : 1),
-        lastCallAt: now,
-        updatedAt: now
-      });
-    } else {
-      // Create new monthly document
-      await monthlyRef.set({
-        apiProvider: 'datapro',
-        apiType: 'nin_verification',
-        period: 'monthly',
-        month: monthKey,
-        totalCalls: 1,
-        successCalls: callData.success ? 1 : 0,
-        failedCalls: callData.success ? 0 : 1,
-        createdAt: now,
-        lastCallAt: now,
-        updatedAt: now
-      });
-    }
-    
-    // Store individual call log for audit with complete data
-    await db.collection('api-usage-logs').add({
-      apiProvider: 'datapro',
-      apiType: 'nin_verification',
-      ninMasked: callData.nin,
-      success: callData.success,
-      errorCode: callData.errorCode || null,
-      userId: brokerInfo.userId,
-      userName: brokerInfo.userName,
-      userEmail: brokerInfo.userEmail,
-      listId: callData.listId || null,
-      entryId: callData.entryId || null,
-      cost: cost,
-      timestamp: now,
-      date: dateKey,
-      month: monthKey
-    });
-    
+    await trackAPICall(db, { apiProvider: 'datapro', apiType: 'nin_verification', maskedField: 'ninMasked', maskedValue: callData.nin }, callData);
     console.log(`[APIUsageTracker] Tracked Datapro API call: ${callData.success ? 'SUCCESS' : 'FAILED'}`);
-    
   } catch (error) {
     console.error('[APIUsageTracker] Error tracking Datapro API call:', error);
-    // Don't throw - tracking failure shouldn't break the main flow
   }
 }
 
 /**
- * Track a VerifyData API call
- * 
+ * Track a VerifyData (CAC) API call. Never throws: tracking must not break verification.
+ *
  * @param {Object} db - Firestore database instance
- * @param {Object} callData - API call data
- * @param {string} callData.rcNumber - Masked RC number (first 4 chars only)
- * @param {boolean} callData.success - Whether the call succeeded
- * @param {string} callData.errorCode - Error code if failed
- * @param {string} callData.userId - User ID who initiated the call
- * @param {string} callData.listId - List ID if part of bulk verification
- * @param {string} callData.entryId - Entry ID being verified
- * @returns {Promise<void>}
+ * @param {Object} callData - { rcNumber (masked), success, errorCode, userId, listId, entryId }
  */
 async function trackVerifydataAPICall(db, callData) {
   try {
-    const now = new Date();
-    const dateKey = now.toISOString().split('T')[0]; // YYYY-MM-DD
-    const monthKey = dateKey.substring(0, 7); // YYYY-MM
-    
-    // Calculate cost for this API call
-    const cost = calculateCost('verifydata', callData.success);
-    
-    // Look up broker information if listId is provided
-    const brokerInfo = await lookupBrokerInfo(db, callData.listId);
-    
-    // Create usage document ID based on date
-    const dailyDocId = `verifydata-${dateKey}`;
-    const monthlyDocId = `verifydata-${monthKey}`;
-    
-    // Update daily usage
-    const dailyRef = db.collection('api-usage').doc(dailyDocId);
-    const dailyDoc = await dailyRef.get();
-    
-    if (dailyDoc.exists) {
-      // Increment counters
-      await dailyRef.update({
-        totalCalls: (dailyDoc.data().totalCalls || 0) + 1,
-        successCalls: (dailyDoc.data().successCalls || 0) + (callData.success ? 1 : 0),
-        failedCalls: (dailyDoc.data().failedCalls || 0) + (callData.success ? 0 : 1),
-        lastCallAt: now,
-        updatedAt: now
-      });
-    } else {
-      // Create new daily document
-      await dailyRef.set({
-        apiProvider: 'verifydata',
-        apiType: 'cac_verification',
-        period: 'daily',
-        date: dateKey,
-        totalCalls: 1,
-        successCalls: callData.success ? 1 : 0,
-        failedCalls: callData.success ? 0 : 1,
-        createdAt: now,
-        lastCallAt: now,
-        updatedAt: now
-      });
-    }
-    
-    // Update monthly usage
-    const monthlyRef = db.collection('api-usage').doc(monthlyDocId);
-    const monthlyDoc = await monthlyRef.get();
-    
-    if (monthlyDoc.exists) {
-      // Increment counters
-      await monthlyRef.update({
-        totalCalls: (monthlyDoc.data().totalCalls || 0) + 1,
-        successCalls: (monthlyDoc.data().successCalls || 0) + (callData.success ? 1 : 0),
-        failedCalls: (monthlyDoc.data().failedCalls || 0) + (callData.success ? 0 : 1),
-        lastCallAt: now,
-        updatedAt: now
-      });
-    } else {
-      // Create new monthly document
-      await monthlyRef.set({
-        apiProvider: 'verifydata',
-        apiType: 'cac_verification',
-        period: 'monthly',
-        month: monthKey,
-        totalCalls: 1,
-        successCalls: callData.success ? 1 : 0,
-        failedCalls: callData.success ? 0 : 1,
-        createdAt: now,
-        lastCallAt: now,
-        updatedAt: now
-      });
-    }
-    
-    // Store individual call log for audit with complete data
-    await db.collection('api-usage-logs').add({
-      apiProvider: 'verifydata',
-      apiType: 'cac_verification',
-      rcNumberMasked: callData.rcNumber,
-      success: callData.success,
-      errorCode: callData.errorCode || null,
-      userId: brokerInfo.userId,
-      userName: brokerInfo.userName,
-      userEmail: brokerInfo.userEmail,
-      listId: callData.listId || null,
-      entryId: callData.entryId || null,
-      cost: cost,
-      timestamp: now,
-      date: dateKey,
-      month: monthKey
-    });
-    
+    await trackAPICall(db, { apiProvider: 'verifydata', apiType: 'cac_verification', maskedField: 'rcNumberMasked', maskedValue: callData.rcNumber }, callData);
     console.log(`[APIUsageTracker] Tracked VerifyData API call: ${callData.success ? 'SUCCESS' : 'FAILED'}`);
-    
   } catch (error) {
     console.error('[APIUsageTracker] Error tracking VerifyData API call:', error);
-    // Don't throw - tracking failure shouldn't break the main flow
   }
 }
 

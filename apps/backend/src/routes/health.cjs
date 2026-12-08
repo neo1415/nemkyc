@@ -142,14 +142,8 @@ app.get('/api/health/usage', requireAuth, requireSuperAdmin, async (req, res) =>
     const logsSnapshot = await db.collection('api-usage-logs')
       .get();
     
-    let totalCalls = 0;
-    let totalCost = 0;
-    
-    logsSnapshot.forEach(doc => {
-      const data = doc.data();
-      totalCalls++;
-      totalCost += data.cost || 0;
-    });
+    const { totalCalls, totalCost } = require('../../server-utils/usageMetrics.cjs')
+      .summariseUsage(logsSnapshot.docs.map(doc => doc.data()));
     
     res.status(200).json({
       calls: totalCalls,

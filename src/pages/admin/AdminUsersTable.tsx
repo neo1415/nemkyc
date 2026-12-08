@@ -37,6 +37,7 @@ import { normalizeRole, isAdminRole } from '../../utils/roleNormalization';
 import { CreateUserModal } from '../../components/admin/CreateUserModal';
 import { EditUserClaimAccessModal } from '../../components/admin/EditUserClaimAccessModal';
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
+import { toDateSafe } from '../../utils/toDateSafe';
 
 interface UserRole {
   id: string;
@@ -104,17 +105,9 @@ const AdminUsersTable: React.FC = () => {
   };
 
   const formatDateTime = (timestamp: any) => {
-    if (!timestamp) return 'N/A';
-    
-    let date: Date;
-    if (timestamp.toDate) {
-      date = timestamp.toDate();
-    } else if (timestamp instanceof Date) {
-      date = timestamp;
-    } else {
-      return 'N/A';
-    }
-    
+    const date = toDateSafe(timestamp);
+    if (!date) return 'N/A';
+
     return date.toLocaleDateString('en-GB') + ' : ' + date.toLocaleTimeString('en-GB', { 
       hour: '2-digit', 
       minute: '2-digit' 

@@ -48,9 +48,11 @@ export const storage = getStorage(app);
 // Use with a `demo-` project id so nothing can reach a real Firebase project.
 if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
   const host = import.meta.env.VITE_FIREBASE_EMULATOR_HOST || '127.0.0.1';
-  connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-  connectFirestoreEmulator(db, host, 8080);
-  connectStorageEmulator(storage, host, 9199);
+  // Ports can be moved so several emulator copies can run side by side; defaults are the emulator's.
+  const port = (name: string, fallback: number) => Number(import.meta.env[name]) || fallback;
+  connectAuthEmulator(auth, `http://${host}:${port('VITE_AUTH_EMULATOR_PORT', 9099)}`, { disableWarnings: true });
+  connectFirestoreEmulator(db, host, port('VITE_FIRESTORE_EMULATOR_PORT', 8080));
+  connectStorageEmulator(storage, host, port('VITE_STORAGE_EMULATOR_PORT', 9199));
 }
 
 // Test Firebase connection
