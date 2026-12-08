@@ -46,4 +46,10 @@ describe('staff access table matches the backend', () => {
     expect(canOpen('claims', 'kycCdd')).toBe(false);
     expect(canOpen('compliance', 'kycCdd')).toBe(true);
   });
+
+  it('every admin route names the roles it admits (U-09)', () => {
+    const app = readFileSync(resolve(__dirname, '../../App.tsx'), 'utf8');
+    const bare = [...app.matchAll(/<Route path="(admin[^"]*)" element=\{\s*<ProtectedRoute>/g)].map((m) => m[1]);
+    expect(bare).toEqual([]);
+  });
 });

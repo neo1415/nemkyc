@@ -15,6 +15,7 @@ import {
   IdCard,
   FileEdit,
   LifeBuoy,
+  ListChecks,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
@@ -38,6 +39,7 @@ export function resolveSidebarAccess(rawRole: string | undefined) {
     canViewIdentityCollection: canOpen(role, 'identity'),
     // Support tickets: admins and super admins reply; only super admins are emailed.
     canViewSupport: canOpen(role, 'support'),
+    canViewRemediation: canOpen(role, 'remediation'),
   };
 }
 
@@ -55,7 +57,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const [claimsOpen, setClaimsOpen] = useState(false);
 
   // Role-based access control - using normalized role comparison
-  const { canViewUsers, canViewClaims, canViewKYCCDD, canViewIdentityCollection, canViewSupport } = resolveSidebarAccess(user?.role);
+  const { canViewUsers, canViewClaims, canViewKYCCDD, canViewIdentityCollection, canViewSupport, canViewRemediation } = resolveSidebarAccess(user?.role);
 
   const navigationItems = [
     {
@@ -88,6 +90,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
       name: 'Identity Collection',
       href: '/admin/identity',
       icon: IdCard
+    }] : []),
+    // The remediation pages had no link anywhere (audit U-09).
+    ...(canViewRemediation ? [{
+      name: 'Remediation',
+      href: '/admin/remediation',
+      icon: ListChecks
     }] : []),
     ...(canViewSupport ? [{
       name: 'Support',

@@ -355,7 +355,14 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    against the NDPA's data-minimisation rule); new accounts land on `/dashboard` like sign-in; the
    forgot-password page is titled "Forgot your password?". The three password routes do different
    jobs and keep their paths, because emailed links point at `/resetpassword`. The verification
-   email waits for the owner (section 5, item 16). The 12 admin tables share one cell formatter
+   email waits for the owner (section 5, item 16). U-09: the 40 admin routes that only checked "signed in"
+   now name their roles from `src/config/staffAccess.ts` (claim tables: claims staff and admins;
+   KYC, CDD and NFIU tables and viewers: compliance and admins; the shared record viewer: all
+   staff), matching the Firestore rules, so a customer or broker gets "unauthorized" instead of
+   a broken page; a test fails if a bare admin route comes back. The duplicate
+   `admin/kyc/individual|corporate` routes (never reached; the first definition wins) and their
+   `AdminKYCTable` are deleted. Remediation has a sidebar link for admins. The claims queue stays
+   hidden on purpose; `/signin` and `/auth/signin` both stay because links use both. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

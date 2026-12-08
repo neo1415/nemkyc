@@ -56,7 +56,6 @@ const CorporateCDDViewer = lazy(() => import('./pages/admin/CorporateCDDViewer')
 const PartnersCDDViewer = lazy(() => import('./pages/admin/PartnersCDDViewer'));
 
 // Admin Tables - KYC
-const AdminKYCTable = lazy(() => import('./pages/admin/AdminKYCTable'));
 const AdminIndividualKYCTable = lazy(() => import('./pages/admin/AdminIndividualKYCTable'));
 const AdminCorporateKYCTable = lazy(() => import('./pages/admin/AdminCorporateKYCTable'));
 
@@ -366,247 +365,238 @@ function App() {
           
           {/* New Enhanced Admin Tables */}
           <Route path="admin/motor-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMotorClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           
           <Route path="admin/agents-cdd" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminAgentsCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/individual-cdd" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/rent-assurance-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminRentAssuranceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/money-insurance-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMoneyInsuranceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/burglary-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminBurglaryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/contractors-plant-machinery-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminContractorsPlantMachineryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/fidelity-guarantee-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFidelityGuaranteeClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/fire-special-perils-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFireSpecialPerilsClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/employers-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminEmployersLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/all-risk-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminAllRiskClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/professional-indemnity-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminProfessionalIndemnityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/public-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminPublicLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/combined-gpa-employers-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminCombinedGPAEmployersLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/group-personal-accident-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminGroupPersonalAccidentClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/goods-in-transit-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminGoodsInTransitClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NEM Smart Protection Claims Routes */}
           <Route path="admin/smart-motorist-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartMotoristProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-students-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartStudentsProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-traveller-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartTravellerProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-artisan-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartArtisanProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-generation-z-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartGenerationZProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/nem-home-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminNEMHomeProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NEM Agricultural Claims Routes */}
           <Route path="admin/farm-property-produce-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFarmPropertyProduceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/livestock-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminLivestockClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/poultry-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminPoultryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/fishery-fish-farm-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFisheryFishFarmClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/yield-index-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminYieldIndexClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/multi-perils-crop-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMultiPerilsCropClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/kyc/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualKYCTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/kyc/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateKYCTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NFIU Tables */}
           <Route path="admin/nfiu/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualNFIUTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/nfiu/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateNFIUTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Old per-type claim links: the legacy table crashed on string dates and read the wrong
               collections (audit F2/U-02), so they open the working per-type table instead. */}
           <Route path="admin/claims/:type" element={<LegacyClaimsRedirect />} />
           
-          {/* Individual KYC Admin Tables */}
-          <Route path="admin/kyc/individual" element={
-            <ProtectedRoute>
-              <AdminKYCTable formType="individual" />
-            </ProtectedRoute>
-          } />
           
-          <Route path="admin/kyc/corporate" element={
-            <ProtectedRoute>
-              <AdminKYCTable formType="corporate" />
-            </ProtectedRoute>
-          } />
+          
+          
           
           {/* Individual CDD Admin Tables */}
           <Route path="admin/cdd/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/partners" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminPartnersCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/agents" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminAgentsCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/brokers" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminBrokersCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
            <Route path="admin/users" element={
@@ -616,21 +606,21 @@ function App() {
            } />
           
           <Route path="admin/form/:collection/:id" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
               <FormViewer />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/corporate-cdd/:id" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <CorporateCDDViewer />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/form/partners-kyc/:id" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <PartnersCDDViewer />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
               <Route path="admin/events-log" element={
