@@ -495,6 +495,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    under the NDPA; say so in the privacy notice or move to an EU processor).
    Flaky: `similarityCalculations.property.test.ts` (random inputs) failed once and passed on three
    reruns; it is not in `test:critical`.
+   S-14: the account-status endpoint, the login answer that told "no such email" from "wrong
+   password" and account creation at submit were already gone (registration wall). Left was
+   forgot-password, which had no limit at all: it used the guest-submission limiter, which skips
+   any request without a `guest` field. It now has its own per-network limit (10 an hour) and a
+   per-address cap (`FORGOT_PASSWORD_PER_EMAIL_HOURLY`, default 3, in the shared counters); over the
+   cap the answer is the usual "if an account exists" and nothing is sent. e2e `email-delivery.cjs`
+   (35 checks, 3 for this).
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

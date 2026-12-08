@@ -156,6 +156,22 @@ const guestAccountLimiter = rateLimit({
   })
 });
 
+// Forgot password sends NEM mail to the address typed in (audit S-14). Per network here; the route
+// also caps each address, quietly, so the limit cannot be used to learn who has an account.
+const forgotPasswordLimiter = rateLimit({
+  name: 'forgot-password',
+  windowMs: 60 * 60 * 1000,
+  max: 10, // per IP
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || req.connection?.remoteAddress || 'unknown',
+  handler: (req, res) => res.status(429).json({
+    error: 'Too many requests',
+    message: 'Too many password resets were requested from this network. Please try again in an hour.',
+    retryAfter: 3600
+  })
+});
+
 const publicFormSubmissionLimiter = rateLimit({
   name: 'public-form-submission',
   windowMs: 60 * 60 * 1000,
@@ -193,6 +209,7 @@ const publicUploadLimiter = rateLimit({
     emailLimiter,
     guestAccountLimiter,
     guestProvisionLimiter,
+    forgotPasswordLimiter,
     publicFormSubmissionLimiter,
     publicUploadLimiter,
   };

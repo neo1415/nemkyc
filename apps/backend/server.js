@@ -1705,6 +1705,7 @@ const {
   emailLimiter,
   guestAccountLimiter,
   guestProvisionLimiter,
+  forgotPasswordLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
 } = require('./src/config/rateLimits.cjs').createRateLimiters({ rateLimit, logRateLimitHit });
@@ -2079,6 +2080,7 @@ const ctx = {
   emailLimiter,
   guestAccountLimiter,
   guestProvisionLimiter,
+  forgotPasswordLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
   crypto,

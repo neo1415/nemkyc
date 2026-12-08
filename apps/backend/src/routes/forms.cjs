@@ -2,6 +2,7 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const { sharedCounters } = require('../../server-utils/sharedRateLimit.cjs');
 const {
   generateAccountLinkEmail,
   submissionConfirmationEmail,
@@ -66,6 +67,7 @@ module.exports = function register(app, ctx) {
     getUserDetailsForLogging,
     guestAccountLimiter,
     guestProvisionLimiter,
+    forgotPasswordLimiter,
     guestSubmissions,
     isClaimFormType,
     logAction,
@@ -200,12 +202,21 @@ app.post('/api/public/guest-account/confirm', guestAccountLimiter, async (req, r
 // noreply@<project>.firebaseapp.com, which the nem-insurance.com mail filter can quarantine, and it
 // leaves no trace here. Every request is logged; the reply is identical whether or not the account
 // exists. A 503 tells the page to fall back to Firebase's own email.
-app.post('/api/public/forgot-password', guestProvisionLimiter, guestProtection.requireHumanCheck, async (req, res) => {
+app.post('/api/public/forgot-password', forgotPasswordLimiter, guestProtection.requireHumanCheck, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   const sent = { success: true, message: 'If an account exists for this email, a reset link is on its way.' };
+
+  // At most a few reset emails an hour to one address, however many networks ask. Over it the
+  // answer is the same as always and nothing is sent, so it reveals nothing about the account.
+  const perAddressKey = `forgot-password:${crypto.createHash('sha256').update(email).digest('hex')}`;
+  const { count: perAddress } = await sharedCounters.hit(perAddressKey, { windowMs: 60 * 60 * 1000 });
+  if (perAddress > Number(process.env.FORGOT_PASSWORD_PER_EMAIL_HOURLY || 3)) {
+    console.warn('Forgot password: hourly limit for one address reached; nothing sent');
+    return res.json(sent);
+  }
 
   let user;
   try {

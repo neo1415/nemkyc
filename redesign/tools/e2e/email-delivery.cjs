@@ -219,6 +219,17 @@ function looksRight(name, mail, { to, subjectIncludes, mustInclude = [] }) {
       to: resetUser, subjectIncludes: 'Reset your NEM Forms password', mustInclude: ['Choose a new password', 'expires in 1 hour'],
     });
 
+    // 2b. Audit S-14: one address gets at most 3 reset emails an hour, and the answer never changes.
+    const answers = [];
+    for (let i = 0; i < 4; i++) answers.push(await post('/api/public/forgot-password', { email: resetUser }));
+    await sleep(1500);
+    const resets = inbox.filter((m) => m.to.includes(resetUser)).length;
+    check('S-14 at most 3 reset emails an hour to one address', resets === 3, `${resets} sent`);
+    check('S-14 the answer is the same when nothing is sent', answers.every((a) => a.status === 200 && a.body.message === reset.body.message),
+      answers.map((a) => a.status).join(','));
+    const nobody = await post('/api/public/forgot-password', { email: `mail.nobody.${tag}@example.com` });
+    check('S-14 an address with no account gets the same answer', nobody.status === 200 && nobody.body.message === reset.body.message);
+
     // 3. Compliance approves a KYC form and emails the customer.
     const kycId = (await db.collection('Individual-kyc-form').add({ status: 'approved', submittedBy: customer, firstName: evil })).id;
     const decision = await post('/send-claim-approval-email', { collection: 'Individual-kyc-form', id: kycId, status: 'approved' }, complianceToken);
