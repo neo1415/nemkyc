@@ -976,31 +976,31 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               <h3 className="text-lg font-semibold mb-4">Statement of Earnings</h3>
               <div className="space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse border border-gray-300">
+                  <table className="w-full border-collapse border border-[#d9cfcb]">
                     <thead>
                       <tr>
-                        <th className="border border-gray-300 p-2 bg-gray-50">Month Ending</th>
-                        <th className="border border-gray-300 p-2 bg-gray-50">Wages & Bonus</th>
-                        <th className="border border-gray-300 p-2 bg-gray-50">Plus Monthly Allowances</th>
+                        <th className="border border-[#d9cfcb] p-2 bg-[#fbf8f6]">Month Ending</th>
+                        <th className="border border-[#d9cfcb] p-2 bg-[#fbf8f6]">Wages & Bonus</th>
+                        <th className="border border-[#d9cfcb] p-2 bg-[#fbf8f6]">Plus Monthly Allowances</th>
                       </tr>
                     </thead>
                     <tbody>
                       {Array.from({ length: 12 }, (_, index) => (
                         <tr key={index}>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               {...formMethods.register(`earnings.${index}.monthEnding`)}
                               placeholder="MM/YYYY"
                             />
                           </td>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.wagesAndBonus`)}
                               placeholder="0"
                             />
                           </td>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.monthlyAllowances`)}
@@ -1024,7 +1024,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -1055,7 +1055,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -1160,16 +1160,16 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
         <Card className="w-full max-w-md">
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
-              <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                <CheckCircle2 className="h-6 w-6 text-green-600" />
+              <div className="mx-auto w-12 h-12 bg-[#ecfdf3] rounded-full flex items-center justify-center">
+                <CheckCircle2 className="h-6 w-6 text-[#067647]" />
               </div>
               <div>
                 <h3 className="text-lg font-semibold">Claim Submitted Successfully!</h3>
-                <p className="text-sm text-gray-600 mt-2">
+                <p className="text-sm text-[#5b5150] mt-2">
                   Your Combined GPA & Employers Liability claim has been submitted successfully. You will receive a confirmation email shortly.
                 </p>
               </div>
-              <div className="bg-blue-50 p-4 rounded-lg text-sm">
+              <div className="bg-[#f3ece9] p-4 rounded-lg text-sm">
                 <p className="font-semibold mb-2">For claim status and inquiries:</p>
                 <p>Email: claims@neminsurance.com</p>
                 <p>Phone: +234 1 280 0000</p>
@@ -1187,15 +1187,12 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <Shield className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Combined GPA & Employers Liability Claim Form</h1>
-              <p className="text-muted-foreground">
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Combined GPA & Employers Liability Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your combined GPA & employers liability insurance claim with all required details
               </p>
             </div>
@@ -1212,8 +1209,8 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

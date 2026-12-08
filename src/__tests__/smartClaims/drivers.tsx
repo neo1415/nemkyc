@@ -30,7 +30,7 @@ export const heading = () => document.querySelector('h2')?.textContent ?? '';
 const fieldsOf = (schema: FormSchema, sectionIndex: number) =>
   schema.sections[sectionIndex].fields.filter(field => field.type !== 'static');
 
-/** Whether the page is still asking the same step after "Next" / "Continue" was pressed. */
+/** Whether the page is still asking the same step after "Continue" was pressed. */
 export const pressAndSeeIfMoved = async (button: HTMLElement) => {
   const before = heading();
   await act(async () => { fireEvent.click(button); });
@@ -95,7 +95,7 @@ export async function submitLegacyPage(schema: FormSchema, answers: SmartAnswers
   const last = schema.sections.length - 1;
   for (let i = 0; i <= last; i++) {
     await fillLegacyStep(schema, i, answers);
-    if (i < last && !(await pressAndSeeIfMoved(screen.getByRole('button', { name: /next/i })))) return false;
+    if (i < last && !(await pressAndSeeIfMoved(screen.getByRole('button', { name: 'Continue' })))) return false;
   }
   const toastsBefore = validationToast.mock.calls.length;
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: /submit claim/i })); });

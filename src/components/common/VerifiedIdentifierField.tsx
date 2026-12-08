@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { get } from 'lodash';
+import { CheckCircle2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
@@ -66,7 +67,10 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={name}>{label}{required && <span className="required-asterisk">*</span>}</Label>
+      <Label htmlFor={name} className="text-[#1f1a1a]">
+        {label}{required && <span className="required-asterisk" aria-hidden>*</span>}
+        {required && <span className="sr-only"> (required)</span>}
+      </Label>
       <Input
         id={name}
         maxLength={maxLength}
@@ -77,17 +81,31 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
           setInputElement(element);
           setFormElement(element?.form || null);
         }}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={`${name}-status`}
         className={error ? 'border-destructive' : ''}
       />
+      <div id={`${name}-status`} className="space-y-1">
       {autoFill.state.status === 'idle' && (
-        <p className="text-sm text-muted-foreground" aria-live="polite">
+        <p className="text-sm text-[#5b5150]" aria-live="polite">
           Enter the {identifierType === 'NIN' ? '11-digit NIN' : 'CAC/RC number'}; verification starts when you leave this field.
         </p>
       )}
-      {autoFill.state.status === 'loading' && <p className="text-sm text-blue-600">Verifying and completing details…</p>}
-      {autoFill.state.status === 'success' && <p className="text-sm text-green-600" aria-live="polite">{identifierType} verified successfully.</p>}
-      {autoFill.state.error && <p className="text-sm text-destructive">{autoFill.state.error.message}</p>}
-      {error && <p className="text-sm text-destructive">{error.message?.toString()}</p>}
+      {autoFill.state.status === 'loading' && (
+        <p role="status" className="flex items-center gap-2 text-sm text-[#5b5150]">
+          <Loader2 className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
+          Checking your {identifierType} and filling in your details…
+        </p>
+      )}
+      {autoFill.state.status === 'success' && (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-[#067647]" aria-live="polite">
+          <CheckCircle2 className="h-4 w-4" aria-hidden />
+          {identifierType} verified successfully.
+        </p>
+      )}
+      {autoFill.state.error && <p className="text-sm font-medium text-destructive">{autoFill.state.error.message}</p>}
+      {error && <p className="text-sm font-medium text-destructive">{error.message?.toString()}</p>}
+      </div>
     </div>
   );
 };

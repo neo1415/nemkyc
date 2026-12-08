@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { Button } from '../ui/button';
-import { Progress } from '../ui/progress';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useFormDraftView } from '@/hooks/useFormDraft';
 import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
@@ -26,6 +25,11 @@ interface MultiStepFormProps {
   onStepChange?: (step: number) => void; // Callback when step changes
 }
 
+/**
+ * The frame around the older, hand-written forms: where the customer is ("Step 2 of 5" and a thin
+ * bar), the step's questions on one white card, and Back / Continue in reach at the bottom of a
+ * phone screen. It looks like the form engine's frame (src/formEngine/react/FormRenderer.tsx).
+ */
 const MultiStepForm: React.FC<MultiStepFormProps> = ({
   steps,
   onSubmit,
@@ -40,6 +44,18 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [isValidating, setIsValidating] = useState(false);
   const draft = useFormDraftView(formMethods);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  // Set when the customer presses Back or Continue, so the new step's title gets focus and the
+  // page starts at its top. Not set when a failed submit sends them back to a field with an error:
+  // then the field itself gets focus.
+  const moveFocusToStep = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocusToStep.current) return;
+    moveFocusToStep.current = false;
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [currentStep]);
 
   const describeValidationErrors = (errors: Record<string, any>) => {
     const messages: string[] = [];
@@ -103,10 +119,10 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     } else if (stepFieldMappings) {
       // If step field mappings are provided, validate only current step fields
       const currentStepFields = (stepFieldMappings as Record<number, string[]>)[currentStep] || [];
-      
+
       if (currentStepFields.length > 0) {
         const isValid = await formMethods.trigger(currentStepFields);
-        
+
         if (!isValid) {
           showValidationErrors();
           return;
@@ -115,15 +131,16 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     } else {
       // Fallback: validate all fields if no step mappings provided
       const isValid = await formMethods.trigger();
-      
+
       if (!isValid) {
         showValidationErrors();
         return;
       }
     }
-    
+
     if (currentStep < steps.length - 1) {
       const newStep = currentStep + 1;
+      moveFocusToStep.current = true;
       setCurrentStep(newStep);
       onStepChange?.(newStep);
     }
@@ -133,12 +150,15 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   const prevStep = () => {
     if (currentStep > 0) {
       const newStep = currentStep - 1;
+      moveFocusToStep.current = true;
       setCurrentStep(newStep);
       onStepChange?.(newStep);
     }
   };
 
-  const progress = ((currentStep + 1) / steps.length) * 100;
+  const stepNumber = currentStep + 1;
+  const progress = (stepNumber / steps.length) * 100;
+  const stepTitle = steps[currentStep]?.title;
   const isLastStep = currentStep === steps.length - 1;
   const isFirstStep = currentStep === 0;
   const canProceed = steps[currentStep]?.isValid !== false;
@@ -159,118 +179,122 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={(e) => e.preventDefault()} onChangeCapture={noteFileChosen} onDropCapture={noteFileChosen}>
-        <div className="space-y-6">
-          {/* Progress indicator */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm font-medium text-gray-700">
-              <span>Step {currentStep + 1} of {steps.length}</span>
-              <span>{Math.round(progress)}% Complete</span>
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-[#1f1a1a]">
+          {/* Where the customer is: the step number, the step's name and a thin bar. */}
+          <div className="flex flex-col gap-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-primary">Step {stepNumber} of {steps.length}</p>
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="mt-1 text-xl font-semibold tracking-tight outline-none sm:text-2xl"
+              >
+                {stepTitle}
+              </h2>
             </div>
-            <Progress value={progress} className="h-2" />
+            <div
+              role="progressbar"
+              aria-label="Form progress"
+              aria-valuemin={1}
+              aria-valuemax={steps.length}
+              aria-valuenow={stepNumber}
+              aria-valuetext={`Step ${stepNumber} of ${steps.length}${stepTitle ? `: ${stepTitle}` : ''}`}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-[#ece3df]"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
           </div>
 
-          {/* Step title */}
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-gray-900">{steps[currentStep]?.title}</h2>
-          </div>
-
-          {/* Step content */}
-          <div key={steps[currentStep]?.id} className="min-h-[400px]">
+          {/* The step's questions, on one white card. */}
+          <div
+            key={steps[currentStep]?.id}
+            className="min-w-0 rounded-2xl border border-[#ece3df] bg-white p-4 sm:p-6"
+          >
             {steps[currentStep]?.component}
           </div>
 
-      {/* Navigation buttons */}
-      <div className="flex justify-between pt-6 border-t">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={prevStep}
-          disabled={isFirstStep}
-          className="flex items-center space-x-2"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          <span>Previous</span>
-        </Button>
-
-          {isLastStep ? (
-            <Button
-              type="button"
-              onClick={async () => {
-                console.log('Submit button clicked');
-                console.log('Form errors:', formMethods.formState.errors);
-                console.log('Form values:', formMethods.getValues());
-                
-                setIsValidating(true);
-                
-                try {
-                  await formMethods.handleSubmit(
-                    async (data: Record<string, unknown>) => {
-                      console.log('Form validation passed, calling onSubmit with data:', data);
-                      await onSubmit(data);
-                      setIsValidating(false);
-                    },
-                    (errors: Record<string, unknown>) => {
-                      console.error('Form validation failed with errors:', errors);
-                      setIsValidating(false);
-                      // Take the customer back to the step with the problem, so the message sits
-                      // next to the field instead of only in a toast (audit U-04).
-                      const step = firstStepWithError(errors);
-                      if (step >= 0 && step !== currentStep) goToStep(step);
-                      showValidationErrors(errors);
-                    }
-                  )();
-                } catch (error) {
-                  console.error('Error during form submission:', error);
-                  setIsValidating(false);
-                  toast({
-                    title: 'We could not continue your submission',
-                    description: error instanceof Error
-                      ? error.message
-                      : 'Your entries are still saved. Please check your connection and try again.',
-                    variant: 'destructive'
-                  });
-                }
-              }}
-              disabled={!canProceed || isSubmitting || isValidating}
-              className="flex items-center space-x-2"
-            >
-              {isValidating ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>Validating...</span>
-                </>
-              ) : isSubmitting ? (
-                <>
-                  <svg className="animate-spin h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>Submitting...</span>
-                </>
-              ) : (
-                <span>{submitButtonText}</span>
+          {/* Back and Continue: pinned to the bottom of a phone screen, under the card on wider screens. */}
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-[#ece3df] bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="flex items-center gap-3">
+              {!isFirstStep && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={prevStep}
+                >
+                  <ChevronLeft aria-hidden />
+                  Back
+                </Button>
               )}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              onClick={nextStep}
-              disabled={!canProceed}
-              className="flex items-center space-x-2"
-            >
-              <span>Next</span>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          )}
-          </div>
-          {draft && (
-            <div className="-mt-3 text-right">
-              <DraftSavedStatus draft={draft} />
+
+              {isLastStep ? (
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={async () => {
+                    console.log('Submit button clicked');
+                    console.log('Form errors:', formMethods.formState.errors);
+                    console.log('Form values:', formMethods.getValues());
+
+                    setIsValidating(true);
+
+                    try {
+                      await formMethods.handleSubmit(
+                        async (data: Record<string, unknown>) => {
+                          console.log('Form validation passed, calling onSubmit with data:', data);
+                          await onSubmit(data);
+                          setIsValidating(false);
+                        },
+                        (errors: Record<string, unknown>) => {
+                          console.error('Form validation failed with errors:', errors);
+                          setIsValidating(false);
+                          // Take the customer back to the step with the problem, so the message sits
+                          // next to the field instead of only in a toast (audit U-04).
+                          const step = firstStepWithError(errors);
+                          if (step >= 0 && step !== currentStep) goToStep(step);
+                          showValidationErrors(errors);
+                        }
+                      )();
+                    } catch (error) {
+                      console.error('Error during form submission:', error);
+                      setIsValidating(false);
+                      toast({
+                        title: 'We could not continue your submission',
+                        description: error instanceof Error
+                          ? error.message
+                          : 'Your entries are still saved. Please check your connection and try again.',
+                        variant: 'destructive'
+                      });
+                    }
+                  }}
+                  disabled={!canProceed || isSubmitting || isValidating}
+                  aria-busy={isSubmitting || isValidating || undefined}
+                  className="ml-auto sm:ml-0"
+                >
+                  {(isValidating || isSubmitting) && (
+                    <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                  )}
+                  {isValidating ? 'Checking your answers…' : isSubmitting ? 'Sending…' : submitButtonText}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={nextStep}
+                  disabled={!canProceed}
+                  className="ml-auto sm:ml-0"
+                >
+                  Continue
+                  <ChevronRight aria-hidden />
+                </Button>
+              )}
             </div>
-          )}
+            {draft && <DraftSavedStatus draft={draft} />}
+          </div>
         </div>
       </form>
     </FormProvider>

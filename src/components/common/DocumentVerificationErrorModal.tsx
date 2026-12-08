@@ -1,5 +1,5 @@
 import React from 'react';
-import { XCircle, AlertTriangle, FileText, RefreshCw } from 'lucide-react';
+import { XCircle, AlertTriangle, FileText, RefreshCw, X } from 'lucide-react';
 
 interface DocumentVerificationError {
   code: string;
@@ -32,21 +32,21 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
   const getErrorTitle = () => {
     switch (error.code) {
       case 'OCR_FAILED':
-        return 'Could Not Read Document';
+        return 'We could not read this document';
       case 'VERIFICATION_FAILED':
-        return 'Document Verification Failed';
+        return 'This document does not match the form';
       case 'DATA_MISMATCH':
-        return 'Document Data Mismatch';
+        return 'Some details on the document are different';
       case 'UNSUPPORTED_FORMAT':
-        return 'Unsupported File Format';
+        return 'This file type cannot be used';
       case 'FILE_TOO_LARGE':
-        return 'File Too Large';
+        return 'This file is too large';
       case 'CORRUPTED_FILE':
-        return 'Corrupted File';
+        return 'This file cannot be opened';
       case 'PROCESSING_TIMEOUT':
-        return 'Processing Timeout';
+        return 'Checking the document took too long';
       default:
-        return 'Document Processing Failed';
+        return 'We could not check this document';
     }
   };
 
@@ -54,14 +54,14 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
     switch (error.code) {
       case 'OCR_FAILED':
       case 'CORRUPTED_FILE':
-        return <FileText className="w-6 h-6 text-red-500" />;
+        return <FileText className="w-6 h-6 text-[#b42318]" />;
       case 'VERIFICATION_FAILED':
       case 'DATA_MISMATCH':
-        return <XCircle className="w-6 h-6 text-red-500" />;
+        return <XCircle className="w-6 h-6 text-[#b42318]" />;
       case 'PROCESSING_TIMEOUT':
-        return <AlertTriangle className="w-6 h-6 text-yellow-500" />;
+        return <AlertTriangle className="w-6 h-6 text-[#b54708]" />;
       default:
-        return <XCircle className="w-6 h-6 text-red-500" />;
+        return <XCircle className="w-6 h-6 text-[#b42318]" />;
     }
   };
 
@@ -115,99 +115,109 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
     }
   };
 
+  const titleId = 'document-verification-error-title';
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg max-w-md w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#ece3df] bg-white text-[#1f1a1a] shadow-lg"
+      >
+        <div className="p-5 sm:p-6">
           {/* Header */}
-          <div className="flex items-start space-x-3 mb-4">
-            {getErrorIcon()}
-            <div className="flex-1">
-              <h3 className="text-lg font-semibold text-gray-900">
+          <div className="mb-4 flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fef3f2] [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
+              {getErrorIcon()}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 id={titleId} className="text-lg font-semibold leading-snug">
                 {getErrorTitle()}
               </h3>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="mt-1 text-[15px] text-[#5b5150]">
                 {error.message}
               </p>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 transition-colors"
+              aria-label="Close"
+              className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#5b5150] transition-colors hover:bg-[#f6efec] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
-              <XCircle className="w-5 h-5" />
+              <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
 
           {/* Specific field errors */}
           {error.details && error.details.length > 0 && (
             <div className="mb-4">
-              <h4 className="text-sm font-medium text-gray-900 mb-2">
-                Issues Found:
+              <h4 className="mb-2 text-sm font-semibold">
+                What did not match
               </h4>
-              <div className="space-y-2">
+              <ul className="space-y-2">
                 {error.details.map((detail, index) => (
-                  <div key={index} className="bg-red-50 border border-red-200 rounded p-3">
+                  <li key={index} className="rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
                     {detail.field && (
-                      <p className="text-sm font-medium text-red-800">
+                      <p className="text-sm font-semibold text-[#b42318]">
                         {detail.field}
                       </p>
                     )}
                     {detail.reason && (
-                      <p className="text-sm text-red-700 mt-1">
+                      <p className="mt-1 text-sm text-[#5b5150]">
                         {detail.reason}
                       </p>
                     )}
                     {detail.expected && detail.actual && (
-                      <div className="text-xs text-red-600 mt-2 space-y-1">
+                      <dl className="mt-2 space-y-1 text-[13px] text-[#5b5150]">
                         <div>
-                          <span className="font-medium">Expected:</span> {detail.expected}
+                          <dt className="inline font-semibold">Expected:</dt> <dd className="inline">{detail.expected}</dd>
                         </div>
                         <div>
-                          <span className="font-medium">Found:</span> {detail.actual}
+                          <dt className="inline font-semibold">Found:</dt> <dd className="inline">{detail.actual}</dd>
                         </div>
-                      </div>
+                      </dl>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
           {/* Helpful suggestions */}
           <div className="mb-6">
-            <h4 className="text-sm font-medium text-gray-900 mb-2">
-              What you can try:
+            <h4 className="mb-2 text-sm font-semibold">
+              What you can try
             </h4>
-            <ul className="text-sm text-gray-600 space-y-1">
+            <ul className="list-disc space-y-1 pl-5 text-[15px] text-[#5b5150] marker:text-[#8a7d7a]">
               {getHelpfulSuggestions().map((suggestion, index) => (
-                <li key={index} className="flex items-start space-x-2">
-                  <span className="text-blue-500 mt-1">•</span>
-                  <span>{suggestion}</span>
-                </li>
+                <li key={index}>{suggestion}</li>
               ))}
             </ul>
           </div>
 
           {/* Actions */}
-          <div className="flex space-x-3">
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              Close
+            </button>
             {onRetry && (
               <button
+                type="button"
                 onClick={() => {
                   onRetry();
                   onClose();
                 }}
-                className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2"
+                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-white hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
               >
-                <RefreshCw className="w-4 h-4" />
-                <span>Try Again</span>
+                <RefreshCw className="h-4 w-4" aria-hidden />
+                Try again
               </button>
             )}
-            <button
-              onClick={onClose}
-              className="flex-1 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors"
-            >
-              Close
-            </button>
           </div>
         </div>
       </div>

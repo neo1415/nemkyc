@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AlertCircle } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface VerificationMismatchModalProps {
   open: boolean;
@@ -36,65 +35,59 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
   
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            Verification Failed
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#ece3df] bg-white sm:max-w-[500px]">
+        <DialogHeader className="items-start gap-3 space-y-0 text-left">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
+            <AlertCircle className="h-5 w-5 text-[#b42318]" />
+          </div>
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">
+            Some details do not match your {identityLabel}
           </DialogTitle>
-          <DialogDescription>
-            The information you entered does not match the {identityLabel} verification records.
+          <DialogDescription className="text-[15px] text-[#5b5150]">
+            What you entered is different from the {identityLabel} records. Check the details below and correct them on the form.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <div className="space-y-4">
           {mismatches.length > 0 && (
             <div className="space-y-2">
-              <h4 className="font-medium text-sm text-destructive">
-                Fields that don't match:
+              <h4 className="text-sm font-semibold text-[#1f1a1a]">
+                Does not match
               </h4>
-              <div className="space-y-2">
+              <ul className="space-y-2">
                 {mismatches.map((mismatch, index) => (
-                  <Alert key={index} variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription className="ml-2">
-                      {mismatch}
-                    </AlertDescription>
-                  </Alert>
+                  <li key={index} className="rounded-xl border border-[#f2c4c0] bg-[#fef3f2] px-3 py-2.5 text-sm text-[#b42318]">
+                    {mismatch}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
           {warnings.length > 0 && (
             <div className="space-y-2">
-              <h4 className="font-medium text-sm text-yellow-600">
-                Warnings:
+              <h4 className="text-sm font-semibold text-[#1f1a1a]">
+                Worth checking
               </h4>
-              <div className="space-y-2">
+              <ul className="space-y-2">
                 {warnings.map((warning, index) => (
-                  <Alert key={index} className="border-yellow-500 bg-yellow-50">
-                    <AlertCircle className="h-4 w-4 text-yellow-600" />
-                    <AlertDescription className="ml-2 text-yellow-800">
-                      {warning}
-                    </AlertDescription>
-                  </Alert>
+                  <li key={index} className="rounded-xl border border-[#fedf89] bg-[#fffaeb] px-3 py-2.5 text-sm text-[#b54708]">
+                    {warning}
+                  </li>
                 ))}
-              </div>
+              </ul>
             </div>
           )}
 
-          <div className="bg-muted p-4 rounded-md">
-            <p className="text-sm text-muted-foreground">
-              Please review your entries and ensure they match the information on your {identityLabel} document exactly. 
-              If you believe this is an error, please contact support.
-            </p>
-          </div>
+          <p className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
+            Names, dates and numbers must be exactly as they are on your {identityLabel} document.
+            If you are sure they are right, contact support.
+          </p>
         </div>
 
-        <DialogFooter>
-          <Button onClick={onClose} variant="default">
-            Review Form
+        <DialogFooter className="sm:space-x-0">
+          <Button onClick={onClose} size="lg" className="w-full sm:w-auto">
+            Correct my details
           </Button>
         </DialogFooter>
       </DialogContent>

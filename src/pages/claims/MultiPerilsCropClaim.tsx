@@ -168,12 +168,12 @@ const FormField = ({ name, label, required = false, type = "text", maxLength, ..
         {...register(name)}
         className={cn(
           "w-full",
-          error && "border-red-500 focus:border-red-500"
+          error && "border-destructive focus:border-destructive"
         )}
         {...props}
       />
       {error && (
-        <p className="text-sm text-red-500">{error.message?.toString()}</p>
+        <p className="text-sm text-destructive">{error.message?.toString()}</p>
       )}
     </div>
   );
@@ -195,12 +195,12 @@ const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...prop
         {...register(name)}
         className={cn(
           "w-full min-h-[100px] resize-y",
-          error && "border-red-500 focus:border-red-500"
+          error && "border-destructive focus:border-destructive"
         )}
         {...props}
       />
-      <div className="flex justify-between text-xs text-gray-500">
-        <span>{error && <span className="text-red-500">{error.message?.toString()}</span>}</span>
+      <div className="flex justify-between text-xs text-[#5b5150]">
+        <span>{error && <span className="text-destructive">{error.message?.toString()}</span>}</span>
         <span>{maxLength} characters max</span>
       </div>
     </div>
@@ -392,7 +392,7 @@ const MultiPerilsCropClaim: React.FC = () => {
                 ))}
               </div>
               {formMethods.formState.errors.causeOfLoss && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {formMethods.formState.errors.causeOfLoss.message?.toString()}
                 </p>
               )}
@@ -436,7 +436,7 @@ const MultiPerilsCropClaim: React.FC = () => {
               <Label>
                 What type of crops were damaged <span className="required-asterisk">*</span>
               </Label>
-              <p className="text-sm text-gray-600 italic">
+              <p className="text-sm text-[#5b5150] italic">
                 If more than one type of crop please fill a different form for each of them
               </p>
               <RadioGroup
@@ -459,7 +459,7 @@ const MultiPerilsCropClaim: React.FC = () => {
                 ))}
               </RadioGroup>
               {formMethods.formState.errors.cropType && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {formMethods.formState.errors.cropType.message?.toString()}
                 </p>
               )}
@@ -492,7 +492,7 @@ const MultiPerilsCropClaim: React.FC = () => {
                 ))}
               </RadioGroup>
               {formMethods.formState.errors.cropGrowthStage && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {formMethods.formState.errors.cropGrowthStage.message?.toString()}
                 </p>
               )}
@@ -501,8 +501,8 @@ const MultiPerilsCropClaim: React.FC = () => {
             {/* Conditional Stage 1 & 2 cost fields */}
             {(formMethods.watch('cropGrowthStage') === 'First Stage (Planting)' || 
               formMethods.watch('cropGrowthStage') === 'Second Stage (Flowering)') && (
-              <div className="space-y-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <h4 className="font-semibold text-blue-800">Stage 1 & 2 Cost Details</h4>
+              <div className="space-y-4 p-4 bg-[#f3ece9] border border-[#ece3df] rounded-lg">
+                <h4 className="font-semibold text-[#1f1a1a]">Stage 1 & 2 Cost Details</h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <FormField 
                     name="costOfLandPreparation" 
@@ -545,8 +545,8 @@ const MultiPerilsCropClaim: React.FC = () => {
 
             {/* Conditional Stage 3 proportion selector */}
             {formMethods.watch('cropGrowthStage') === 'Third Stage (At maturity but before harvest time)' && (
-              <div className="space-y-3 p-4 bg-green-50 border border-green-200 rounded-lg">
-                <h4 className="font-semibold text-green-800">Stage 3 Loss Assessment</h4>
+              <div className="space-y-3 p-4 bg-[#ecfdf3] border border-[#abefc6] rounded-lg">
+                <h4 className="font-semibold text-[#067647]">Stage 3 Loss Assessment</h4>
                 <Label>
                   Proportion of Loss <span className="required-asterisk">*</span>
                 </Label>
@@ -570,7 +570,7 @@ const MultiPerilsCropClaim: React.FC = () => {
                   ))}
                 </RadioGroup>
                 {formMethods.formState.errors.proportionOfLoss && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {formMethods.formState.errors.proportionOfLoss.message?.toString()}
                   </p>
                 )}
@@ -578,8 +578,8 @@ const MultiPerilsCropClaim: React.FC = () => {
             )}
 
             {/* General Claim Information - moved here from separate section */}
-            <div className="space-y-4 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-              <h4 className="font-semibold text-gray-800">General Claim Information</h4>
+            <div className="space-y-4 p-4 bg-[#fbf8f6] border border-[#ece3df] rounded-lg">
+              <h4 className="font-semibold text-[#1f1a1a]">General Claim Information</h4>
               <FormField 
                 name="areaAffected" 
                 label="Area affected (hectares)" 
@@ -629,7 +629,7 @@ const MultiPerilsCropClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 p-4 rounded-lg">
+            <div className="bg-white border border-[#ece3df] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -660,7 +660,7 @@ const MultiPerilsCropClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -699,19 +699,13 @@ const MultiPerilsCropClaim: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-yellow-50 via-white to-amber-50 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <Card className="shadow-xl border-t-4 border-t-yellow-600">
-          <CardHeader className="text-center space-y-2 bg-gradient-to-r from-yellow-600 to-amber-600 text-white rounded-t-lg">
-            <div className="flex justify-center mb-2">
-              <Wheat className="h-12 w-12" />
-            </div>
-            <CardTitle className="text-3xl font-bold">Multi-Perils Crop Insurance</CardTitle>
-            <CardDescription className="text-yellow-100 text-lg">
-              Claim Form
-            </CardDescription>
+    <div className="min-h-screen px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+          <CardHeader className="mb-6 space-y-1 p-0 text-left">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Multi-Perils Crop Insurance Claim</h1>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="p-0">
             <MultiStepForm
               steps={steps}
               onSubmit={formMethods.handleSubmit(onFinalSubmit)}
@@ -738,7 +732,7 @@ const MultiPerilsCropClaim: React.FC = () => {
         formType="Multi-Perils Crop Insurance Claim"
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -747,28 +741,28 @@ const MultiPerilsCropClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy & Insured Details</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Policy Number:</span>
-                    <p className="text-gray-900">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Policy Number:</span>
+                    <p className="text-[#1f1a1a]">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Name of the Insured:</span>
-                    <p className="text-gray-900">{data.nameOfInsured || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Name of the Insured:</span>
+                    <p className="text-[#1f1a1a]">{data.nameOfInsured || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Farm Name and Address:</span>
-                    <p className="text-gray-900">{data.farmNameAndAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Farm Name and Address:</span>
+                    <p className="text-[#1f1a1a]">{data.farmNameAndAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Phone Number:</span>
-                    <p className="text-gray-900">{data.phoneNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Phone Number:</span>
+                    <p className="text-[#1f1a1a]">{data.phoneNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Loss Period From:</span>
-                    <p className="text-gray-900">{data.lossDateFrom ? format(new Date(data.lossDateFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Loss Period From:</span>
+                    <p className="text-[#1f1a1a]">{data.lossDateFrom ? format(new Date(data.lossDateFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Loss Period To:</span>
-                    <p className="text-gray-900">{data.lossDateTo ? format(new Date(data.lossDateTo), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Loss Period To:</span>
+                    <p className="text-[#1f1a1a]">{data.lossDateTo ? format(new Date(data.lossDateTo), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -778,24 +772,24 @@ const MultiPerilsCropClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Cause of Loss</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Cause of Loss:</span>
-                    <p className="text-gray-900">{data.causeOfLoss ? data.causeOfLoss.join(', ') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Cause of Loss:</span>
+                    <p className="text-[#1f1a1a]">{data.causeOfLoss ? data.causeOfLoss.join(', ') : 'Not provided'}</p>
                   </div>
                   {data.pestDiseaseSpecification && (
                     <div>
-                      <span className="font-medium text-gray-600">Pest/Disease Specification:</span>
-                      <p className="text-gray-900">{data.pestDiseaseSpecification}</p>
+                      <span className="font-medium text-[#5b5150]">Pest/Disease Specification:</span>
+                      <p className="text-[#1f1a1a]">{data.pestDiseaseSpecification}</p>
                     </div>
                   )}
                   {data.otherCauseExplanation && (
                     <div>
-                      <span className="font-medium text-gray-600">Other Cause Explanation:</span>
-                      <p className="text-gray-900">{data.otherCauseExplanation}</p>
+                      <span className="font-medium text-[#5b5150]">Other Cause Explanation:</span>
+                      <p className="text-[#1f1a1a]">{data.otherCauseExplanation}</p>
                     </div>
                   )}
                   <div>
-                    <span className="font-medium text-gray-600">Loss Description:</span>
-                    <p className="text-gray-900">{data.lossDescription || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Loss Description:</span>
+                    <p className="text-[#1f1a1a]">{data.lossDescription || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -805,32 +799,32 @@ const MultiPerilsCropClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Claim Details</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Crop Type:</span>
-                    <p className="text-gray-900">{data.cropType || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Crop Type:</span>
+                    <p className="text-[#1f1a1a]">{data.cropType || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Crop Growth Stage:</span>
-                    <p className="text-gray-900">{data.cropGrowthStage || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Crop Growth Stage:</span>
+                    <p className="text-[#1f1a1a]">{data.cropGrowthStage || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Area Affected:</span>
-                    <p className="text-gray-900">{data.areaAffected || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Area Affected:</span>
+                    <p className="text-[#1f1a1a]">{data.areaAffected || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Claim Estimate:</span>
-                    <p className="text-gray-900">{formatNaira(data.claimEstimate)}</p>
+                    <span className="font-medium text-[#5b5150]">Claim Estimate:</span>
+                    <p className="text-[#1f1a1a]">{formatNaira(data.claimEstimate)}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Estimated Area of Damage:</span>
-                    <p className="text-gray-900">{data.estimatedAreaOfDamage || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Estimated Area of Damage:</span>
+                    <p className="text-[#1f1a1a]">{data.estimatedAreaOfDamage || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Previous Loss Particulars:</span>
-                    <p className="text-gray-900">{data.previousLossParticulars || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Previous Loss Particulars:</span>
+                    <p className="text-[#1f1a1a]">{data.previousLossParticulars || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Contact Details at Loss Premises:</span>
-                    <p className="text-gray-900">{data.contactDetailsAtLossPremises || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Contact Details at Loss Premises:</span>
+                    <p className="text-[#1f1a1a]">{data.contactDetailsAtLossPremises || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -840,26 +834,26 @@ const MultiPerilsCropClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Data Privacy Agreement:</span>
-                    <p className="text-gray-900">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Data Privacy Agreement:</span>
+                    <p className="text-[#1f1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Declaration Acceptance:</span>
-                    <p className="text-gray-900">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Declaration Acceptance:</span>
+                    <p className="text-[#1f1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Digital Signature:</span>
-                    <p className="text-gray-900">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Digital Signature:</span>
+                    <p className="text-[#1f1a1a]">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
               
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                    <p className="text-sm text-yellow-700 mt-1">
+                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                    <p className="text-sm text-[#b54708] mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                     </p>
                   </div>

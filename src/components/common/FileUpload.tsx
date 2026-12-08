@@ -1,7 +1,6 @@
 
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { Button } from '../ui/button';
-import { Card, CardContent } from '../ui/card';
 import { Upload, File, X, Check, AlertCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { toast } from '@/hooks/use-toast';
@@ -14,6 +13,9 @@ import {
   isAllowedFile,
   mimeTypesForAccept,
 } from '@/config/filePolicy';
+
+const formatFileSize = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 interface FileUploadProps {
   onFileSelect: (file: File) => void;
@@ -41,6 +43,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
   documentType = 'document'
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputId = `file-${useId().replace(/:/g, '')}`;
   const [dragOver, setDragOver] = useState(false);
 
   const maxSize = Math.min(
@@ -164,6 +167,14 @@ const FileUpload: React.FC<FileUploadProps> = ({
   };
 
   const fileName = getFileName();
+  const fileSize = currentFile && typeof currentFile === 'object' && 'size' in currentFile
+    ? formatFileSize(currentFile.size)
+    : null;
+  const formats = accept
+    .split(',')
+    .map(v => v.trim().replace(/^\./, '').toUpperCase())
+    .filter(Boolean)
+    .join(', ');
 
   const removeFile = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -173,66 +184,71 @@ const FileUpload: React.FC<FileUploadProps> = ({
   return (
     <div className="space-y-2">
       {label && (
-        <label className="text-sm font-medium text-gray-700">
-          {label} {required && <span className="text-red-500">*</span>}
+        <label htmlFor={inputId} className="block text-sm font-medium text-[#1f1a1a]">
+          {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
+          {required && <span className="sr-only"> (required)</span>}
         </label>
       )}
-      
-      <Card className={cn(
-        "border-2 border-dashed transition-colors",
-        dragOver ? "border-red-900 bg-red-50" : "border-gray-300",
-        error ? "border-red-500" : ""
-      )}>
-        <CardContent className="p-6">
-          {fileName ? (
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <File className="h-5 w-5 text-red-900" />
-                <span className="text-sm font-medium text-gray-900">{fileName}</span>
-                <Check className="h-4 w-4 text-green-600" />
-              </div>
-              {onFileRemove && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={removeFile}
-                  className="h-8 w-8 p-0"
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div
-              className="text-center"
-              onDrop={handleDrop}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
+
+      {fileName ? (
+        <div className={cn(
+          "flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5",
+          error ? "border-destructive" : "border-[#d9cfcb]"
+        )}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3ece9]" aria-hidden>
+            <File className="h-4 w-4 text-[#5b5150]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-medium text-[#1f1a1a]">{fileName}</p>
+            <p className="flex items-center gap-1 text-[13px] text-[#5b5150]">
+              <Check className="h-3.5 w-3.5 text-[#067647]" aria-hidden />
+              {fileSize ? `${fileSize} · ready to send` : 'Attached'}
+            </p>
+          </div>
+          {onFileRemove && (
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={removeFile}
+              className="min-h-[44px] shrink-0 px-3 text-primary hover:bg-[#f6efec] hover:text-primary"
             >
-              <Upload className="mx-auto h-12 w-12 text-gray-400" />
-              <div className="mt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  Choose File
-                </Button>
-                <p className="mt-2 text-sm text-gray-600">
-                  or drag and drop your file here
-                </p>
-                <p className="mt-1 text-xs text-gray-500">
-                  Max size: {maxSize}MB. Supported: {accept}
-                </p>
-              </div>
-            </div>
+              <X aria-hidden />
+              Remove<span className="sr-only"> {fileName}</span>
+            </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition-colors sm:flex-row sm:text-left",
+            dragOver ? "border-primary bg-[#f8e9e9]" : "border-[#d9cfcb]",
+            error ? "border-destructive bg-[#fef3f2]" : ""
+          )}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+        >
+          <Upload className="h-6 w-6 shrink-0 text-[#5b5150]" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium text-[#1f1a1a]">Take a photo or choose a file</p>
+            <p className="mt-0.5 text-[13px] text-[#5b5150]">
+              {formats} · up to {maxSize} MB · or drag it here
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+            className="min-h-[44px] shrink-0"
+          >
+            Choose file
+          </Button>
+        </div>
+      )}
 
       <input
         ref={fileInputRef}
+        id={inputId}
         type="file"
         accept={accept}
         onChange={(e) => handleFileSelect(e.target.files)}
@@ -240,7 +256,10 @@ const FileUpload: React.FC<FileUploadProps> = ({
       />
 
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p role="alert" className="flex items-center gap-1.5 text-sm font-medium text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
+          {error}
+        </p>
       )}
     </div>
   );

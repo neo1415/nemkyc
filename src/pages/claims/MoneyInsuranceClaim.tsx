@@ -669,7 +669,7 @@ const MoneyInsuranceClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -700,7 +700,7 @@ const MoneyInsuranceClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -747,12 +747,12 @@ const MoneyInsuranceClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -761,21 +761,18 @@ const MoneyInsuranceClaim: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <DollarSign className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Money Insurance Claim Form</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Money Insurance Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Please provide accurate information about your money insurance claim
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
 
-              <CardContent>
+              <CardContent className="p-0">
                 <MultiStepForm
                   steps={steps}
                   onSubmit={onFinalSubmit}
@@ -794,8 +791,8 @@ const MoneyInsuranceClaim: React.FC = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

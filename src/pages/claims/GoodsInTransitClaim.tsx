@@ -1689,7 +1689,7 @@ const GoodsInTransitClaim: React.FC = () => {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                   />
                   {uploadedFiles.carriageConditionDocument && (
-                    <div className="text-sm text-green-600">
+                    <div className="text-sm text-[#067647]">
                       {uploadedFiles.carriageConditionDocument.name}
                     </div>
                   )}
@@ -1870,9 +1870,9 @@ const GoodsInTransitClaim: React.FC = () => {
   if (showSuccess) {
     return (
       <div className="max-w-md mx-auto text-center p-6">
-        <div className="bg-green-50 rounded-lg p-6 mb-6">
-          <h2 className="text-2xl font-bold text-green-800 mb-2">Claim Submitted Successfully!</h2>
-          <p className="text-green-600">
+        <div className="bg-[#ecfdf3] rounded-lg p-6 mb-6">
+          <h2 className="text-2xl font-bold text-[#067647] mb-2">Claim Submitted Successfully!</h2>
+          <p className="text-[#067647]">
             Your goods-in-transit claim has been submitted and you'll receive a confirmation email shortly.
           </p>
         </div>
@@ -1884,13 +1884,13 @@ const GoodsInTransitClaim: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <div className="mx-auto mb-8 max-w-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
             Goods-in-Transit Insurance Claim
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             Please fill out all required information accurately
           </p>
         </div>
@@ -1944,7 +1944,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 <div>
                   <h3 className="font-semibold mb-2">Goods Items</h3>
                   {watchedValues.goodsItems.map((item: any, index: number) => (
-                    <div key={index} className="text-sm mb-2 p-2 bg-gray-50 rounded">
+                    <div key={index} className="text-sm mb-2 p-2 bg-[#fbf8f6] rounded">
                       <div>Quantity: {item.quantity}</div>
                       <div>Description: {item.description}</div>
                       <div>Value: ₦{item.value?.toLocaleString()}</div>

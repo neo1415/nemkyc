@@ -55,17 +55,17 @@ const CompleteFormReview: React.FC<CompleteFormReviewProps> = ({ formData }) => 
     .filter(([key, value]) => !key.startsWith('_') && !INTERNAL_FIELDS.has(key) && !isEmpty(value));
 
   if (fields.length === 0) {
-    return <p className="py-6 text-center text-sm text-muted-foreground">No information to review.</p>;
+    return <p className="py-6 text-center text-[15px] text-[#5b5150]">There are no answers to show yet.</p>;
   }
 
   return (
-    <section className="my-4 rounded-lg border bg-white p-4" aria-label="Complete submission summary">
-      <h3 className="mb-3 text-base font-semibold text-gray-900">All entered information</h3>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+    <section className="my-4 rounded-2xl border border-[#ece3df] bg-white" aria-label="Complete submission summary">
+      <h3 className="border-b border-[#ece3df] px-4 py-3 text-base font-semibold text-[#1f1a1a]">Everything you entered</h3>
+      <dl className="divide-y divide-[#ece3df] px-4">
         {fields.map(([key, value]) => (
-          <div key={key} className="min-w-0 border-b pb-2 last:border-b-0">
-            <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">{humanize(key)}</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-900">{formatValue(value)}</dd>
+          <div key={key} className="grid min-w-0 grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-6">
+            <dt className="text-sm text-[#5b5150]">{humanize(key)}</dt>
+            <dd className="whitespace-pre-wrap break-words text-[15px] text-[#1f1a1a]">{formatValue(value)}</dd>
           </div>
         ))}
       </dl>

@@ -19,45 +19,40 @@ interface ErrorModalProps {
   error?: Error | string;
 }
 
+/** Says a form could not be sent, in plain words, and that what was typed is still on the page. */
 export const ErrorModal: React.FC<ErrorModalProps> = ({
   isOpen,
   onClose,
-  title = 'Submission Failed',
+  title = 'Your form was not sent',
   message,
   error,
 }) => {
-  const errorMessage = message || (error instanceof Error ? error.message : error) || 'An unexpected error occurred. Please try again.';
+  const errorMessage = message || (error instanceof Error ? error.message : error) || 'Something went wrong on our side. Your answers are still on the page, so you can try again.';
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-              <AlertCircle className="h-6 w-6 text-red-600" />
-            </div>
-            <DialogTitle className="text-xl">{title}</DialogTitle>
+      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+        <DialogHeader className="items-start gap-3 space-y-0 text-left">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
+            <AlertCircle className="h-5 w-5 text-[#b42318]" />
           </div>
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">{title}</DialogTitle>
+          <DialogDescription className="text-[15px] leading-relaxed text-[#5b5150]">
+            {errorMessage}
+          </DialogDescription>
         </DialogHeader>
-        <DialogDescription className="text-base text-gray-700 pt-4">
-          {errorMessage}
-        </DialogDescription>
-        <DialogFooter className="sm:justify-center pt-4">
-          <Button
-            onClick={onClose}
-            className="w-full sm:w-auto"
-            variant="default"
-          >
-            Close
+        <DialogFooter className="flex-col gap-3 sm:flex-col sm:space-x-0">
+          <Button onClick={onClose} size="lg" className="w-full">
+            Back to the form
           </Button>
+          {/* Opens in a new tab so the form behind this message keeps what was typed. */}
+          <p className="text-center text-sm text-[#5b5150]">
+            Keeps happening?{' '}
+            <a href={reportProblemPath(window.location.pathname)} target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+              Report a problem
+            </a>
+          </p>
         </DialogFooter>
-        {/* Opens in a new tab so the form behind this message keeps what was typed. */}
-        <p className="text-center text-sm text-gray-600">
-          Keeps happening?{' '}
-          <a href={reportProblemPath(window.location.pathname)} target="_blank" rel="noopener" className="font-semibold text-primary underline">
-            Report a problem
-          </a>
-        </p>
       </DialogContent>
     </Dialog>
   );

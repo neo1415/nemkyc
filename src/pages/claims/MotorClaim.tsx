@@ -441,7 +441,7 @@ const MotorClaim: React.FC = () => {
             </FormSelect>
             
             {formMethods.watch('policeReported') === 'yes' && (
-              <div className="space-y-4 border-l-4 border-blue-500 pl-4">
+              <div className="space-y-4 border-l-4 border-primary pl-4">
                 <FormTextarea name="policeStationDetails" label="Police Station Details" required />
                 
                 <FileUpload
@@ -464,9 +464,9 @@ const MotorClaim: React.FC = () => {
                 <p className="text-sm text-muted-foreground">
                   Upload the police report if you have it (optional).
                 </p>
-                <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-md">
-                  <Info className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                  <p className="text-sm text-amber-700">
+                <div className="flex items-start gap-2 p-3 bg-[#fffaeb] border border-[#fedf89] rounded-md">
+                  <Info className="h-4 w-4 text-[#b54708] mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-[#b54708]">
                     Please note that police report is required for accidents involving bodily injury or death.
                   </p>
                 </div>
@@ -572,7 +572,7 @@ const MotorClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 p-4 rounded-lg">
+            <div className="bg-white border border-[#ece3df] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -603,7 +603,7 @@ const MotorClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -643,12 +643,11 @@ const MotorClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-white py-8">
-        <div className="max-w-4xl mx-auto px-4">
-          <div className="text-center mb-8">
-            <Car className="h-12 w-12 text-primary mx-auto mb-4" />
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Motor Insurance Claim</h1>
-            <p className="text-gray-600">Submit your motor insurance claim quickly and easily</p>
+      <div className="min-h-screen pb-16 pt-8">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-0">
+          <div className="mx-auto mb-8 max-w-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Motor Insurance Claim</h1>
+            <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">Submit your motor insurance claim quickly and easily</p>
           </div>
 
           <MultiStepForm 
@@ -674,7 +673,7 @@ const MotorClaim: React.FC = () => {
           onConfirm={confirmSubmit}
           isSubmitting={isSubmitting}
           renderSummary={(data) => {
-            if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+            if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
             
             return (
               <div className="space-y-6">
@@ -683,20 +682,20 @@ const MotorClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Insured Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Surname:</span>
-                    <p className="text-gray-900">{data.insuredSurname || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Surname:</span>
+                    <p className="text-[#1f1a1a]">{data.insuredSurname || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">First Name:</span>
-                    <p className="text-gray-900">{data.insuredFirstName || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">First Name:</span>
+                    <p className="text-[#1f1a1a]">{data.insuredFirstName || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Phone Number:</span>
-                    <p className="text-gray-900">{data.phone || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Phone Number:</span>
+                    <p className="text-[#1f1a1a]">{data.phone || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Email:</span>
-                    <p className="text-gray-900">{data.email || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Email:</span>
+                    <p className="text-[#1f1a1a]">{data.email || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -706,24 +705,24 @@ const MotorClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Vehicle Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Registration Number:</span>
-                    <p className="text-gray-900">{data.registrationNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Registration Number:</span>
+                    <p className="text-[#1f1a1a]">{data.registrationNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Policy Number:</span>
-                    <p className="text-gray-900">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Policy Number:</span>
+                    <p className="text-[#1f1a1a]">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Cover Period From:</span>
-                    <p className="text-gray-900">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Cover Period From:</span>
+                    <p className="text-[#1f1a1a]">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Cover Period To:</span>
-                    <p className="text-gray-900">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Cover Period To:</span>
+                    <p className="text-[#1f1a1a]">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Trailer Attached:</span>
-                    <p className="text-gray-900 capitalize">{data.trailerAttached || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Trailer Attached:</span>
+                    <p className="text-[#1f1a1a] capitalize">{data.trailerAttached || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -733,38 +732,38 @@ const MotorClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Incident Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Incident Location:</span>
-                    <p className="text-gray-900">{data.incidentLocation || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Incident Location:</span>
+                    <p className="text-[#1f1a1a]">{data.incidentLocation || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Incident Date:</span>
-                    <p className="text-gray-900">{data.incidentDate ? format(new Date(data.incidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Incident Date:</span>
+                    <p className="text-[#1f1a1a]">{data.incidentDate ? format(new Date(data.incidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Incident Time:</span>
-                    <p className="text-gray-900">{data.incidentTime || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Incident Time:</span>
+                    <p className="text-[#1f1a1a]">{data.incidentTime || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Police Reported:</span>
-                    <p className="text-gray-900 capitalize">{data.policeReported || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Police Reported:</span>
+                    <p className="text-[#1f1a1a] capitalize">{data.policeReported || 'Not provided'}</p>
                   </div>
                   {data.policeReported === 'yes' && (
                     <>
                       <div className="md:col-span-2">
-                        <span className="font-medium text-gray-600">Police Station Details:</span>
-                        <p className="text-gray-900">{data.policeStationDetails || 'Not provided'}</p>
+                        <span className="font-medium text-[#5b5150]">Police Station Details:</span>
+                        <p className="text-[#1f1a1a]">{data.policeStationDetails || 'Not provided'}</p>
                       </div>
                       {uploadedFiles.policeReport && (
                         <div className="md:col-span-2">
-                          <span className="font-medium text-gray-600">Police Report:</span>
-                          <p className="text-gray-900">{uploadedFiles.policeReport.name}</p>
+                          <span className="font-medium text-[#5b5150]">Police Report:</span>
+                          <p className="text-[#1f1a1a]">{uploadedFiles.policeReport.name}</p>
                         </div>
                       )}
                     </>
                   )}
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Incident Description:</span>
-                    <p className="text-gray-900">{data.incidentDescription || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Incident Description:</span>
+                    <p className="text-[#1f1a1a]">{data.incidentDescription || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -775,33 +774,33 @@ const MotorClaim: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Other Vehicle Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-gray-600">Registration Number:</span>
-                      <p className="text-gray-900">{data.otherVehicleRegNumber || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Registration Number:</span>
+                      <p className="text-[#1f1a1a]">{data.otherVehicleRegNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Make:</span>
-                      <p className="text-gray-900">{data.otherVehicleMake || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Make:</span>
+                      <p className="text-[#1f1a1a]">{data.otherVehicleMake || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Driver Name:</span>
-                      <p className="text-gray-900">{data.otherDriverName || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Driver Name:</span>
+                      <p className="text-[#1f1a1a]">{data.otherDriverName || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Driver Phone:</span>
-                      <p className="text-gray-900">{data.otherDriverPhone || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Driver Phone:</span>
+                      <p className="text-[#1f1a1a]">{data.otherDriverPhone || 'Not provided'}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <span className="font-medium text-gray-600">Driver Address:</span>
-                      <p className="text-gray-900">{data.otherDriverAddress || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Driver Address:</span>
+                      <p className="text-[#1f1a1a]">{data.otherDriverAddress || 'Not provided'}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <span className="font-medium text-gray-600">Injury/Damage to Other Vehicle:</span>
-                      <p className="text-gray-900">{data.otherVehicleInjuryDamage || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Injury/Damage to Other Vehicle:</span>
+                      <p className="text-[#1f1a1a]">{data.otherVehicleInjuryDamage || 'Not provided'}</p>
                     </div>
                     {uploadedFiles.thirdPartyDamagePhotos && (
                       <div className="md:col-span-2">
-                        <span className="font-medium text-gray-600">Third Party Damage Photos:</span>
-                        <p className="text-gray-900">{uploadedFiles.thirdPartyDamagePhotos.name}</p>
+                        <span className="font-medium text-[#5b5150]">Third Party Damage Photos:</span>
+                        <p className="text-[#1f1a1a]">{uploadedFiles.thirdPartyDamagePhotos.name}</p>
                       </div>
                     )}
                   </div>
@@ -813,20 +812,20 @@ const MotorClaim: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Eye Witnesses</h3>
                   {data.witnesses.map((witness: any, index: number) => (
-                    <div key={index} className="border-l-4 border-blue-200 pl-4 mb-4">
-                      <h4 className="font-medium text-gray-800 mb-2">Witness {index + 1}</h4>
+                    <div key={index} className="border-l-4 border-[#ece3df] pl-4 mb-4">
+                      <h4 className="font-medium text-[#1f1a1a] mb-2">Witness {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-gray-600">Name:</span>
-                          <p className="text-gray-900">{witness.name || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Name:</span>
+                          <p className="text-[#1f1a1a]">{witness.name || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Phone:</span>
-                          <p className="text-gray-900">{witness.phone || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Phone:</span>
+                          <p className="text-[#1f1a1a]">{witness.phone || 'Not provided'}</p>
                         </div>
                         <div className="md:col-span-2">
-                          <span className="font-medium text-gray-600">Address:</span>
-                          <p className="text-gray-900">{witness.address || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Address:</span>
+                          <p className="text-[#1f1a1a]">{witness.address || 'Not provided'}</p>
                         </div>
                       </div>
                     </div>
@@ -839,26 +838,26 @@ const MotorClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Data Privacy Agreement:</span>
-                    <p className="text-gray-900">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Data Privacy Agreement:</span>
+                    <p className="text-[#1f1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Declaration Acceptance:</span>
-                    <p className="text-gray-900">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Declaration Acceptance:</span>
+                    <p className="text-[#1f1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Digital Signature:</span>
-                    <p className="text-gray-900">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Digital Signature:</span>
+                    <p className="text-[#1f1a1a]">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
               
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                    <p className="text-sm text-yellow-700 mt-1">
+                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                    <p className="text-sm text-[#b54708] mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                     </p>
                   </div>

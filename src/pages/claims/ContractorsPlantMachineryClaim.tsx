@@ -569,7 +569,7 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
         <FormProvider {...formMethods}>
           <div className="space-y-6">
             {plantFields.map((field, index) => (
-              <Card key={field.id} className="p-6 bg-gray-50/50">
+              <Card key={field.id} className="p-6 bg-[#fbf8f6]">
                 <div className="flex justify-between items-center mb-6">
                   <h4 className="text-lg font-semibold text-primary">Plant/Machinery Item {index + 1}</h4>
                   {plantFields.length > 1 && (
@@ -726,8 +726,8 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
             />
             
             {watchedValues.thirdPartyInvolved && (
-              <div className="space-y-4 p-4 bg-blue-50 rounded-lg">
-                <h4 className="font-semibold text-blue-900">Third Party Details</h4>
+              <div className="space-y-4 p-4 bg-[#f3ece9] rounded-lg">
+                <h4 className="font-semibold text-[#1f1a1a]">Third Party Details</h4>
                 <FormField name="thirdPartyName" label="Third Party Name" required />
                 <FormTextarea name="thirdPartyAddress" label="Third Party Address" required />
                 <FormField name="thirdPartyInsurer" label="Third Party Insurer" required />
@@ -812,12 +812,12 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
     //           </div>
     //         </div>
 
-    //         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+    //         <div className="bg-[#fffaeb] border border-[#fedf89] rounded-lg p-4">
     //           <div className="flex items-start space-x-3">
-    //             <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+    //             <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
     //             <div>
-    //               <h4 className="font-semibold text-yellow-800">Document Guidelines</h4>
-    //               <ul className="text-sm text-yellow-700 mt-1 list-disc list-inside space-y-1">
+    //               <h4 className="font-semibold text-[#b54708]">Document Guidelines</h4>
+    //               <ul className="text-sm text-[#b54708] mt-1 list-disc list-inside space-y-1">
     //                 <li>Maximum file size: 10MB per file</li>
     //                 <li>Accepted formats: PDF, JPG, JPEG, PNG, DOC, DOCX</li>
     //                 <li>Clear, legible photos/scans work best</li>
@@ -836,16 +836,16 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-6 rounded-lg">
+            <div className="bg-[#fbf8f6] p-6 rounded-lg">
               <h3 className="text-lg font-semibold mb-4">Data Privacy</h3>
-              <div className="text-sm text-gray-700 space-y-3">
+              <div className="text-sm text-[#5b5150] space-y-3">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
                 <p>ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.</p>
                 <p>iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.</p>
               </div>
             </div>
             
-            <div className="bg-blue-50 p-6 rounded-lg">
+            <div className="bg-[#f3ece9] p-6 rounded-lg">
               <h3 className="text-lg font-semibold mb-4">Declaration</h3>
               <div className="text-sm text-grey-800 space-y-3">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -882,11 +882,11 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 {/*                 <div>
                   <Label>Place</Label>
-                  <Input value="Nigeria" disabled className="bg-gray-50" />
+                  <Input value="Nigeria" disabled className="bg-[#fbf8f6]" />
                 </div> */}
                 <div>
                   <Label>Date</Label>
-                  <Input value={new Date().toISOString().split('T')[0]} disabled className="bg-gray-50" />
+                  <Input value={new Date().toISOString().split('T')[0]} disabled className="bg-[#fbf8f6]" />
                 </div>
               </div>
             </div>
@@ -898,12 +898,12 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -912,21 +912,18 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <Settings className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Contractors Plant & Machinery Claim</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Contractors Plant & Machinery Claim</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your claim for contractors plant and machinery insurance
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
 
-              <CardContent>
+              <CardContent className="p-0">
                 <MultiStepForm
                   steps={steps}
                   onSubmit={onFinalSubmit}
@@ -945,8 +942,8 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Contractors Claim Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-              <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+              <p className="text-sm text-[#b54708] mt-1">
                 Please review all information carefully before submitting. Once submitted, you cannot modify your claim details. Uploaded documents will be processed with your claim.
               </p>
             </DialogHeader>

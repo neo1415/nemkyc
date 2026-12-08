@@ -33,24 +33,25 @@ const AuthRequiredSubmit: React.FC<AuthRequiredSubmitProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Sign Up Required</DialogTitle>
-          <DialogDescription>
-            To submit your {formType} form, you need to create an account. 
-            Your form data will be saved and submitted once you complete the registration.
+      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">Create an account to send this form</DialogTitle>
+          <DialogDescription className="text-[15px] text-[#5b5150]">
+            To send your {formType} form, create an account first.
+            Your answers are kept, and the form is sent as soon as your account is ready.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col space-y-4 pt-4">
-          <Button onClick={onProceedToSignup} className="w-full">
-            Create Account & Submit Form
+        <div className="flex flex-col gap-2 pt-2">
+          <Button onClick={onProceedToSignup} size="lg" className="w-full">
+            Create account and send
           </Button>
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
+            size="lg"
             onClick={onClose}
             className="w-full"
           >
-            Continue Editing Form
+            Keep editing
           </Button>
         </div>
       </DialogContent>

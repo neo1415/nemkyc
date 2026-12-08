@@ -36,7 +36,10 @@ const VerifiedDocumentUpload: React.FC<VerifiedDocumentUploadProps> = ({
 
   return (
     <div className="space-y-2">
-      <Label>{label} {required && <span className="required-asterisk">*</span>}</Label>
+      <Label className="text-[#1f1a1a]">
+        {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
+        {required && <span className="sr-only"> (required)</span>}
+      </Label>
       <DocumentUploadSection
         formId={formId}
         documentType={documentType}
@@ -76,7 +79,7 @@ const VerifiedDocumentUpload: React.FC<VerifiedDocumentUploadProps> = ({
           formMethods.setValue(resultField, null);
         }}
       />
-      {error && <p className="text-sm text-destructive">{error.message?.toString()}</p>}
+      {error && <p role="alert" className="text-sm font-medium text-destructive">{error.message?.toString()}</p>}
     </div>
   );
 };

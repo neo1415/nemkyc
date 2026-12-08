@@ -1,303 +1,162 @@
-
-import React, { useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { Button } from '../../components/ui/button';
-import { Car, Shield, Users, Building, ArrowRight, UserCheck, Home, DollarSign, FileText, AlertTriangle, Flame, Truck, Wrench, AlertCircle, Copy, Check, GraduationCap, Plane, Zap, Wheat, Beef, Bird, Fish } from 'lucide-react';
+import { Search, SearchX, X } from 'lucide-react';
+import { PageHeader, EmptyState } from '../../components/common/States';
+import { FormListGroup, FormListHelp, FormListPage, type FormListItem } from '../../components/common/FormList';
+
+type ClaimGroup = { id: string; title: string; items: FormListItem[] };
+
+// Every claim form, grouped the way customers think about their policy. Each path is a route in App.tsx.
+const CLAIM_GROUPS: ClaimGroup[] = [
+  {
+    id: 'motor-personal',
+    title: 'Motor and personal accident',
+    items: [
+      { id: 'motor', title: 'Motor', path: '/claims/motor', description: 'Damage to your vehicle, an accident or theft.' },
+      { id: 'group-personal-accident', title: 'Group personal accident', path: '/claims/group-personal-accident', description: 'Injury or death of someone covered by a group personal accident policy.' },
+    ],
+  },
+  {
+    id: 'property',
+    title: 'Property',
+    items: [
+      { id: 'burglary', title: 'Burglary, housebreaking and larceny', path: '/claims/burglary', description: 'Property stolen in a burglary, break-in or theft.' },
+      { id: 'fire-special-perils', title: 'Fire and special perils', path: '/claims/fire-special-perils', description: 'Damage from fire or another peril named in your policy.' },
+      { id: 'all-risk', title: 'All risk', path: '/claims/all-risk', description: 'Loss of or damage to items covered by an all risk policy.' },
+      { id: 'nem-home-protection', title: 'NEM Home Protection Policy', path: '/claims/nem-home-protection', description: 'Damage to your home or its contents.' },
+      { id: 'rent-assurance', title: 'Rent assurance', path: '/claims/rent-assurance', description: 'Rent a tenant has not paid, under a rent assurance policy.' },
+    ],
+  },
+  {
+    id: 'business-liability',
+    title: 'Business and liability',
+    items: [
+      { id: 'professional-indemnity', title: 'Professional indemnity', path: '/claims/professional-indemnity', description: 'A claim against you for an error or omission in your professional work.' },
+      { id: 'public-liability', title: 'Public liability', path: '/claims/public-liability', description: 'Injury to someone, or damage to their property, that you may be liable for.' },
+      { id: 'employers-liability', title: 'Employers liability', path: '/claims/employers-liability', description: 'An employee injured at work.' },
+      { id: 'combined-gpa-employers-liability', title: 'Combined GPA and employers liability', path: '/claims/combined-gpa-employers-liability', description: 'A claim under a combined group personal accident and employers liability policy.' },
+      { id: 'money-insurance', title: 'Money insurance', path: '/claims/money-insurance', description: 'Money lost in transit or stolen from your premises or safe.' },
+      { id: 'goods-in-transit', title: 'Goods in transit', path: '/claims/goods-in-transit', description: 'Goods lost or damaged while being moved.' },
+      { id: 'contractors-plant-machinery', title: 'Contractors, plant and machinery', path: '/claims/contractors-plant-machinery', description: 'Damage to or theft of contractors’ equipment and machinery.' },
+      { id: 'fidelity-guarantee', title: 'Fidelity guarantee', path: '/claims/fidelity-guarantee', description: 'Money or goods lost through an employee’s dishonesty.' },
+    ],
+  },
+  {
+    id: 'agriculture',
+    title: 'Agriculture',
+    items: [
+      { id: 'livestock', title: 'Livestock', path: '/claims/livestock', description: 'Death or loss of livestock.' },
+      { id: 'farm-property-produce', title: 'Farm property and produce', path: '/claims/farm-property-produce', description: 'Damage to farm property, or loss of produce.' },
+      { id: 'poultry', title: 'Poultry', path: '/claims/poultry', description: 'Death or loss of poultry.' },
+      { id: 'fishery-fish-farm', title: 'Fishery and fish farm', path: '/claims/fishery-fish-farm', description: 'Loss of fish or damage at a fishery or fish farm.' },
+      { id: 'yield-index-insurance', title: 'Yield index insurance', path: '/claims/yield-index-insurance', description: 'A crop yield below the index in your policy.' },
+      { id: 'multi-perils-crop', title: 'Multi-perils crop insurance', path: '/claims/multi-perils-crop', description: 'Crops damaged by weather, pests or another covered peril.' },
+    ],
+  },
+  {
+    id: 'smart-protection',
+    title: 'Smart protection',
+    items: [
+      { id: 'smart-motorist-protection', title: 'Smart Motorist Protection', path: '/claims/smart-motorist-protection', description: 'Personal accident cover for motorists and drivers.' },
+      { id: 'smart-students-protection', title: 'Smart Students Protection', path: '/claims/smart-students-protection', description: 'Personal accident cover for students.' },
+      { id: 'smart-traveller-protection', title: 'Smart Traveller Protection', path: '/claims/smart-traveller-protection', description: 'Personal accident cover while travelling.' },
+      { id: 'smart-artisan-protection', title: 'Smart Artisan Protection', path: '/claims/smart-artisan-protection', description: 'Personal accident cover for artisans and craftspeople.' },
+      { id: 'smart-generation-z-protection', title: 'Smart Generation Z Protection', path: '/claims/smart-generation-z-protection', description: 'Personal accident cover for young adults.' },
+    ],
+  },
+];
+
+const normalise = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 const ClaimsForms: React.FC = () => {
-  const [copiedStates, setCopiedStates] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState('');
+  const searchId = useId();
+  const words = useMemo(() => normalise(query).split(' ').filter(Boolean), [query]);
 
-  const copyToClipboard = async (path: string, title: string) => {
-    const fullUrl = `${window.location.origin}${path}`;
-    try {
-      await navigator.clipboard.writeText(fullUrl);
-      setCopiedStates(prev => ({ ...prev, [title]: true }));
-      setTimeout(() => {
-        setCopiedStates(prev => ({ ...prev, [title]: false }));
-      }, 3000);
-    } catch (err) {
-      console.error('Failed to copy: ', err);
-    }
-  };
-  const claimForms = [
-    {
-      title: 'Motor Claim',
-      description: 'Submit a claim for vehicle damage, accidents, or theft',
-      icon: <Car className="h-8 w-8 text-red-600" />,
-      path: '/claims/motor',
-      features: ['Vehicle damage assessment', 'Third-party liability', 'Police report filing']
-    },
-    {
-      title: 'Professional Indemnity Claim',
-      description: 'Professional liability and errors & omissions claims',
-      icon: <Shield className="h-8 w-8 text-red-600" />,
-      path: '/claims/professional-indemnity',
-      features: ['Professional liability', 'Contract disputes', 'Client claims']
-    },
-    {
-      title: 'Public Liability Claim',
-      description: 'Claims for public accidents and third-party injuries',
-      icon: <Users className="h-8 w-8 text-red-600" />,
-      path: '/claims/public-liability',
-      features: ['Public accidents', 'Property damage', 'Personal injury']
-    },
-    {
-      title: 'Employers Liability Claim',
-      description: 'Employee injury and workplace accident claims',
-      icon: <Building className="h-8 w-8 text-red-600" />,
-      path: '/claims/employers-liability',
-      features: ['Workplace injuries', 'Employee accidents', 'Compensation claims']
-    },
-    {
-      title: 'Combined GPA & Employers Liability Claim',
-      description: 'Combined General Personal Accident and Employers Liability claims',
-      icon: <UserCheck className="h-8 w-8 text-red-600" />,
-      path: '/claims/combined-gpa-employers-liability',
-      features: ['Combined coverage', 'Personal accidents', 'Employer responsibilities']
-    },
-    {
-      title: 'Burglary, Housebreaking and Larceny Claim',
-      description: 'Claims for burglary, housebreaking, and theft incidents',
-      icon: <Home className="h-8 w-8 text-red-600" />,
-      path: '/claims/burglary',
-      features: ['Property theft', 'Burglary incidents', 'Security breaches']
-    },
-    {
-      title: 'Group Personal Accident Claim',
-      description: 'Submit claims for group personal accident insurance',
-      icon: <Users className="h-8 w-8 text-red-600" />,
-      path: '/claims/group-personal-accident',
-      features: ['Group accidents', 'Personal injury', 'Medical expenses']
-    },
-    {
-      title: 'Fire and Special Perils Claim',
-      description: 'Claims for fire damage and special perils coverage',
-      icon: <Flame className="h-8 w-8 text-red-600" />,
-      path: '/claims/fire-special-perils',
-      features: ['Fire damage', 'Special perils', 'Property coverage']
-    },
-    {
-      title: 'Rent Assurance Policy Claim',
-      description: 'Submit claims for rent assurance policy coverage',
-      icon: <Building className="h-8 w-8 text-red-600" />,
-      path: '/claims/rent-assurance',
-      features: ['Rent defaults', 'Tenant protection', 'Landlord coverage']
-    },
-    {
-      title: 'Money Insurance Claim',
-      description: 'Claims for money insurance coverage and cash-in-transit',
-      icon: <DollarSign className="h-8 w-8 text-red-600" />,
-      path: '/claims/money-insurance',
-      features: ['Cash-in-transit', 'Safe robbery', 'Money loss']
-    },
-    {
-      title: 'Goods-in-Transit Insurance Claim',
-      description: 'Submit claims for goods damaged or lost during transit',
-      icon: <Truck className="h-8 w-8 text-red-600" />,
-      path: '/claims/goods-in-transit',
-      features: ['Transit damage', 'Cargo loss', 'Transportation risks']
-    },
-    {
-      title: 'Contractors, Plant and Machinery Claim',
-      description: 'Claims for contractors equipment and machinery damage',
-      icon: <Wrench className="h-8 w-8 text-red-600" />,
-      path: '/claims/contractors-plant-machinery',
-      features: ['Equipment damage', 'Machinery theft', 'Construction risks']
-    },
-    {
-      title: 'All Risk Insurance Claim',
-      description: 'Comprehensive all-risk insurance coverage claims',
-      icon: <Shield className="h-8 w-8 text-red-600" />,
-      path: '/claims/all-risk',
-      features: ['Comprehensive coverage', 'Property protection', 'Multiple perils']
-    },
-    {
-      title: 'Fidelity Guarantee Claim',
-      description: 'Claims for employee dishonesty and fidelity coverage',
-      icon: <FileText className="h-8 w-8 text-red-600" />,
-      path: '/claims/fidelity-guarantee',
-      features: ['Employee dishonesty', 'Fraud protection', 'Financial loss coverage']
-    },
-    // NEM Smart Protection Claims - New claim types
-    {
-      title: 'Smart Motorist Protection Claim',
-      description: 'Personal accident coverage for motorists and drivers',
-      icon: <Car className="h-8 w-8 text-blue-600" />,
-      path: '/claims/smart-motorist-protection',
-      features: ['Motorist accidents', 'Driving injuries', 'Vehicle-related incidents']
-    },
-    {
-      title: 'Smart Students Protection Claim',
-      description: 'Personal accident coverage for students and educational activities',
-      icon: <GraduationCap className="h-8 w-8 text-blue-600" />,
-      path: '/claims/smart-students-protection',
-      features: ['Student accidents', 'Campus incidents', 'Educational activities']
-    },
-    {
-      title: 'Smart Traveller Protection Claim',
-      description: 'Personal accident coverage for travelers and tourists',
-      icon: <Plane className="h-8 w-8 text-blue-600" />,
-      path: '/claims/smart-traveller-protection',
-      features: ['Travel accidents', 'International coverage', 'Emergency medical']
-    },
-    {
-      title: 'Smart Artisan Protection Claim',
-      description: 'Personal accident coverage for artisans and craftspeople',
-      icon: <Wrench className="h-8 w-8 text-blue-600" />,
-      path: '/claims/smart-artisan-protection',
-      features: ['Workplace injuries', 'Tool-related accidents', 'Craft activities']
-    },
-    {
-      title: 'Smart Generation Z Protection Claim',
-      description: 'Personal accident coverage tailored for young adults',
-      icon: <Zap className="h-8 w-8 text-blue-600" />,
-      path: '/claims/smart-generation-z-protection',
-      features: ['Lifestyle activities', 'Sports injuries', 'Tech-related incidents']
-    },
-    {
-      title: 'NEM Home Protection Policy Claim',
-      description: 'Property damage coverage for homes and residential properties',
-      icon: <Home className="h-8 w-8 text-blue-600" />,
-      path: '/claims/nem-home-protection',
-      features: ['Property damage', 'Home contents', 'Multiple perils coverage']
-    },
-    // Agricultural Claims
-    {
-      title: 'Livestock Claim',
-      description: 'Insurance claims for livestock death or loss',
-      icon: <Beef className="h-8 w-8 text-green-600" />,
-      path: '/claims/livestock',
-      features: ['Livestock mortality', 'Disease coverage', 'Accident protection']
-    },
-    {
-      title: 'Farm Property & Produce Claim',
-      description: 'Claims for farm property damage and produce loss',
-      icon: <Wheat className="h-8 w-8 text-green-600" />,
-      path: '/claims/farm-property-produce',
-      features: ['Property damage', 'Crop loss', 'Farm equipment']
-    },
-    {
-      title: 'Poultry Claim',
-      description: 'Insurance claims for poultry mortality and loss',
-      icon: <Bird className="h-8 w-8 text-green-600" />,
-      path: '/claims/poultry',
-      features: ['Poultry mortality', 'Disease outbreak', 'Farm protection']
-    },
-    {
-      title: 'Fishery & Fish Farm Claim',
-      description: 'Claims for fishery and fish farm losses',
-      icon: <Fish className="h-8 w-8 text-green-600" />,
-      path: '/claims/fishery-fish-farm',
-      features: ['Fish mortality', 'Pond damage', 'Disease coverage']
-    },
-    {
-      title: 'Yield Index Insurance Claim',
-      description: 'Claims for crop yield shortfall based on index',
-      icon: <Wheat className="h-8 w-8 text-green-600" />,
-      path: '/claims/yield-index-insurance',
-      features: ['Yield index coverage', 'Crop loss protection', 'Weather-based claims']
-    },
-    {
-      title: 'Multi-Perils Crop Insurance Claim',
-      description: 'Comprehensive crop insurance for multiple perils',
-      icon: <Wheat className="h-8 w-8 text-green-600" />,
-      path: '/claims/multi-perils-crop',
-      features: ['Multiple peril coverage', 'Crop damage', 'Natural disaster protection']
-    }
-  ];
+  const groups = useMemo(() => {
+    if (words.length === 0) return CLAIM_GROUPS;
+    return CLAIM_GROUPS
+      .map(group => ({
+        ...group,
+        items: group.items.filter(item => {
+          const haystack = normalise(`${item.title} ${item.description} ${group.title}`);
+          return words.every(word => haystack.includes(word));
+        }),
+      }))
+      .filter(group => group.items.length > 0);
+  }, [words]);
+
+  const matches = groups.reduce((total, group) => total + group.items.length, 0);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">Claims Forms</h1>
-          <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-            Submit your insurance claims quickly and securely. Choose the appropriate form type below to get started.
-          </p>
-          <div className="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-            <div className="flex items-start space-x-2">
-              <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-amber-800">
-                <p className="font-medium">Important Note:</p>
-                <p>All claims forms must be completed accurately and all required documents must be uploaded. 
-                False or incomplete information may result in rejection of your application.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+    <FormListPage>
+      <PageHeader
+        title="Make a claim"
+        description="Choose the form for your policy. Answer every question you can and add the documents it asks for, so we can deal with your claim quickly."
+      />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-8">
-          {claimForms.map((form, index) => (
-            <Card key={index} className="group hover:shadow-lg transition-shadow duration-300">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className="p-3 bg-red-50 rounded-lg group-hover:bg-red-100 transition-colors">
-                      {form.icon}
-                    </div>
-                    <div>
-                      <CardTitle className="text-xl">{form.title}</CardTitle>
-                      <CardDescription className="mt-2">{form.description}</CardDescription>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => copyToClipboard(form.path, form.title)}
-                    className="bg-burgundy-600 hover:bg-burgundy-700 text-white hover:text-yellow-400 border-burgundy-600 hover:border-burgundy-700 rounded-md px-3 py-1 text-xs flex items-center gap-1 flex-shrink-0"
-                    style={{ backgroundColor: '#800020', borderColor: '#800020' }}
-                  >
-                    {copiedStates[form.title] ? (
-                      <>
-                        <Check className="h-3 w-3" />
-                        Link Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        Copy Link
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-2 mb-6">
-                  {form.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center text-sm text-gray-600">
-                      <div className="w-1.5 h-1.5 bg-red-600 rounded-full mr-3" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-                <Button asChild className="w-full group">
-                  <Link to={form.path}>
-                    Start Claim Form
-                    <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+      <div className="flex flex-col gap-2">
+        <label htmlFor={searchId} className="text-sm font-medium text-[#1f1a1a]">Search claim forms</label>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5b5150]" aria-hidden />
+          <input
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="For example: motor, fire, livestock"
+            autoComplete="off"
+            className="h-12 w-full rounded-xl border border-[#d9cfcb] bg-white pl-10 pr-12 text-base text-[#1f1a1a] placeholder:text-[#8a7d7a] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[#5b5150] hover:bg-[#f6efec] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          )}
         </div>
-
-        <div className="mt-16 text-center">
-          <div className="bg-gray-50 rounded-lg p-8">
-            <h2 className="text-2xl font-semibold text-gray-900 mb-4">Need Help?</h2>
-            <p className="text-gray-600 mb-6">
-              If you're unsure which form to use or need assistance with your claim, our support team is here to help.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              {/* Audit U-05: both buttons did nothing; there are no PDF forms to download. */}
-              <Button variant="outline" asChild>
-                <Link to={`/support?from=${encodeURIComponent('/claims')}`}>Contact Support</Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <p className="sr-only" aria-live="polite">
+          {words.length > 0 ? `${matches} ${matches === 1 ? 'form matches' : 'forms match'} your search` : ''}
+        </p>
       </div>
-    </div>
+
+      {groups.length === 0 ? (
+        <EmptyState
+          icon={SearchX}
+          title={`No form matches “${query.trim()}”`}
+          description="Try another word, such as the kind of policy you have. Or clear the search to see every claim form."
+          action={
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              Clear search
+            </button>
+          }
+        />
+      ) : (
+        groups.map(group => (
+          <FormListGroup key={group.id} headingId={`claims-${group.id}`} title={group.title} items={group.items} />
+        ))
+      )}
+
+      <FormListHelp>
+        <p>
+          If you are not sure which form fits your claim, our team will help you choose.
+        </p>
+        <Link
+          to={`/support?from=${encodeURIComponent('/claims')}`}
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          Contact support
+        </Link>
+      </FormListHelp>
+    </FormListPage>
   );
 };
 

@@ -854,7 +854,7 @@ const BurglaryClaimForm: React.FC = () => {
             ))}
             
             {propertyFields.length === 0 && (
-              <div className="text-center p-8 text-gray-500">
+              <div className="text-center p-8 text-[#5b5150]">
                 No property items added yet. Click "Add Item" to add property details.
               </div>
             )}
@@ -868,7 +868,7 @@ const BurglaryClaimForm: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -899,7 +899,7 @@ const BurglaryClaimForm: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -944,12 +944,12 @@ const BurglaryClaimForm: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -958,29 +958,17 @@ const BurglaryClaimForm: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <AlertTriangle className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Burglary, Housebreaking and Larceny Claim Form</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Burglary, Housebreaking and Larceny Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your burglary insurance claim with all required details.
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
-              <CardHeader className="text-center pb-2">
-                <CardTitle className="flex items-center justify-center gap-2">
-                  <FileText className="w-5 h-5" />
-                  Burglary Insurance Claim
-                </CardTitle>
-                <CardDescription>
-                  Complete all sections to submit your burglary claim
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+              <CardContent className="p-0">
                 <MultiStepForm
                   steps={steps}
                   onSubmit={onFinalSubmit}
@@ -1006,7 +994,7 @@ const BurglaryClaimForm: React.FC = () => {
                 <div><strong>Premises:</strong> {watchedValues.premisesAddress}</div>
               </div>
               <div className="p-4 rounded-lg">
-                <p className="text-sm font-medium text-blue-800">
+                <p className="text-sm font-medium text-[#1f1a1a]">
                   For claims status enquiries, call 01 448 9570
                 </p>
               </div>

@@ -134,12 +134,12 @@ const FormField = ({ name, label, required = false, type = "text", maxLength, ..
         {...register(name)}
         className={cn(
           "w-full",
-          error && "border-red-500 focus:border-red-500"
+          error && "border-destructive focus:border-destructive"
         )}
         {...props}
       />
       {error && (
-        <p className="text-sm text-red-500">{error.message?.toString()}</p>
+        <p className="text-sm text-destructive">{error.message?.toString()}</p>
       )}
     </div>
   );
@@ -161,12 +161,12 @@ const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...prop
         {...register(name)}
         className={cn(
           "w-full min-h-[100px] resize-y",
-          error && "border-red-500 focus:border-red-500"
+          error && "border-destructive focus:border-destructive"
         )}
         {...props}
       />
-      <div className="flex justify-between text-xs text-gray-500">
-        <span>{error && <span className="text-red-500">{error.message?.toString()}</span>}</span>
+      <div className="flex justify-between text-xs text-[#5b5150]">
+        <span>{error && <span className="text-destructive">{error.message?.toString()}</span>}</span>
         <span>{maxLength} characters max</span>
       </div>
     </div>
@@ -187,7 +187,7 @@ const FormSelect = ({ name, label, required = false, options, placeholder, child
       <Select value={value || ""} onValueChange={(val) => setValue(name, val)} {...props}>
         <SelectTrigger className={cn(
           "w-full",
-          error && "border-red-500 focus:border-red-500"
+          error && "border-destructive focus:border-destructive"
         )}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -198,7 +198,7 @@ const FormSelect = ({ name, label, required = false, options, placeholder, child
         </SelectContent>
       </Select>
       {error && (
-        <p className="text-sm text-red-500">{error.message?.toString()}</p>
+        <p className="text-sm text-destructive">{error.message?.toString()}</p>
       )}
     </div>
   );
@@ -369,7 +369,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() => removeWitness(index)}
-                      className="text-red-600 hover:text-red-700"
+                      className="text-destructive hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -394,7 +394,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
             
             {/* Incapacity Information - Date ranges */}
             <div className="space-y-4">
-              <h4 className="font-medium text-gray-800">Total Incapacity Period</h4>
+              <h4 className="font-medium text-[#1f1a1a]">Total Incapacity Period</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormDatePicker name="totalIncapacityFrom" label="From" />
                 <FormDatePicker name="totalIncapacityTo" label="To" />
@@ -402,7 +402,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
             </div>
             
             <div className="space-y-4">
-              <h4 className="font-medium text-gray-800">Partial Incapacity Period</h4>
+              <h4 className="font-medium text-[#1f1a1a]">Partial Incapacity Period</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormDatePicker name="partialIncapacityFrom" label="From" />
                 <FormDatePicker name="partialIncapacityTo" label="To" />
@@ -425,7 +425,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-gray-200 p-4 rounded-lg">
+            <div className="bg-white border border-[#ece3df] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -456,7 +456,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -495,23 +495,18 @@ const SmartArtisanProtectionClaim: React.FC = () => {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <Card>
-        <CardHeader className="text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <FileText className="h-8 w-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+        <CardHeader className="mb-6 space-y-1 p-0 text-left">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
             Smart Artisan Protection Claim Form
-          </CardTitle>
-          <CardDescription className="text-gray-600 max-w-2xl mx-auto">
+          </h1>
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             Please fill out this form completely and accurately. All required fields must be completed before submission.
-          </CardDescription>
+          </p>
         </CardHeader>
         
-        <CardContent>
+        <CardContent className="p-0">
           <MultiStepForm
             steps={steps}
             onSubmit={onFinalSubmit}
@@ -537,7 +532,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
         onConfirm={confirmSubmit}
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -546,16 +541,16 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Policy Number:</span>
-                    <p className="text-gray-900">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Policy Number:</span>
+                    <p className="text-[#1f1a1a]">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Cover Period From:</span>
-                    <p className="text-gray-900">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Cover Period From:</span>
+                    <p className="text-[#1f1a1a]">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Cover Period To:</span>
-                    <p className="text-gray-900">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Cover Period To:</span>
+                    <p className="text-[#1f1a1a]">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -565,20 +560,20 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Insured Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Insured Name:</span>
-                    <p className="text-gray-900">{data.nameOfInsured || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Insured Name:</span>
+                    <p className="text-[#1f1a1a]">{data.nameOfInsured || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Phone Number:</span>
-                    <p className="text-gray-900">{data.phone || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Phone Number:</span>
+                    <p className="text-[#1f1a1a]">{data.phone || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Email:</span>
-                    <p className="text-gray-900">{data.email || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Email:</span>
+                    <p className="text-[#1f1a1a]">{data.email || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Address:</span>
-                    <p className="text-gray-900">{data.address || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Address:</span>
+                    <p className="text-[#1f1a1a]">{data.address || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -588,25 +583,25 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Details of Loss</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Accident Date:</span>
-                    <p className="text-gray-900">{data.accidentDate ? format(new Date(data.accidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Accident Date:</span>
+                    <p className="text-[#1f1a1a]">{data.accidentDate ? format(new Date(data.accidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Accident Time:</span>
-                    <p className="text-gray-900">{data.accidentTime || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Accident Time:</span>
+                    <p className="text-[#1f1a1a]">{data.accidentTime || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Place of Accident:</span>
-                    <p className="text-gray-900">{data.accidentLocation || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Place of Accident:</span>
+                    <p className="text-[#1f1a1a]">{data.accidentLocation || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Incident Description:</span>
-                    <p className="text-gray-900">{data.accidentDescription || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Incident Description:</span>
+                    <p className="text-[#1f1a1a]">{data.accidentDescription || 'Not provided'}</p>
                   </div>
                   {data.injuryDescription && (
                     <div className="md:col-span-2">
-                      <span className="font-medium text-gray-600">Particulars of Injuries:</span>
-                      <p className="text-gray-900">{data.injuryDescription}</p>
+                      <span className="font-medium text-[#5b5150]">Particulars of Injuries:</span>
+                      <p className="text-[#1f1a1a]">{data.injuryDescription}</p>
                     </div>
                   )}
                 </div>
@@ -618,13 +613,13 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Doctor Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div className="md:col-span-2">
-                      <span className="font-medium text-gray-600">Doctor Name and Address:</span>
-                      <p className="text-gray-900">{data.doctorNameAddress}</p>
+                      <span className="font-medium text-[#5b5150]">Doctor Name and Address:</span>
+                      <p className="text-[#1f1a1a]">{data.doctorNameAddress}</p>
                     </div>
                     {data.isUsualDoctor && (
                       <div>
-                        <span className="font-medium text-gray-600">Usual Doctor:</span>
-                        <p className="text-gray-900 capitalize">{data.isUsualDoctor}</p>
+                        <span className="font-medium text-[#5b5150]">Usual Doctor:</span>
+                        <p className="text-[#1f1a1a] capitalize">{data.isUsualDoctor}</p>
                       </div>
                     )}
                   </div>
@@ -639,24 +634,24 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                     {data.totalIncapacityFrom && data.totalIncapacityTo && (
                       <>
                         <div>
-                          <span className="font-medium text-gray-600">Total Incapacity From:</span>
-                          <p className="text-gray-900">{format(new Date(data.totalIncapacityFrom), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-[#5b5150]">Total Incapacity From:</span>
+                          <p className="text-[#1f1a1a]">{format(new Date(data.totalIncapacityFrom), 'dd/MM/yyyy')}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Total Incapacity To:</span>
-                          <p className="text-gray-900">{format(new Date(data.totalIncapacityTo), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-[#5b5150]">Total Incapacity To:</span>
+                          <p className="text-[#1f1a1a]">{format(new Date(data.totalIncapacityTo), 'dd/MM/yyyy')}</p>
                         </div>
                       </>
                     )}
                     {data.partialIncapacityFrom && data.partialIncapacityTo && (
                       <>
                         <div>
-                          <span className="font-medium text-gray-600">Partial Incapacity From:</span>
-                          <p className="text-gray-900">{format(new Date(data.partialIncapacityFrom), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-[#5b5150]">Partial Incapacity From:</span>
+                          <p className="text-[#1f1a1a]">{format(new Date(data.partialIncapacityFrom), 'dd/MM/yyyy')}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Partial Incapacity To:</span>
-                          <p className="text-gray-900">{format(new Date(data.partialIncapacityTo), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-[#5b5150]">Partial Incapacity To:</span>
+                          <p className="text-[#1f1a1a]">{format(new Date(data.partialIncapacityTo), 'dd/MM/yyyy')}</p>
                         </div>
                       </>
                     )}
@@ -671,20 +666,20 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     {data.otherInsurerName && (
                       <div>
-                        <span className="font-medium text-gray-600">Insurer Name:</span>
-                        <p className="text-gray-900">{data.otherInsurerName}</p>
+                        <span className="font-medium text-[#5b5150]">Insurer Name:</span>
+                        <p className="text-[#1f1a1a]">{data.otherInsurerName}</p>
                       </div>
                     )}
                     {data.otherInsurerPolicyNumber && (
                       <div>
-                        <span className="font-medium text-gray-600">Policy Number:</span>
-                        <p className="text-gray-900">{data.otherInsurerPolicyNumber}</p>
+                        <span className="font-medium text-[#5b5150]">Policy Number:</span>
+                        <p className="text-[#1f1a1a]">{data.otherInsurerPolicyNumber}</p>
                       </div>
                     )}
                     {data.otherInsurerAddress && (
                       <div className="md:col-span-2">
-                        <span className="font-medium text-gray-600">Insurer Address:</span>
-                        <p className="text-gray-900">{data.otherInsurerAddress}</p>
+                        <span className="font-medium text-[#5b5150]">Insurer Address:</span>
+                        <p className="text-[#1f1a1a]">{data.otherInsurerAddress}</p>
                       </div>
                     )}
                   </div>
@@ -696,16 +691,16 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Witnesses</h3>
                   {data.witnesses.map((witness: any, index: number) => (
-                    <div key={index} className="border-l-4 border-blue-200 pl-4 mb-4">
-                      <h4 className="font-medium text-gray-800 mb-2">Witness {index + 1}</h4>
+                    <div key={index} className="border-l-4 border-[#ece3df] pl-4 mb-4">
+                      <h4 className="font-medium text-[#1f1a1a] mb-2">Witness {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-gray-600">Name:</span>
-                          <p className="text-gray-900">{witness.name || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Name:</span>
+                          <p className="text-[#1f1a1a]">{witness.name || 'Not provided'}</p>
                         </div>
                         <div className="md:col-span-2">
-                          <span className="font-medium text-gray-600">Address:</span>
-                          <p className="text-gray-900">{witness.address || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Address:</span>
+                          <p className="text-[#1f1a1a]">{witness.address || 'Not provided'}</p>
                         </div>
                       </div>
                     </div>
@@ -718,26 +713,26 @@ const SmartArtisanProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Data Privacy Agreement:</span>
-                    <p className="text-gray-900">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Data Privacy Agreement:</span>
+                    <p className="text-[#1f1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Declaration Acceptance:</span>
-                    <p className="text-gray-900">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#5b5150]">Declaration Acceptance:</span>
+                    <p className="text-[#1f1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Digital Signature:</span>
-                    <p className="text-gray-900">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Digital Signature:</span>
+                    <p className="text-[#1f1a1a]">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
               
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                    <p className="text-sm text-yellow-700 mt-1">
+                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                    <p className="text-sm text-[#b54708] mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                     </p>
                   </div>

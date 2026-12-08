@@ -195,7 +195,7 @@ const FormField = ({ name, label, required = false, type = "text", maxLength, pl
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Input
         id={name}
@@ -229,7 +229,7 @@ const FormTextarea = ({ name, label, required = false, maxLength = 2500, placeho
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Textarea
         id={name}
@@ -266,7 +266,7 @@ const FormSelect = ({ name, label, required = false, placeholder, children, ...p
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Select
         value={value}
@@ -300,7 +300,7 @@ const FormNumber = ({ name, label, required = false, placeholder, step = "0.01",
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Input
         id={name}
@@ -608,7 +608,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             <FormSection title="Premises Usage Information" description="Details about how the premises were being used">
               <div className="space-y-4">
                 <div>
-                  <Label>Was the premises used as per policy? <span className="text-red-500">*</span></Label>
+                  <Label>Was the premises used as per policy? <span className="text-destructive">*</span></Label>
                   <div className="flex items-center space-x-4 mt-2">
                     <div className="flex items-center space-x-2">
                       <Checkbox
@@ -678,7 +678,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             <FormSection title="Property Ownership Details" description="Information about property ownership">
               <div className="space-y-4">
                 <div>
-                  <Label>Are you the sole owner of the property damaged or destroyed ? <span className="text-red-500">*</span></Label>
+                  <Label>Are you the sole owner of the property damaged or destroyed ? <span className="text-destructive">*</span></Label>
                   <div className="flex items-center space-x-4 mt-2">
                     <div className="flex items-center space-x-2">
                       <Checkbox
@@ -712,7 +712,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             <FormSection title="Other Insurance Information" description="Details about any other insurance policies">
               <div className="space-y-4">
                 <div>
-                  <Label>At the time of occurrence, were there any other existing insurance covers on the said Property with any other Insurer, whether effected by the Claimant or by any other person ? <span className="text-red-500">*</span></Label>
+                  <Label>At the time of occurrence, were there any other existing insurance covers on the said Property with any other Insurer, whether effected by the Claimant or by any other person ? <span className="text-destructive">*</span></Label>
                   <div className="flex items-center space-x-4 mt-2">
                     <div className="flex items-center space-x-2">
                       <Checkbox
@@ -748,7 +748,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                 <FormNumber name="premisesContentsValue" label="At the time of Occurrence, what amount would you value the total contents of the Premises? (₦)" required placeholder="0.00" />
 
                 <div>
-                  <Label>Have you previously claimed against any insurer in respect of risks covered by this policy? <span className="text-red-500">*</span></Label>
+                  <Label>Have you previously claimed against any insurer in respect of risks covered by this policy? <span className="text-destructive">*</span></Label>
                   <div className="flex items-center space-x-4 mt-2">
                     <div className="flex items-center space-x-2">
                       <Checkbox
@@ -815,7 +815,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                             step="0.01"
                             value={item.netAmountClaimed || 0}
                             readOnly
-                            className="bg-gray-50"
+                            className="bg-[#fbf8f6]"
                           />
                         </div>
                       </div>
@@ -975,7 +975,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
 
             {/* Declaration Section */}
             <div className="space-y-6">
-              <div className="bg-gray-50 p-4 rounded-lg">
+              <div className="bg-[#fbf8f6] p-4 rounded-lg">
                 <h3 className="font-semibold mb-2">Data Privacy</h3>
                 <div className="text-sm space-y-2">
                   <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -997,7 +997,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                   className={cn(formMethods.formState.errors.agreeToDataPrivacy && "border-destructive")}
                 />
                 <Label htmlFor="agreeToDataPrivacy">
-                  I agree to the data privacy terms <span className="text-red-500 ml-1">*</span>
+                  I agree to the data privacy terms <span className="text-destructive ml-1">*</span>
                 </Label>
               </div>
               {formMethods.formState.errors.agreeToDataPrivacy && (
@@ -1006,7 +1006,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                 </p>
               )}
               
-              <div className="bg-blue-50 p-4 rounded-lg">
+              <div className="bg-[#f3ece9] p-4 rounded-lg">
                 <h3 className="font-semibold mb-2">Declaration</h3>
                 <div className="text-sm space-y-2">
                   <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -1027,7 +1027,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                   }}
                   className={cn(formMethods.formState.errors.declarationTrue && "border-destructive")}
                 />
-                <Label htmlFor="declarationTrue">I declare that the above statements are true <span className="text-red-500 ml-1">*</span></Label>
+                <Label htmlFor="declarationTrue">I declare that the above statements are true <span className="text-destructive ml-1">*</span></Label>
               </div>
               {formMethods.formState.errors.declarationTrue && (
                 <p className="text-sm text-destructive">
@@ -1056,18 +1056,18 @@ const FireSpecialPerilsClaim: React.FC = () => {
 
   if (showSuccess) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 flex items-center justify-center p-4">
+      <div className="min-h-screen flex items-center justify-center p-4">
         <Card className="w-full max-w-md text-center">
           <CardContent className="pt-6">
-            <div className="mx-auto mb-4 w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-green-600" />
+            <div className="mx-auto mb-4 w-16 h-16 bg-[#ecfdf3] rounded-full flex items-center justify-center">
+              <CheckCircle2 className="w-8 h-8 text-[#067647]" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Claim Submitted Successfully!</h2>
-            <p className="text-gray-600 mb-6">
+            <h2 className="text-2xl font-bold text-[#1f1a1a] mb-2">Claim Submitted Successfully!</h2>
+            <p className="text-[#5b5150] mb-6">
               Your fire and special perils claim has been received and is being processed.
             </p>
-            <div className="bg-blue-50 p-4 rounded-lg">
-              <p className="text-sm font-medium text-blue-800">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
+              <p className="text-sm font-medium text-[#1f1a1a]">
                 For claims status enquiries, call 01 448 9570
               </p>
             </div>
@@ -1079,13 +1079,13 @@ const FireSpecialPerilsClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
+          <div className="mx-auto mb-8 max-w-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
               Fire and Special Perils Claim Form
             </h1>
-            <p className="text-muted-foreground">
+            <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
               Please fill out all required information to submit your claim
             </p>
           </div>
@@ -1175,12 +1175,12 @@ const FireSpecialPerilsClaim: React.FC = () => {
                   </div>
                 </div>
                 
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
                   <div className="flex items-start space-x-3">
-                    <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+                    <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
                     <div>
-                      <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                      <p className="text-sm text-yellow-700 mt-1">
+                      <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                      <p className="text-sm text-[#b54708] mt-1">
                         Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                       </p>
                     </div>

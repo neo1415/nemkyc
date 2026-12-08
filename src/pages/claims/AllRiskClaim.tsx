@@ -615,7 +615,7 @@ const AllRiskClaim: React.FC = () => {
                 ))}
                 
                 {propertyFields.length === 0 && (
-                  <div className="text-center p-8 text-gray-500">
+                  <div className="text-center p-8 text-[#5b5150]">
                     No property items added yet. Click "Add Item" to add property details.
                   </div>
                 )}
@@ -734,14 +734,13 @@ const AllRiskClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-3xl">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-              <Shield className="h-8 w-8 text-primary" />
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
               All Risk Insurance Claim Form
             </h1>
-            <p className="text-gray-600 mt-2">
+            <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
               Submit your all risk insurance claim with all required details.
             </p>
           </div>
@@ -767,7 +766,7 @@ const AllRiskClaim: React.FC = () => {
                   <div><strong>Type of Claim:</strong> {watchedValues.typeOfClaim}</div>
                 </div>
                 <div className="p-4 rounded-lg">
-                  <p className="text-sm font-medium text-blue-800">
+                  <p className="text-sm font-medium text-[#1f1a1a]">
                     For claims status enquiries, call 01 448 9570
                   </p>
                 </div>

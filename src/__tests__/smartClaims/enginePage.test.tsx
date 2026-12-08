@@ -97,7 +97,7 @@ describe('saved drafts', () => {
     renderLegacy();
     await waitFor(() => expect(document.getElementById('policyNumber')).toBeTruthy());
     await fillLegacyStep(schema, 0, firstTwoSteps);
-    expect(await pressAndSeeIfMoved(screen.getByRole('button', { name: /next/i }))).toBe(true);
+    expect(await pressAndSeeIfMoved(screen.getByRole('button', { name: 'Continue' }))).toBe(true);
     await fillLegacyStep(schema, 1, firstTwoSteps);
     await draftSaved();
     cleanup();

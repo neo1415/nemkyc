@@ -710,14 +710,14 @@ const IndividualKYC: React.FC = () => {
                   className={cn(
                     formMethods.formState.errors.NIN && "border-destructive",
                     ninValidation && !ninValidation.valid && "border-destructive",
-                    ninValidation && ninValidation.valid && "border-green-500"
+                    ninValidation && ninValidation.valid && "border-[#067647]"
                   )}
                 />
                 {(isVerifying || autoFillState.state.status === 'loading') && (
-                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-blue-500" />
+                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
                 )}
                 {!isVerifying && autoFillState.state.status !== 'loading' && ninValidation && ninValidation.valid && (
-                  <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+                  <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
                 )}
                 {!isVerifying && autoFillState.state.status !== 'loading' && ninValidation && !ninValidation.valid && (
                   <AlertCircle className="absolute right-3 top-3 h-4 w-4 text-destructive" />
@@ -731,7 +731,7 @@ const IndividualKYC: React.FC = () => {
                 <p className="text-sm text-destructive">{ninValidation.error}</p>
               )}
               {autoFillState.state.status === 'success' && (
-                <p className="text-sm text-green-600 flex items-center gap-1">
+                <p className="text-sm text-[#067647] flex items-center gap-1">
                   <Check className="h-4 w-4" />
                   {autoFillState.state.populatedFieldCount} fields auto-filled
                   {autoFillState.state.cached && ' (from cache)'}
@@ -839,12 +839,12 @@ const IndividualKYC: React.FC = () => {
           <div className="space-y-6">
             <div className="space-y-4">
               <h3 className="text-lg font-semibold">Identity Document Verification</h3>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="bg-[#f3ece9] border border-[#ece3df] rounded-lg p-4">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                  <Info className="w-5 h-5 text-[#5b5150] mt-0.5" />
                   <div>
-                  <h4 className="font-medium text-blue-900">Upload Your NIN Document</h4>
-                  <p className="text-sm text-blue-700 mt-1">
+                  <h4 className="font-medium text-[#1f1a1a]">Upload Your NIN Document</h4>
+                  <p className="text-sm text-[#5b5150] mt-1">
                     Upload a clear photo of your NIN slip or card. Your document is processed securely and verified locally—no data is stored by third parties. 
                       This document will be automatically verified against the information you provided in the form.
                     </p>
@@ -854,10 +854,10 @@ const IndividualKYC: React.FC = () => {
               
               {/* Show verification status if document was previously verified */}
               {documentVerificationStatus === 'verified' && documentVerificationResult && (
-                <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                <div className="mb-4 p-3 bg-[#ecfdf3] border border-[#abefc6] rounded-lg">
                   <div className="flex items-center space-x-2">
-                    <Check className="w-4 h-4 text-green-500" />
-                    <span className="text-sm text-green-700 font-medium">
+                    <Check className="w-4 h-4 text-[#067647]" />
+                    <span className="text-sm text-[#067647] font-medium">
                       Document successfully verified
                     </span>
                   </div>
@@ -933,7 +933,7 @@ const IndividualKYC: React.FC = () => {
             <div className="border-t pt-6">
               <h3 className="text-lg font-semibold mb-4">Additional Documents (Optional)</h3>
               <div>
-                <Label>Upload Additional Identification <span className="text-sm text-gray-500">(Optional)</span></Label>
+                <Label>Upload Additional Identification <span className="text-sm text-[#5b5150]">(Optional)</span></Label>
                 <FileUpload
                   accept=".png,.jpg,.jpeg,.pdf"
                   onFileSelect={(file) => {
@@ -966,7 +966,7 @@ const IndividualKYC: React.FC = () => {
                   error={formMethods.formState.errors.identification?.message?.toString()}
                 />
                 {uploadedFiles.identification && (
-                  <div className="flex items-center gap-2 mt-2 text-sm text-green-600">
+                  <div className="flex items-center gap-2 mt-2 text-sm text-[#067647]">
                     <Check className="h-4 w-4" />
                     {uploadedFiles.identification.name}
                   </div>
@@ -1050,7 +1050,7 @@ const IndividualKYC: React.FC = () => {
                 <Input
                   value={new Date().toLocaleDateString()}
                   disabled
-                  className="bg-gray-50"
+                  className="bg-[#fbf8f6]"
                 />
               </div>
             </div>
@@ -1069,23 +1069,23 @@ const IndividualKYC: React.FC = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       {/* Accessibility: Screen reader announcements for validation state changes */}
       <ValidationAnnouncer
         fieldValidationStates={realtimeValidation.fieldValidationStates}
         fieldLabels={realtimeValidation.fieldLabels}
       />
       
-      <Card className="max-w-4xl mx-auto">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+        <CardHeader className="mb-6 space-y-1 p-0 text-left">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
             Individual KYC Form
-          </CardTitle>
-          <CardDescription>
+          </h1>
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             KYC forms are for customer onboarding and verification. Complete these forms to establish a business relationship.
-          </CardDescription>
+          </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           <MultiStepForm
             steps={steps}
             onSubmit={onFinalSubmit}
@@ -1156,7 +1156,7 @@ const IndividualKYC: React.FC = () => {
         onConfirm={confirmSubmit}
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -1165,36 +1165,36 @@ const IndividualKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Personal Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Title:</span>
-                    <p className="text-gray-900">{data.title || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Title:</span>
+                    <p className="text-[#1f1a1a]">{data.title || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">First Name:</span>
-                    <p className="text-gray-900">{data.firstName || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">First Name:</span>
+                    <p className="text-[#1f1a1a]">{data.firstName || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Middle Name:</span>
-                    <p className="text-gray-900">{data.middleName || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Middle Name:</span>
+                    <p className="text-[#1f1a1a]">{data.middleName || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Last Name:</span>
-                    <p className="text-gray-900">{data.lastName || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Last Name:</span>
+                    <p className="text-[#1f1a1a]">{data.lastName || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Gender:</span>
-                    <p className="text-gray-900 capitalize">{data.gender || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Gender:</span>
+                    <p className="text-[#1f1a1a] capitalize">{data.gender || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Date of Birth:</span>
-                    <p className="text-gray-900">{data.dateOfBirth ? format(new Date(data.dateOfBirth), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Date of Birth:</span>
+                    <p className="text-[#1f1a1a]">{data.dateOfBirth ? format(new Date(data.dateOfBirth), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Mother's Maiden Name:</span>
-                    <p className="text-gray-900">{data.mothersMaidenName || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Mother's Maiden Name:</span>
+                    <p className="text-[#1f1a1a]">{data.mothersMaidenName || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Nationality:</span>
-                    <p className="text-gray-900">{data.nationality || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Nationality:</span>
+                    <p className="text-[#1f1a1a]">{data.nationality || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -1204,36 +1204,36 @@ const IndividualKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Contact Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Mobile Number:</span>
-                    <p className="text-gray-900">{data.GSMno || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Mobile Number:</span>
+                    <p className="text-[#1f1a1a]">{data.GSMno || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Email Address:</span>
-                    <p className="text-gray-900">{data.emailAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Email Address:</span>
+                    <p className="text-[#1f1a1a]">{data.emailAddress || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Contact Address:</span>
-                    <p className="text-gray-900">{data.contactAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Contact Address:</span>
+                    <p className="text-[#1f1a1a]">{data.contactAddress || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Residential Address:</span>
-                    <p className="text-gray-900">{data.residentialAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Residential Address:</span>
+                    <p className="text-[#1f1a1a]">{data.residentialAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">City:</span>
-                    <p className="text-gray-900">{data.city || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">City:</span>
+                    <p className="text-[#1f1a1a]">{data.city || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">State:</span>
-                    <p className="text-gray-900">{data.state || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">State:</span>
+                    <p className="text-[#1f1a1a]">{data.state || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Country:</span>
-                    <p className="text-gray-900">{data.country || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Country:</span>
+                    <p className="text-[#1f1a1a]">{data.country || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Occupation:</span>
-                    <p className="text-gray-900">{data.occupation || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Occupation:</span>
+                    <p className="text-[#1f1a1a]">{data.occupation || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -1243,24 +1243,24 @@ const IndividualKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Identification</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">ID Type:</span>
-                    <p className="text-gray-900">{data.identificationType || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">ID Type:</span>
+                    <p className="text-[#1f1a1a]">{data.identificationType || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">ID Number:</span>
-                    <p className="text-gray-900">{data.idNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">ID Number:</span>
+                    <p className="text-[#1f1a1a]">{data.idNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Issuing Country:</span>
-                    <p className="text-gray-900">{data.issuingCountry || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Issuing Country:</span>
+                    <p className="text-[#1f1a1a]">{data.issuingCountry || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Issue Date:</span>
-                    <p className="text-gray-900">{data.issuedDate ? format(new Date(data.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Issue Date:</span>
+                    <p className="text-[#1f1a1a]">{data.issuedDate ? format(new Date(data.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Expiry Date:</span>
-                    <p className="text-gray-900">{data.expiryDate ? format(new Date(data.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Expiry Date:</span>
+                    <p className="text-[#1f1a1a]">{data.expiryDate ? format(new Date(data.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -1270,16 +1270,16 @@ const IndividualKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Financial Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Source of Income:</span>
-                    <p className="text-gray-900">{data.sourceOfIncome === 'Other' ? data.sourceOfIncomeOther : data.sourceOfIncome || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Source of Income:</span>
+                    <p className="text-[#1f1a1a]">{data.sourceOfIncome === 'Other' ? data.sourceOfIncomeOther : data.sourceOfIncome || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Annual Income Range:</span>
-                    <p className="text-gray-900">{data.annualIncomeRange || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Annual Income Range:</span>
+                    <p className="text-[#1f1a1a]">{data.annualIncomeRange || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Premium Payment Source:</span>
-                    <p className="text-gray-900">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Premium Payment Source:</span>
+                    <p className="text-[#1f1a1a]">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -1289,46 +1289,46 @@ const IndividualKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Bank Details</h3>
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-medium text-gray-800 mb-2">Primary Bank Account</h4>
+                    <h4 className="font-medium text-[#1f1a1a] mb-2">Primary Bank Account</h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                       <div>
-                        <span className="font-medium text-gray-600">Bank Name:</span>
-                        <p className="text-gray-900">{data.bankName || 'Not provided'}</p>
+                        <span className="font-medium text-[#5b5150]">Bank Name:</span>
+                        <p className="text-[#1f1a1a]">{data.bankName || 'Not provided'}</p>
                       </div>
                       <div>
-                        <span className="font-medium text-gray-600">Account Number:</span>
-                        <p className="text-gray-900">{data.accountNumber || 'Not provided'}</p>
+                        <span className="font-medium text-[#5b5150]">Account Number:</span>
+                        <p className="text-[#1f1a1a]">{data.accountNumber || 'Not provided'}</p>
                       </div>
                       <div>
-                        <span className="font-medium text-gray-600">Branch:</span>
-                        <p className="text-gray-900">{data.bankBranch || 'Not provided'}</p>
+                        <span className="font-medium text-[#5b5150]">Branch:</span>
+                        <p className="text-[#1f1a1a]">{data.bankBranch || 'Not provided'}</p>
                       </div>
                       <div>
-                        <span className="font-medium text-gray-600">Account Opening Date:</span>
-                        <p className="text-gray-900">{data.accountOpeningDate ? format(new Date(data.accountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                        <span className="font-medium text-[#5b5150]">Account Opening Date:</span>
+                        <p className="text-[#1f1a1a]">{data.accountOpeningDate ? format(new Date(data.accountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                       </div>
                     </div>
                   </div>
 
                   {data.bankName2 && (
                     <div className="border-t pt-4">
-                      <h4 className="font-medium text-gray-800 mb-2">Secondary Bank Account</h4>
+                      <h4 className="font-medium text-[#1f1a1a] mb-2">Secondary Bank Account</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-gray-600">Bank Name:</span>
-                          <p className="text-gray-900">{data.bankName2 || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Bank Name:</span>
+                          <p className="text-[#1f1a1a]">{data.bankName2 || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Account Number:</span>
-                          <p className="text-gray-900">{data.accountNumber2 || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Account Number:</span>
+                          <p className="text-[#1f1a1a]">{data.accountNumber2 || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Branch:</span>
-                          <p className="text-gray-900">{data.bankBranch2 || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Branch:</span>
+                          <p className="text-[#1f1a1a]">{data.bankBranch2 || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Account Opening Date:</span>
-                          <p className="text-gray-900">{data.accountOpeningDate2 ? format(new Date(data.accountOpeningDate2), 'dd/MM/yyyy') : 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Account Opening Date:</span>
+                          <p className="text-[#1f1a1a]">{data.accountOpeningDate2 ? format(new Date(data.accountOpeningDate2), 'dd/MM/yyyy') : 'Not provided'}</p>
                         </div>
                       </div>
                     </div>
@@ -1340,8 +1340,8 @@ const IndividualKYC: React.FC = () => {
               <div className="border rounded-lg p-4">
                 <h3 className="font-semibold text-lg mb-3">Office Location</h3>
                 <div className="text-sm">
-                  <span className="font-medium text-gray-600">Preferred Office:</span>
-                  <p className="text-gray-900">{data.officeLocation || 'Not provided'}</p>
+                  <span className="font-medium text-[#5b5150]">Preferred Office:</span>
+                  <p className="text-[#1f1a1a]">{data.officeLocation || 'Not provided'}</p>
                 </div>
               </div>
 
@@ -1355,12 +1355,12 @@ const IndividualKYC: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                    <p className="text-sm text-yellow-700 mt-1">
+                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                    <p className="text-sm text-[#b54708] mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your KYC details.
                     </p>
                   </div>
