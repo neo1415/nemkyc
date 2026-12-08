@@ -197,8 +197,9 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    3.8 MB preload removed, Firestore/Storage and the sign-in and dashboard pages load on demand,
    a 2.5 kB on-screen logo (PDFs keep the original), WebP photos with JPEG fallback.
    `src/firebase/app.ts` has the app and Auth only; import `src/firebase/config.ts` for `db`/`storage`.
-7. **Open:** saved drafts for long forms, support tickets that email the super admins, email
-   templates, and moving forms onto the Form CMS one at a time (with the parity check).
+7. **Done (branch `wip/drafts`): saved drafts for the 37 customer forms.** See "Saved drafts" below.
+   **Open:** support tickets that email the super admins, email templates, and moving forms onto
+   the Form CMS one at a time (with the parity check).
 8. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
@@ -222,3 +223,36 @@ from one module (`apps/backend/server-utils/usageMetrics.cjs`) and the dashboard
   keys (no back-fill, no data rewrite).
 - Existing `createdAt` strings are not migrated. `apps/backend/scripts/report-date-formats.cjs`
   is a dry run that reports them (emulator only unless `--allow-production`).
+
+### Saved drafts (branch `wip/drafts`)
+
+Built once in `src/hooks/useFormDraft.ts`, `src/utils/formDraft.ts` and
+`src/components/common/FormDraftNotice.tsx`; `MultiStepForm` shows them, so no form page changed.
+Screenshots: `redesign/screens/new/drafts/` (script `redesign/tools/e2e/drafts-screens.cjs`).
+
+- A quiet line under the form buttons: "Saved on this device · 2 min ago". Saves are written at
+  most once a second while typing, and straight away when the phone switches app or the page closes.
+  If the browser will not store it: "Could not save on this device. Keep this page open until you submit."
+- A saved draft is never restored silently: the form is replaced by "You have an unfinished form
+  from 5 December 2026 at 15:45" with **Continue** and **Start again**.
+- Files cannot be kept; if a file was chosen, the banner adds "Files are not saved. You will need
+  to add them again."
+- Dates come back as dates (tagged in the draft); every field type is round-tripped by
+  `src/__tests__/formDraftRoundTrip.test.tsx` through the real encrypted storage. A test checks that
+  all 37 pages clear their draft after a successful submit (including a submit resumed after sign-in).
+- Opening a form and leaving without typing saves nothing.
+
+Decisions **(decide later: owner)**:
+
+- Drafts are deleted **30 days after the last change** (was 7). `FORM_CONFIG.DRAFT_EXPIRY_DAYS`.
+- Drafts stay on the device only (encrypted browser storage, as before), not in the account, so a
+  customer cannot continue on another phone. They are also per browser, not per signed-in person:
+  on a shared computer the next person sees the banner (they can press Start again). Clearing
+  drafts at sign-out was not added.
+- **Continue** goes back to step 1 with the answers filled in, not to the step the customer left.
+- The encryption key now ignores phone orientation (some Android phones swap screen width and
+  height when turned, which made drafts unreadable and deleted them). Drafts saved before this
+  change are still read. A browser update still changes the key; such drafts are lost, as before.
+- Not changed, noted: `secureStorage.ts` falls back to plain base64 if Web Crypto fails, and its key
+  is derived from public browser details, so the encryption protects against casual reading, not
+  against code running on the page.
