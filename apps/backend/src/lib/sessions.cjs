@@ -58,7 +58,17 @@ async function destroyUserSessions(uid) {
   return snapshot.size;
 }
 
-  return { hashSessionId, createSession, resolveSession, destroySession, destroyUserSessions };
+/** Deletes every server session of one user except the one in use (after a password change). */
+async function destroyOtherSessions(uid, keepSessionId) {
+  if (typeof uid !== 'string' || !uid) return 0;
+  const keep = typeof keepSessionId === 'string' && SESSION_ID_PATTERN.test(keepSessionId) ? hashSessionId(keepSessionId) : null;
+  const snapshot = await db.collection('sessions').where('uid', '==', uid).get();
+  const others = snapshot.docs.filter((doc) => doc.id !== keep);
+  await Promise.all(others.map((doc) => doc.ref.delete()));
+  return others.length;
+}
+
+  return { hashSessionId, createSession, resolveSession, destroySession, destroyUserSessions, destroyOtherSessions };
 }
 
 module.exports = { createSessionStore };

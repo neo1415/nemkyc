@@ -133,6 +133,20 @@ app.post('/api/exchange-token', async (req, res) => {
       return res.status(403).json({ error: 'Account disabled', message: 'Your account has been disabled. Please contact an administrator.' });
     }
     
+    // A temporary password stops working when it expires (audit S-16): the expiry was written
+    // when the password was issued but never checked.
+    const accountDoc = await db.collection('users').doc(uid).get().catch(() => null);
+    const account = accountDoc?.exists ? accountDoc.data() : {};
+    const tempExpiry = account.temporaryPasswordExpiresAt?.toMillis?.();
+    if (account.mustChangePassword === true && tempExpiry && tempExpiry < Date.now()) {
+      return res.status(403).json({
+        success: false,
+        code: 'TEMPORARY_PASSWORD_EXPIRED',
+        error: 'Your temporary password has expired. Please ask an administrator to send you a new one.',
+        message: 'Your temporary password has expired. Please ask an administrator to send you a new one.'
+      });
+    }
+
     // Staff roles listed in MFA_REQUIRED_ROLES get no session without a second factor (audit S-04).
     // The browser shows the set-up screen on this code; the factor is enrolled with the Firebase SDK.
     const secondFactor = decodedToken.firebase?.sign_in_second_factor || null;

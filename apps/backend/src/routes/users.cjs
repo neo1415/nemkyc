@@ -5,12 +5,15 @@
  * and change. Extracted verbatim from server.js; helpers used only here travel with it.
  */
 
+const { checkCurrentPassword } = require('../../server-utils/currentPassword.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     admin,
     body,
     buildUserRoleClaimAccessUpdate,
     db,
+    destroyOtherSessions,
     generatePasswordResetEmail,
     generateSecurePassword,
     generateWelcomeEmail,
@@ -1011,9 +1014,18 @@ app.post('/api/users/change-password', requireAuth, [
       });
     }
 
-    // Note: We cannot verify the current password on the server side with Firebase Admin SDK
-    // The client should handle this verification before calling this endpoint
-    // For now, we'll trust that the client has verified the current password
+    // Check the current password here rather than trusting the browser (audit S-16).
+    const current = await checkCurrentPassword({ uid: userId, email: userEmail, password: currentPassword });
+    if (!current.ok) {
+      if (current.reason === 'wrong') {
+        return res.status(400).json({ success: false, error: 'Your current password is not correct.', code: 'CURRENT_PASSWORD_WRONG' });
+      }
+      if (current.reason === 'locked') {
+        return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes and try again.', code: 'TOO_MANY_ATTEMPTS' });
+      }
+      console.error('Password change: the current password could not be checked (is FIREBASE_WEB_API_KEY or VITE_FIREBASE_API_KEY set?)');
+      return res.status(503).json({ success: false, error: 'Password change is unavailable right now. Please try again later.', code: 'UNAVAILABLE' });
+    }
 
     // Update password in Firebase Auth
     await admin.auth().updateUser(userId, {
@@ -1024,7 +1036,13 @@ app.post('/api/users/change-password', requireAuth, [
     await db.collection('users').doc(userId).update({
       mustChangePassword: false,
       passwordChangedAt: admin.firestore.FieldValue.serverTimestamp(),
+      temporaryPasswordExpiresAt: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Sign out everywhere else: a session opened with the old password must not outlive it.
+    await destroyOtherSessions(userId, req.cookies?.__session).catch((err) => {
+      console.error('Password change: could not end other sessions:', err.message);
     });
 
     console.log(`✅ Password changed successfully for: ${userEmail}`);

@@ -153,6 +153,14 @@ The critical fixes are on this branch only. To put them live (staging first):
    and guest counters live in each server's memory, so they reset on every deploy and are not shared
    if Render runs more than one instance; a Redis store (Render Key Value) fixes that, at a cost.
 
+10. **Passwords (S-16).** (a) The backend needs the public web API key to check a current
+    password: `VITE_FIREBASE_API_KEY` (already in `apps/backend/.env.example`) or
+    `FIREBASE_WEB_API_KEY`. Without it, password change answers "unavailable". (b) Staff whose
+    temporary password has already expired and who never changed it can no longer sign in; send
+    them a new one from the users screen. (c) Temporary passwords are still sent by email. Firebase
+    can send a set-your-password link instead (`generatePasswordResetLink`); it changes the welcome
+    email staff receive, so it waits for your go-ahead.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -247,7 +255,11 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    returned in JSON or kept in `localStorage`; it lives only in the httpOnly cookie. Where the
    cookie is blocked (Safari cross-site), analytics, the events log and logout send a fresh Firebase
    ID token, which the backend checks for revocation and the second factor. Old stored copies are
-   cleared at the next sign-in or logout (e2e `security-high.cjs` S-15 check). The 12 admin tables share one cell formatter
+   cleared at the next sign-in or logout (e2e `security-high.cjs` S-15 check). S-16: the server checks the
+   current password before changing it (Firebase REST sign-in, `server-utils/currentPassword.cjs`),
+   ends the user's other sessions afterwards, refuses a sign-in with an expired temporary password,
+   and users can no longer clear their own `mustChangePassword` (e2e `password-change.cjs`).
+   Left: temporary passwords are still emailed (owner, section 5, item 10). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

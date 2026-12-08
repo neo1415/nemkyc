@@ -806,6 +806,7 @@ const {
   resolveSession,
   destroySession,
   destroyUserSessions,
+  destroyOtherSessions,
 } = require('./src/lib/sessions.cjs').createSessionStore({ db, crypto });
 
 // Set Firestore client settings with reasonable timeouts
@@ -2066,6 +2067,7 @@ const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSu
 // `let` assigned later in this file (email configuration); every module registers after that point.
 const ctx = {
   claimLifecycle,
+  destroyOtherSessions,
   app,
   express,
   admin,

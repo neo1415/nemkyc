@@ -133,11 +133,12 @@ service cloud.firestore {
       
       // Users can update their own document (for tour completion, profile updates, password changes)
       // Super admins can update any user document (for user management, password resets)
-      // Users can only update password-related fields (mustChangePassword, passwordChangedAt) in their own document
+      // The password flags are set and cleared only by the server, so a user cannot skip a forced
+      // password change by clearing mustChangePassword themselves (audit S-16).
       allow update: if request.auth != null && (
         (request.auth.uid == userId && (
-          // Allow users to update password-related fields
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email', 'role', 'createdBy', 'createdAt'])
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email', 'role', 'createdBy', 'createdAt',
+            'mustChangePassword', 'passwordChangedAt', 'temporaryPasswordExpiresAt'])
         )) ||
         isSuperAdmin()
       );
