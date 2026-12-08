@@ -438,6 +438,17 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    analysis previews, duplicate checks). e2e `shared-state.cjs` runs two backends against the emulators (15
    checks); with shared counters on, counts carry over between e2e suites, so clear
    `rate-limit-counters` between suites in that mode.
+   P-09: 23 unused packages removed from the web app (61 with what they pulled in; the lockfile
+   otherwise unchanged): 12 Radix primitives, `cmdk`, `vaul`, `embla-carousel-react`, `input-otp`,
+   `react-resizable-panels`, `chart.js` with `react-chartjs-2`, `react-joyride`, `ts-node`, `zod`,
+   `@tailwindcss/typography`. Their only users were 23 unused shadcn components in
+   `src/components/ui`, the unused `AnalyticsCharts` and four unused hooks, also deleted. The
+   `@types/*` packages moved to devDependencies. Kept on purpose: `@emotion/*` (MUI's styling
+   engine), `@vitest/coverage-v8` (`npm run test:coverage`). Every backend package is used.
+   `apps/backend/package-lock.json` stays: Render installs the backend from `apps/backend` with
+   `npm ci`, and it matches `apps/backend/package.json`. Left: the backend still uses `xss-clean`
+   (unmaintained) and `express-mongo-sanitize` (written for MongoDB, little use with Firestore);
+   replacing them needs its own change and tests.
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
