@@ -5,6 +5,8 @@
  * Customer-facing stages: REPORT -> SUBMIT -> REVIEW -> ACCEPT -> PAY, plus closed / declined.
  */
 
+import { toMillisSafe } from '../utils/toDateSafe';
+
 export type ClaimStage = 'report' | 'submit' | 'review' | 'accept' | 'pay' | 'closed' | 'declined';
 
 export type ClaimStep =
@@ -230,7 +232,7 @@ export function resolveClaimBlock(doc: { claim?: Partial<ClaimBlock> | null; sta
     };
   }
   const step = stepFromLegacyStatus(doc.status);
-  const submitted = toMillis(doc.submittedAt) || toMillis(doc.timestamp) || 0;
+  const submitted = toMillisSafe(doc.submittedAt) || toMillisSafe(doc.timestamp) || 0;
   return {
     stage: STEPS[step].stage,
     step,
@@ -255,16 +257,3 @@ export function daysSinceNotification(claim: ClaimBlock, now = Date.now()): numb
   return Math.floor((now - claim.notifiedAt) / (24 * 60 * 60 * 1000));
 }
 
-function toMillis(value: unknown): number {
-  if (!value) return 0;
-  if (typeof value === 'number') return value;
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === 'object' && value !== null && 'toMillis' in value && typeof (value as { toMillis: () => number }).toMillis === 'function') {
-    return (value as { toMillis: () => number }).toMillis();
-  }
-  if (typeof value === 'object' && value !== null && 'seconds' in value) {
-    return Number((value as { seconds: number }).seconds) * 1000;
-  }
-  const parsed = Date.parse(String(value));
-  return Number.isNaN(parsed) ? 0 : parsed;
-}

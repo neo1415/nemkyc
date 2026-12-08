@@ -44,8 +44,11 @@ export const EMULATOR_HOST =
     ? import.meta.env.VITE_FIREBASE_EMULATOR_HOST || '127.0.0.1'
     : null;
 
+/** Emulator ports can be moved so several emulator copies run side by side; defaults are the emulator's. */
+export const emulatorPort = (name: string, fallback: number) => Number(import.meta.env[name]) || fallback;
+
 if (EMULATOR_HOST) {
-  connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+  connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${emulatorPort('VITE_AUTH_EMULATOR_PORT', 9099)}`, { disableWarnings: true });
 }
 
 export default app;

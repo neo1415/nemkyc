@@ -1,5 +1,5 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { GuestIdentityProvider } from './contexts/GuestIdentityContext';
 import { Toaster } from './components/ui/toaster';
@@ -71,7 +71,6 @@ const AdminPartnersCDDTable = lazy(() => import('./pages/admin/AdminPartnersCDDT
 const AdminBrokersCDDTable = lazy(() => import('./pages/admin/AdminBrokersCDDTable'));
 
 // Admin Tables - Claims
-const AdminClaimsTable = lazy(() => import('./pages/admin/AdminClaimsTable'));
 const AdminMotorClaimsTable = lazy(() => import('./pages/admin/AdminMotorClaimsTable'));
 const AdminRentAssuranceClaimsTable = lazy(() => import('./pages/admin/AdminRentAssuranceClaimsTable'));
 const AdminMoneyInsuranceClaimsTable = lazy(() => import('./pages/admin/AdminMoneyInsuranceClaimsTable'));
@@ -188,6 +187,13 @@ const PageLoader = () => (
   </div>
 );
 
+
+/** `/admin/claims/<type>` (old links) -> `/admin/<collection>`, e.g. motor -> motor-claims. */
+const LEGACY_CLAIM_PATHS: Record<string, string> = { 'combined-gpa-employers': 'combined-gpa-employers-liability-claims' };
+const LegacyClaimsRedirect = () => {
+  const { type = '' } = useParams();
+  return <Navigate to={`/admin/${LEGACY_CLAIM_PATHS[type] || `${type}-claims`}`} replace />;
+};
 
 function App() {
   useEffect(() => {
@@ -553,90 +559,9 @@ function App() {
             </ProtectedRoute>
           } />
 
-          {/* Individual Claims Admin Tables */}
-          <Route path="admin/claims/motor" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="motor" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/professional-indemnity" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="professional-indemnity" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/public-liability" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="public-liability" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/employers-liability" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="employers-liability" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/combined-gpa-employers" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="combined-gpa-employers" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/burglary" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="burglary" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/group-personal-accident" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="group-personal-accident" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/fire-special-perils" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="fire-special-perils" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/rent-assurance" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="rent-assurance" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/money-insurance" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="money-insurance" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/goods-in-transit" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="goods-in-transit" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/contractors-plant-machinery" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="contractors-plant-machinery" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/all-risk" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="all-risk" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/fidelity-guarantee" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="fidelity-guarantee" />
-            </ProtectedRoute>
-          } />
+          {/* Old per-type claim links: the legacy table crashed on string dates and read the wrong
+              collections (audit F2/U-02), so they open the working per-type table instead. */}
+          <Route path="admin/claims/:type" element={<LegacyClaimsRedirect />} />
           
           {/* Individual KYC Admin Tables */}
           <Route path="admin/kyc/individual" element={

@@ -366,6 +366,7 @@ async function handleFormSubmission(req, res, formType, collectionName, userUid 
       ticketId: ticketIdResult.ticketId, // Store the ticket ID
       status: 'processing',   
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(), // one date format: Timestamp (L-07)
       submittedBy: userUid, // Track who submitted it
     });
 
@@ -436,17 +437,6 @@ async function handleFormSubmission(req, res, formType, collectionName, userUid 
         }
       });
     }
-
-    // Fetch document and format created date
-    const doc = await admin.firestore().collection(collectionName).doc(docId).get();
-    const createdAtTimestamp = doc.data().timestamp;
-    const createdAtDate = createdAtTimestamp.toDate();
-    const formattedDate = `${String(createdAtDate.getDate()).padStart(2, '0')}/${String(createdAtDate.getMonth() + 1).padStart(2, '0')}/${String(createdAtDate.getFullYear())}`;
-
-    // Update the document with formatted date
-    await admin.firestore().collection(collectionName).doc(docId).update({
-      createdAt: formattedDate,
-    });
 
     res.status(201).json({ 
       message: 'Form submitted successfully',
@@ -726,7 +716,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       ticketId: ticketId,
       formType: formType,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: new Date().toLocaleDateString('en-GB'),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(), // one date format: Timestamp (L-07)
       submittedAt: admin.firestore.FieldValue.serverTimestamp(),
       submittedBy: submitterEmail,
       userUid,

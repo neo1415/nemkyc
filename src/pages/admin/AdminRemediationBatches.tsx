@@ -39,6 +39,7 @@ import type {
   RemediationBatchStatus,
 } from '@/types/remediation';
 import BatchUploadDialog from '@/components/remediation/BatchUploadDialog';
+import { toDateSafe } from '@/utils/toDateSafe';
 
 // Custom theme with burgundy and gold (matching existing admin tables)
 const theme = createTheme({
@@ -249,9 +250,9 @@ const AdminRemediationBatches: React.FC = () => {
     }
   };
 
-  const formatDate = (date: Date | string) => {
-    if (!date) return 'N/A';
-    const d = typeof date === 'string' ? new Date(date) : date;
+  const formatDate = (date: unknown) => {
+    const d = toDateSafe(date);
+    if (!d) return 'N/A';
     return d.toLocaleDateString('en-GB', {
       day: '2-digit',
       month: '2-digit',

@@ -19,6 +19,7 @@ import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import { formatDate as formatDateUtil } from '../../utils/dateFormatter';
+import { toDateSafe } from '../../utils/toDateSafe';
 
 const STATUS_BADGE: Record<string, string> = {
   approved: 'bg-green-100 text-green-800 border-green-300',
@@ -316,21 +317,11 @@ const UserFormViewer: React.FC = () => {
     return 'text';
   };
 
+  // Reads every stored format; "02/12/2026" is 2 December (audit F8), not 12 February.
   const formatDate = (date: any): string => {
     if (!date) return '';
-    if (date.toDate && typeof date.toDate === 'function') {
-      return formatDateUtil(date.toDate());
-    }
-    if (date instanceof Date) {
-      return formatDateUtil(date);
-    }
-    if (typeof date === 'string') {
-      const parsedDate = new Date(date);
-      if (!isNaN(parsedDate.getTime())) {
-        return formatDateUtil(parsedDate);
-      }
-    }
-    return String(date);
+    const parsed = toDateSafe(date);
+    return parsed ? formatDateUtil(parsed) : String(date);
   };
 
   const handleDownloadFile = async (fieldKey: string, fileName: string) => {

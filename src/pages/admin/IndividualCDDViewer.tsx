@@ -20,7 +20,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
     }
     
     // Handle Firebase Timestamp objects
-    if (value && typeof value === 'object' && value.seconds && value.nanoseconds) {
+    if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
       return new Date(value.seconds * 1000).toLocaleDateString();
     }
     

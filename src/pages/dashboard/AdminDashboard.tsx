@@ -31,39 +31,43 @@ const AdminDashboard: React.FC = () => {
     isLoading: statsLoading, 
     error: statsError,
     refetch: refetchStats 
-  } = useAdminDashboardStats(canAccessAdminDashboard ? user?.role || '' : '');
+  } = useAdminDashboardStats(canAccessAdminDashboard ? user?.role || '' : '', user?.assignedClaimCollections);
 
   const { 
     data: monthlyData, 
     isLoading: monthlyLoading,
     error: monthlyError,
     refetch: refetchMonthly 
-  } = useMonthlySubmissionData(canAccessAdminDashboard ? user?.role || '' : '');
+  } = useMonthlySubmissionData(canAccessAdminDashboard ? user?.role || '' : '', user?.assignedClaimCollections);
+
+  // Health widgets call admin-only routes, and usage is super admin only (audit F5/AN-29).
+  const canViewHealth = canAccessAdminDashboard && hasAnyRole(user?.role, ['admin', 'super admin']);
+  const canViewUsage = canAccessAdminDashboard && normalizeRole(user?.role) === 'super admin';
 
   // Health monitoring data
   const {
     data: healthStatus,
     isLoading: healthLoading,
     refetch: refetchHealth
-  } = useHealthStatus(canAccessAdminDashboard);
+  } = useHealthStatus(canViewHealth);
 
   const {
     data: errorRate,
     isLoading: errorRateLoading,
     refetch: refetchErrorRate
-  } = useErrorRate(24, canAccessAdminDashboard);
+  } = useErrorRate(24, canViewHealth);
 
   const {
     data: apiUsage,
     isLoading: apiUsageLoading,
     refetch: refetchAPIUsage
-  } = useAPIUsage('day', canAccessAdminDashboard);
+  } = useAPIUsage('day', canViewUsage);
 
   const {
     data: alerts,
     isLoading: alertsLoading,
     refetch: refetchAlerts
-  } = useSystemAlerts(canAccessAdminDashboard);
+  } = useSystemAlerts(canViewHealth);
 
   if (!canAccessAdminDashboard) {
     return <Navigate to="/dashboard" replace />;
@@ -75,10 +79,12 @@ const AdminDashboard: React.FC = () => {
   const handleRefresh = () => {
     refetchStats();
     refetchMonthly();
-    refetchHealth();
-    refetchErrorRate();
-    refetchAPIUsage();
-    refetchAlerts();
+    if (canViewHealth) {
+      refetchHealth();
+      refetchErrorRate();
+      refetchAlerts();
+    }
+    if (canViewUsage) refetchAPIUsage();
   };
 
   // Role-based access helpers using normalization
@@ -94,6 +100,7 @@ const AdminDashboard: React.FC = () => {
   if (stats && canViewKYCCDD) {
     chartData.push({ name: 'KYC Forms', value: stats.kycForms, color: COLORS[0] });
     chartData.push({ name: 'CDD Forms', value: stats.cddForms, color: COLORS[1] });
+    chartData.push({ name: 'NFIU Forms', value: stats.nfiuForms, color: COLORS[3] });
   }
   if (stats && canViewClaims) {
     chartData.push({ name: 'Claims Forms', value: stats.claimsForms, color: COLORS[2] });
@@ -170,6 +177,15 @@ const AdminDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {stats && stats.failedCollections.length > 0 && (
+        <Alert className="border-yellow-500 bg-yellow-50">
+          <AlertTriangle className="h-4 w-4 text-yellow-600" />
+          <AlertDescription>
+            Some numbers below are incomplete: we couldn't read {stats.failedCollections.join(', ')}. Try Refresh.
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Statistics Cards */}
       <div className="flex flex-wrap gap-6">
@@ -342,7 +358,7 @@ const AdminDashboard: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-gray-600">NFIU Forms</p>
-                    <p className="text-2xl font-bold text-purple-600">-</p>
+                    <p className="text-2xl font-bold text-purple-600">{stats?.nfiuForms || 0}</p>
                     <p className="text-xs text-gray-500">Individual & Corporate</p>
                   </div>
                   <FileText className="h-6 w-6 text-purple-600" />
@@ -520,7 +536,8 @@ const AdminDashboard: React.FC = () => {
               </CardContent>
             </Card>
 
-            {/* API Usage All-Time */}
+            {/* API Usage All-Time (super admin only: the route refuses other roles) */}
+            {canViewUsage && (
             <Card className="flex-1 min-w-[250px]">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -535,6 +552,7 @@ const AdminDashboard: React.FC = () => {
                 </div>
               </CardContent>
             </Card>
+            )}
           </div>
 
           {/* System Alerts */}

@@ -1,4 +1,5 @@
 import type { IdentityEntry } from '@/types/remediation';
+import { toDateSafe } from '@/utils/toDateSafe';
 
 /**
  * One plain status per person on an identity list, for staff and brokers. Replaces two columns
@@ -26,16 +27,7 @@ export const STATUS_GROUPS = ['Not sent yet', 'Waiting for customer', 'Link expi
 type DateLike = Date | string | number | { toDate: () => Date } | { _seconds: number } | { seconds: number } | null | undefined;
 
 export function toDate(value: DateLike): Date | null {
-  if (value === null || value === undefined || value === '') return null;
-  if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
-  if (typeof value === 'object') {
-    if ('toDate' in value && typeof value.toDate === 'function') return value.toDate();
-    if ('_seconds' in value) return new Date(value._seconds * 1000);
-    if ('seconds' in value) return new Date(value.seconds * 1000);
-    return null;
-  }
-  const d = new Date(value);
-  return isNaN(d.getTime()) ? null : d;
+  return toDateSafe(value);
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

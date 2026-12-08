@@ -14,6 +14,7 @@
 
 const https = require('https');
 const { URL } = require('url');
+const { lagosDateKey, monthDateRange, summariseUsage, summariseErrorRate } = require('./usageMetrics.cjs');
 
 // Configuration
 const HEALTH_CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
@@ -401,25 +402,12 @@ async function calculateErrorRate(hours = 24) {
   
   try {
     const cutoffTime = new Date(Date.now() - hours * 60 * 60 * 1000);
-    
-    // Query verification audit logs
+
+    // The audit logger writes `createdAt` and `result` (AN-23); `timestamp`/`success` never existed.
     const snapshot = await db.collection('verification-audit-logs')
-      .where('timestamp', '>=', cutoffTime)
+      .where('createdAt', '>=', cutoffTime)
       .get();
-    
-    let total = 0;
-    let failed = 0;
-    
-    snapshot.docs.forEach(doc => {
-      const data = doc.data();
-      total++;
-      
-      if (data.success === false || data.status === 'failed') {
-        failed++;
-      }
-    });
-    
-    const errorRate = total > 0 ? failed / total : 0;
+    const { errorRate, total, failed } = summariseErrorRate(snapshot.docs.map(doc => doc.data()));
     
     console.log(`[HealthMonitor] Error rate (last ${hours}h): ${(errorRate * 100).toFixed(2)}% (${failed}/${total})`);
     
@@ -451,28 +439,15 @@ async function getAPIUsage(period = 'day') {
   if (!db) return { calls: 0, cost: 0 };
   
   try {
-    const now = new Date();
-    let cutoffTime;
-    
-    if (period === 'day') {
-      cutoffTime = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    } else {
-      cutoffTime = new Date(now.getFullYear(), now.getMonth(), 1);
-    }
-    
-    const snapshot = await db.collection('api-usage')
-      .where('timestamp', '>=', cutoffTime)
-      .where('service', '==', 'datapro')
+    // Today's (or this month's) Lagos calls from the call rows (AN-24); `api-usage` has no
+    // `timestamp` or `service` field, so the old query always returned 0.
+    const today = lagosDateKey();
+    const range = period === 'day' ? { startDate: today, endDate: today } : monthDateRange(today.slice(0, 7));
+    const snapshot = await db.collection('api-usage-logs')
+      .where('date', '>=', range.startDate)
+      .where('date', '<=', range.endDate)
       .get();
-    
-    let calls = 0;
-    let cost = 0;
-    
-    snapshot.docs.forEach(doc => {
-      const data = doc.data();
-      calls += data.count || 1;
-      cost += data.cost || 0;
-    });
+    const { totalCalls: calls, totalCost: cost } = summariseUsage(snapshot.docs.map(doc => doc.data()));
     
     console.log(`[HealthMonitor] API usage (${period}): ${calls} calls, ₦${cost.toFixed(2)}`);
     
