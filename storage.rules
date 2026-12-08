@@ -140,9 +140,7 @@ service firebase.storage {
       // Security: File type and size validation enforced
       allow create: if isValidFileType() && isValidFileSize();
       
-      // Read: Allow anyone (needed for getDownloadURL after upload)
-      // Note: URLs are not guessable (contain timestamp + random filename)
-      // Files are only linked from authenticated form submissions in Firestore
+      // Read: admins and compliance only (download URLs carry their own token).
       allow read: if isAdminOrCompliance();
       
       // Update: No one (files are immutable once uploaded)

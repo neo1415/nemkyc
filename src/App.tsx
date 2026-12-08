@@ -158,11 +158,6 @@ const FisheryFishFarmClaim = lazy(() => import('./pages/claims/FisheryFishFarmCl
 const YieldIndexInsuranceClaim = lazy(() => import('./pages/claims/YieldIndexInsuranceClaim'));
 const MultiPerilsCropClaim = lazy(() => import('./pages/claims/MultiPerilsCropClaim'));
 
-// Demo Pages - Identity Verification
-const DemoConfig = lazy(() => import('./pages/demo/DemoConfig'));
-const NINVerification = lazy(() => import('./pages/demo/NINVerification'));
-const CACVerification = lazy(() => import('./pages/demo/CACVerification'));
-
 // Remediation Pages
 const AdminRemediationBatches = lazy(() => import('./pages/admin/AdminRemediationBatches'));
 const AdminRemediationRecords = lazy(() => import('./pages/admin/AdminRemediationRecords'));
@@ -307,10 +302,6 @@ function App() {
              <Route path="cdd/agents" element={<AgentsCDD />} />
              <Route path="cdd/brokers" element={<BrokersCDD />} />
 
-             {/* Demo Routes - Identity Verification Demo (No Auth Required) */}
-             <Route path="demo/config" element={<DemoConfig />} />
-             <Route path="demo/verify/nin" element={<NINVerification />} />
-             <Route path="demo/verify/cac" element={<CACVerification />} />
              
              
              {/* Salvage Presentation - Use standalone HTML at /salvage-presentation.html */}

@@ -318,7 +318,7 @@ const sendStaffErrorNotification = async (entry, verificationError, listId) => {
       const role = userData.role || 'default';
       
       // Include compliance, admin, super_admin, and the broker who created this list
-      if (role === 'compliance' || role === 'admin' || role === 'super_admin') {
+      if (['compliance', 'admin', 'super admin'].includes(normalizeRole(role))) {
         if (userData.email && !staffEmails.includes(userData.email)) {
           staffEmails.push(userData.email);
         }
@@ -5440,7 +5440,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     }
     
     // Check if user has permission to view this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to view this job'
@@ -5520,7 +5520,7 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
     }
     
     // Check if user has permission to pause this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to pause this job'
@@ -5602,7 +5602,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
     }
     
     // Check if user has permission to resume this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to resume this job'
@@ -5799,15 +5799,14 @@ app.get('/api/identity/queue/status/:queueId', requireAuth, async (req, res) => 
   try {
     const { queueId } = req.params;
     
-    const status = getQueueStatus(queueId);
-    
-    if (!status) {
-      return res.status(404).json({
-        error: 'Queue item not found',
-        message: `No queue item found with ID: ${queueId}`
-      });
+    const found = getQueueStatus(queueId);
+    // Only the person who queued it, or staff who may see every job, can read it (audit S-26).
+    const mayRead = found && (found.userId === req.user.uid
+      || ['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role)));
+    if (!mayRead) {
+      return res.status(404).json({ error: 'Queue item not found' });
     }
-    
+    const { userId, ...status } = found;
     res.status(200).json(status);
     
   } catch (error) {

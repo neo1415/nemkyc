@@ -1719,11 +1719,9 @@ app.use((req, res, next) => {
     req.path === '/csrf-token' ||
     req.path === '/api/exchange-token' ||
     req.path === '/api/register' ||       // Registration doesn't need CSRF (user not authenticated yet)
-    req.path === '/api/verify/nin' ||    // Demo NIN verification
     req.path === '/api/verify/cac' ||    // Demo CAC verification
     req.path === '/api/gemini/generate' || // Gemini API endpoint
     req.path === '/api/document-ai/process' || // Document AI API endpoint (NDPA compliant)
-    req.path === '/api/test-endpoint' || // Test endpoint for debugging
     req.path === '/api/autofill/verify-nin' ||  // Auto-fill NIN verification (self-verification, protected by rate limiting)
     req.path === '/api/autofill/verify-cac' ||  // Auto-fill CAC verification (self-verification, protected by rate limiting)
     req.path.startsWith('/api/remediation/') ||  // Remediation endpoints (protected by auth)
@@ -2578,12 +2576,6 @@ const { validateServerConfiguration } = require('./src/config/env.cjs').createCo
 
 // Run configuration validation
 const configValidation = validateServerConfiguration();
-
-// ============= TEST ENDPOINT (for debugging) =============
-app.post('/api/test-endpoint', requireAuth, requireSuperAdmin, (req, res) => {
-  console.log('🧪 [TEST] Test endpoint hit!');
-  res.json({ message: 'Test endpoint working!' });
-});
 
 // ============= END CONFIGURATION VALIDATION =============
 

@@ -134,6 +134,12 @@ The critical fixes are on this branch only. To put them live (staging first):
    rewrites the counters on each list and batch):
    `node apps/backend/scripts/recount-list-counters.cjs --allow-production [--write]`
 
+7. **Questions from S-26.** (a) Is `public/salvage-presentation.html` (an internal "Salvage
+   Management System" deck, public at the site root) meant to be public? If not, delete it.
+   (b) Does any other site show these forms inside an iframe? If not, add
+   `Content-Security-Policy: frame-ancestors 'self'` to `firebase.json` hosting headers. A full CSP
+   needs a test against Turnstile, Firebase and the fonts first.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -206,7 +212,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    (all KYC/CDD forms) and wants an `updaterUid` it then ignores; harmless while nothing calls it. S-25: no 500 response sends the internal
    error text any more (64 places; the browser gets the route's own message, and `X-Request-ID`
    ties it to the server log); a 403 no longer reveals the caller's role. The backend test
-   `errorLeaks.test.cjs` fails if a 5xx body echoes `err.message` again. The 12 admin tables share one cell formatter
+   `errorLeaks.test.cjs` fails if a 5xx body echoes `err.message` again. S-26: role checks that compared
+   with `super_admin` now match super admins; a queued verification's status is visible only to
+   whoever queued it (or admin/compliance); the `/demo/*` pages (which kept a Paystack secret key in
+   the browser and called a route that no longer exists) and `/api/test-endpoint` are deleted;
+   hosting sends HSTS, `nosniff` and a referrer policy. The test NIN text was already gone.
+   Two S-26 points wait for the owner (section 5, item 7). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items

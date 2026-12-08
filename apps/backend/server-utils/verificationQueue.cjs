@@ -127,6 +127,7 @@ function getQueueStatus(queueId) {
     const item = activeJobs.get(queueId);
     return {
       queueId: item.id,
+      userId: item.userId,
       status: item.status,
       queuedAt: item.queuedAt,
       startedAt: item.startedAt,
@@ -143,6 +144,7 @@ function getQueueStatus(queueId) {
     const item = verificationQueue[queueIndex];
     return {
       queueId: item.id,
+      userId: item.userId,
       status: item.status,
       position: queueIndex + 1,
       queueSize: verificationQueue.length,
