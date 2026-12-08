@@ -31,6 +31,7 @@ const emailSuppression = require('./src/lib/emailSuppression.cjs');
 
 const {
   CUSTOMER_FORM_CONFIGS,
+  CLAIM_FORM_CONFIGS,
   getCustomerFormConfig,
   resolveClaimFormConfig,
   resolveClaimNotificationEmails,
@@ -470,7 +471,16 @@ async function logVerificationComplete(db, params) {
  * Form type to prefix mapping
  * Requirements: 3.2 - Use specific prefixes for each form type
  */
+// Every form in the registry has its own prefix (audit L-11: 15 form types used to fall back to
+// GEN). The older claim names below keep the prefix staff already know; the registry fills the rest.
+const NFIU_TICKET_FORMS = [
+  { formType: 'Individual NFIU', collection: 'individual-nfiu-form', ticketPrefix: 'INF' },
+  { formType: 'Corporate NFIU', collection: 'corporate-nfiu-form', ticketPrefix: 'CNF' },
+];
+const TICKET_FORMS = [...CLAIM_FORM_CONFIGS, ...CUSTOMER_FORM_CONFIGS, ...NFIU_TICKET_FORMS];
 const FORM_TYPE_PREFIXES = {
+  ...Object.fromEntries(CLAIM_FORM_CONFIGS.map(config => [config.formType, config.ticketPrefix])),
+  ...Object.fromEntries(NFIU_TICKET_FORMS.map(config => [config.formType, config.ticketPrefix])),
   'Motor Claim': 'MOT',
   'Fire Special Perils Claim': 'FIR',
   'Fire & Special Perils Claim': 'FIR',
@@ -511,10 +521,8 @@ function getFormTypePrefix(formType) {
  * @returns {string} An 8-digit string (10000000 to 99999999)
  */
 function generateRandomNumber() {
-  const min = 10000000;
-  const max = 99999999;
-  const randomNumber = Math.floor(min + Math.random() * (max - min + 1));
-  return randomNumber.toString();
+  // crypto, not Math.random (audit L-11).
+  return crypto.randomInt(10000000, 100000000).toString();
 }
 
 /**
@@ -554,39 +562,24 @@ function generateTicketIdSync(formType) {
 }
 
 /**
- * Collection names to check for ticket ID uniqueness
+ * Collections that hold submitted forms, for the uniqueness check. The old list named collections
+ * that do not exist, so the check never found anything (audit L-11).
  */
-const COLLECTIONS_TO_CHECK = [
-  'claims-motor',
-  'claims-fire-special-perils',
-  'claims-burglary',
-  'claims-all-risk',
-  'claims-goods-in-transit',
-  'claims-money-insurance',
-  'claims-public-liability',
-  'claims-employers-liability',
-  'claims-group-personal-accident',
-  'claims-fidelity-guarantee',
-  'claims-rent-assurance',
-  'claims-contractors-plant-machinery',
-  'claims-combined-gpa-employers-liability',
-  'claims-professional-indemnity',
-  'kyc-individual',
-  'kyc-corporate',
-  'cdd-individual',
-  'cdd-corporate',
-  'cdd-brokers',
-  'cdd-agents',
-  'cdd-partners'
-];
+const COLLECTIONS_TO_CHECK = [...new Set(TICKET_FORMS.map(config => config.collection))];
+
+/** The collections a form type saves to; every known collection when the type is unknown. */
+function ticketCollectionsFor(formType) {
+  const own = TICKET_FORMS.filter(config => config.formType === formType).map(config => config.collection);
+  return own.length ? [...new Set(own)] : COLLECTIONS_TO_CHECK;
+}
 
 /**
  * Checks if a ticket ID already exists in Firestore (server-side)
  * @param {string} ticketId - The ticket ID to check
  * @returns {Promise<boolean>} True if the ticket ID exists, false otherwise
  */
-async function checkTicketIdExists(ticketId) {
-  for (const collectionName of COLLECTIONS_TO_CHECK) {
+async function checkTicketIdExists(ticketId, collections = COLLECTIONS_TO_CHECK) {
+  for (const collectionName of collections) {
     try {
       const snapshot = await admin.firestore()
         .collection(collectionName)
@@ -624,7 +617,8 @@ async function generateTicketId(formType) {
     const result = generateTicketIdSync(formType);
     
     // Check if this ticket ID already exists
-    const exists = await checkTicketIdExists(result.ticketId);
+    // A prefix belongs to one form type, so only that form's collections can hold a clash.
+    const exists = await checkTicketIdExists(result.ticketId, ticketCollectionsFor(formType));
     
     if (!exists) {
       logger.info(`Generated unique ticket ID: ${result.ticketId} for form type: ${formType}`);

@@ -171,6 +171,12 @@ The critical fixes are on this branch only. To put them live (staging first):
     entry on each check (`server-utils/duplicateDetector.cjs`), with a back-fill. Say when you want
     it; it is about a day with the migration rehearsed on the emulator.
 
+12. **Claim statuses (L-10).** The admin tables for Livestock, Fishery, Farm Property, Poultry,
+    Yield Index and Multi-Peril Crop write `status` straight to Firestore, outside the claim
+    lifecycle, and "approved" there means "offer issued" in the lifecycle. Decide what each table's
+    buttons should mean in lifecycle terms (approve = issue offer? settle?); then they can go through
+    `POST /api/claims/:collection/:id/transition` and the rules can stop direct status writes.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -280,7 +286,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    without `visibleIndices`; `bugConditionExploration.property.test.ts` passes an async predicate to
    `fc.property`, so its assertions never run; some identity and tour tests use the role
    `super_admin` where the app says `super admin`. `BrokerUsage.lastActivity` is typed `Date` but
-   arrives as a string. A full `npx vitest run` does not finish in 30 minutes; use `test:critical`. The 12 admin tables share one cell formatter
+   arrives as a string. A full `npx vitest run` does not finish in 30 minutes; use `test:critical`. L-11: every form type now gets its
+   own ticket prefix (the Smart, NEM Home, agricultural, NFIU and Contractors forms got `GEN`);
+   older claim names keep the prefix staff know (Motor stays `MOT`). The number comes from
+   `crypto`, and the uniqueness check looks in the collections that exist (it looked in names
+   that do not, so it never found a clash). The `ABC-12345678` format is unchanged (e2e
+   `ticket-ids.cjs`). L-10 (claim statuses through the lifecycle) waits for the owner: section 5,
+   item 12. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups
