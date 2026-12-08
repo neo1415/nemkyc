@@ -362,7 +362,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    a broken page; a test fails if a bare admin route comes back. The duplicate
    `admin/kyc/individual|corporate` routes (never reached; the first definition wins) and their
    `AdminKYCTable` are deleted. Remediation has a sidebar link for admins. The claims queue stays
-   hidden on purpose; `/signin` and `/auth/signin` both stay because links use both. The 12 admin tables share one cell formatter
+   hidden on purpose; `/signin` and `/auth/signin` both stay because links use both. U-10: the draft-expiry sweep tried
+   to decrypt every localStorage key, logged "Decryption error" for each key it had not written
+   and then deleted it (Firebase, tour and other keys); it now touches only its own encrypted
+   entries (`secureStorageSweep.test.ts`). Three dialogs put an `<h6>` inside the dialog's `<h2>`;
+   they render as spans. A console crawl of the staff and customer pages (desktop and phone)
+   showed no MUI "empty width" warning any more. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

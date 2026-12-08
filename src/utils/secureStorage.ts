@@ -94,6 +94,17 @@ function getLegacySessionKey(): string {
   return `${STORAGE_KEY}-${fingerprint}`;
 }
 
+/** True when a stored value has the shape `encrypt` writes: JSON with `iv` and `data` arrays. */
+export function isEncryptedEnvelope(raw: string): boolean {
+  if (!raw.startsWith('{')) return false;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.iv) && Array.isArray(parsed?.data);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Encrypt text using AES-GCM
  */
@@ -243,7 +254,10 @@ export async function secureStorageClearExpired(): Promise<void> {
     for (const key of keys) {
       try {
         const encrypted = localStorage.getItem(key);
-        if (!encrypted) continue;
+        // Only entries this module wrote. Other keys (Firebase, the tour, other apps on the same
+        // origin) failed to decrypt, logged an error on every first load and were then deleted
+        // (audit U-10).
+        if (!encrypted || !isEncryptedEnvelope(encrypted)) continue;
         
         // Try to decrypt and check expiry
         const decrypted = await decrypt(encrypted);

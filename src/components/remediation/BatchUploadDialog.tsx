@@ -509,7 +509,7 @@ const BatchUploadDialog: React.FC<BatchUploadDialogProps> = ({
       PaperProps={{ sx: { minHeight: '60vh' } }}
     >
       <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>
-        <Typography variant="h6" sx={{ color: 'white' }}>Create Remediation Batch</Typography>
+        <Typography variant="h6" component="span" sx={{ color: 'white' }}>Create Remediation Batch</Typography>
       </DialogTitle>
 
       <DialogContent dividers>

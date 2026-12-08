@@ -85,7 +85,7 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
       <DialogTitle sx={{ bgcolor: '#800020', color: 'white', display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
         {getStatusIcon()}
         <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h6" sx={{ color: 'white' }}>Verification Details</Typography>
+          <Typography variant="h6" component="span" sx={{ color: 'white', display: 'block' }}>Verification Details</Typography>
           <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
             Entry ID: {entry.id}
           </Typography>

@@ -1766,7 +1766,7 @@ export default function IdentityListDetail({
       >
         <DialogTitle>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="h6">CAC Documents</Typography>
+            <Typography variant="h6" component="span">CAC Documents</Typography>
             <IconButton onClick={() => setCacDocumentsDialogOpen(false)} disabled={loadingDocuments}>
               <CloseIcon />
             </IconButton>
