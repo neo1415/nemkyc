@@ -55,8 +55,6 @@ const DETAIL = [
   { route: `/admin/identity/${brokerList.id}`, slug: 'admin__identity__broker-list' },
   { route: `/admin/identity/${adminList.id}`, slug: 'admin__identity__admin-list' },
   { route: `/admin/remediation/${batch.id}`, slug: 'admin__remediation__in-progress-batch' },
-  { route: '/auth/mfa/enroll', slug: 'auth__mfa__enroll' },
-  { route: '/auth/mfa/verify', slug: 'auth__mfa__verify' },
   { route: '/auth/password-reset', slug: 'auth__password-reset' },
 ];
 const ALL = [...baseRoutes.map((r) => ({ route: r, slug: slug(r) })), ...DETAIL];

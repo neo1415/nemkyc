@@ -29,9 +29,7 @@
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/exchange-token\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/api\\/login\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/register\\/?(?=\\/|$)","handler":"<anonymous>"}
-{"kind":"use","mounts":[],"mount":"^\\/api\\/auth\\/verify-mfa\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/api\\/submit-form\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/submit-kyc-individual\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"use","mounts":[],"mount":"^\\/submit-kyc-corporate\\/?(?=\\/|$)","handler":"<anonymous>"}
@@ -73,6 +71,7 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/create","handlers":["requireAuth","requireRole(super admin)","userCreationRateLimit","middleware","middleware","middleware","middleware","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/users/list","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/status","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/users/:userId/mfa","handlers":["requireAuth","requireRole(super admin)","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/:userId/reset-password","handlers":["requireAuth","requireRole(super admin)","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/users/change-password","handlers":["requireAuth","middleware","middleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/submit-kyc-individual","handlers":["rejectDeprecatedSubmissionRoute","<anonymous>"]}
@@ -91,7 +90,6 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/generate-sample-events","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/upload","handlers":["<anonymous>","multerMiddleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/submit-form","handlers":["<anonymous>","<anonymous>","requireAuthOrGuest","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/login","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/logout","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/exchange-token","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["requireAuth","<anonymous>"]}

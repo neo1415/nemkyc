@@ -791,7 +791,7 @@ const db = admin.firestore();
 const {
   hashSessionId,
   createSession,
-  resolveSessionUid,
+  resolveSession,
   destroySession,
 } = require('./src/lib/sessions.cjs').createSessionStore({ db, crypto });
 
@@ -919,6 +919,7 @@ const {
   isAdminOrCompliance,
   isAdminOrSuperAdmin,
   isClaimsOrAdminOrCompliance,
+  isMfaMissingFor,
   isSuperAdmin,
   normalizeRole,
   requireAdmin,
@@ -937,7 +938,7 @@ const {
   logger,
   logAuditSecurityEvent,
   logSecurityEvent,
-  sessions: { resolveSessionUid },
+  sessions: { resolveSession },
 });
 
 // ============= INPUT VALIDATION MIDDLEWARE (src/middleware/validation.cjs; definitions unchanged) =============
@@ -1680,7 +1681,7 @@ setInterval(() => {
 // Enhanced timestamp validation middleware (nonce disabled - using CSRF instead)
 app.use((req, res, next) => {
   // Skip validation for public routes and authentication endpoints
-  const publicPaths = ['/', '/health', '/csrf-token', '/api/exchange-token', '/api/login', '/api/register'];
+  const publicPaths = ['/', '/health', '/csrf-token', '/api/exchange-token', '/api/register'];
   if (publicPaths.includes(req.path)) {
     return next();
   }
@@ -1760,7 +1761,6 @@ const {
   submissionLimiter,
   apiLimiter,
   sensitiveOperationLimiter,
-  mfaAttemptLimit,
   emailLimiter,
   guestProvisionLimiter,
   publicFormSubmissionLimiter,
@@ -1769,9 +1769,7 @@ const {
 
 // Apply rate limiting to specific endpoints
 app.use('/api/exchange-token', authLimiter);
-app.use('/api/login', authLimiter);
 app.use('/api/register', authLimiter);
-app.use('/api/auth/verify-mfa', mfaAttemptLimit);
 
 // Form submission endpoints
 app.use('/api/submit-form', submissionLimiter);
@@ -2100,6 +2098,7 @@ const ctx = {
   isAdminOrSuperAdmin,
   isAdminOrCompliance,
   isClaimsOrAdminOrCompliance,
+  isMfaMissingFor,
   logAction,
   logSecurityEvent,
   logAuditSecurityEvent,
@@ -2132,7 +2131,6 @@ const ctx = {
   authLimiter,
   submissionLimiter,
   sensitiveOperationLimiter,
-  mfaAttemptLimit,
   emailLimiter,
   guestProvisionLimiter,
   publicFormSubmissionLimiter,
@@ -2147,7 +2145,7 @@ const ctx = {
   // sessions (src/lib/sessions.cjs) and session cache
   hashSessionId,
   createSession,
-  resolveSessionUid,
+  resolveSession,
   destroySession,
   getCachedSession,
   invalidateSessionCache,

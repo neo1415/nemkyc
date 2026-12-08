@@ -17,7 +17,6 @@ export const API_ENDPOINTS = {
   CSRF_TOKEN: '/csrf-token',
   EXCHANGE_TOKEN: '/api/exchange-token',
   REGISTER: '/api/register',
-  LOGIN: '/api/login',
   
   // Forms
   SUBMIT_FORM: '/api/submit-form',
@@ -36,7 +35,6 @@ export const API_ENDPOINTS = {
   
   // MFA
   MFA_STATUS: '/api/auth/mfa-status',
-  VERIFY_MFA: '/api/auth/verify-mfa',
 } as const;
 
 // Request Configuration

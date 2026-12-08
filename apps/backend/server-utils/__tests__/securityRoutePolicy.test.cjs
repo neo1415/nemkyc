@@ -57,6 +57,7 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('POST', '/api/check-birthdays', { roles: ['super admin'] });
   assertPolicy('POST', '/api/test-birthday-email', { roles: ['super admin'] });
   assertPolicy('GET', '/api/auth/mfa-status/:uid');
+  assertPolicy('DELETE', '/api/users/:userId/mfa', { roles: ['super admin'] });
   assertPolicy('GET', '/api/forms/:collection/:id');
   assertPolicy('GET', '/api/forms/:collection/:id/documents/:field');
   assertPolicy('POST', '/api/update-claim-status', { roles: ['claims'] });
@@ -64,6 +65,11 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/accept');
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/query');
   assertPolicy('POST', '/api/claims/:collection/:id/documents/:key');
+});
+
+test('the old custom-token login and MFA routes are gone (audit S-04)', () => {
+  assert.equal(find('POST', '/api/login'), null);
+  assert.ok(!app._router.stack.some((l) => l.regexp && l.regexp.source.includes('verify-mfa')));
 });
 
 test('guest submissions provision an account and never downgrade a credentialed request', () => {
@@ -80,7 +86,7 @@ test('sessions are opaque ids, never the Firebase uid', () => {
   assert.ok(!source.includes("res.cookie('__session', uid"));
   assert.ok(!source.includes('sessionToken: uid'));
   assert.ok(source.includes("db.collection('sessions').doc(hashSessionId(sessionId))"));
-  assert.ok(source.includes('const uid = await resolveSessionUid(sessionToken);'));
+  assert.ok(source.includes('const session = await resolveSession(sessionToken);'));
   assert.ok(!source.includes("db.collection('userroles').doc(sessionToken)"));
   const logout = find('POST', '/api/logout');
   assert.ok(logout, 'POST /api/logout is registered');
@@ -89,7 +95,7 @@ test('sessions are opaque ids, never the Firebase uid', () => {
 test('rate limiters are registered before the routes they protect', () => {
   const stack = app._router.stack;
   const firstRoute = stack.findIndex((l) => l.route);
-  const wanted = ['api\\/login', 'api\\/exchange-token', 'api\\/register', '^\\/api\\/?(?=\\/|$)'];
+  const wanted = ['api\\/exchange-token', 'api\\/register', '^\\/api\\/?(?=\\/|$)'];
   const limiterLayers = stack
     .map((l, i) => ({ l, i }))
     .filter(({ l }) => !l.route && l.regexp && wanted.some((w) => l.regexp.source.includes(w)));

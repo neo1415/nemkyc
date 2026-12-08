@@ -1,20 +1,23 @@
 'use strict';
 
 /**
- * Authentication: login, logout, Firebase ID-token exchange and MFA status. Extracted verbatim from
- * server.js. Session minting/lookup lives in src/lib/sessions.cjs and arrives through ctx.
+ * Authentication: logout, Firebase ID-token exchange and MFA status. Extracted from server.js.
+ * Sign-in itself happens in the browser with the Firebase SDK (the old /api/login custom-token
+ * endpoint was removed, audit S-04). Session minting/lookup lives in src/lib/sessions.cjs and arrives through ctx.
  */
+
+const { MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 
 module.exports = function register(app, ctx) {
   const {
     admin,
-    axios,
     createSession,
     db,
     destroySession,
     getLocationFromIP,
     invalidateSessionCache,
     isAdminOrCompliance,
+    isMfaMissingFor,
     logAction,
     logger,
     normalizeRole,
@@ -24,181 +27,6 @@ module.exports = function register(app, ctx) {
 
 // ============= AUTHENTICATION BACKEND ENDPOINTS =============
 
-// Login endpoint with event logging
-app.post('/api/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required' });
-    }
-
-    // Validate credentials using Firebase Admin SDK
-    try {
-      // Check if user exists
-      const userRecord = await admin.auth().getUserByEmail(email);
-      
-      // ✅ SECURE: Use Firebase Auth REST API for password validation
-      // This is the recommended approach for server-side password validation
-      const apiKey = process.env.REACT_APP_FIREBASE_KEY || process.env.VITE_FIREBASE_API_KEY;
-      
-      if (!apiKey) {
-        console.error('❌ Firebase API key not configured');
-        return res.status(500).json({ 
-          error: 'Server configuration error',
-          message: 'Authentication service is not properly configured. Please contact support.'
-        });
-      }
-      
-      // Use Firebase Auth REST API to verify password
-      const authResponse = await axios.post(
-        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
-        {
-          email: email,
-          password: password,
-          returnSecureToken: true
-        },
-        {
-          headers: { 'Content-Type': 'application/json' },
-          timeout: 10000
-        }
-      );
-      
-      // If we get here, credentials are valid
-      if (!authResponse.data || !authResponse.data.idToken) {
-        throw new Error('Invalid authentication response');
-      }
-      
-    } catch (authError) {
-      // Password validation failed or user doesn't exist
-      const errorCode = authError.response?.data?.error?.message || authError.code || 'UNKNOWN_ERROR';
-      console.error('Authentication failed:', errorCode);
-      
-      // Log failed attempt
-      const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-      await logAction({
-        action: 'failed-login',
-        actorUid: null,
-        actorDisplayName: null,
-        actorEmail: email,
-        actorRole: null,
-        targetType: 'user',
-        targetId: email,
-        details: {
-          loginMethod: 'email-password',
-          success: false,
-          error: errorCode,
-          errorMessage: authError.message
-        },
-        ipMasked: req.ipData?.masked,
-        ipHash: req.ipData?.hash,
-        rawIP: req.ipData?.raw,
-        location: location,
-        userAgent: req.headers['user-agent'] || 'Unknown',
-        meta: {
-          attemptTimestamp: new Date().toISOString()
-        }
-      });
-      
-      // User-friendly error messages
-      let userMessage = 'Invalid email or password. Please check your credentials and try again.';
-      if (errorCode === 'EMAIL_NOT_FOUND') {
-        userMessage = 'No account found with this email address.';
-      } else if (errorCode === 'INVALID_PASSWORD') {
-        userMessage = 'Incorrect password. Please try again.';
-      } else if (errorCode === 'USER_DISABLED') {
-        userMessage = 'This account has been disabled. Please contact support.';
-      } else if (errorCode === 'TOO_MANY_ATTEMPTS_TRY_LATER') {
-        userMessage = 'Too many failed login attempts. Please try again later.';
-      }
-      
-      return res.status(401).json({ 
-        error: 'Authentication failed',
-        message: userMessage
-      });
-    }
-
-    // Now get user record after successful authentication
-    const userRecord = await admin.auth().getUserByEmail(email);
-    
-    // Check if user exists in userroles collection
-    const userDoc = await db.collection('userroles').doc(userRecord.uid).get();
-    const userRole = userDoc.exists ? userDoc.data().role : 'user';
-    
-    // Create custom token for the user
-    const customToken = await admin.auth().createCustomToken(userRecord.uid, {
-      role: userRole,
-      email: email
-    });
-
-    // 📝 LOG SUCCESSFUL LOGIN EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'login',
-      actorUid: userRecord.uid,
-      actorDisplayName: userRecord.displayName || email.split('@')[0],
-      actorEmail: email,
-      actorRole: userRole,
-      targetType: 'user',
-      targetId: userRecord.uid,
-      details: {
-        loginMethod: 'email-password',
-        success: true
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        loginTimestamp: new Date().toISOString()
-      }
-    });
-
-    res.status(200).json({ 
-      success: true,
-      customToken, 
-      role: userRole,
-      user: {
-        uid: userRecord.uid,
-        email: userRecord.email,
-        displayName: userRecord.displayName
-      }
-    });
-
-  } catch (error) {
-    console.error('Login error:', error);
-    
-    // 📝 LOG FAILED LOGIN EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'failed-login',
-      actorUid: null,
-      actorDisplayName: null,
-      actorEmail: req.body.email,
-      actorRole: null,
-      targetType: 'user',
-      targetId: req.body.email,
-      details: {
-        loginMethod: 'email-password',
-        success: false,
-        error: error.message
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        attemptTimestamp: new Date().toISOString()
-      }
-    });
-    
-    res.status(401).json({ error: 'Authentication failed', details: error.message });
-  }
-});
-
-// Token exchange endpoint with MFA checking - frontend does Firebase auth, backend verifies token and returns user info
 app.post('/api/logout', async (req, res) => {
   const cookieOptions = {
     httpOnly: true,
@@ -221,12 +49,13 @@ app.post('/api/logout', async (req, res) => {
   res.json({ success: true });
 });
 
+// The browser signs in with the Firebase SDK and sends the ID token here; the backend verifies it,
+// logs the sign-in and mints an opaque session (cookie, with a Bearer copy for blocked cookies).
 app.post('/api/exchange-token', async (req, res) => {
   // Skip general logging - this endpoint has its own detailed logging
   req.skipGeneralLogging = true;
   
   try {
-    console.log('�🚀� SERVNDER VERSION: MFA-MANDATORY-v2.0 - DEPLOYED 🚀�🚀');
     console.log('🔄 Token exchange request received from origin:', req.headers.origin);
     console.log('🔄 Request headers:', {
       'user-agent': req.headers['user-agent'],
@@ -293,10 +122,14 @@ app.post('/api/exchange-token', async (req, res) => {
       userData = userDoc.data();
     }
     
-    // ============================================================================
-    // MFA DISABLED - Simple login tracking only
-    // ============================================================================
-    
+    // Staff roles listed in MFA_REQUIRED_ROLES get no session without a second factor (audit S-04).
+    // The browser shows the set-up screen on this code; the factor is enrolled with the Firebase SDK.
+    const secondFactor = decodedToken.firebase?.sign_in_second_factor || null;
+    if (isMfaMissingFor(userData.role, secondFactor)) {
+      console.log('🔐 Token exchange refused: two-step sign-in required for', email);
+      return res.status(403).json({ ...MFA_REQUIRED_RESPONSE, success: false, requireMFAEnrollment: true });
+    }
+
     // Get or create login metadata document
     const loginMetaRef = db.collection('loginMetadata').doc(uid);
     const loginMetaDoc = await loginMetaRef.get();
@@ -308,7 +141,6 @@ app.post('/api/exchange-token', async (req, res) => {
       loginCount = (metaData.loginCount || 0) + 1;
     }
     
-    // Update login count only (no MFA fields)
     await loginMetaRef.set({
       loginCount: loginCount,
       lastLoginAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -337,6 +169,7 @@ app.post('/api/exchange-token', async (req, res) => {
       details: { 
         loginMethod: 'token-exchange',
         loginCount: loginCount,
+        secondFactor,
         success: true
       },
       ipMasked: req.ipData?.masked,
@@ -347,11 +180,10 @@ app.post('/api/exchange-token', async (req, res) => {
       meta: { loginTimestamp: new Date().toISOString() }
     });
     
-    console.log('✅ Login successful (MFA disabled)\n');
 
     // Set httpOnly session cookie with user UID for subsequent authenticated requests
     // Note: For localhost cross-port (8080 -> 3001), we use 'lax' which works for same-site different ports
-    const sessionId = await createSession(uid, req);
+    const sessionId = await createSession(uid, req, { secondFactor });
     res.cookie('__session', sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production', // Secure only in production (HTTPS required)

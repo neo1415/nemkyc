@@ -49,6 +49,11 @@ Last updated: 2026-12-07, after commit `77c77f1` (customer dashboard).
 | L-03: empty optional dates/emails/phones are valid in `src/utils/validation.ts`; the two claim forms with broken conditions were fixed. | About 10 claim forms could not be submitted. | Done, with tests. |
 | Form CMS routes are visible in development, or when `VITE_FEATURE_FORM_CMS=true`. | Not ready for production staff yet. | Done. |
 | Customer password change requires the current password (re-authentication). | Audit S-16; Firebase also requires a recent sign-in. | Done. |
+| S-04: staff two-step sign-in uses Firebase TOTP (authenticator app), not SMS. Backend env `MFA_REQUIRED_ROLES` (comma list of staff roles; empty = nobody) is the only switch; the browser asks the backend, so there is no second front-end flag to keep in step. | TOTP is free, works offline, and avoids SMS costs and SIM-swap risk. One flag cannot drift. | Done on branch `wip/staff-mfa`, off by default. **(decide later: owner)** which roles and when. |
+| S-04: with a role listed, `/api/exchange-token` gives no session without `firebase.sign_in_second_factor`, sessions record the factor, and `requireAuth` answers 403 `MFA_REQUIRED` on **every** authenticated route for that role (not only `requireRole` routes), because several `requireAuth`-only handlers grant staff access by role inside. | Closes the gap without auditing every handler. Side effect: an un-enrolled staff user cannot even change their password until they set up the app. | Done. |
+| S-04: a super admin can turn off another user's two-step sign-in (users table, "Turn off two-step"), audit-logged as `MFA_RESET_BY_ADMIN`. Not their own: another super admin, or the Firebase console, must. | A stolen session cannot remove the factor that protects it. | Done. **(decide later: owner)** if there is only one super admin, recovery is the Firebase console. |
+| S-04: deleted the dead phone-MFA pages (`/auth/mfa/*`, `MFAEnrollment`, `MFAVerification`, `MFAModal`, `MFAHelper`), `POST /api/login` (custom tokens; nothing called it) and the `/api/auth/verify-mfa` limiter for a route that never existed. | Audit S-04/U-07. | Done. Accounts with an old **phone** factor now see "ask a super admin to turn off two-step sign-in" at the code step, instead of being refused outright. |
+| QR codes are drawn in the browser with `uqr` (0.1.2, MIT, no dependencies). | The TOTP secret must never go to a third-party QR image service. | Done. New dependency: run `npm install` after pulling. |
 
 ## 3. What is built (commits on this branch, oldest first)
 
@@ -100,8 +105,8 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 32 files pass (includes the form data coverage checks). |
-| `cd apps/backend && npm test` | 78 pass. |
+| `npm run -s test:critical` | 34 files pass (includes the form data coverage and staff two-step sign-in checks). |
+| `cd apps/backend && npm test` | 93 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 189 errors, all in `previewPerformance.test.ts` (pre-existing). Any new error is yours. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
@@ -117,6 +122,49 @@ The critical fixes are on this branch only. To put them live (staging first):
 4. After deploying, check in the admin users screen for staff whose role became `default` (S-01
    side effect) and any pending `roleRequest`s, and set their roles.
 
+### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
+
+Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
+first, then production.
+
+1. **Upgrade the project to Identity Platform** (needed for TOTP): Firebase console >
+   Authentication > Settings > "Upgrade to Firebase Authentication with Identity Platform". It needs
+   the Blaze plan; the free tier covers 50,000 monthly active users.
+2. **Turn on TOTP.** There is no console switch for TOTP; use the API (owner's own `gcloud` login):
+   ```bash
+   PROJECT_ID=your-project-id
+   # Look first: this call replaces the whole "mfa" block, so keep any SMS setting you rely on.
+   curl -s "https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT_ID/config" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "X-Goog-User-Project: $PROJECT_ID" | grep -A12 '"mfa"'
+   curl -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/$PROJECT_ID/config?updateMask=mfa" \
+     -H "Authorization: Bearer $(gcloud auth print-access-token)" -H "X-Goog-User-Project: $PROJECT_ID" \
+     -H "Content-Type: application/json" \
+     -d '{"mfa":{"providerConfigs":[{"state":"ENABLED","totpProviderConfig":{"adjacentIntervals":5}}]}}'
+   ```
+   (`adjacentIntervals: 5` accepts codes up to 2.5 minutes early or late, for phones with a wrong
+   clock.) The same can be done with the Admin SDK: `projectConfigManager().updateProjectConfig(...)`.
+3. **Email check.** Firebase only adds a factor to an account with a **verified email**. Accounts
+   made in the admin users screen start unverified; the set-up screen sends the verification email
+   itself and waits, so staff need to be able to receive Firebase's email (Authentication >
+   Templates; check the sender is not blocked).
+4. **Tell staff**, then deploy the backend with `MFA_REQUIRED_ROLES=super admin,admin`. At their next
+   sign-in (or their next page load) they see "Set up two-step sign-in": a QR code, the key as text,
+   and a 6-digit code box. Later add `compliance,claims`. Brokers and customers cannot be listed.
+5. **Lost phone:** another super admin opens Admin > Users and presses "Turn off two-step" on that
+   person (or Firebase console > Authentication > Users > the user > remove the factor).
+6. **Not covered yet:** Firestore and Storage rules do not check the second factor, so an
+   un-enrolled staff account can still read what the rules allow directly with the client SDK. The
+   rules could require `request.auth.token.firebase.sign_in_second_factor != null` for staff once
+   every staff role is enrolled. **(decide later: owner)**
+
+Testing note: the Auth emulator (firebase-tools 13.35 and 15.38) does **not** support TOTP
+(`generateSecret` fails with "Missing phoneEnrollmentInfo"), so the TOTP screens are covered by unit
+tests with Firebase mocked (`src/__tests__/staffTwoStep*.test.tsx`) and the backend by
+`apps/backend/server-utils/__tests__/staffMfa.test.cjs`. On the emulator (phone factor) the ID token
+returned by enrolment already carries `sign_in_second_factor`, so after set-up the user carries on
+without signing in again; if production differs, the app signs them out and asks them to sign in
+with a code.
+
 ## 6. To do, in order
 
 Decisions made without the owner are marked **(decide later: owner)**. Add to this list as you go.
@@ -128,9 +176,10 @@ Decisions made without the owner are marked **(decide later: owner)**. Add to th
    screens (batches, records, statuses, resend, export) and the customer link page (`/verify/<token>`,
    NIN or CAC with document upload), plain and phone-first. Fix L-05 (one failed attempt locks the
    customer out) and S-09 (broker's NIN verified, customer's stored) on the way.
-2. **MFA for staff** (S-04). Firebase TOTP for super admin and admin first, then the other staff
-   roles. Remove or fix the dead `/auth/mfa/*` pages and delete `/api/login` (`auth.cjs:105-132`).
-   Needs the owner to tell staff before it is turned on in production.
+2. **MFA for staff** (S-04): built on branch `wip/staff-mfa` (see section 5, "Turning on two-step
+   sign-in"). Left: the owner turns TOTP on and tells staff; then consider the rules check (item 6
+   there). The branch also changed `scripts/route-table.baseline.jsonl` for the removed and added
+   routes only; that baseline was already out of date on this branch before.
 3. **Remaining High audit items:** S-05 (sessions survive disabling or role change:
    `verifyIdToken(token, true)`, revoke on change), S-06/S-07 (claims role reading KYC/CDD/NFIU,
    hard deletes, `/api/update-claim-status`), S-08, S-10, S-11, L-02, L-04, L-06, L-07, U-01..U-04,

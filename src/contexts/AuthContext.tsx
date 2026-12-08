@@ -8,15 +8,13 @@ import {
   onAuthStateChanged,
   GoogleAuthProvider,
   signInWithPopup,
-  multiFactor,
-  PhoneAuthProvider,
-  PhoneMultiFactorGenerator,
+  getMultiFactorResolver,
+  MultiFactorError,
+  MultiFactorResolver,
   sendEmailVerification as firebaseSendEmailVerification,
   reload,
-  RecaptchaVerifier,
-  signInWithCustomToken
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useQueryClient } from '@tanstack/react-query';
 import { auth, db } from '../firebase/config';
 import { User } from '../types';
@@ -25,15 +23,41 @@ import { resolveAssignedClaimCollections } from '../config/claimAccessPolicy';
 import { exchangeToken } from '../services/authService';
 import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
+import { signInWithTotp } from '../services/mfa/totp';
+import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
+
+// Roles that may be asked for two-step sign-in. Whether they are is the backend's call
+// (MFA_REQUIRED_ROLES); the browser only asks it, so the two can never disagree.
+const STAFF_ROLES = ['super admin', 'admin', 'compliance', 'claims'];
+
+/**
+ * True when the backend says this signed-in staff user must set up two-step sign-in first.
+ * Customers and brokers, and anyone who already passed a second factor, are never asked.
+ */
+async function backendRequiresMfaSetup(firebaseUser: FirebaseUser, role: string): Promise<boolean> {
+  if (!STAFF_ROLES.includes(role)) return false;
+  const token = await firebaseUser.getIdTokenResult();
+  if (token.signInSecondFactor) return false;
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/auth/mfa-status/${firebaseUser.uid}`, {
+      headers: { Authorization: `Bearer ${token.token}` },
+    });
+    if (response.status !== 403) return false;
+    return (await response.json())?.code === 'MFA_REQUIRED';
+  } catch {
+    return false; // Offline: the backend still refuses staff APIs, and the page will say so.
+  }
+}
 
 interface AuthContextType {
   user: User | null;
   firebaseUser: FirebaseUser | null;
   loading: boolean;
+  /** Password accepted; waiting for the 6-digit code from the authenticator app. */
   mfaRequired: boolean;
+  /** Signed in, but the backend wants two-step sign-in set up before anything else. */
   mfaEnrollmentRequired: boolean;
   emailVerificationRequired: boolean;
-  mfaResolver: any;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, notificationPreference: 'email' | 'sms', phone?: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -45,12 +69,10 @@ interface AuthContextType {
   clearFormDraft: (formType: string) => void;
   sendVerificationEmail: () => Promise<void>;
   checkEmailVerification: () => Promise<boolean>;
-  enrollMFA: (phoneNumber: string) => Promise<void>;
-  verifyMFAEnrollment: (verificationCode: string) => Promise<void>;
-  verifyMFA: (verificationCode: string) => Promise<void>;
-  resendMFACode: () => Promise<void>;
-  initiateMFAVerification: () => Promise<void>;
-  setVerificationId: (id: string) => void;
+  completeMfaSignIn: (code: string) => Promise<void>;
+  cancelMfaSignIn: () => void;
+  /** After enrolling: continue with a two-step session, or sign out so the user signs in again. */
+  completeMfaEnrollment: () => Promise<'signed-in' | 'sign-in-again'>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -84,13 +106,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
-  // MFA DISABLED - All MFA state variables commented out
-  const [mfaRequired, setMfaRequired] = useState(false); // Always false
-  const [mfaEnrollmentRequired, setMfaEnrollmentRequired] = useState(false); // Always false
-  const [emailVerificationRequired, setEmailVerificationRequired] = useState(false); // Always false
-  const [pendingCredential, setPendingCredential] = useState<any>(null);
-  const [mfaResolver, setMfaResolver] = useState<any>(null);
-  const [verificationId, setVerificationId] = useState<string | null>(null);
+  const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
+  const [mfaEnrollmentRequired, setMfaEnrollmentRequired] = useState(false);
+  const [emailVerificationRequired, setEmailVerificationRequired] = useState(false); // Never set today
+  const mfaRequired = mfaResolver !== null;
+
+  // Any staff API call refused with MFA_REQUIRED sends a signed-in user to the set-up screen.
+  useEffect(() => {
+    installMfaRequiredWatch();
+    return onMfaRequired(() => {
+      if (auth.currentUser) setMfaEnrollmentRequired(true);
+    });
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -124,6 +151,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             
             console.log('✅ Auth: Setting user with role:', userRole, 'for email:', firebaseUser.email);
+            if (await backendRequiresMfaSetup(firebaseUser, userRole)) {
+              setMfaEnrollmentRequired(true);
+            }
             
             setUser(buildUserState({
               uid: firebaseUser.uid,
@@ -241,6 +271,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.log('🔒 Auth: No Firebase user, clearing state');
         setUser(null);
         setFirebaseUser(null);
+        setMfaEnrollmentRequired(false);
       }
       setLoading(false);
     });
@@ -256,64 +287,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const idToken = await userCredential.user.getIdToken();
       
-      // Check MFA enrollment status from Firebase client
-      const mfaUser = multiFactor(userCredential.user);
-      const enrolledFactors = mfaUser.enrolledFactors;
-      console.log('🔍 FRONTEND: Checking MFA status from Firebase');
-      console.log('📱 Enrolled MFA Factors:', enrolledFactors.length);
-      console.log('📋 Factor details:', enrolledFactors);
-      
-      // Exchange token with backend to check MFA and email verification requirements
       const response = await exchangeToken(idToken);
-      
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      console.log('🔐 FRONTEND: Token Exchange Response (MFA DISABLED)');
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-      console.log('✅ Success:', response.success);
-      console.log('👔 Role from backend:', response.role);
-      console.log('📊 Login Count:', response.loginCount);
-      console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-      
-      /* MFA CHECKS DISABLED
-      if (!response.success) {
-        // Check if email verification is required
-        if (response.requireEmailVerification) {
-          console.log('🚫 LOGIN BLOCKED: Email verification required for:', email);
-          console.log('💡 Showing email verification modal to user');
-          setEmailVerificationRequired(true);
-          setFirebaseUser(userCredential.user);
-          toast.info('Please verify your email address to continue');
-          return;
-        }
-        
-        // Check if MFA enrollment is required (backend enforces this)
-        if (response.requireMFAEnrollment) {
-          console.log('📱 MFA enrollment required by backend');
-          setMfaEnrollmentRequired(true);
-          setFirebaseUser(userCredential.user);
-          toast.info(response.message || 'Please enroll in multi-factor authentication to continue');
-          return;
-        }
-        
-        // Check if MFA verification is required
-        if (response.requireMFA) {
-          console.log('🔐 MFA verification required by backend');
-          setMfaRequired(true);
-          setFirebaseUser(userCredential.user);
-          toast.info('Multi-factor authentication required');
-          return;
-        }
-        
-        throw new Error(response.error || 'Authentication failed');
+      if (response.requireMFAEnrollment) {
+        setMfaEnrollmentRequired(true);
+        return;
       }
-      */
-      
       if (!response.success) {
         throw new Error(response.error || 'Authentication failed');
       }
-      
-      console.log('✅ AUTHENTICATION SUCCESSFUL - User can access application (MFA disabled)');
-      
+
       // Check if user must change password (Task 17: Authentication Flow Integration)
       try {
         const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
@@ -330,58 +312,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Don't block login if we can't check the flag
       }
       
-      // Check if this is an admin role that needs MFA check
-      // COMMENTED OUT: MFA every 3rd login logic
-      /*
-      const adminRoles = ['admin', 'super admin', 'compliance', 'claims'];
-      const isAdminRole = adminRoles.includes(response.role || '');
-      
-      if (isAdminRole) {
-        // For admin roles, only enforce MFA/email verification on every 3rd login
-        const isThirdLogin = response.loginCount && response.loginCount % 3 === 0;
-        console.log('🔒 Admin role detected:', response.role, 'Login count:', response.loginCount, 'Is 3rd login:', isThirdLogin);
-        
-        if (isThirdLogin) {
-          // Check if user has MFA enrolled
-          const multiFactorUser = multiFactor(userCredential.user);
-          const hasEnrolledFactors = multiFactorUser.enrolledFactors.length > 0;
-          
-          if (!hasEnrolledFactors) {
-            // No MFA enrolled, need to enroll first
-            if (!userCredential.user.emailVerified) {
-              console.log('📧 Email verification required for MFA enrollment');
-              setEmailVerificationRequired(true);
-              setFirebaseUser(userCredential.user);
-              toast.info('Email verification required for MFA enrollment (3rd login security check)');
-              return;
-            }
-            
-            console.log('📱 MFA enrollment required');
-            setMfaEnrollmentRequired(true);
-            setFirebaseUser(userCredential.user);
-            toast.info('Please enroll in multi-factor authentication (3rd login security check)');
-            return;
-          } else {
-            // MFA enrolled, require verification
-            console.log('🔐 MFA verification required');
-            setMfaRequired(true);
-            setFirebaseUser(userCredential.user);
-            toast.info('Multi-factor authentication required (3rd login security check)');
-            return;
-          }
-        } else {
-          // Not 3rd login, proceed normally
-          const nextMfaLogin = Math.ceil(response.loginCount / 3) * 3;
-          console.log('✅ Admin login successful - next MFA required at login:', nextMfaLogin);
-          toast.success(`Login successful - MFA will be required on login #${nextMfaLogin}`);
-        }
-      }
-      */
-      
-      // Successful login without MFA required
-      setMfaRequired(false);
-      setMfaEnrollmentRequired(false);
-      
     } catch (error: any) {
       console.error('Sign in error:', error);
       console.log('🔍 Full error object:', error);
@@ -390,16 +320,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('🔍 Error customData._serverResponse:', error.customData?._serverResponse);
       console.log('🔍 Error._tokenResponse:', error._tokenResponse);
       
-      // MFA ERROR HANDLING - Catch and provide helpful message
+      // Password accepted and the account has two-step sign-in: ask for the app's code next.
       if (error.code === 'auth/multi-factor-auth-required') {
-        console.error('❌ Firebase MFA is still enrolled for this user');
-        console.error('❌ MFA must be removed from Firebase Console or via Admin SDK');
-        toast.error('Your account has MFA enrolled. Please contact an administrator to remove MFA enrollment before logging in.');
-        throw new Error('MFA is enrolled on this account. Please contact support to have it removed.');
+        setMfaResolver(getMultiFactorResolver(auth, error as MultiFactorError));
+        return;
       }
-      
+
       // Reset all MFA/verification flags on other errors
-      setMfaRequired(false);
+      setMfaResolver(null);
       setMfaEnrollmentRequired(false);
       setEmailVerificationRequired(false);
       setFirebaseUser(null);
@@ -458,7 +386,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       provider.addScope('email');
       provider.addScope('profile');
       
-      const result = await signInWithPopup(auth, provider);
+      let result;
+      try {
+        result = await signInWithPopup(auth, provider);
+      } catch (error: any) {
+        if (error.code !== 'auth/multi-factor-auth-required') throw error;
+        setMfaResolver(getMultiFactorResolver(auth, error as MultiFactorError));
+        return;
+      }
       const user = result.user;
 
       // Check if user document exists, create if not
@@ -509,9 +444,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       if (firebaseUser.emailVerified) {
         setEmailVerificationRequired(false);
-        // Now proceed with MFA enrollment
-        setMfaEnrollmentRequired(true);
-        toast.success('Email verified! Please complete MFA enrollment.');
+        toast.success('Email verified!');
         return true;
       } else {
         toast.error('Email not yet verified. Please check your email and click the verification link.');
@@ -524,237 +457,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const enrollMFA = async (phoneNumber: string) => {
-    try {
-      if (!firebaseUser) {
-        throw new Error('User not authenticated');
-      }
-
-      const session = await multiFactor(firebaseUser).getSession();
-      const phoneInfoOptions = {
-        phoneNumber: phoneNumber,
-        session: session
-      };
-
-      const phoneAuthProvider = new PhoneAuthProvider(auth);
-      const enrollVerificationId = await phoneAuthProvider.verifyPhoneNumber(
-        phoneInfoOptions,
-        (window as any).recaptchaVerifier
-      );
-      
-      setVerificationId(enrollVerificationId);
-      
-      // Store phone number in Firestore userroles collection
-      await updateDoc(doc(db, 'userroles', firebaseUser.uid), {
-        phone: phoneNumber,
-        dateModified: new Date()
-      });
-      
-      toast.success('Verification code sent to your phone');
-      
-    } catch (error: any) {
-      console.error('MFA enrollment error:', error);
-      throw new Error('Failed to enroll in MFA: ' + error.message);
-    }
+  /** Second step of sign-in: check the authenticator code, then open a two-step session. */
+  const completeMfaSignIn = async (code: string) => {
+    if (!mfaResolver) throw Object.assign(new Error('No sign-in in progress'), { code: 'auth/missing-multi-factor-session' });
+    const credential = await signInWithTotp(mfaResolver, code);
+    const response = await exchangeToken(await credential.user.getIdToken());
+    if (!response.success) throw new Error(response.error || 'Authentication failed');
+    setMfaResolver(null);
   };
 
-  const verifyMFAEnrollment = async (verificationCode: string) => {
-    try {
-      if (!firebaseUser || !verificationId) {
-        throw new Error('Invalid MFA enrollment state');
-      }
+  const cancelMfaSignIn = () => setMfaResolver(null);
 
-      const phoneAuthCredential = PhoneAuthProvider.credential(verificationId, verificationCode);
-      const multiFactorAssertion = PhoneMultiFactorGenerator.assertion(phoneAuthCredential);
-      
-      await multiFactor(firebaseUser).enroll(multiFactorAssertion, 'Phone Number');
-      
-      setMfaEnrollmentRequired(false);
-      setVerificationId(null);
-      toast.success('MFA enrollment successful');
-      
-      // Re-attempt sign in now that MFA is enrolled
-      const idToken = await firebaseUser.getIdToken(true); // Force refresh
-      const response = await exchangeToken(idToken);
-      
-      if (response.success) {
-        // Authentication complete
-        setMfaRequired(false);
-      } else if (response.requireMFA) {
-        setMfaRequired(true);
+  const completeMfaEnrollment = async (): Promise<'signed-in' | 'sign-in-again'> => {
+    const current = auth.currentUser;
+    if (current) {
+      // Firebase normally returns a token that already records the new factor; use it if so.
+      const token = await current.getIdTokenResult(true);
+      if (token.signInSecondFactor && (await exchangeToken(token.token)).success) {
+        setMfaEnrollmentRequired(false);
+        return 'signed-in';
       }
-      
-    } catch (error: any) {
-      console.error('MFA enrollment verification error:', error);
-      throw new Error('Failed to verify MFA enrollment: ' + error.message);
     }
-  };
-
-  const initiateMFAVerification = async () => {
-    try {
-      if (!firebaseUser) {
-        throw new Error('User not authenticated');
-      }
-
-      // Get stored phone number from userroles collection
-      const userDoc = await getDoc(doc(db, 'userroles', firebaseUser.uid));
-      if (!userDoc.exists() || !userDoc.data().phone) {
-        throw new Error('No phone number found for MFA. Please re-enroll in MFA.');
-      }
-
-      const phoneNumber = userDoc.data().phone;
-      
-      // Initialize reCAPTCHA if not already done
-        if (!(window as any).recaptchaVerifier) {
-          (window as any).recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-            size: 'invisible',
-            callback: () => {
-              console.log('reCAPTCHA solved');
-            }
-          });
-        }
-
-      const session = await multiFactor(firebaseUser).getSession();
-      const phoneInfoOptions = {
-        phoneNumber: phoneNumber,
-        session: session
-      };
-
-      const phoneAuthProvider = new PhoneAuthProvider(auth);
-      const enrollVerificationId = await phoneAuthProvider.verifyPhoneNumber(
-        phoneInfoOptions,
-        (window as any).recaptchaVerifier
-      );
-      
-      setVerificationId(enrollVerificationId);
-      toast.success('Verification code sent to your phone');
-      
-    } catch (error: any) {
-      console.error('MFA initiation error:', error);
-      throw new Error('Failed to initiate MFA: ' + error.message);
-    }
-  };
-
-  const verifyMFA = async (verificationCode: string) => {
-    try {
-      if (mfaResolver && mfaResolver.mfaPendingCredential) {
-        // Using our custom MFA data with REST API
-        console.log('🔐 Verifying MFA code with REST API');
-        
-        const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-        const response = await fetch(`https://identitytoolkit.googleapis.com/v2/accounts/mfaSignIn:finalize?key=${apiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mfaPendingCredential: mfaResolver.mfaPendingCredential,
-            phoneVerificationInfo: {
-              sessionInfo: verificationId,
-              code: verificationCode
-            }
-          })
-        });
-
-        const data = await response.json();
-        
-        if (!response.ok) {
-          throw new Error(data.error?.message || 'Invalid verification code');
-        }
-        
-        console.log('✅ MFA verification successful');
-        console.log('📋 MFA finalize response:', data);
-        
-        // Firebase returns idToken and refreshToken
-        // We need to use the refreshToken to get a proper Firebase auth session
-        if (data.refreshToken) {
-          // Use the refresh token to sign in
-          const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
-          const tokenResponse = await fetch(`https://securetoken.googleapis.com/v1/token?key=${apiKey}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              grant_type: 'refresh_token',
-              refresh_token: data.refreshToken
-            })
-          });
-          
-          const tokenData = await tokenResponse.json();
-          console.log('🔄 Got new tokens from refresh');
-          
-          // Now we have a valid ID token, exchange with backend
-          const backendResponse = await exchangeToken(tokenData.id_token);
-          
-          if (backendResponse.success) {
-            console.log('✅ Authentication complete');
-            setMfaRequired(false);
-            setMfaResolver(null);
-            setVerificationId(null);
-            toast.success('Login successful!');
-            
-            // Reload to let Firebase auth pick up the session
-            window.location.reload();
-          } else {
-            throw new Error(backendResponse.error || 'Authentication failed');
-          }
-        } else {
-          throw new Error('No refresh token in response');
-        }
-        
-      } else if (firebaseUser) {
-        // Direct verification for users already signed in but need MFA
-        if (!verificationId) {
-          await initiateMFAVerification();
-          throw new Error('Verification code sent. Please enter the code.');
-        }
-        
-        const phoneAuthCredential = PhoneAuthProvider.credential(verificationId, verificationCode);
-        const multiFactorAssertion = PhoneMultiFactorGenerator.assertion(phoneAuthCredential);
-        
-        // Complete MFA verification
-        await multiFactor(firebaseUser).enroll(multiFactorAssertion, 'Phone Number');
-      }
-
-      setMfaRequired(false);
-      setMfaResolver(null);
-      setVerificationId(null);
-      toast.success('MFA verification successful');
-      
-    } catch (error: any) {
-      console.error('MFA verification error:', error);
-      throw new Error('Failed to verify MFA: ' + error.message);
-    }
-  };
-
-  const resendMFACode = async () => {
-    try {
-      if (!firebaseUser) {
-        throw new Error('User not authenticated');
-      }
-      
-      // Re-trigger MFA enrollment or verification process
-      if (mfaEnrollmentRequired) {
-        // For enrollment, we need the phone number again
-        throw new Error('Please re-enter your phone number to resend code');
-      } else {
-        // For MFA verification, retrigger the resolver
-        throw new Error('Please try signing in again to resend MFA code');
-      }
-      
-    } catch (error: any) {
-      console.error('Resend MFA code error:', error);
-      throw new Error('Failed to resend MFA code: ' + error.message);
-    }
+    await logout();
+    return 'sign-in-again';
   };
 
   const logout = async () => {
     // Clear user state immediately to prevent role leakage
     setUser(null);
     setFirebaseUser(null);
-    setMfaRequired(false);
+    setMfaResolver(null);
     setMfaEnrollmentRequired(false);
     setEmailVerificationRequired(false);
-    setPendingCredential(null);
-    setMfaResolver(null);
-    setVerificationId(null);
     
     // CRITICAL FIX: Preserve tour state in BOTH localStorage AND sessionStorage
     console.log('🔍 Logout: Preserving tour state before clearing storage');
@@ -882,7 +616,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     mfaRequired,
     mfaEnrollmentRequired,
     emailVerificationRequired,
-    mfaResolver,
     signIn,
     signUp,
     signInWithGoogle,
@@ -894,12 +627,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearFormDraft,
     sendVerificationEmail,
     checkEmailVerification,
-    enrollMFA,
-    verifyMFAEnrollment,
-    verifyMFA,
-    resendMFACode,
-    initiateMFAVerification,
-    setVerificationId
+    completeMfaSignIn,
+    cancelMfaSignIn,
+    completeMfaEnrollment
   };
 
   return (
