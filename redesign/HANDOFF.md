@@ -292,7 +292,11 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    `crypto`, and the uniqueness check looks in the collections that exist (it looked in names
    that do not, so it never found a clash). The `ABC-12345678` format is unchanged (e2e
    `ticket-ids.cjs`). L-10 (claim statuses through the lifecycle) waits for the owner: section 5,
-   item 12. The 12 admin tables share one cell formatter
+   item 12. L-12: user management lists everyone in `userroles` (people who signed up themselves
+   were missing from `/api/users/list`) and shows pending broker or role requests first, with an
+   "Asked for X" badge and Grant or Decline. A role change marks the request `granted` or
+   `declined` with who decided and when. After a broker sign-up the person sees "Broker request
+   received" instead of being sent to a page they may not open (e2e `user-requests.cjs`). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

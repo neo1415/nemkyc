@@ -188,6 +188,20 @@ async function updateUserRole(req, res) {
       Object.assign(updatePayload, claimAccessResult.fields);
     }
 
+    // A pending broker or role request is decided by this change (audit L-12).
+    const targetData = targetUserDoc.exists ? targetUserDoc.data() : {};
+    const decision = (requested) => ({
+      status: normalizeRole(requested) === normalizeRole(role) ? 'granted' : 'declined',
+      decidedAt: new Date(),
+      decidedBy: req.user.uid
+    });
+    if (targetData.brokerRequest?.status === 'pending') {
+      updatePayload.brokerRequest = { ...targetData.brokerRequest, ...decision('broker') };
+    }
+    if (targetData.roleRequest?.status === 'pending') {
+      updatePayload.roleRequest = { ...targetData.roleRequest, ...decision(targetData.roleRequest.role) };
+    }
+
     // Update user role
     await db.collection('userroles').doc(userId).update(updatePayload);
     if (normalizeRole(oldRole) !== normalizeRole(role)) {
@@ -614,11 +628,12 @@ app.get('/api/users/list', requireAuth, requireSuperAdmin, async (req, res) => {
       rolesQuery = rolesQuery.where('role', '==', role);
     }
 
-    // Get role documents first (for filtering)
+    // Every account has a userroles document; only accounts made by an admin have a users document.
+    // Listing from users hid everyone who signed up themselves, broker requests included (audit L-12).
     const rolesSnapshot = await rolesQuery.get();
-    const userIds = rolesSnapshot.docs.map(doc => doc.id);
+    const roleDocs = rolesSnapshot.docs;
 
-    if (userIds.length === 0) {
+    if (roleDocs.length === 0) {
       return res.json({
         success: true,
         users: [],
@@ -631,64 +646,63 @@ app.get('/api/users/list', requireAuth, requireSuperAdmin, async (req, res) => {
       });
     }
 
-    // Get user documents (Firestore 'in' limit is 10, so we need to batch)
-    const batchSize = 10;
-    const userBatches = [];
-    for (let i = 0; i < userIds.length; i += batchSize) {
-      const batchIds = userIds.slice(i, i + batchSize);
-      const batchSnapshot = await db.collection('users')
-        .where(admin.firestore.FieldPath.documentId(), 'in', batchIds)
-        .get();
-      userBatches.push(...batchSnapshot.docs);
+    const userDocsById = new Map();
+    const authById = new Map();
+    for (let i = 0; i < roleDocs.length; i += 100) {
+      const ids = roleDocs.slice(i, i + 100).map(doc => doc.id);
+      const refs = ids.map(id => db.collection('users').doc(id));
+      const [userDocs, authResult] = await Promise.all([
+        db.getAll(...refs),
+        admin.auth().getUsers(ids.map(uid => ({ uid }))).catch(() => ({ users: [] })),
+      ]);
+      userDocs.forEach(doc => { if (doc.exists) userDocsById.set(doc.id, doc.data()); });
+      authResult.users.forEach(user => authById.set(user.uid, user));
     }
 
-    // Combine user and role data
+    const creatorNames = new Map();
+    const creatorName = async (uid) => {
+      if (!uid) return 'Unknown';
+      if (!creatorNames.has(uid)) {
+        const creatorDoc = await db.collection('users').doc(uid).get().catch(() => null);
+        creatorNames.set(uid, creatorDoc?.exists ? (creatorDoc.data().name || 'Unknown') : 'Unknown');
+      }
+      return creatorNames.get(uid);
+    };
+    const toIso = (value) => (value?.toDate ? value.toDate().toISOString() : (value ? new Date(value).toISOString() : undefined));
+
     let users = [];
-    for (const userDoc of userBatches) {
-      const userData = userDoc.data();
-      const roleDoc = await db.collection('userroles').doc(userDoc.id).get();
-      const roleData = roleDoc.exists ? roleDoc.data() : {};
-
-      // Get Firebase Auth status
-      let authStatus = 'Active';
-      try {
-        const authUser = await admin.auth().getUser(userDoc.id);
-        authStatus = authUser.disabled ? 'Disabled' : 'Active';
-      } catch (error) {
-        authStatus = 'Unknown';
-      }
-
-      // Get creator name
-      let creatorName = 'Unknown';
-      if (userData.createdBy) {
-        try {
-          const creatorDoc = await db.collection('users').doc(userData.createdBy).get();
-          if (creatorDoc.exists) {
-            creatorName = creatorDoc.data().name || 'Unknown';
-          }
-        } catch (error) {
-          console.error(`Failed to get creator name for ${userData.createdBy}:`, error.message);
-        }
-      }
+    for (const roleDoc of roleDocs) {
+      const roleData = roleDoc.data();
+      const userData = userDocsById.get(roleDoc.id) || {};
+      const authUser = authById.get(roleDoc.id);
+      const request = roleData.brokerRequest?.status === 'pending' ? 'broker'
+        : (roleData.roleRequest?.status === 'pending' ? roleData.roleRequest.role : null);
 
       users.push({
-        uid: userDoc.id,
-        name: userData.name,
-        email: userData.email,
+        uid: roleDoc.id,
+        name: userData.name || roleData.name || authUser?.displayName || '',
+        email: userData.email || roleData.email || authUser?.email || '',
         role: roleData.role || 'default',
-        status: authStatus,
-        createdAt: userData.createdAt?.toDate().toISOString(),
-        createdBy: creatorName,
-        mustChangePassword: userData.mustChangePassword || false
+        status: authUser ? (authUser.disabled ? 'Disabled' : 'Active') : 'Unknown',
+        createdAt: toIso(userData.createdAt || roleData.createdAt),
+        createdBy: userData.createdBy ? await creatorName(userData.createdBy) : 'Signed up',
+        mustChangePassword: userData.mustChangePassword || false,
+        assignedClaimCollections: roleData.assignedClaimCollections ?? null,
+        claimAccessAll: roleData.claimAccessAll === true,
+        requestedRole: request
       });
     }
+
+    // People waiting for a decision first, then newest first.
+    users.sort((a, b) => (Boolean(b.requestedRole) - Boolean(a.requestedRole))
+      || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     // Apply search filter (client-side for now)
     if (search) {
       const searchLower = search.toLowerCase();
       users = users.filter(user =>
-        user.name.toLowerCase().includes(searchLower) ||
-        user.email.toLowerCase().includes(searchLower)
+        String(user.name || '').toLowerCase().includes(searchLower) ||
+        String(user.email || '').toLowerCase().includes(searchLower)
       );
     }
 

@@ -11,6 +11,10 @@ import { Alert, AlertDescription } from '../../components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
 import { UserPlus, Loader2, Check, X } from 'lucide-react';
 import logoImage from '../../assets/nem-logo-small.webp';
+import { hasAnyRole } from '../../utils/roleNormalization';
+
+// Roles that may open the identity upload page.
+const IDENTITY_ROLES = ['broker', 'admin', 'compliance', 'super admin'];
 
 // Password validation rules (must match server-side validation)
 const PASSWORD_RULES = {
@@ -133,6 +137,7 @@ const BrokerSignUp: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [shouldRedirect, setShouldRedirect] = useState(false);
+  const [requestSent, setRequestSent] = useState(false);
   const [showPasswordRules, setShowPasswordRules] = useState(false);
   
   const { user, loading: authLoading, signIn } = useAuth();
@@ -142,26 +147,20 @@ const BrokerSignUp: React.FC = () => {
   const passwordValidation = useMemo(() => validatePassword(formData.password), [formData.password]);
   const isPasswordStrong = useMemo(() => isPasswordValid(formData.password), [formData.password]);
 
-  // Handle redirect after successful authentication - BROKER SPECIFIC
-  useEffect(() => {
-    if (shouldRedirect && user) {
-      console.log('🎯 Broker authenticated after signup, redirecting to /admin/identity');
-      setShouldRedirect(false);
-      
-      // Redirect broker to identity page with upload dialog open
-      navigate('/admin/identity', { replace: true, state: { openUploadDialog: true } });
-    }
-  }, [user, shouldRedirect, navigate]);
+  // A new broker account starts as an ordinary user until an administrator
+  // grants the request (L-12). Only people who can already open the identity
+  // page are sent there; everyone else sees that the request is waiting.
+  const canUseIdentity = !!user && hasAnyRole(user.role, IDENTITY_ROLES);
 
-  // Additional effect to handle when user is already authenticated
   useEffect(() => {
-    if (user && !authLoading) {
-      console.log('🎯 Broker already authenticated on signup page, redirecting to /admin/identity');
-      
-      // Redirect broker to identity page with upload dialog open
+    if (shouldRedirect && user) setShouldRedirect(false);
+  }, [user, shouldRedirect]);
+
+  useEffect(() => {
+    if (user && !authLoading && canUseIdentity) {
       navigate('/admin/identity', { replace: true, state: { openUploadDialog: true } });
     }
-  }, [user, authLoading, navigate]);
+  }, [user, authLoading, canUseIdentity, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,7 +243,7 @@ const BrokerSignUp: React.FC = () => {
       }
       
       // Account created successfully - now sign in the user
-      console.log('✅ Broker account created, now signing in...');
+      setRequestSent(true);
       
       // Small delay to ensure Firestore document is fully written before signing in
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -260,6 +259,34 @@ const BrokerSignUp: React.FC = () => {
       setIsSubmitting(false);
     }
   };
+
+  if (user && !authLoading && !canUseIdentity) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <Card className="w-full max-w-md" data-testid="broker-request-pending">
+          <CardHeader className="space-y-1">
+            <CardTitle className="text-2xl font-bold text-center">
+              {requestSent ? 'Broker request received' : 'Broker access needed'}
+            </CardTitle>
+            <CardDescription className="text-center">
+              {requestSent
+                ? 'Your account is ready. An administrator will review your request for broker access.'
+                : 'You are signed in, but your account does not have broker access yet. An administrator grants it.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm text-gray-700">
+            <p>
+              Until then you can fill in forms as a regular user. Once broker access is
+              granted, you will be able to upload customer lists for identity checks.
+            </p>
+            <Button className="w-full" onClick={() => navigate('/', { replace: true })}>
+              Go to the home page
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">

@@ -50,7 +50,14 @@ interface UserRole {
   mfaEnrolled?: boolean | null;
   assignedClaimCollections?: string[];
   claimAccessAll?: boolean;
+  brokerRequest?: { status?: string } | null;
+  roleRequest?: { status?: string; role?: string } | null;
 }
+
+/** The role someone asked for at sign-up and is still waiting for (audit L-12), or null. */
+const requestedRoleOf = (u: UserRole): string | null =>
+  u.brokerRequest?.status === 'pending' ? 'broker'
+    : (u.roleRequest?.status === 'pending' ? (u.roleRequest.role || null) : null);
 
 const AdminUsersTable: React.FC = () => {
   const { user, firebaseUser, hasRole } = useAuth();
@@ -144,7 +151,8 @@ const AdminUsersTable: React.FC = () => {
       setUsers(prevUsers => 
         prevUsers.map(u => 
           u.id === userId 
-            ? { ...u, role: newRole, dateModified: now }
+            // The server marks any pending request granted or declined with this change.
+            ? { ...u, role: newRole, dateModified: now, brokerRequest: null, roleRequest: null }
             : u
         )
       );
@@ -181,6 +189,18 @@ const AdminUsersTable: React.FC = () => {
     toast({ title: "Two-step sign-in turned off", description: "They will set it up again at their next sign-in if their role needs it.", duration: 5000 });
   };
 
+  // Declining keeps the current role; the server records the request as declined.
+  const handleDeclineRequest = async (target: UserRole) => {
+    try {
+      await updateUserRole(target.id, target.role);
+      setUsers(prev => prev.map(u => (u.id === target.id ? { ...u, brokerRequest: null, roleRequest: null, dateModified: new Date() } : u)));
+      toast({ title: 'Request declined', description: `${target.name || target.email} keeps the ${target.role} role.`, duration: 3000 });
+    } catch (error) {
+      console.error('Error declining request:', error);
+      toast({ title: 'Error', description: 'Could not decline the request', variant: 'destructive' });
+    }
+  };
+
   const handleDeleteUser = async (userId: string, userName: string) => {
     try {
       // Backend verifies session token and extracts deleter UID automatically
@@ -207,6 +227,7 @@ const AdminUsersTable: React.FC = () => {
   // Filter users by normalized roles
   // Regular users: those with 'default' or 'user' roles (normalized to 'default')
   // Admin users: those with admin, super admin, compliance, or claims roles
+  const waitingUsers = users.filter(u => requestedRoleOf(u));
   const regularUsers = users.filter(u => !isAdminRole(u.role));
   const adminUsers = users.filter(u => isAdminRole(u.role));
 
@@ -240,6 +261,19 @@ const AdminUsersTable: React.FC = () => {
                   <TableCell>
                     <div className="flex items-center gap-2">
                         <span className="capitalize">{userRole.role}</span>
+                        {requestedRoleOf(userRole) && (
+                          <span className="flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
+                            Asked for <span className="capitalize">{requestedRoleOf(userRole)}</span>
+                            <Button variant="outline" size="sm" className="h-6 px-2 text-xs"
+                              onClick={() => handleRoleChange(userRole.id, requestedRoleOf(userRole)!)}>
+                              Grant
+                            </Button>
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
+                              onClick={() => handleDeclineRequest(userRole)}>
+                              Decline
+                            </Button>
+                          </span>
+                        )}
                         <Select
                           value={userRole.role}
                           onValueChange={(value) => handleRoleChange(userRole.id, value)}
@@ -365,12 +399,24 @@ const AdminUsersTable: React.FC = () => {
         </Button>
       </div>
 
-      <Tabs defaultValue="regular" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+      <Tabs key={waitingUsers.length ? 'waiting' : 'regular'} defaultValue={waitingUsers.length ? 'waiting' : 'regular'} className="w-full">
+        <TabsList className={`grid w-full ${waitingUsers.length ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {waitingUsers.length > 0 && (
+            <TabsTrigger value="waiting">Waiting for a decision ({waitingUsers.length})</TabsTrigger>
+          )}
           <TabsTrigger value="regular">Regular Users ({regularUsers.length})</TabsTrigger>
           <TabsTrigger value="admin">Admin Users ({adminUsers.length})</TabsTrigger>
         </TabsList>
         
+        {waitingUsers.length > 0 && (
+          <TabsContent value="waiting" className="mt-6">
+            <p className="mb-3 text-sm text-muted-foreground">
+              These people asked for a role when they signed up. Choose the role in the Role column to grant it; choosing any other role declines the request.
+            </p>
+            <UserTable usersList={waitingUsers} title="Waiting for a decision" />
+          </TabsContent>
+        )}
+
         <TabsContent value="regular" className="mt-6">
           <UserTable usersList={regularUsers} title="Regular Users" />
         </TabsContent>
