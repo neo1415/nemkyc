@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { validateAndFormatPhone } from '../../utils/phoneController';
@@ -46,25 +46,35 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
     }
   };
 
+  const inputId = useId();
+  const messageId = `${inputId}-message`;
+  const message = error || (!isValid ? 'Enter a valid phone number.' : '');
+
   return (
     <div className="space-y-2">
       {label && (
-        <Label>
-          {label} {required && <span className="text-red-500">*</span>}
+        <Label htmlFor={inputId} className="text-[#1f1a1a]">
+          {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
+          {required && <span className="sr-only"> (required)</span>}
         </Label>
       )}
       <Input
+        id={inputId}
         type="tel"
+        inputMode="tel"
+        autoComplete="tel"
         value={inputValue}
         onChange={handleChange}
         placeholder={placeholder}
-        className={!isValid || error ? 'border-red-500' : ''}
+        aria-invalid={message ? true : undefined}
+        aria-describedby={message ? messageId : undefined}
+        className={message ? 'border-destructive' : ''}
       />
-      {!isValid && (
-        <p className="text-sm text-red-600">Please enter a valid phone number</p>
+      {!isValid && !error && (
+        <p id={messageId} className="text-sm font-medium text-destructive">{message}</p>
       )}
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <p id={messageId} className="text-sm font-medium text-destructive">{error}</p>
       )}
     </div>
   );

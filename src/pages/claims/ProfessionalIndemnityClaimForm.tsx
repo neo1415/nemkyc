@@ -477,7 +477,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <FormProvider {...formMethods}>
           <div className="space-y-6">
             {/* Policy Details Section */}
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-4">Policy Information</h3>
               <div className="space-y-4">
                 <FormField
@@ -961,15 +961,12 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <FileText className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Professional Indemnity Claim Form</h1>
-              <p className="text-muted-foreground">
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Professional Indemnity Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your professional indemnity insurance claim with all required details
               </p>
             </div>
@@ -986,8 +983,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
               <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
              <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

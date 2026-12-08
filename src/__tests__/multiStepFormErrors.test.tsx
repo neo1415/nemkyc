@@ -44,7 +44,7 @@ describe('MultiStepForm final submit', () => {
     const onSubmit = vi.fn();
     render(<Form onSubmit={onSubmit} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByText('Declaration step')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));

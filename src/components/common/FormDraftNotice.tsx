@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import type { FormDraftView } from '@/hooks/useFormDraft';
 import { describeSavedAt, formatDraftDate } from '@/utils/formDraft';
@@ -6,27 +7,32 @@ import { describeSavedAt, formatDraftDate } from '@/utils/formDraft';
 /** Shown instead of the form when an unfinished one is saved on this device. */
 export function DraftBanner({ draft }: { draft: FormDraftView }) {
   if (draft.phase === 'checking') {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Checking for a saved form…</p>;
+    return (
+      <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-10 text-[15px] text-[#5b5150]">
+        <Loader2 className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
+        Checking for a saved form…
+      </p>
+    );
   }
   if (draft.phase !== 'found' || !draft.found) return null;
 
   const { savedAt, hadFiles } = draft.found;
   return (
-    <section aria-labelledby="draft-banner-title" className="rounded-md border border-border bg-muted/40 p-4 sm:p-5">
-      <h2 id="draft-banner-title" className="text-base font-semibold text-foreground">
+    <section aria-labelledby="draft-banner-title" className="mx-auto w-full max-w-3xl rounded-2xl border border-[#ece3df] bg-white p-5 sm:p-6">
+      <h2 id="draft-banner-title" className="text-lg font-semibold text-[#1f1a1a]">
         {savedAt ? `You have an unfinished form from ${formatDraftDate(savedAt)}` : 'You have an unfinished form'}
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <p className="mt-1 text-[15px] text-[#5b5150]">
         It is saved on this device. Continue where you stopped, or start again with an empty form.
       </p>
       {hadFiles && (
-        <p className="mt-2 text-sm text-foreground">
+        <p className="mt-3 rounded-xl bg-[#fffaeb] px-3 py-2 text-sm text-[#b54708]">
           Files are not saved. You will need to add them again.
         </p>
       )}
-      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <Button type="button" onClick={draft.continueDraft}>Continue</Button>
-        <Button type="button" variant="outline" onClick={draft.startAgain}>Start again</Button>
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <Button type="button" size="lg" onClick={draft.continueDraft}>Continue</Button>
+        <Button type="button" size="lg" variant="outline" onClick={draft.startAgain}>Start again</Button>
       </div>
     </section>
   );
@@ -45,14 +51,14 @@ export function DraftSavedStatus({ draft }: { draft: FormDraftView }) {
 
   if (draft.saveFailed) {
     return (
-      <p role="status" className="text-xs text-amber-700">
+      <p role="status" className="text-[13px] text-[#b54708]">
         Could not save on this device. Keep this page open until you submit.
       </p>
     );
   }
   if (!draft.savedAt) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-[13px] text-[#5b5150]">
       Saved on this device · {describeSavedAt(draft.savedAt, Math.max(now, draft.savedAt))}
     </p>
   );

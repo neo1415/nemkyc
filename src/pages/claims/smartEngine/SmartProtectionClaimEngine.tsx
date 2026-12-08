@@ -65,21 +65,16 @@ export default function SmartProtectionClaimEngine({ formId }: { formId: SmartCl
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <Card>
-        <CardHeader className="text-center">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <FileText className="h-8 w-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">{schema.title}</CardTitle>
-          <CardDescription className="text-gray-600 max-w-2xl mx-auto">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <Card className="mx-auto max-w-[680px] border-0 bg-transparent shadow-none">
+        <CardHeader className="mb-6 space-y-1 p-0 text-left">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">{schema.title}</h1>
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             Please fill out this form completely and accurately. All required fields must be completed before submission.
-          </CardDescription>
+          </p>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="p-0">
           {phase !== 'ready' ? (
             draft && <DraftBanner draft={draft} />
           ) : (

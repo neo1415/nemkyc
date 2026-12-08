@@ -25,24 +25,20 @@ export function attachedDocumentName(value: unknown): string | null {
  */
 export const AttachedDocumentRow: React.FC<{ label: string; value: unknown }> = ({ label, value }) => {
   const name = attachedDocumentName(value);
-  return name ? (
-    <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
-      <div className="flex items-center space-x-3 min-w-0">
-        <FileText className="w-5 h-5 text-green-600 shrink-0" />
-        <div className="min-w-0">
-          <p className="font-medium text-green-800">{label}</p>
-          <p className="text-green-700 text-xs truncate">Attached: {name}</p>
-        </div>
+  return (
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[#ece3df] bg-white px-3 py-2.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3ece9]" aria-hidden>
+        <FileText className="h-4 w-4 text-[#5b5150]" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium text-[#1f1a1a]">{label}</p>
+        {name ? (
+          <p className="truncate text-[13px] text-[#5b5150]">Attached: {name}</p>
+        ) : (
+          <p className="text-[13px] text-[#5b5150]">Not attached</p>
+        )}
       </div>
-      <CheckCircle className="w-5 h-5 text-green-600 shrink-0" aria-hidden="true" />
-    </div>
-  ) : (
-    <div className="flex items-center space-x-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-      <FileText className="w-5 h-5 text-gray-400" />
-      <div>
-        <p className="font-medium text-gray-600">{label}</p>
-        <p className="text-gray-500 text-xs">Not attached</p>
-      </div>
+      {name && <CheckCircle className="h-5 w-5 shrink-0 text-[#067647]" aria-hidden="true" />}
     </div>
   );
 };

@@ -8,8 +8,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { SummarySection, generateFormSummary } from '@/utils/formSummaryGenerator';
 import { Loader2 } from 'lucide-react';
 
@@ -25,17 +23,9 @@ interface FormSummaryDialogProps {
 }
 
 /**
- * FormSummaryDialog - A reusable summary dialog for form submissions
- * 
- * Features:
- * - Displays comprehensive form data summary
- * - Organizes data into logical sections
- * - Supports custom renderers for flexibility
- * - Handles conditional field display
- * - Formats dates, booleans, and arrays automatically
- * - Responsive design for mobile and desktop
- * 
- * Usage:
+ * The last look before a form is sent: every answer, grouped as on the form, with "Change answers"
+ * to go back and "Submit" to send. The answers scroll; the title and buttons stay in view.
+ *
  * ```tsx
  * <FormSummaryDialog
  *   open={showSummary}
@@ -64,86 +54,78 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
     customSections
   }) : []);
 
+  const nothingToShow = (
+    <p className="py-8 text-center text-[15px] text-[#5b5150]">
+      There are no answers to show yet. Go back to the form and fill it in.
+    </p>
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh]">
-        <DialogHeader>
-          <DialogTitle>Review Your Submission</DialogTitle>
-          <DialogDescription>
-            Please review your {formType} information before submitting. Click "Edit Form" to make changes.
+      <DialogContent className="flex max-h-[90vh] w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[#ece3df] bg-white p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b border-[#ece3df] px-5 pb-4 pt-5 pr-12 text-left sm:px-6">
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">Check your answers</DialogTitle>
+          <DialogDescription className="text-[15px] text-[#5b5150]">
+            This is your {formType}. If something is wrong, choose “Change answers” to go back.
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[60vh] pr-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[#1f1a1a] sm:px-6">
           {renderSummary && formData ? (
             // Custom renderer
             <div className="space-y-4">
               {renderSummary(formData)}
             </div>
-          ) : !formData ? (
-            <div className="text-center py-8 text-gray-500">
-              No data to display
-            </div>
+          ) : !formData || sections.length === 0 ? (
+            nothingToShow
           ) : (
             // Auto-generated summary
-            <div className="space-y-6">
+            <div className="space-y-4">
               {sections.map((section, sectionIndex) => (
-                <div key={sectionIndex} className="space-y-3">
-                  <h3 className="text-lg font-semibold text-gray-900">
+                <section key={sectionIndex} className="rounded-2xl border border-[#ece3df]">
+                  <h3 className="border-b border-[#ece3df] px-4 py-3 text-base font-semibold">
                     {section.title}
                   </h3>
-                  
-                  <div className="space-y-2">
+                  <dl className="divide-y divide-[#ece3df] px-4">
                     {section.fields.map((field, fieldIndex) => (
                       <div
                         key={fieldIndex}
-                        className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2"
+                        className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-6"
                       >
-                        <div className="text-sm font-medium text-gray-600">
-                          {field.label}:
-                        </div>
-                        <div className="sm:col-span-2 text-sm text-gray-900 break-words">
-                          {field.value}
-                        </div>
+                        <dt className="text-sm text-[#5b5150]">{field.label}</dt>
+                        <dd className="break-words text-[15px]">{field.value}</dd>
                       </div>
                     ))}
-                  </div>
-
-                  {sectionIndex < sections.length - 1 && (
-                    <Separator className="mt-4" />
-                  )}
-                </div>
+                  </dl>
+                </section>
               ))}
-
-              {sections.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  No data to display
-                </div>
-              )}
             </div>
           )}
-        </ScrollArea>
+        </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
+        <DialogFooter className="gap-2 border-t border-[#ece3df] px-5 py-4 sm:space-x-0 sm:px-6">
           <Button
             type="button"
             variant="outline"
+            size="lg"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
             className="w-full sm:w-auto"
           >
-            Edit Form
+            Change answers
           </Button>
           <Button
             type="button"
+            size="lg"
             onClick={onConfirm}
             disabled={isSubmitting}
+            aria-busy={isSubmitting || undefined}
             className="w-full sm:w-auto"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Submitting...
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                Sending…
               </>
             ) : (
               'Submit'

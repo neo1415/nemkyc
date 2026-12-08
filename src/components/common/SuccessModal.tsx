@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
 import { CheckCircle2, Home, Loader2 } from 'lucide-react';
 import { useGuestIdentity } from '@/contexts/GuestIdentityContext';
 import { GuestAccountOffer } from '@/components/auth/GuestAccountOffer';
@@ -15,61 +15,60 @@ interface SuccessModalProps {
   loadingMessage?: string;
 }
 
+/** The window that says a form was sent, and what happens next. */
 const SuccessModal: React.FC<SuccessModalProps> = ({
   isOpen,
   onClose,
-  title = "Form Submitted Successfully!",
+  title = "Your form has been sent",
   message,
   formType = "form",
   isLoading = false,
-  loadingMessage = "Your form is being submitted..."
+  loadingMessage = "Sending your form. Please keep this page open."
 }) => {
   // Set only when the form was just sent by a guest: they are offered an account, never made to have one.
   const { lastGuest } = useGuestIdentity();
   const defaultMessage = `Your ${formType.toLowerCase()} has been submitted successfully. You will receive a confirmation email shortly.`;
-  
+
   return (
     <Dialog open={isOpen} onOpenChange={!isLoading ? onClose : undefined}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <div className={`mx-auto w-16 h-16 rounded-full flex items-center justify-center mb-4 ${
-            isLoading ? 'bg-white border-2 border-primary/20' : 'bg-green-100'
-          }`}>
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+        <DialogHeader className="items-center text-center sm:text-center">
+          <div
+            className={`mb-2 flex h-12 w-12 items-center justify-center rounded-full ${isLoading ? 'bg-[#f3ece9]' : 'bg-[#ecfdf3]'}`}
+            aria-hidden
+          >
             {isLoading ? (
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
+              <Loader2 className="h-6 w-6 animate-spin text-primary motion-reduce:animate-none" />
             ) : (
-              <CheckCircle2 className="w-8 h-8 text-green-600" />
+              <CheckCircle2 className="h-6 w-6 text-[#067647]" />
             )}
           </div>
-          <DialogTitle className={`text-center text-xl ${isLoading ? 'text-primary' : 'text-green-600'}`}>
-            {isLoading ? 'Submitting Form...' : title}
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">
+            {isLoading ? 'Sending your form…' : title}
           </DialogTitle>
-        </DialogHeader>
-        <div className="text-center space-y-4">
-          <p className="text-muted-foreground">
+          <DialogDescription className="text-[15px] leading-relaxed text-[#5b5150]">
             {isLoading ? loadingMessage : (message || defaultMessage)}
-          </p>
-          {!isLoading && (
-            <div className="bg-muted p-4 rounded-lg">
-              <p className="text-sm">
-                <strong>For enquiries, call 234-02-014489570</strong>
-              </p>
-              <p className="text-sm mt-2">
-                Email: <a href="mailto:claims@nem-insurance.com" className="text-primary hover:underline">claims@nem-insurance.com</a>
+          </DialogDescription>
+        </DialogHeader>
+        {!isLoading && (
+          <div className="space-y-4">
+            <div className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
+              <p className="font-semibold text-[#1f1a1a]">Questions about this?</p>
+              <p className="mt-1">
+                Call <span className="font-semibold text-[#1f1a1a]">234-02-014489570</span>
+                {' '}or email{' '}
+                <a href="mailto:claims@nem-insurance.com" className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">claims@nem-insurance.com</a>
               </p>
             </div>
-          )}
-          {!isLoading && lastGuest && <GuestAccountOffer guest={lastGuest} />}
-        </div>
+            {lastGuest && <GuestAccountOffer guest={lastGuest} />}
+          </div>
+        )}
         {!isLoading && (
-          <DialogFooter className="flex-col sm:flex-row gap-2">
-            <Button onClick={() => window.location.href = '/'} variant="outline" className="w-full">
-              <Home className="mr-2 h-4 w-4" />
-              Back to Home
+          <DialogFooter className="gap-2 sm:space-x-0">
+            <Button onClick={() => window.location.href = '/'} variant="outline" size="lg" className="w-full">
+              <Home aria-hidden />
+              Back to home
             </Button>
-            {/* <Button onClick={() => window.location.href = '/dashboard'} className="w-full">
-              Go to Dashboard
-            </Button> */}
           </DialogFooter>
         )}
       </DialogContent>

@@ -28,7 +28,7 @@ describe('"form sent" screen', () => {
     render(<SuccessModal isOpen onClose={vi.fn()} formType="Motor Claim" />);
     expect(screen.getByText(/You do not need an account/)).toBeTruthy();
     expect(screen.getByRole('button', { name: LINK_BUTTON })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Back to Home/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Back to home/ })).toBeTruthy();
   });
 
   it('shows no account offer to someone who is signed in', () => {

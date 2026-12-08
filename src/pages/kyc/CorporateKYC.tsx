@@ -744,15 +744,15 @@ const CorporateKYC: React.FC = () => {
                 className={cn(
                   formMethods.formState.errors.cacNumber && "border-destructive",
                   cacValidation && !cacValidation.valid && "border-destructive",
-                  cacValidation && cacValidation.valid && "border-green-500",
-                  autoFillState.state.status === 'loading' && "border-blue-500"
+                  cacValidation && cacValidation.valid && "border-[#067647]",
+                  autoFillState.state.status === 'loading' && "border-primary"
                 )}
               />
               {autoFillState.state.status === 'loading' && (
-                <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-blue-500" />
+                <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
               )}
               {autoFillState.state.status === 'success' && (
-                <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+                <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
               )}
               {autoFillState.state.status === 'error' && (
                 <AlertCircle className="absolute right-3 top-3 h-4 w-4 text-destructive" />
@@ -1013,10 +1013,10 @@ const CorporateKYC: React.FC = () => {
                       return (
                         <>
                           {hooks.autoFill.state.status === 'loading' && (
-                            <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-blue-500" />
+                            <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
                           )}
                           {hooks.autoFill.state.status === 'success' && (
-                            <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+                            <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
                           )}
                           {hooks.autoFill.state.status === 'error' && (
                             <AlertCircle className="absolute right-3 top-3 h-4 w-4 text-destructive" />
@@ -1035,7 +1035,7 @@ const CorporateKYC: React.FC = () => {
                     return (
                       <>
                         {hooks.autoFill.state.status === 'success' && (
-                          <p className="text-sm text-green-600 flex items-center gap-1">
+                          <p className="text-sm text-[#067647] flex items-center gap-1">
                             <Check className="h-4 w-4" />
                             {hooks.autoFill.state.populatedFieldCount} fields auto-filled
                             {hooks.autoFill.state.cached && ' (from cache)'}
@@ -1163,12 +1163,12 @@ const CorporateKYC: React.FC = () => {
         <div className="space-y-6">
           <div className="space-y-4">
             <h3 className="text-lg font-semibold">CAC Document Verification</h3>
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="bg-[#f3ece9] border border-[#ece3df] rounded-lg p-4">
               <div className="flex items-start space-x-3">
-                <Info className="w-5 h-5 text-blue-600 mt-0.5" />
+                <Info className="w-5 h-5 text-[#5b5150] mt-0.5" />
                 <div>
-                  <h4 className="font-medium text-blue-900">Upload Your CAC Certificate</h4>
-                  <p className="text-sm text-blue-700 mt-1">
+                  <h4 className="font-medium text-[#1f1a1a]">Upload Your CAC Certificate</h4>
+                  <p className="text-sm text-[#5b5150] mt-1">
                     Upload a clear photo of your Certificate of Incorporation or Company Registration Certificate. Your document is processed securely and verified locally—no data is stored by third parties. 
                     This document will be automatically verified against the company information you provided in the form.
                   </p>
@@ -1300,18 +1300,17 @@ const CorporateKYC: React.FC = () => {
           fieldLabels={realtimeValidation.fieldLabels}
         />
         
-        <div className="container mx-auto px-4 py-8">
-        <Card className="max-w-6xl mx-auto">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-6 w-6" />
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+          <CardHeader className="mb-6 space-y-1 p-0 text-left">
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
               Corporate KYC Form
-            </CardTitle>
-            <CardDescription>
+            </h1>
+            <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
               KYC forms are for customer onboarding and verification. Complete these forms to establish a business relationship.
-            </CardDescription>
+            </p>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-0">
             <MultiStepForm
               steps={steps}
               onSubmit={onFinalSubmit}
@@ -1369,7 +1368,7 @@ const CorporateKYC: React.FC = () => {
         onConfirm={confirmSubmit}
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -1378,40 +1377,40 @@ const CorporateKYC: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Company Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-gray-600">Insured:</span>
-                    <p className="text-gray-900">{data.insured || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Insured:</span>
+                    <p className="text-[#1f1a1a]">{data.insured || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-gray-600">Office Address:</span>
-                    <p className="text-gray-900">{data.officeAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Office Address:</span>
+                    <p className="text-[#1f1a1a]">{data.officeAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Ownership:</span>
-                    <p className="text-gray-900">{data.ownershipOfCompany || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Ownership:</span>
+                    <p className="text-[#1f1a1a]">{data.ownershipOfCompany || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Name of Contact Person:</span>
-                    <p className="text-gray-900">{data.contactPerson || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Name of Contact Person:</span>
+                    <p className="text-[#1f1a1a]">{data.contactPerson || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Website:</span>
-                    <p className="text-gray-900">{data.website || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Website:</span>
+                    <p className="text-[#1f1a1a]">{data.website || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">CAC/Incorporation Number:</span>
-                    <p className="text-gray-900">{data.cacNumber || data.incorporationNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">CAC/Incorporation Number:</span>
+                    <p className="text-[#1f1a1a]">{data.cacNumber || data.incorporationNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Email:</span>
-                    <p className="text-gray-900">{data.emailAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Email:</span>
+                    <p className="text-[#1f1a1a]">{data.emailAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Contact Mobile:</span>
-                    <p className="text-gray-900">{data.contactPersonNo || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Contact Mobile:</span>
+                    <p className="text-[#1f1a1a]">{data.contactPersonNo || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-gray-600">Nature of Business:</span>
-                    <p className="text-gray-900">{data.natureOfBusiness || 'Not provided'}</p>
+                    <span className="font-medium text-[#5b5150]">Nature of Business:</span>
+                    <p className="text-[#1f1a1a]">{data.natureOfBusiness || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -1422,31 +1421,31 @@ const CorporateKYC: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Directors Information</h3>
                   {data.directors.map((director: any, index: number) => (
                     <div key={index} className={index > 0 ? 'mt-4 pt-4 border-t' : ''}>
-                      <h4 className="font-medium text-gray-800 mb-2">Director {index + 1}</h4>
+                      <h4 className="font-medium text-[#1f1a1a] mb-2">Director {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-gray-600">Name:</span>
-                          <p className="text-gray-900">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Name:</span>
+                          <p className="text-[#1f1a1a]">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Date of Birth:</span>
-                          <p className="text-gray-900">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Date of Birth:</span>
+                          <p className="text-[#1f1a1a]">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Nationality:</span>
-                          <p className="text-gray-900">{director.nationality || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Nationality:</span>
+                          <p className="text-[#1f1a1a]">{director.nationality || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Email:</span>
-                          <p className="text-gray-900">{director.email || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Email:</span>
+                          <p className="text-[#1f1a1a]">{director.email || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Phone:</span>
-                          <p className="text-gray-900">{director.phoneNumber || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Phone:</span>
+                          <p className="text-[#1f1a1a]">{director.phoneNumber || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">NIN:</span>
-                          <p className="text-gray-900">{director.NINNumber || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">NIN:</span>
+                          <p className="text-[#1f1a1a]">{director.NINNumber || 'Not provided'}</p>
                         </div>
                       </div>
                     </div>

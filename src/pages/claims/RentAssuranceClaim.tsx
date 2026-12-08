@@ -144,7 +144,7 @@ const FormField = ({ name, label, required = false, type = "text", placeholder, 
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Input
         id={name}
@@ -175,7 +175,7 @@ const FormTextarea = ({ name, label, required = false, placeholder, rows = 3, ..
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Textarea
         id={name}
@@ -207,7 +207,7 @@ const FormSelect = ({ name, label, required = false, placeholder, children, ...p
     <div className="space-y-2">
       <Label htmlFor={name}>
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-destructive ml-1">*</span>}
       </Label>
       <Select
         value={value}
@@ -715,8 +715,8 @@ const RentAssuranceClaim = () => {
             accept=".pdf,.jpg,.jpeg,.png"
           />
           
-          <div className="bg-blue-50 p-4 rounded-lg">
-            <p className="text-sm font-medium text-blue-800">
+          <div className="bg-[#f3ece9] p-4 rounded-lg">
+            <p className="text-sm font-medium text-[#1f1a1a]">
               For claims status enquiries, call 01 448 9570
             </p>
           </div>
@@ -729,7 +729,7 @@ const RentAssuranceClaim = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p><strong>i.</strong> Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -739,7 +739,7 @@ const RentAssuranceClaim = () => {
             </div>
           
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <p className="text-sm leading-8">
                 I
@@ -832,7 +832,7 @@ const RentAssuranceClaim = () => {
                 className={cn(formMethods.formState.errors.agreeToDataPrivacy && "border-destructive")}
               />
               <Label htmlFor="agreeToDataPrivacy">
-                I agree to the data privacy policy <span className="text-red-500">*</span>
+                I agree to the data privacy policy <span className="text-destructive">*</span>
               </Label>
             </div>
             {formMethods.formState.errors.agreeToDataPrivacy && (
@@ -859,14 +859,13 @@ const RentAssuranceClaim = () => {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2 flex items-center justify-center gap-3">
-            <Home className="h-8 w-8 text-primary" />
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <div className="mx-auto mb-8 max-w-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
             Rent Assurance Policy Claim Form
           </h1>
-          <p className="text-gray-600">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             Please fill out all required fields accurately
           </p>
         </div>
@@ -887,8 +886,8 @@ const RentAssuranceClaim = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>
