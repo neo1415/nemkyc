@@ -527,6 +527,9 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
 
 ### Smart claims on the form engine (P-04 pilot; branch `wip/form-engine-smart-claims`, 2026-12-08)
 
+**2026-12-08, owner: switched on for this branch.** `src/config/formEngineForms.ts` now defaults to the five Smart forms when `VITE_FORM_ENGINE_FORMS` is unset. Set it to an empty value to get the old pages. Merging this branch to main switches them on for customers, so decide before merging. The e2e's legacy server must be started with `VITE_FORM_ENGINE_FORMS=` (set but empty).
+
+
 **What moved.** The Motorist, Students, Traveller, Artisan and Generation Z claim forms (five
 pages of about 760 lines, 97% the same) can now be drawn by one page,
 `src/pages/claims/smartEngine/SmartProtectionClaimEngine.tsx`, from the schemas in

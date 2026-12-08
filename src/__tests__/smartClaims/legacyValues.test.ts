@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { parseEngineForms } from '../../config/formEngineForms';
+import { DEFAULT_ENGINE_FORMS, parseEngineForms } from '../../config/formEngineForms';
 import { dateToDay, dayToDate, fromDraftValues, toDraftValues, toLegacyFormData } from '../../pages/claims/smartEngine/legacyValues';
 import { SMART_CLAIM_FORM_IDS, smartClaimSchema } from '../../pages/claims/smartEngine/smartClaimForms';
 
 const schema = smartClaimSchema('smart-students-protection-claim');
 
 describe('VITE_FORM_ENGINE_FORMS', () => {
-  it('is off when unset or empty', () => {
-    expect(parseEngineForms(undefined).size).toBe(0);
+  it('on this branch, unset means the five Smart forms', () => {
+    expect([...parseEngineForms(undefined)].sort()).toEqual([...SMART_CLAIM_FORM_IDS].sort());
+    expect(parseEngineForms(DEFAULT_ENGINE_FORMS).size).toBe(5);
+  });
+  it('is off when set but empty', () => {
     expect(parseEngineForms('').size).toBe(0);
     expect(parseEngineForms(' , ').size).toBe(0);
   });

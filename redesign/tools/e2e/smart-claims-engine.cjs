@@ -7,7 +7,7 @@
 // retry key) are compared by shape instead of by value.
 //
 // Emulators only. Needs the backend and TWO Vite servers (the flag is read when Vite starts):
-//   LEGACY_URL (default http://localhost:5183)  started without VITE_FORM_ENGINE_FORMS
+//   LEGACY_URL (default http://localhost:5183)  started with VITE_FORM_ENGINE_FORMS= (set but empty)
 //   ENGINE_URL (default http://localhost:5184)  started with all five ids in VITE_FORM_ENGINE_FORMS
 // Run: NODE_PATH=$(npm root -g) node --env-file=<backend.env> redesign/tools/e2e/smart-claims-engine.cjs
 // Each run sends 10 guest claims; the backend allows 20 an hour from one address, so restart it
@@ -87,7 +87,7 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ?
 
 async function fillLegacy(page, form, answers) {
   await page.waitForSelector('#policyNumber', { timeout: 60000 });
-  if (await page.locator('[data-field]').count()) throw new Error(`${LEGACY_URL} is showing the engine page: start it without VITE_FORM_ENGINE_FORMS`);
+  if (await page.locator('[data-field]').count()) throw new Error(`${LEGACY_URL} is showing the engine page: start it with VITE_FORM_ENGINE_FORMS= (set but empty)`);
   for (let step = 0; step < STEPS.length; step++) {
     for (const k of STEPS[step]) {
       const key = k === 'NAME' ? form.nameKey : k;
