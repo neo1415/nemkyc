@@ -100,17 +100,6 @@ service firebase.storage {
       return request.auth != null && normalizedRole() == 'broker';
     }
     
-    // Validate file type - STRICT
-    function isValidFileType() {
-      return request.auth != null
-          && (request.resource.contentType.matches('image/jpeg')
-          || request.resource.contentType.matches('image/jpg')
-          || request.resource.contentType.matches('image/png')
-          || request.resource.contentType.matches('image/gif')
-          || request.resource.contentType == 'application/pdf'
-          || request.resource.contentType == 'application/msword'
-          || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-    }
     
     // Validate file size (5MB max)
     function isValidFileSize() {
@@ -138,7 +127,7 @@ service firebase.storage {
     match /individual-kyc/{folder}/{fileName} {
       // Upload: Allow unauthenticated (for form submission flow)
       // Security: File type and size validation enforced
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       
       // Read: admins and compliance only (download URLs carry their own token).
       allow read: if isAdminOrCompliance();
@@ -151,42 +140,42 @@ service firebase.storage {
     }
     
     match /Individual-kyc-form/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-kyc/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-kyc-form/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /agents-kyc/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /brokers-kyc/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /partners-kyc/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
@@ -194,49 +183,49 @@ service firebase.storage {
     
     // ========== CDD Forms ==========
     match /individual-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /naicom-corporate-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /naicom-partners-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /agents-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /brokers-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /partners-cdd/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
@@ -246,14 +235,14 @@ service firebase.storage {
     // Pattern: individual-nfiu/{folder}/{fileName} and corporate-nfiu/{folder}/{fileName}
     // The fileService creates nested paths: path/timestamp_filename
     match /corporate-nfiu/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /individual-nfiu/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
@@ -261,140 +250,140 @@ service firebase.storage {
     
     // ========== Claims Forms ==========
     match /motor-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('motor-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /burglary-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('burglary-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /fire-special-perils-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('fire-special-perils-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /all-risk-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('all-risk-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /goods-in-transit-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('goods-in-transit-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /money-insurance-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('money-insurance-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /employers-liability-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('employers-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /public-liability-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('public-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /professional-indemnity-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('professional-indemnity-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /fidelity-guarantee-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('fidelity-guarantee-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /contractors-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('contractors-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /group-personal-accident-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('group-personal-accident-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /rent-assurance-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('rent-assurance-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /combined-gpa-employers-liability-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('combined-gpa-employers-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-motorist-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('smart-motorist-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-students-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('smart-students-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-traveller-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('smart-traveller-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-artisan-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('smart-artisan-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-generation-z-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('smart-generation-z-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /nem-home-protection-claims/{folder}/{fileName} {
-      allow create: if isValidFileType() && isValidFileSize();
+      allow create: if false; // the server stores form uploads (POST /api/public/upload)
       allow read: if isClaimStaffFor('nem-home-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();

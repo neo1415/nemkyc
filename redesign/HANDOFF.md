@@ -404,6 +404,20 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    KYC/NFIU pages put a `<form>` inside the step `<form>` (auto-fill finds its fields through
    it), so React warns about nested forms; pressing Enter in a field does not submit or reload
    (checked), so it waits for the form engine.
+   P-06: `redesign/tools/e2e/rules-matrix.cjs` tries every Firestore collection and Storage
+   folder in the rules as ten actors and compares with a reviewed baseline (1,070 cells). Reading
+   it found two things, now closed in the rules: a broker could create or edit CAC document
+   metadata pointing at another broker's identity entry (no page writes that metadata; the
+   backend does, so browser create/update is now refused for everyone), and any signed-in
+   account could upload straight into any KYC, CDD, NFIU or claim folder in Storage, skipping the
+   server's type, size and human checks (every form uploads through `/api/public/upload`, so
+   browser uploads there are now refused). Also, `users/{uid}` no longer lets its owner set
+   `claimAccessAll`, `assignedClaimCollections` or `disabled` (nothing reads them from `users`;
+   defence in depth). Both rules files need deploying (step 2 of "To put them live" above). Left
+   as it was: compliance can read remediation in the rules while the pages are admin-only (owner
+   item 13). Dead code found on the way, kept with its six tests until the CAC upload is decided:
+   `src/components/identity/CACDocumentUpload.tsx` and `src/services/cacReplacementService.ts`
+   (nothing renders or imports them; their writes are now refused by the rules anyway).
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

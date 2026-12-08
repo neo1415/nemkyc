@@ -138,10 +138,13 @@ describe('deployed Firebase security rules', () => {
     expect(cacBlock).not.toMatch(/allow (read|delete): if request\.auth != null;/);
   });
 
-  it('requires authentication for direct customer-document uploads', () => {
-    expect(storageRules).toMatch(
-      /function isValidFileType\(\)\s*\{\s*return request\.auth != null/,
-    );
+  it('refuses direct browser uploads into form folders (the server stores them)', () => {
+    const formFolders = [...storageRules.matchAll(/match \/([^/{]+)\/\{folder\}\/\{fileName\} \{([^}]*)\}/g)];
+    expect(formFolders.length).toBeGreaterThan(30);
+    for (const [, folder, body] of formFolders) {
+      expect(body, folder).toMatch(/allow create: if false;/);
+    }
+    expect(storageRules).not.toMatch(/isValidFileType/);
   });
 
   it('only leaves the explicit public assets folder anonymously readable', () => {

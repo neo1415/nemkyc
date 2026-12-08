@@ -138,7 +138,8 @@ service cloud.firestore {
       allow update: if request.auth != null && (
         (request.auth.uid == userId && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['email', 'role', 'createdBy', 'createdAt',
-            'mustChangePassword', 'passwordChangedAt', 'temporaryPasswordExpiresAt'])
+            'mustChangePassword', 'passwordChangedAt', 'temporaryPasswordExpiresAt',
+            'claimAccessAll', 'assignedClaimCollections', 'disabled'])
         )) ||
         isSuperAdmin()
       );
@@ -204,7 +205,7 @@ service cloud.firestore {
       allow delete: if isAdminOrSuperAdmin();
     }
 
-    // Lower-case legacy name; AdminCDDTable still reads it.
+    // Lower-case legacy name of Individual-kyc-form.
     match /individual-kyc-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
@@ -600,16 +601,9 @@ service cloud.firestore {
          exists(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)) &&
          get(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)).data.createdBy == request.auth.uid);
       
-      // Brokers and admins can create metadata (during document upload)
-      // Must include required fields: identityRecordId, documentType, uploadedBy
-      allow create: if (isBroker() || isAdminOrSuperAdmin()) && 
-        request.resource.data.keys().hasAll(['identityRecordId', 'documentType', 'uploadedBy', 'uploadedAt']) &&
-        request.resource.data.uploadedBy == request.auth.uid;
-      
-      // Brokers can update metadata for their own documents, admins can update all
-      // Version history and replacement operations are handled through updates
-      allow update: if isAdminOrSuperAdmin() || 
-        (isBroker() && resource.data.uploadedBy == request.auth.uid);
+      // Written only by the backend (identity upload-document). The old browser rule let a broker
+      // attach metadata to another broker's entry (rules matrix, P-06), and no page writes it.
+      allow create, update: if false;
       
       // Only admins and super admins can delete metadata
       allow delete: if isAdminOrSuperAdmin();
@@ -624,16 +618,9 @@ service cloud.firestore {
          exists(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)) &&
          get(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)).data.createdBy == request.auth.uid);
       
-      // Brokers and admins can create metadata (during document upload)
-      // Must include required fields: identityRecordId, documentType, uploadedBy
-      allow create: if (isBroker() || isAdminOrSuperAdmin()) && 
-        request.resource.data.keys().hasAll(['identityRecordId', 'documentType', 'uploadedBy', 'uploadedAt']) &&
-        request.resource.data.uploadedBy == request.auth.uid;
-      
-      // Brokers can update metadata for their own documents, admins can update all
-      // Version history and replacement operations are handled through updates
-      allow update: if isAdminOrSuperAdmin() || 
-        (isBroker() && resource.data.uploadedBy == request.auth.uid);
+      // Written only by the backend (identity upload-document). The old browser rule let a broker
+      // attach metadata to another broker's entry (rules matrix, P-06), and no page writes it.
+      allow create, update: if false;
       
       // Only admins and super admins can delete metadata
       allow delete: if isAdminOrSuperAdmin();
