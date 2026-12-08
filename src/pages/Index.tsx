@@ -92,7 +92,10 @@ function Photo({ photo, className = '', eager = false, sizes }: { photo: Landing
       width={photo.width}
       height={photo.height}
       loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
+      // React 18 only passes the lowercase attribute through; it tells the browser to fetch the
+      // first visible photo before anything else.
+      {...(eager ? { fetchpriority: 'high' } : {})}
+      decoding={eager ? 'sync' : 'async'}
       className={`h-full w-full object-cover ${className}`}
       style={{ objectPosition: photo.focus ?? 'center' }}
     />
