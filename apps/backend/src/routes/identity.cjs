@@ -4,6 +4,7 @@
 const crypto = require('crypto');
 const attemptRules = require('../../server-utils/identityAttempts.cjs');
 const identityRedaction = require('../../server-utils/identityRedaction.cjs');
+const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -1796,16 +1797,7 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
       }
     }
     
-    // Update list statistics
-    const statsUpdate = {};
-    if (results.sent > 0) {
-      statsUpdate.linkSentCount = admin.firestore.FieldValue.increment(results.sent);
-      statsUpdate.pendingCount = admin.firestore.FieldValue.increment(-results.sent);
-    }
-    if (Object.keys(statsUpdate).length > 0) {
-      statsUpdate.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-      await listRef.update(statsUpdate);
-    }
+    await refreshListCountsQuietly(db, listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create activity log
     await createIdentityActivityLog({
@@ -2658,6 +2650,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             validationSuccess: false
           }
         });
+        await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
         
         // Log security event for duplicate attempt
         await logAuditSecurityEvent({
@@ -3227,13 +3220,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       }
 
       await entryRef.update(updateData);
-      
-      // Update list statistics
-      const listRef = db.collection('identity-lists').doc(entry.listId);
-      await listRef.update({
-        verifiedCount: admin.firestore.FieldValue.increment(1),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
+      await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
       
       // Create activity log
       await createIdentityActivityLog({
@@ -3339,19 +3326,13 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       if (attemptsRemaining <= 0) {
         // Max attempts reached - mark as verification_failed (Requirement 21.7)
         updateData.status = 'verification_failed';
-        
-        // Update list statistics
-        const listRef = db.collection('identity-lists').doc(entry.listId);
-        await listRef.update({
-          failedCount: admin.firestore.FieldValue.increment(1),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
       } else {
         // Attempts left: back to 'link_sent' so the customer can try again (audit L-05).
         updateData.status = attemptRules.statusAfterFailedAttempt(newAttemptCount);
       }
       
       await entryRef.update(updateData);
+      await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
       
       // Send error notifications (Requirement 21.2, 21.3, 21.4, 21.5, 21.6)
       try {
@@ -3708,6 +3689,7 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
       linkSentAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+    await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Generate verification URL
     const baseUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
@@ -4460,30 +4442,9 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
       }
     }
     
-    // Update list statistics
+    // Recount the list's counters from its entries
     const db = admin.firestore();
-    const listRef = db.collection('identity-lists').doc(listId);
-    const updatedEntriesSnapshot = await db.collection('identity-entries')
-      .where('listId', '==', listId)
-      .get();
-    
-    let verifiedCount = 0;
-    let pendingCount = 0;
-    let failedCount = 0;
-    
-    updatedEntriesSnapshot.forEach(doc => {
-      const status = doc.data().status;
-      if (status === 'verified') verifiedCount++;
-      else if (status === 'verification_failed' || status === 'failed') failedCount++;
-      else pendingCount++;
-    });
-    
-    await listRef.update({
-      verifiedCount,
-      pendingCount,
-      failedCount,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    await refreshListCountsQuietly(db, listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Mark job as complete
     const finalJob = bulkVerificationJobs.get(jobId);
@@ -5796,29 +5757,8 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
           }
         }
         
-        // Update list statistics
-        const listRef = db.collection('identity-lists').doc(job.listId);
-        const updatedEntriesSnapshot = await db.collection('identity-entries')
-          .where('listId', '==', job.listId)
-          .get();
-        
-        let verifiedCount = 0;
-        let pendingCount = 0;
-        let failedCount = 0;
-        
-        updatedEntriesSnapshot.forEach(doc => {
-          const status = doc.data().status;
-          if (status === 'verified') verifiedCount++;
-          else if (status === 'verification_failed' || status === 'failed') failedCount++;
-          else pendingCount++;
-        });
-        
-        await listRef.update({
-          verifiedCount,
-          pendingCount,
-          failedCount,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        // Recount the list's counters from its entries
+        await refreshListCountsQuietly(db, job.listId, () => admin.firestore.FieldValue.serverTimestamp());
         
         // Mark job as complete
         const finalJob = bulkVerificationJobs.get(jobId);

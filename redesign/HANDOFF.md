@@ -129,6 +129,11 @@ The critical fixes are on this branch only. To put them live (staging first):
    `apps/backend/scripts/strip-plaintext-identity.cjs` on old data. It has only ever been run on
    the emulator.
 
+6. **Identity list counters** were wrong on existing lists (customers who confirmed stayed counted
+   as "link sent"). After deploying the backend, run once (dry run first, then `--write`; it only
+   rewrites the four counters on each list):
+   `node apps/backend/scripts/recount-identity-lists.cjs --allow-production [--write]`
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -185,8 +190,8 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    tries left; staff resending a link gives the customer 3 fresh tries; a registry outage does not
    use up a try. `IdentityListsDashboard` is now "Customer lists" (tabs People / Companies, one
    line per list: "x of y confirmed"); the upload dialog opens by itself only for a broker with no
-   lists. Left: the remediation batch screens. **Known bug:** list counters drift
-   (`linkSentCount` is never decremented; the bulk recount folds link_sent into pending).
+   lists. List counters are now recounted from the entries after every change
+   (`server-utils/identityListCounts.cjs`; they used to drift). Left: the remediation batch screens.
 2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
@@ -203,7 +208,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
 7. **Done: saved drafts for the 37 customer forms.** See "Saved drafts" below.
    **Open:** support tickets that email the super admins, email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
-8. **Open, in this order:** list counter drift; type the test files; remediation batch screens;
+8. **Open, in this order:** type the test files; remediation batch screens;
    U-03 leftovers; support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 

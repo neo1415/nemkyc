@@ -441,7 +441,7 @@ async function seedIdentity(users) {
     }
     await db.collection('identity-lists').doc(l.id).update({
       createdAt: Timestamp.fromDate(created), updatedAt: Timestamp.fromDate(daysAgo(Math.max(0, l.age - 2))),
-      verifiedCount: counts.verified, pendingCount: counts.pending, failedCount: counts.failed, linkSentCount: counts.link_sent + counts.verified + counts.failed,
+      verifiedCount: counts.verified, pendingCount: counts.pending, failedCount: counts.failed, linkSentCount: counts.link_sent,
     });
   }
   return { lists: lists.map((l) => ({ id: l.id, name: l.name, owner: l.owner.email, listType: l.listType })), verifyToken };
