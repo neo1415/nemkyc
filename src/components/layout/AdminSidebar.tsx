@@ -14,6 +14,7 @@ import {
   Shield,
   IdCard,
   FileEdit,
+  LifeBuoy,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
@@ -35,6 +36,8 @@ export function resolveSidebarAccess(rawRole: string | undefined) {
     canViewClaims: isPlatformAdmin || rolesMatch(role, 'claims'),
     canViewKYCCDD: isPlatformAdmin || rolesMatch(role, 'compliance'),
     canViewIdentityCollection: isPlatformAdmin || rolesMatch(role, 'compliance') || rolesMatch(role, 'broker'),
+    // Support tickets: admins and super admins reply; only super admins are emailed.
+    canViewSupport: isPlatformAdmin,
   };
 }
 
@@ -52,7 +55,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const [claimsOpen, setClaimsOpen] = useState(false);
 
   // Role-based access control - using normalized role comparison
-  const { canViewUsers, canViewClaims, canViewKYCCDD, canViewIdentityCollection } = resolveSidebarAccess(user?.role);
+  const { canViewUsers, canViewClaims, canViewKYCCDD, canViewIdentityCollection, canViewSupport } = resolveSidebarAccess(user?.role);
 
   const navigationItems = [
     {
@@ -85,6 +88,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
       name: 'Identity Collection',
       href: '/admin/identity',
       icon: IdCard
+    }] : []),
+    ...(canViewSupport ? [{
+      name: 'Support',
+      href: '/admin/support',
+      icon: LifeBuoy
     }] : []),
     {
       name: 'Profile',

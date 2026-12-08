@@ -8,6 +8,7 @@ import { CUSTOMER_STAGES, STAGE_LABELS } from '../../lib/claimLifecycle';
 import { FAMILY_LABELS, submissionFamily } from '../../lib/submissionFamilies';
 import { formatDate } from '../../formEngine';
 import AccountPanel from '../../components/dashboard/customer/AccountPanel';
+import YourSupportRequests from '../../components/support/YourSupportRequests';
 import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
 
 // Brokers manage identity collection lists from their dashboard.
@@ -234,6 +235,8 @@ const UserDashboard: React.FC = () => {
                 </ul>
               </details>
             )}
+
+            <YourSupportRequests />
           </div>
         )}
 

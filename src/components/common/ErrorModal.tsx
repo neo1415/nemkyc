@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AlertCircle } from 'lucide-react';
+import { reportProblemPath } from '@/utils/supportTickets';
 
 interface ErrorModalProps {
   isOpen: boolean;
@@ -50,6 +51,13 @@ export const ErrorModal: React.FC<ErrorModalProps> = ({
             Close
           </Button>
         </DialogFooter>
+        {/* Opens in a new tab so the form behind this message keeps what was typed. */}
+        <p className="text-center text-sm text-gray-600">
+          Keeps happening?{' '}
+          <a href={reportProblemPath(window.location.pathname)} target="_blank" rel="noopener" className="font-semibold text-primary underline">
+            Report a problem
+          </a>
+        </p>
       </DialogContent>
     </Dialog>
   );

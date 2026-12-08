@@ -175,6 +175,12 @@ const IdentityListDetail = lazy(() => import('./pages/admin/IdentityListDetail')
 // Analytics Dashboard
 const AdminAnalyticsDashboard = lazy(() => import('./pages/admin/AdminAnalyticsDashboard'));
 
+// Support tickets: the public report form, a customer's own request, and the staff screens
+const ReportProblem = lazy(() => import('./pages/support/ReportProblem'));
+const SupportRequest = lazy(() => import('./pages/support/SupportRequest'));
+const AdminSupportTickets = lazy(() => import('./pages/admin/AdminSupportTickets'));
+const AdminSupportTicket = lazy(() => import('./pages/admin/AdminSupportTicket'));
+
 // Public Verification Page (no auth required)
 const CustomerVerificationPage = lazy(() => import('./pages/public/CustomerVerificationPage'));
 
@@ -682,6 +688,24 @@ function App() {
              
              {FormPreview && <Route path="dev/forms" element={<FormPreview />} />}
              {FormPreview && <Route path="dev/forms/:formId" element={<FormPreview />} />}
+             {/* Support tickets: anyone can report a problem; a signed-in person sees their own requests */}
+             <Route path="support" element={<ReportProblem />} />
+             <Route path="support/requests/:ref" element={
+               <ProtectedRoute>
+                 <SupportRequest />
+               </ProtectedRoute>
+             } />
+             <Route path="admin/support" element={
+               <RoleProtectedRoute allowedRoles={['admin', 'super admin']}>
+                 <AdminSupportTickets />
+               </RoleProtectedRoute>
+             } />
+             <Route path="admin/support/:ref" element={
+               <RoleProtectedRoute allowedRoles={['admin', 'super admin']}>
+                 <AdminSupportTicket />
+               </RoleProtectedRoute>
+             } />
+
              <Route path="unauthorized" element={<Unauthorized />} />
              <Route path="*" element={<NotFound />} />
             </Route>
