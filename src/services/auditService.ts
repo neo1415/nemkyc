@@ -66,7 +66,7 @@ class AuditService {
     formType: string;
     formVariant: string;
     submissionId: string;
-    formData?: any;
+    // No form answers: the audit trail records who submitted what, not the answers (audit S-24).
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();

@@ -417,8 +417,6 @@ const IndividualNFIU: React.FC = () => {
         formType: 'Individual NFIU'
       };
 
-      console.log('Calling handleEnhancedSubmit with finalData:', finalData);
-      
       const submissionId = `nfiu-individual-${Date.now()}`;
       await auditService.logFormSubmission({
         userId: user?.uid || 'anonymous',
@@ -426,8 +424,7 @@ const IndividualNFIU: React.FC = () => {
         userEmail: user?.email,
         formType: 'nfiu',
         formVariant: 'individual',
-        submissionId,
-        formData: finalData
+        submissionId
       });
       
       await handleEnhancedSubmit(finalData);

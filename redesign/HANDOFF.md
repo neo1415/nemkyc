@@ -238,7 +238,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    section 5, item 8). S-21 (part): failed sign-in exchanges and registrations
    are capped at 50 per network per 15 minutes, whatever email the request names (e2e
    `auth-rate-limit.cjs`); form submissions already had a per-network cap. Left for the owner
-   (section 5, item 9): a shared rate-limit store, Turnstile keys and a Firebase password policy. The 12 admin tables share one cell formatter
+   (section 5, item 9): a shared rate-limit store, Turnstile keys and a Firebase password policy. S-24 (part): production builds drop
+   `console.log/info/debug` (many printed form answers; `vite.config.ts`), and the audit trail no
+   longer receives form answers (Individual NFIU sent the whole form). Decided not to change: the
+   form kept in `sessionStorage` across the sign-in detour. It is tab-scoped and cleared on submit,
+   anything able to read it can read the form on screen, and encrypting it would make about 40
+   synchronous reads async, with a real risk of losing answers. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items
