@@ -16,6 +16,7 @@ import type {
 } from '../../types/analytics';
 import { queryCache, generateCacheKey, queryBatcher } from './queryOptimization';
 import { API_BASE_URL } from '../../config/constants';
+import { auth } from '../../firebase/app';
 
 /** Screen filters the server applies: an exact date range plus provider and status (AN-01, AN-02). */
 export interface AnalyticsQuery {
@@ -39,19 +40,16 @@ export class AnalyticsAPI {
 
   /**
    * Gets headers for authenticated requests
-   * Includes Authorization header with session token from localStorage for localhost cross-port auth
+   * Sends a short-lived Firebase ID token where the session cookie is blocked (audit S-15).
    */
-  private getHeaders(): HeadersInit {
-    const headers: HeadersInit = {
+  private async getHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-
-    // For localhost cross-port authentication, send session token in Authorization header
-    const sessionToken = localStorage.getItem('__session');
-    if (sessionToken) {
-      headers['Authorization'] = `Bearer ${sessionToken}`;
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (idToken) {
+      headers['Authorization'] = `Bearer ${idToken}`;
     }
-
     return headers;
   }
 
@@ -77,7 +75,7 @@ export class AnalyticsAPI {
     return queryBatcher.execute(cacheKey, async () => {
       const params = search ? `?${search}` : '';
       const response = await fetch(`${this.baseURL}/overview${params}`, {
-        headers: this.getHeaders(),
+        headers: await this.getHeaders(),
         credentials: 'include', // Include session cookie
       });
 
@@ -122,7 +120,7 @@ export class AnalyticsAPI {
     });
 
     const response = await fetch(`${this.baseURL}/user-attribution?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -146,7 +144,7 @@ export class AnalyticsAPI {
   async fetchCostTracking(month?: string): Promise<CostTrackingData> {
     const params = month ? `?month=${month}` : '';
     const response = await fetch(`${this.baseURL}/cost-tracking${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -181,7 +179,7 @@ export class AnalyticsAPI {
   async fetchDailyUsage(startDate: string, endDate: string, query?: AnalyticsQuery): Promise<any[]> {
     const params = new URLSearchParams({ ...filterParams(query), startDate, endDate });
     const response = await fetch(`${this.baseURL}/daily-usage?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -216,7 +214,7 @@ export class AnalyticsAPI {
    */
   async fetchBudgetConfig(): Promise<BudgetConfig> {
     const response = await fetch(`${this.baseURL}/budget-config`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -254,11 +252,10 @@ export class AnalyticsAPI {
     console.log('🔧 Updating budget config:', backendConfig);
     console.log('📍 API URL:', `${this.baseURL}/budget-config`);
     console.log('🍪 Credentials:', 'include');
-    console.log('📋 Headers:', this.getHeaders());
     
     const response = await fetch(`${this.baseURL}/budget-config`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
       body: JSON.stringify(backendConfig),
     });
@@ -300,7 +297,7 @@ export class AnalyticsAPI {
     });
 
     const response = await fetch(`${this.baseURL}/export?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -337,7 +334,7 @@ export class AnalyticsAPI {
     if (filters.limit) params.append('limit', filters.limit.toString());
 
     const response = await fetch(`${this.baseURL}/audit-logs?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 

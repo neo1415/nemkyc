@@ -225,7 +225,6 @@ app.post('/api/exchange-token', async (req, res) => {
       role: userData.role,
       user: { uid, email, displayName: userData.name },
       loginCount: loginCount,
-      sessionToken: sessionId, // Opaque session id; used as a Bearer fallback where cookies are blocked
       assignedClaimCollections,
       claimAccessAll: userData.claimAccessAll === true
     });

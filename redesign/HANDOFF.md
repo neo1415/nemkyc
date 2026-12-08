@@ -243,7 +243,11 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    longer receives form answers (Individual NFIU sent the whole form). Decided not to change: the
    form kept in `sessionStorage` across the sign-in detour. It is tab-scoped and cleared on submit,
    anything able to read it can read the form on screen, and encrypting it would make about 40
-   synchronous reads async, with a real risk of losing answers. The 12 admin tables share one cell formatter
+   synchronous reads async, with a real risk of losing answers. S-15: the session id is no longer
+   returned in JSON or kept in `localStorage`; it lives only in the httpOnly cookie. Where the
+   cookie is blocked (Safari cross-site), analytics, the events log and logout send a fresh Firebase
+   ID token, which the backend checks for revocation and the second factor. Old stored copies are
+   cleared at the next sign-in or logout (e2e `security-high.cjs` S-15 check). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

@@ -142,11 +142,9 @@ export const exchangeToken = async (idToken: string): Promise<AuthResponse> => {
     const result = await response.json();
     console.log('✅ Token exchange result:', result);
     
-    // Store session token in localStorage for localhost cross-port authentication
-    if (result.success && result.sessionToken) {
-      localStorage.setItem('__session', result.sessionToken);
-      console.log('🔑 Session token stored in localStorage for cross-port auth');
-    }
+    // The session lives only in the httpOnly cookie. Where cookies are blocked, requests send a
+    // short-lived Firebase ID token instead (audit S-15). Clear any copy an older build stored.
+    try { localStorage.removeItem('__session'); } catch { /* storage unavailable */ }
     
     // Return the complete result from backend
     return result;

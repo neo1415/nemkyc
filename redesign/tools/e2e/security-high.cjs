@@ -194,8 +194,11 @@ const tokenOf = (c) => c.auth.currentUser.getIdToken();
   // ---------- S-05 ----------
   const victim = await signIn(mail('victim'));
   const victimToken = await tokenOf(victim);
-  const ex = await api('POST', '/api/exchange-token', { body: { idToken: victimToken } });
-  const victimSession = ex.body.sessionToken;
+  const exRes = await fetch(`${API}/api/exchange-token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' }, body: JSON.stringify({ idToken: victimToken }) });
+  const exBody = await exRes.json().catch(() => ({}));
+  // S-15: the session id is only in the httpOnly cookie, never in the JSON a script can read.
+  check('S-15: the session id is not in the response body', exRes.status === 200 && exBody.sessionToken === undefined && !JSON.stringify(exBody).includes('sess'), `status ${exRes.status}`);
+  const victimSession = (/(?:^|[;,]\s*)__session=([^;]+)/.exec(exRes.headers.get('set-cookie') || '') || [])[1];
   r = await api('GET', '/api/forms/motor-claims', { token: victimToken });
   const r2 = await api('GET', '/api/forms/motor-claims', { token: victimSession });
   check('S-05: before: the admin works with an ID token and with a session', r.status === 200 && r2.status === 200, `${r.status}/${r2.status}`);

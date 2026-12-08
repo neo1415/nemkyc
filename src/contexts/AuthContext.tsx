@@ -499,9 +499,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
-    // Read the Bearer session copy before localStorage is cleared below; reading it afterwards
-    // always found nothing, so the server session was never destroyed (audit S-05).
-    const storedSession = localStorage.getItem('__session');
+    // Sign the logout with the current ID token too, so it works where the cookie is blocked.
+    const logoutToken = await Promise.resolve().then(() => auth.currentUser?.getIdToken()).catch(() => undefined);
 
     // Clear user state immediately to prevent role leakage
     setUser(null);
@@ -581,7 +580,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          ...(storedSession ? { Authorization: `Bearer ${storedSession}` } : {}),
+          ...(logoutToken ? { Authorization: `Bearer ${logoutToken}` } : {}),
         },
         body: '{}',
       });

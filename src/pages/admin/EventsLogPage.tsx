@@ -40,6 +40,7 @@ import {
   CalendarToday
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
+import { auth } from '@/firebase/app';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 
@@ -145,11 +146,10 @@ const EventsLogPage: React.FC = () => {
         'x-nonce': nonce,
       };
 
-      // Add session token from localStorage for localhost cross-port auth
-      const sessionToken = localStorage.getItem('__session');
-      if (sessionToken) {
-        headers['Authorization'] = `Bearer ${sessionToken}`;
-        console.log('🔑 Added session token to Authorization header');
+      // Where the session cookie is blocked, a short-lived Firebase ID token signs the request (audit S-15).
+      const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+      if (idToken) {
+        headers['Authorization'] = `Bearer ${idToken}`;
       }
 
       const response = await fetch(finalUrl, {
