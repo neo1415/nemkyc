@@ -124,7 +124,7 @@ const getResponseErrorMessage = async (response: Response, fallback: string): Pr
   return errorData.message || errorData.error || fallback;
 };
 
-type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[] };
+type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[]; inconclusive?: string[] };
 
 type IdentityCheckOutcome =
   | { kind: 'matched'; match: IdentityMatch; data?: any }
@@ -215,6 +215,11 @@ const checkIdentity = async (
         );
   }
   if (!match) return { kind: 'unavailable', reason: 'no verdict' };
+  // Nothing the customer typed is wrong, but a detail could not be compared (for example the
+  // registry holds no date). The form still goes in; the server marks it for manual review.
+  if (!match.matches && match.mismatches.length === 0) {
+    return { kind: 'unavailable', reason: (match.inconclusive || []).join(' ') || 'details could not be compared' };
+  }
   return match.matches ? { kind: 'matched', match, data: result.data } : { kind: 'mismatch', match };
 };
 
@@ -350,8 +355,9 @@ export const useEnhancedFormSubmit = (
   const isSubmittingRef = useRef(false);
 
   /**
-   * Runs the submit-time NIN/CAC check. Returns the payload to submit, or null when the customer
-   * has to correct a mismatch (the mismatch dialog is then showing).
+   * Runs the submit-time NIN/CAC check so the customer can correct a mismatch before submitting.
+   * Returns the payload to submit, or null when the mismatch dialog is showing. This check is for
+   * the customer's benefit only; the server repeats it and records the result.
    */
   const applyIdentityCheck = async (payload: any, identityNumber: string, identityType: 'NIN' | 'CAC') => {
     const outcome = await checkIdentity(identityNumber, identityType, payload, firebaseUser);
@@ -370,13 +376,14 @@ export const useEnhancedFormSubmit = (
       console.warn(`${identityType} check unavailable (${outcome.reason}); submitting for manual review`);
       return {
         ...payload,
-        verified: false,
         reviewRequired: true,
         reviewReasons: [...(payload.reviewReasons || []), `${identityType} check not completed (${outcome.reason})`],
       };
     }
     outcome.match.warnings.forEach((warning) => toast.warning(warning));
-    return { ...payload, ...(outcome.data ? { verificationData: outcome.data } : {}), verified: true };
+    // Nothing is added to say "verified": the server decides that itself when it saves the form
+    // (audit S-08), from the registry result it kept during this check.
+    return payload;
   };
 
   // Reset submission guard when summary dialog closes

@@ -5,15 +5,14 @@
  * caching, API usage tracking and audit logging. Extracted verbatim from server.js.
  */
 
+const { createIdentityCache, minimalRecord } = require('../lib/identityCache.cjs');
+
 module.exports = function register(app, ctx) {
   const {
-    admin,
     applyVerifydataRateLimit,
     dataproGetUserFriendlyError,
     dataproVerifyNIN,
     db,
-    encryptData,
-    hashForCacheLookup,
     logVerificationAttempt,
     logVerificationComplete,
     guestProtection,
@@ -24,6 +23,8 @@ module.exports = function register(app, ctx) {
     verifydataGetUserFriendlyError,
     verifydataVerifyCAC,
   } = ctx;
+  // Registry results are cached cut down to the fields the app uses, with an expiry (audit S-10).
+  const identityCache = createIdentityCache(ctx);
 
 // ============= CAC VERIFICATION PROXY =============
 
@@ -254,20 +255,11 @@ app.post('/api/autofill/verify-nin',
 
     console.log('🔍 Auto-fill NIN verification request for:', nin.substring(0, 3) + '********');
 
-    // Step 1: Check database cache first using deterministic hash
-    const identityHash = hashForCacheLookup(nin);
-    const cacheQuery = await db.collection('verified-identities')
-      .where('identityType', '==', 'NIN')
-      .where('identityHash', '==', identityHash)
-      .where('source', '==', 'auto-fill')
-      .limit(1)
-      .get();
+    // Step 1: Check database cache first (expired entries are ignored)
+    const cachedData = await identityCache.find('NIN', nin);
 
     // Cache HIT - return cached data
-    if (!cacheQuery.empty) {
-      const cachedDoc = cacheQuery.docs[0];
-      const cachedData = cachedDoc.data();
-      
+    if (cachedData) {
       console.log('✅ Cache HIT - returning cached NIN data (cost = ₦0)');
       
       // Log cache hit with cost = 0
@@ -337,24 +329,9 @@ app.post('/api/autofill/verify-nin',
     if (dataproResult.success) {
       console.log('✅ NIN verification successful - caching result');
       
-      // Store in database cache
+      // Store in database cache: only the fields the app uses, with an expiry (audit S-10)
       try {
-        const encryptedNIN = encryptData(nin);
-        await db.collection('verified-identities').add({
-          identityType: 'NIN',
-          identityHash: identityHash, // Deterministic hash for cache lookups
-          encryptedIdentityNumber: encryptedNIN.encrypted, // Encrypted for security
-          encryptedIV: encryptedNIN.iv, // IV for decryption
-          verificationData: dataproResult.data,
-          source: 'auto-fill',
-          provider: 'datapro',
-          userId: userId || 'anonymous',
-          userName: userName || 'Anonymous',
-          userEmail: userEmail || 'anonymous',
-          formId: formId || null,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          cost: 100 // ₦100 per NIN verification
-        });
+        await identityCache.store('NIN', nin, dataproResult.data, { provider: 'datapro', userId: req.user?.uid, formId });
         console.log('✅ Verification result cached in database');
       } catch (cacheError) {
         console.error('Failed to cache verification result:', cacheError);
@@ -393,7 +370,7 @@ app.post('/api/autofill/verify-nin',
       return res.json({
         status: true,
         message: 'NIN verified successfully',
-        data: dataproResult.data,
+        data: minimalRecord('NIN', dataproResult.data),
         cached: false
       });
     } else {
@@ -486,20 +463,11 @@ app.post('/api/autofill/verify-cac',
 
     console.log('🔍 Auto-fill CAC verification request for:', rc_number);
 
-    // Step 1: Check database cache first using deterministic hash
-    const identityHash = hashForCacheLookup(rc_number);
-    const cacheQuery = await db.collection('verified-identities')
-      .where('identityType', '==', 'CAC')
-      .where('identityHash', '==', identityHash)
-      .where('source', '==', 'auto-fill')
-      .limit(1)
-      .get();
+    // Step 1: Check database cache first (expired entries are ignored)
+    const cachedData = await identityCache.find('CAC', rc_number);
 
     // Cache HIT - return cached data
-    if (!cacheQuery.empty) {
-      const cachedDoc = cacheQuery.docs[0];
-      const cachedData = cachedDoc.data();
-      
+    if (cachedData) {
       console.log('✅ Cache HIT - returning cached CAC data (cost = ₦0)');
       
       // Log cache hit with cost = 0
@@ -553,24 +521,9 @@ app.post('/api/autofill/verify-cac',
     if (verifydataResult.success) {
       console.log('✅ CAC verification successful - caching result');
       
-      // Store in database cache
+      // Store in database cache: only the fields the app uses, with an expiry (audit S-10)
       try {
-        const encryptedRC = encryptData(rc_number);
-        await db.collection('verified-identities').add({
-          identityType: 'CAC',
-          identityHash: identityHash, // Deterministic hash for cache lookups
-          encryptedIdentityNumber: encryptedRC.encrypted, // Encrypted for security
-          encryptedIV: encryptedRC.iv, // IV for decryption
-          verificationData: verifydataResult.data,
-          source: 'auto-fill',
-          provider: 'verifydata',
-          userId: userId || 'anonymous',
-          userName: userName || 'Anonymous',
-          userEmail: userEmail || 'anonymous',
-          formId: formId || null,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          cost: 100 // ₦100 per CAC verification
-        });
+        await identityCache.store('CAC', rc_number, verifydataResult.data, { provider: 'verifydata', userId: req.user?.uid, formId });
         console.log('✅ Verification result cached in database');
       } catch (cacheError) {
         console.error('Failed to cache verification result:', cacheError);
@@ -614,7 +567,7 @@ app.post('/api/autofill/verify-cac',
       return res.json({
         status: true,
         message: 'CAC verified successfully',
-        data: verifydataResult.data,
+        data: minimalRecord('CAC', verifydataResult.data),
         cached: false
       });
     } else {

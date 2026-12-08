@@ -930,7 +930,15 @@ const FormViewer: React.FC = () => {
     );
   }
 
-  // Manual document check flags set by the submission backend (reviewRequired / <field>ReviewRequired).
+  // Manual check flags (reviewRequired / <field>ReviewRequired). An unverified identity always sets
+  // reviewRequired on the server; `identityCheck` is the server's own NIN/CAC decision (audit S-08).
+  const identityCheck = formData.identityCheck && typeof formData.identityCheck === 'object' ? formData.identityCheck : null;
+  const identityVerifiedNote = identityCheck?.status === 'verified' && formData.verified === true ? (
+    <Alert severity="success" sx={{ mb: 3 }} data-testid="identity-verified-note">
+      {identityCheck.type === 'CAC' ? 'RC number' : 'NIN'} and the details on this form match the registry
+      {identityCheck.checkedAt ? ` (checked ${new Date(identityCheck.checkedAt).toLocaleDateString('en-GB')})` : ''}.
+    </Alert>
+  ) : null;
   const reviewReasons: string[] = Array.isArray(formData.reviewReasons)
     ? formData.reviewReasons.map((reason: unknown) => String(reason))
     : formData.reviewReasons
@@ -940,9 +948,9 @@ const FormViewer: React.FC = () => {
     (key) => key !== 'reviewRequired' && /ReviewRequired$/.test(key) && Boolean(formData[key])
   );
   const needsManualReview = Boolean(formData.reviewRequired) || flaggedReviewFields.length > 0;
-  const reviewAlert = needsManualReview ? (
+  const manualReviewAlert = needsManualReview ? (
     <Alert severity="warning" sx={{ mb: 3, border: '1px solid', borderColor: 'warning.main' }} data-testid="manual-review-alert">
-      <AlertTitle sx={{ fontWeight: 'bold' }}>Needs manual document check</AlertTitle>
+      <AlertTitle sx={{ fontWeight: 'bold' }}>Needs manual check</AlertTitle>
       {reviewReasons.length > 0 && (
         <Box component="ul" sx={{ m: 0, pl: 2 }}>
           {reviewReasons.map((reason, index) => (
@@ -960,6 +968,7 @@ const FormViewer: React.FC = () => {
       )}
     </Alert>
   ) : null;
+  const reviewAlert = <>{identityVerifiedNote}{manualReviewAlert}</>;
 
   // Read-only claim lifecycle panel (claims only). Transitions go through ClaimTransitionDialog.
   const claimBlock = isClaim ? resolveClaimBlock(formData) : null;

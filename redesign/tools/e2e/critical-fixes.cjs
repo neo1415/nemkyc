@@ -15,7 +15,9 @@ const { encryptData } = require(path.join(ROOT, 'apps/backend/server-utils/encry
 
 const PROJECT = 'demo-nemforms';
 const BUCKET = process.env.FIREBASE_STORAGE_BUCKET;
-const API = 'http://localhost:3002';
+// Ports come from the env file (defaults: backend 3002, Vite 5173, emulator defaults).
+const API = `http://localhost:${process.env.PORT || 3002}`;
+const ORIGIN = process.env.FRONTEND_URL || 'http://localhost:5173';
 const PW = 'Critical-Test-Pass-1!';
 adminInit({ projectId: PROJECT, storageBucket: BUCKET });
 const db = getFirestore();
@@ -25,9 +27,9 @@ const check = (name, ok, detail = '') => { results.push(ok); console.log(`${ok ?
 let n = 0;
 function client() {
   const app = initializeApp({ apiKey: 'demo-key', projectId: PROJECT, storageBucket: BUCKET, authDomain: 'localhost' }, `c${n++}`);
-  const auth = clientAuth(app); connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-  const fs = clientDb(app); connectFirestoreEmulator(fs, '127.0.0.1', 8080);
-  const st = getStorage(app); connectStorageEmulator(st, '127.0.0.1', 9199);
+  const auth = clientAuth(app); connectAuthEmulator(auth, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099'}`, { disableWarnings: true });
+  const fs = clientDb(app); connectFirestoreEmulator(fs, '127.0.0.1', Number((process.env.FIRESTORE_EMULATOR_HOST || ':8080').split(':')[1]));
+  const st = getStorage(app); connectStorageEmulator(st, '127.0.0.1', Number((process.env.FIREBASE_STORAGE_EMULATOR_HOST || ':9199').split(':')[1]));
   return { auth, fs, st };
 }
 async function makeUser(email, role) {
@@ -53,7 +55,7 @@ const allowed = async (p) => { try { await p; return true; } catch (e) { console
     // A users doc claiming broker that predates the rule change (written with admin rights).
     await db.collection('users').doc(uid).set({ name: 'Free', role: 'broker' });
     const token = await cred.user.getIdToken();
-    const r = await fetch(`${API}/api/exchange-token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' }, body: JSON.stringify({ idToken: token }) });
+    const r = await fetch(`${API}/api/exchange-token`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: JSON.stringify({ idToken: token }) });
     const roles = (await db.collection('userroles').doc(uid).get()).data();
     check('S-01 server: exchange-token does not grant the claimed broker role', r.status < 500 && roles?.role === 'default', `status ${r.status}, role ${roles?.role}`);
     check('S-01 server: the claim is kept as a request for an admin', roles?.roleRequest?.role === 'broker' && roles?.brokerRequest?.status === 'pending');

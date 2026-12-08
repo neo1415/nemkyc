@@ -3,6 +3,8 @@
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
 const { escapeHtml } = require('../../server-utils/emailTemplates.cjs');
+const { createIdentityCache } = require('../lib/identityCache.cjs');
+const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -75,6 +77,7 @@ module.exports = function register(app, ctx) {
     validateCollectionName,
     validateFormSubmission,
   } = ctx;
+  const identityCache = createIdentityCache(ctx);
 
 // Legacy getFormData function - kept for backward compatibility
 async function getFormData(req, res, collectionName){
@@ -720,9 +723,19 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
     const personalName = [formData?.firstName, formData?.lastName].filter(Boolean).join(' ').trim();
     const submitterName = formData?.name || formData?.insuredFirstName || formData?.companyName || personalName || userDetails.displayName || 'Valued Customer';
 
+    // Audit S-08: the server decides "verified". Whatever the browser claimed is dropped, and the
+    // submitted details are compared with the registry result held for this NIN / RC number.
+    const identityCheck = await checkSubmissionIdentity({
+      formType,
+      formData,
+      findRegistryRecord: async (kind, number) => (await identityCache.find(kind, number))?.verificationData || null,
+    });
+    // `claim` is the staff workflow block; only the server writes it (claim forms, below).
+    const { claim: _clientClaim, ...answers } = withServerIdentityDecision(formData, identityCheck);
+
     // Add metadata to form data
     const submissionData = {
-      ...formData,
+      ...answers,
       ticketId: ticketId,
       formType: formType,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),

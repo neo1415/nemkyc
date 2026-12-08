@@ -12,12 +12,18 @@ If `require('playwright')` fails, put `NODE_PATH=$(npm root -g)` in front of the
 | `critical-fixes.cjs` | Audit S-01 (no self-made brokers) and S-03 (brokers limited to their own CAC files, decrypt by path only). 16 checks. | `node --env-file=<backend.env> redesign/tools/e2e/critical-fixes.cjs` |
 | `nin-lookup-roles.cjs` | Audit S-02: ordinary accounts get a match verdict only, trusted roles get records without phone/birthplace/photo. | `node --env-file=<backend.env> redesign/tools/e2e/nin-lookup-roles.cjs` |
 | `identity-link.cjs` | Customer identity link: no personal details in the public response (S-18), a failed try doesn't lock the customer out (L-05), the typed number must equal a pre-loaded one (S-09), outages don't use up a try. 18 checks. | `node --env-file=<backend.env> redesign/tools/e2e/identity-link.cjs` |
+| `identity-trust.cjs` | Audit S-08 (a browser "verified" flag is ignored; the server decides; unreadable data is not a pass) and S-10 (no plain-text NIN/BVN at rest, masked staff list, trimmed and expiring registry cache, the clean-up script in dry-run and `--apply`). Needs `MOCK_IDENTITY_PROVIDERS=true`. 30 checks. | `node --env-file=<backend.env> redesign/tools/e2e/identity-trust.cjs` |
 | `form-cms-api.mjs` | (Needs the Form CMS seed: `apps/backend/scripts/seed-form-cms.cjs`.) Form CMS API: roles, drafts, approval, publish, restore. | `node redesign/tools/e2e/form-cms-api.mjs` |
 | `form-cms-conflict.mjs` | Form CMS: two editors saving the same draft get a 409, not a silent overwrite. | `node redesign/tools/e2e/form-cms-conflict.mjs` |
 | `form-cms-browser.mjs` | Form CMS editor in a real browser, with screenshots. | `node redesign/tools/e2e/form-cms-browser.mjs <out-dir>` |
 | `landing-screens.cjs` | Landing page screenshots, desktop and phone. | `node redesign/tools/e2e/landing-screens.cjs <out-dir>` |
 | `dashboard-screens.cjs` | Customer dashboard screenshots (customer with claims, empty customer, broker). | `node redesign/tools/e2e/dashboard-screens.cjs <out-dir>` |
 
-`critical-fixes`, `nin-lookup-roles` and `identity-link` print PASS/FAIL lines and exit non-zero on any failure; the Form CMS scripts print
-each request's status next to what was expected, so read their output. Those three create their
-own users with a timestamp in the email, so they can run more than once on the same seeded emulator.
+`critical-fixes`, `identity-link` and `identity-trust` print PASS/FAIL lines and exit non-zero on any failure;
+`nin-lookup-roles` prints one line per role, and the Form CMS scripts print each request's status
+next to what was expected, so read their output. The first four create their own users with a
+timestamp in the email, so they can run more than once on the same seeded emulator.
+
+To run a second copy of the stack on other ports, change `PORT`, `FRONTEND_URL`,
+`FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST` and `FIREBASE_STORAGE_EMULATOR_HOST` in
+your copy of `backend.env`: those four scripts read them from there.

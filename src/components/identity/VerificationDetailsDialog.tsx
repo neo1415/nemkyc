@@ -278,9 +278,8 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">NIN</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {typeof entry.nin === 'string' 
-                      ? `${entry.nin.substring(0, 4)}****${entry.nin.substring(entry.nin.length - 3)}`
-                      : '******* (encrypted)'}
+                    {/* The API sends these already masked (last four digits only). */}
+                    {typeof entry.nin === 'string' ? entry.nin : '*******'}
                   </Typography>
                 </Box>
               )}
@@ -288,9 +287,8 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">BVN</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {typeof entry.bvn === 'string' 
-                      ? `${entry.bvn.substring(0, 4)}****${entry.bvn.substring(entry.bvn.length - 3)}`
-                      : '******* (encrypted)'}
+                    {/* The API sends these already masked (last four digits only). */}
+                    {typeof entry.bvn === 'string' ? entry.bvn : '*******'}
                   </Typography>
                 </Box>
               )}
@@ -298,7 +296,7 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">CAC</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {entry.cac}
+                    {typeof entry.cac === 'string' ? entry.cac : '*******'}
                   </Typography>
                 </Box>
               )}
