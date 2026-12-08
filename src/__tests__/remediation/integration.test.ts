@@ -15,16 +15,42 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type {
   RemediationBatch,
-  RemediationRecord,
+  RemediationRecord as BaseRemediationRecord,
   RemediationRecordStatus,
   RemediationAuditLog,
-  ParsedUploadRow,
-  CreateBatchRequest,
   VerificationSubmitRequest,
-  VerificationEmailData,
+  LegacyVerificationEmailData as VerificationEmailData,
 } from '../../types/remediation';
 import { generateSecureToken, generateTokenWithExpiration, isTokenExpired } from '../../utils/tokenUtils';
 import { generateVerificationEmail } from '../../templates/verificationEmail';
+
+// The production RemediationRecord no longer exposes the raw token to the
+// browser (audit S-10); this in-memory mock still models it, so extend the type.
+type RemediationRecord = BaseRemediationRecord & { token: string };
+
+// Legacy upload row shape used by this mock (production ParsedUploadRow differs).
+interface LegacyUploadRow {
+  customerName: string;
+  email: string;
+  phone?: string;
+  policyNumber: string;
+  brokerName: string;
+  identityType: 'individual' | 'corporate';
+  existingName?: string;
+  existingDob?: string;
+  isValid?: boolean;
+  errors?: string[];
+  rowNumber?: number;
+}
+
+// Local request shape for the mock service (the production type was removed).
+interface CreateBatchRequest {
+  name: string;
+  description?: string;
+  expirationDays: number;
+  originalFileName: string;
+  records: LegacyUploadRow[];
+}
 
 // ========== Mock Implementations ==========
 
@@ -224,7 +250,7 @@ function generateId(): string {
 /**
  * Create a mock parsed upload row
  */
-function createMockUploadRow(overrides: Partial<ParsedUploadRow> = {}): ParsedUploadRow {
+function createMockUploadRow(overrides: Partial<LegacyUploadRow> = {}): LegacyUploadRow {
   return {
     customerName: 'John Doe',
     email: 'john.doe@example.com',
@@ -270,6 +296,8 @@ class RemediationService {
       verifiedCount: 0,
       failedCount: 0,
       reviewRequiredCount: 0,
+      totalEntries: request.records.length,
+      linkSentCount: 0,
       expirationDays: request.expirationDays,
       createdBy: adminId,
       createdAt: now,
@@ -284,6 +312,7 @@ class RemediationService {
       const { token, expiresAt } = generateTokenWithExpiration(request.expirationDays);
       const record: RemediationRecord = {
         id: generateId(),
+        listId: batchId,
         batchId,
         customerName: row.customerName,
         email: row.email,

@@ -21,13 +21,13 @@ describe('AdminUnifiedTable - NFIU Corporate Form Backward Compatibility', () =>
       };
 
       // Simulate the backward compatibility logic
-      const organizedData = { ...oldData };
-      const collectionName = 'corporate-nfiu-form';
+      const organizedData: Record<string, any> = { ...oldData };
+      const collectionName: string = 'corporate-nfiu-form';
 
       if (collectionName === 'corporate-nfiu-form') {
         if (!organizedData.businessTypeOccupation && 
             (organizedData.natureOfBusiness || organizedData.businessOccupation)) {
-          const parts = [];
+          const parts: string[] = [];
           if (organizedData.natureOfBusiness) parts.push(organizedData.natureOfBusiness);
           if (organizedData.businessOccupation) parts.push(organizedData.businessOccupation);
           organizedData.businessTypeOccupation = parts.join(' / ');
@@ -49,13 +49,13 @@ describe('AdminUnifiedTable - NFIU Corporate Form Backward Compatibility', () =>
       };
 
       // Simulate the backward compatibility logic
-      const organizedData = { ...newData };
-      const collectionName = 'corporate-nfiu-form';
+      const organizedData: Record<string, any> = { ...newData };
+      const collectionName: string = 'corporate-nfiu-form';
 
       if (collectionName === 'corporate-nfiu-form') {
         if (!organizedData.businessTypeOccupation && 
             (organizedData.natureOfBusiness || organizedData.businessOccupation)) {
-          const parts = [];
+          const parts: string[] = [];
           if (organizedData.natureOfBusiness) parts.push(organizedData.natureOfBusiness);
           if (organizedData.businessOccupation) parts.push(organizedData.businessOccupation);
           organizedData.businessTypeOccupation = parts.join(' / ');
@@ -75,13 +75,13 @@ describe('AdminUnifiedTable - NFIU Corporate Form Backward Compatibility', () =>
         ownershipOfCompany: 'Nigerian',
       };
 
-      const organizedData = { ...oldData };
-      const collectionName = 'corporate-nfiu-form';
+      const organizedData: Record<string, any> = { ...oldData };
+      const collectionName: string = 'corporate-nfiu-form';
 
       if (collectionName === 'corporate-nfiu-form') {
         if (!organizedData.businessTypeOccupation && 
             (organizedData.natureOfBusiness || organizedData.businessOccupation)) {
-          const parts = [];
+          const parts: string[] = [];
           if (organizedData.natureOfBusiness) parts.push(organizedData.natureOfBusiness);
           if (organizedData.businessOccupation) parts.push(organizedData.businessOccupation);
           organizedData.businessTypeOccupation = parts.join(' / ');
@@ -99,13 +99,13 @@ describe('AdminUnifiedTable - NFIU Corporate Form Backward Compatibility', () =>
         ownershipOfCompany: 'Nigerian',
       };
 
-      const organizedData = { ...oldData };
-      const collectionName = 'corporate-nfiu-form';
+      const organizedData: Record<string, any> = { ...oldData };
+      const collectionName: string = 'corporate-nfiu-form';
 
       if (collectionName === 'corporate-nfiu-form') {
         if (!organizedData.businessTypeOccupation && 
             (organizedData.natureOfBusiness || organizedData.businessOccupation)) {
-          const parts = [];
+          const parts: string[] = [];
           if (organizedData.natureOfBusiness) parts.push(organizedData.natureOfBusiness);
           if (organizedData.businessOccupation) parts.push(organizedData.businessOccupation);
           organizedData.businessTypeOccupation = parts.join(' / ');
@@ -124,13 +124,13 @@ describe('AdminUnifiedTable - NFIU Corporate Form Backward Compatibility', () =>
         ownershipOfCompany: 'Nigerian Owned',
       };
 
-      const organizedData = { ...kycData };
-      const collectionName = 'corporate-kyc-form';
+      const organizedData: Record<string, any> = { ...kycData };
+      const collectionName: string = 'corporate-kyc-form';
 
       if (collectionName === 'corporate-nfiu-form') {
         if (!organizedData.businessTypeOccupation && 
             (organizedData.natureOfBusiness || organizedData.businessOccupation)) {
-          const parts = [];
+          const parts: string[] = [];
           if (organizedData.natureOfBusiness) parts.push(organizedData.natureOfBusiness);
           if (organizedData.businessOccupation) parts.push(organizedData.businessOccupation);
           organizedData.businessTypeOccupation = parts.join(' / ');
