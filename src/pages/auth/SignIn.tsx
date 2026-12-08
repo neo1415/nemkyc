@@ -12,7 +12,7 @@ import { LogIn, Mail, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isAdminRole, rolesMatch } from '../../utils/roleNormalization';
 import EmailVerificationModal from '../../components/auth/EmailVerificationModal';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 function resolvePostAuthRedirect(redirectParam: string | null): string | null {
   if (!redirectParam || redirectParam === 'dashboard') {

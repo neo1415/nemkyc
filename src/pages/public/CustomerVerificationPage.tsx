@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { CheckCircle2, Clock, FileText, Loader2, Lock, XCircle } from 'lucide-react';
 import { isAllowedFile } from '@/config/filePolicy';
-import logoImage from '@/assets/NEMs-Logo.jpg';
+import logoImage from '@/assets/nem-logo-small.webp';
 import {
   CAC_DOCUMENTS, cleanNumber, greeting, numberProblem, pageTitle, policyLine, triesLeftText,
   type CacDocumentKey, type CheckType,

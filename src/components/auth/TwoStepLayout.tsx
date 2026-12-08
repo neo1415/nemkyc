@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 /** The plain card the sign-in page uses, shared by the two-step screens. */
 const TwoStepLayout: React.FC<{ title: string; description: string; children: React.ReactNode }> = ({

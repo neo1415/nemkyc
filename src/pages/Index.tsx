@@ -84,6 +84,8 @@ const STEPS = [
 
 function Photo({ photo, className = '', eager = false, sizes }: { photo: LandingPhoto; className?: string; eager?: boolean; sizes: string }) {
   return (
+    <picture className="contents">
+    <source type="image/webp" srcSet={`${photo.smallWebp} 800w, ${photo.webp} 1600w`} sizes={sizes} />
     <img
       src={photo.src}
       srcSet={`${photo.small} 800w, ${photo.src} 1600w`}
@@ -99,6 +101,7 @@ function Photo({ photo, className = '', eager = false, sizes }: { photo: Landing
       className={`h-full w-full object-cover ${className}`}
       style={{ objectPosition: photo.focus ?? 'center' }}
     />
+    </picture>
   );
 }
 

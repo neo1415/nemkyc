@@ -19,7 +19,7 @@ import {
   Info
 } from 'lucide-react';
 import { toast } from 'sonner';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 const DemoConfig: React.FC = () => {
   const navigate = useNavigate();

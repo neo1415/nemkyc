@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fakeAuth = vi.hoisted(() => ({ currentUser: null as any }));
 vi.mock('../firebase/config', () => ({ auth: fakeAuth, db: {} }));
+vi.mock('../firebase/app', () => ({ auth: fakeAuth }));
 vi.mock('firebase/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/auth')>()),
   onAuthStateChanged: vi.fn(() => () => undefined),

@@ -1,13 +1,25 @@
-
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import Sidebar from './Sidebar';
-import AdminSidebar from './AdminSidebar';
-import Header from './Header';
 import Navbar from './Navbar';
 import LoadingSpinner from '../common/LoadingSpinner';
-import { Menu } from 'lucide-react';
+
+// Staff-only chrome loads on demand so visitors never download it (audit P-01).
+const AdminSidebar = lazy(() => import('./AdminSidebar'));
+const Header = lazy(() => import('./Header'));
+
+const PageLoading = () => (
+  <div className="flex justify-center py-16">
+    <LoadingSpinner size="lg" />
+  </div>
+);
+
+/** The routed page. Pages load on demand; the navbar stays on screen while one does. */
+const Page = () => (
+  <Suspense fallback={<PageLoading />}>
+    <Outlet />
+  </Suspense>
+);
 
 const Layout: React.FC = () => {
   const { user, isAdmin, loading } = useAuth();
@@ -29,7 +41,7 @@ const Layout: React.FC = () => {
     return (
       <div className="min-h-screen">
         <Navbar />
-        <Outlet />
+        <Page />
       </div>
     );
   }
@@ -38,23 +50,25 @@ const Layout: React.FC = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Admin dashboard view */}
       {isAdmin() && isDashboardRoute && (
+        <Suspense fallback={<PageLoading />}>
         <div className="flex h-screen">
           <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
           <div className="flex-1 flex flex-col overflow-hidden">
             <Header onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
             <main className="flex-1 overflow-y-auto p-6">
-              <Outlet />
+              <Page />
             </main>
           </div>
         </div>
+        </Suspense>
       )}
-      
+
       {/* Regular authenticated view (including admins on non-dashboard pages) */}
       {(!isAdmin() || !isDashboardRoute) && (
         <div className="min-h-screen">
           <Navbar />
           <main className="p-6">
-            <Outlet />
+            <Page />
           </main>
         </div>
       )}

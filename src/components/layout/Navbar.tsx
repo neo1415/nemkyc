@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FocusEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 import { SECTION_LINKS, accountPath } from './siteLinks';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';

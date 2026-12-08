@@ -10,7 +10,7 @@ import { Label } from '../../components/ui/label';
 import { Alert, AlertDescription } from '../../components/ui/alert';
 import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
 import { UserPlus, Loader2, Check, X } from 'lucide-react';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 // Password validation rules (must match server-side validation)
 const PASSWORD_RULES = {

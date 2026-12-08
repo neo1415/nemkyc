@@ -1,13 +1,18 @@
 /**
  * Landing page photos: free under the Unsplash License (commercial use allowed, no attribution
  * required). Credits are kept in public/images/landing/CREDITS.md. `src` is 1600px wide, `small`
- * 800px. `focus` is the CSS object-position used when a photo is cropped to its frame.
+ * 800px; each also has a WebP copy (about half the size), with the JPEG kept as the fallback. `focus` is the CSS object-position used when a photo is cropped to its frame.
  */
-export type LandingPhoto = { src: string; small: string; alt: string; width: number; height: number; focus?: string };
+export type LandingPhoto = {
+  src: string; small: string; webp: string; smallWebp: string;
+  alt: string; width: number; height: number; focus?: string;
+};
 
 const photo = (name: string, alt: string, width: number, height: number, focus?: string): LandingPhoto => ({
   src: `/images/landing/${name}.jpg`,
   small: `/images/landing/${name}-800.jpg`,
+  webp: `/images/landing/${name}.webp`,
+  smallWebp: `/images/landing/${name}-800.webp`,
   alt, width, height, focus,
 });
 

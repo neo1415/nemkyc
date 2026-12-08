@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from '../../components/ui/radio-group';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../../components/ui/dialog';
 import { UserPlus, Mail, CheckCircle2, Loader2, Check, X } from 'lucide-react';
 import { useToast } from '../../hooks/use-toast';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 // Password validation rules (must match server-side validation)
 const PASSWORD_RULES = {

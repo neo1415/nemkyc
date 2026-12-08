@@ -22,6 +22,7 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn() }));
 vi.mock('../firebase/config', () => ({ auth: {}, db: {} }));
+vi.mock('../firebase/app', () => ({ auth: {} }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ clear: vi.fn() }) }));
 vi.mock('../services/authService', () => ({ exchangeToken: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));

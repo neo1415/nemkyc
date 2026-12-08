@@ -4,7 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { Button } from '../ui/button';
 import { Menu, User, LogOut, FileText, Building2, Car } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 interface HeaderProps {
   onMenuClick: () => void;

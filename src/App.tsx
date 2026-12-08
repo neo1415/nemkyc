@@ -7,23 +7,14 @@ import { Toaster as SonnerToaster } from './components/ui/sonner';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/layout/Layout';
 import Index from './pages/Index';
-import SignIn from './pages/auth/SignIn';
-import SignUp from './pages/auth/SignUp';
-import BrokerSignUp from './pages/auth/BrokerSignUp';
-import ResetPassword from './pages/auth/ResetPassword';
-import ResetPasswordConfirm from './pages/auth/ResetPasswordConfirm';
-import UserDashboard from './pages/dashboard/UserDashboard';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 
 // ============= CRITICAL PATH COMPONENTS (Eager Loaded) =============
 // These load immediately for best-time user experience
-import NotFound from './pages/NotFound';
-import Unauthorized from './pages/Unauthorized';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import RoleProtectedRoute from './components/auth/RoleProtectedRoute';
 import SuperAdminRoute from './components/auth/SuperAdminRoute';
 import TwoStepGate from './components/auth/TwoStepGate';
-import PasswordResetPage from './pages/auth/PasswordResetPage';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
 
 // Component to handle inactivity timeout (must be inside AuthProvider)
@@ -34,6 +25,18 @@ const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }
 
 // ============= LAZY LOADED COMPONENTS =============
 // These load on-demand for better performance
+
+// Sign-in, sign-up and the customer dashboard: not needed by the landing page or a form link,
+// so they load on demand (audit P-01).
+const SignIn = lazy(() => import('./pages/auth/SignIn'));
+const SignUp = lazy(() => import('./pages/auth/SignUp'));
+const BrokerSignUp = lazy(() => import('./pages/auth/BrokerSignUp'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const ResetPasswordConfirm = lazy(() => import('./pages/auth/ResetPasswordConfirm'));
+const UserDashboard = lazy(() => import('./pages/dashboard/UserDashboard'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Unauthorized = lazy(() => import('./pages/Unauthorized'));
+const PasswordResetPage = lazy(() => import('./pages/auth/PasswordResetPage'));
 
 // Admin Dashboard & Pages
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));

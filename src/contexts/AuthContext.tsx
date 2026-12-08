@@ -14,9 +14,8 @@ import {
   sendEmailVerification as firebaseSendEmailVerification,
   reload,
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { useQueryClient } from '@tanstack/react-query';
-import { auth, db } from '../firebase/config';
+import { auth } from '../firebase/app';
 import { User } from '../types';
 import { normalizeRole, isAdminRole, rolesMatch } from '../utils/roleNormalization';
 import { resolveAssignedClaimCollections } from '../config/claimAccessPolicy';
@@ -25,6 +24,21 @@ import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
 import { signInWithTotp } from '../services/mfa/totp';
 import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
+
+// Firestore loads on first use (after sign-in), not with the landing page: it is the largest
+// library in the app (audit P-01). The browser caches the module after the first call.
+type UserCollection = 'users' | 'userroles';
+const loadFirestore = () => Promise.all([import('firebase/firestore'), import('../firebase/config')]);
+
+async function readDoc(collection: UserCollection, uid: string) {
+  const [{ doc, getDoc }, { db }] = await loadFirestore();
+  return getDoc(doc(db, collection, uid));
+}
+
+async function writeDoc(collection: UserCollection, uid: string, data: Record<string, unknown>) {
+  const [{ doc, setDoc }, { db }] = await loadFirestore();
+  return setDoc(doc(db, collection, uid), data);
+}
 
 // Roles that may be asked for two-step sign-in. Whether they are is the backend's call
 // (MFA_REQUIRED_ROLES); the browser only asks it, so the two can never disagree.
@@ -126,7 +140,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           console.log('🔍 Auth: Checking user data for UID:', firebaseUser.uid, 'Email:', firebaseUser.email);
           
           // Get user data from Firestore userroles collection
-          const userRoleDoc = await getDoc(doc(db, 'userroles', firebaseUser.uid));
+          const userRoleDoc = await readDoc('userroles', firebaseUser.uid);
           
           if (userRoleDoc.exists()) {
             const userRoleData = userRoleDoc.data();
@@ -140,7 +154,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             // CRITICAL FIX: Load mustChangePassword from 'users' collection (where backend sets it)
             let mustChangePassword = false;
             try {
-              const usersDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+              const usersDoc = await readDoc('users', firebaseUser.uid);
               if (usersDoc.exists()) {
                 const usersData = usersDoc.data();
                 mustChangePassword = usersData.mustChangePassword || false;
@@ -170,7 +184,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             console.log('⚠️ Auth: User NOT found in userroles collection, checking users collection...');
             
             // Fallback: Check 'users' collection for role
-            const usersDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+            const usersDoc = await readDoc('users', firebaseUser.uid);
             let existingRole = 'default';
             let existingName = firebaseUser.displayName || '';
             
@@ -191,7 +205,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const normalizedRole = 'default';
 
             // Create user record in userroles collection with the default role
-            await setDoc(doc(db, 'userroles', firebaseUser.uid), {
+            await writeDoc('userroles', firebaseUser.uid, {
               name: existingName,
               email: firebaseUser.email,
               role: normalizedRole, // Use normalized role
@@ -227,7 +241,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             await new Promise(resolve => setTimeout(resolve, 1000));
             
             try {
-              const retryDoc = await getDoc(doc(db, 'userroles', firebaseUser.uid));
+              const retryDoc = await readDoc('userroles', firebaseUser.uid);
               if (retryDoc.exists()) {
                 const userData = retryDoc.data();
                 console.log('✅ Auth: Retry successful, found user data');
@@ -298,7 +312,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Check if user must change password (Task 17: Authentication Flow Integration)
       try {
-        const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
+        const userDoc = await readDoc('users', userCredential.user.uid);
         if (userDoc.exists()) {
           const userData = userDoc.data();
           if (userData.mustChangePassword === true) {
@@ -351,7 +365,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const user = userCredential.user;
 
       // Create user document in Firestore userroles collection
-      await setDoc(doc(db, 'userroles', user.uid), {
+      await writeDoc('userroles', user.uid, {
         name,
         email: user.email,
         role: 'default',
@@ -397,9 +411,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const user = result.user;
 
       // Check if user document exists, create if not
-      const userDoc = await getDoc(doc(db, 'userroles', user.uid));
+      const userDoc = await readDoc('userroles', user.uid);
       if (!userDoc.exists()) {
-        await setDoc(doc(db, 'userroles', user.uid), {
+        await writeDoc('userroles', user.uid, {
           name: user.displayName || '',
           email: user.email,
           role: 'default',

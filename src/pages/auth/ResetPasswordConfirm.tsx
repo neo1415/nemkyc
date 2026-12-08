@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from '../../components/ui/alert';
 import { Lock, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { validatePasswordStrength } from '../../utils/passwordValidation';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import logoImage from '../../assets/nem-logo-small.webp';
 
 /** Returns an error message, or null for a valid date of someone aged 18 or over. */
 export const validateDateOfBirth = (value: string): string | null => {
