@@ -10,6 +10,7 @@ import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { auditService } from '../../services/auditService';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
+import { cellText } from '../../utils/cellText';
 
 const theme = createTheme({
   palette: {
@@ -184,11 +185,7 @@ const AdminCorporateNFIUTable: React.FC = () => {
   };
 
   const getValue = (form: any, field: string): string => {
-    const value = form[field];
-    if (value === null || value === undefined || value === '') {
-      return 'N/A';
-    }
-    return String(value);
+    return cellText(form[field]);
   };
 
   const getDirectorValue = (form: any, directorIndex: number, field: string): string => {

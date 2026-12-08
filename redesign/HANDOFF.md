@@ -108,7 +108,7 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 49 files, 725 tests pass. |
+| `npm run -s test:critical` | 50 files, 730 tests pass. |
 | `cd apps/backend && npm test` | 165 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
@@ -195,8 +195,9 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
 2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
-   L-06, L-07, U-01, U-02, U-04, P-01. Left: U-03 leftovers (the "cause of loss" column shows
-   `[object Object]` on the yield-index and multi-perils tables), what `IDENTITY-DATA.md` section 5
+   L-06, L-07, U-01, U-02, U-03, U-04, P-01. The 12 admin tables share one cell formatter
+   (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
+   object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items
    listed under "Dates and analytics" below, and the Medium/Low items in `AUDIT.md`.
 4. **Done: navigation.** New navbar and footer.
@@ -209,7 +210,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    **Open:** support tickets that email the super admins, email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
 8. **Open, in this order:** type the test files; remediation batch screens;
-   U-03 leftovers; support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
+   support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)

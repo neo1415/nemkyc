@@ -188,6 +188,11 @@ function fakeValue(field, ctx) {
     return t === 'currency' || /amount|value|sum|cost|premium|estimate|turnover|income/.test(k) ? int(5, 900) * 10000 : int(1, 40);
   }
   if (t === 'file') return ctx.fileUrl;
+  // The crop claim forms store the ticked causes as a list of strings.
+  if (t === 'array' && /causeofloss/.test(k)) {
+    const causes = ['Fire', 'Lightning', 'Flood', 'Windstorm Damage', 'Outbreak of Pest and Disease', 'Drought'];
+    return [...new Set([pick(causes), pick(causes)])];
+  }
   if (t === 'array') {
     const n = int(1, 2);
     return Array.from({ length: n }, () => { const w = person(); return { name: w.full, address: fakeAddress(), phone: fakePhone(), description: 'Sample entry (TEST)' }; });

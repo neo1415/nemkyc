@@ -39,6 +39,7 @@ import {
   deleteDoc
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
+import { cellText } from '../../utils/cellText';
 
 // Custom theme with burgundy and gold
 const theme = createTheme({
@@ -190,11 +191,7 @@ const AdminSmartMotoristProtectionClaimsTable: React.FC = () => {
   };
 
   const getValue = (form: FormData, field: string): string => {
-    const value = form[field];
-    if (value === null || value === undefined || value === '') {
-      return 'N/A';
-    }
-    return String(value);
+    return cellText(form[field]);
   };
 
   const formatWitnesses = (witnesses: any[]): string => {

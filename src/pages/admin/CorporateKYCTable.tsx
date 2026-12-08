@@ -41,6 +41,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
+import { cellText } from '../../utils/cellText';
 // CSV export - no PDF library needed
 
 // Custom theme with burgundy and gold
@@ -304,11 +305,7 @@ const CorporateKYCTable: React.FC = () => {
   });
 
   const getValue = (form: FormData, field: string): string => {
-    const value = form[field];
-    if (value === null || value === undefined || value === '') {
-      return 'N/A';
-    }
-    return String(value);
+    return cellText(form[field]);
   };
 
   const getDirectorValue = (form: FormData, directorIndex: number, field: string): string => {
