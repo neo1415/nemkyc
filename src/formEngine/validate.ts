@@ -34,7 +34,10 @@ export function resolveDateToken(token: string, now = new Date()): Date | null {
 function toDate(v: unknown): Date | null {
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
   if (typeof v === 'string' || typeof v === 'number') {
-    const d = new Date(v);
+    // A date input gives "2026-03-15": the customer's calendar day. `new Date` would read it as
+    // UTC midnight, which is the day before for anyone west of Greenwich.
+    const day = typeof v === 'string' ? v.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+    const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(v);
     return isNaN(d.getTime()) ? null : d;
   }
   if (v && typeof (v as { toDate?: () => Date }).toDate === 'function') return (v as { toDate: () => Date }).toDate();

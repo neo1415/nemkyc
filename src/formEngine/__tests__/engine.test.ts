@@ -70,6 +70,20 @@ describe('value checks', () => {
     const errs = validate(s, { loss: '2026-03-16', dob: '2008-03-16' }, { now: NOW });
     expect(errs.map(e => e.message)).toEqual(['Date cannot be in the future', 'Must be at least 18 years ago']);
   });
+  it('a picked day is the customer\'s calendar day, west of Greenwich too', () => {
+    const s = base([{ key: 'loss', label: 'Date of loss', type: 'date', required: true, validation: { maxDate: 'today' } }]);
+    const before = process.env.TZ;
+    try {
+      for (const zone of ['America/New_York', 'Africa/Lagos', 'Pacific/Auckland']) {
+        process.env.TZ = zone;
+        const now = new Date(2026, 2, 15, 12);
+        expect({ zone, errors: validate(s, { loss: '2026-03-15' }, { now }) }).toEqual({ zone, errors: [] });
+        expect({ zone, n: validate(s, { loss: '2026-03-16' }, { now }).length }).toEqual({ zone, n: 1 });
+      }
+    } finally {
+      if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+    }
+  });
   it('date tokens resolve', () => {
     expect(resolveDateToken('tomorrow', NOW)!.getDate()).toBe(16);
     expect(resolveDateToken('today-18y', NOW)!.getFullYear()).toBe(2008);

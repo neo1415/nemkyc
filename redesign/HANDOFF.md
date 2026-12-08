@@ -108,7 +108,7 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 58 files, 799 tests pass. |
+| `npm run -s test:critical` | 61 files, 934 tests pass (with `wip/form-engine-smart-claims`; 58 files, 799 without). |
 | `cd apps/backend && npm test` | 234 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` and `npm run -s typecheck:test` | 0 errors each, both under `strict` (P-05). |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, `encryptionService.test.ts` has 4 old failures and `kyc-nfiu-separation` 70. To tell old failures from new ones, run the same files in a temporary `git worktree` of the previous commit (symlink `node_modules`); do not `git stash`. |
@@ -522,6 +522,83 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    **Open, in this order:** type the test files (agent on `wip/test-types`);
    forms onto the Form CMS; the analytics follow-ups (owner decisions under "Dates and analytics"); Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
+10. **Done, off by default (2026-12-08): the five Smart claim forms on the form engine (P-04 pilot,
+    branch `wip/form-engine-smart-claims`).** See "Smart claims on the form engine" below.
+
+### Smart claims on the form engine (P-04 pilot; branch `wip/form-engine-smart-claims`, 2026-12-08)
+
+**What moved.** The Motorist, Students, Traveller, Artisan and Generation Z claim forms (five
+pages of about 760 lines, 97% the same) can now be drawn by one page,
+`src/pages/claims/smartEngine/SmartProtectionClaimEngine.tsx`, from the schemas in
+`src/formEngine/seed/smart-*-protection-claim.json` with the existing engine renderer
+(`src/formEngine/react`). The old pages are untouched and still the default. The older
+`src/components/forms/FormRenderer.tsx` is not used by any page (only re-exported); no third
+renderer was added.
+
+**The flag.** `VITE_FORM_ENGINE_FORMS` (read when Vite builds or starts) is a comma list of form
+ids, e.g. `smart-students-protection-claim,smart-artisan-protection-claim`. A route in `App.tsx`
+shows the engine page only for an id in the list; unset means the old pages. Turn forms on one at
+a time; to go back, remove the id and redeploy. The engine page reads the schema bundled with the
+app, not the Form CMS, so editing these forms in the CMS does not change what customers see yet.
+
+**What stays the old pages' own.** The engine page uses the same submit hook
+(`useEnhancedFormSubmit`: guest "your details" window, sign-in detour, retry key, ticket), the
+same loading, error and success windows with the same words, and the same draft storage under
+the same names (`smartStudentsProtectionClaim`, ...). A draft started on either page opens on the
+other, so the flag can be switched both ways without losing anyone's unfinished form. The old
+summary window is replaced by the engine's "Check your answers" step: one review, one Submit.
+
+**How parity was proven.**
+- `src/__tests__/smartClaims/engineParity.test.tsx` (in `test:critical`) types the same answers
+  into the old page and the engine page of each of the five forms and compares the bodies of
+  `POST /api/submit-form` key by key, value by value and type by type: every question answered
+  (two witnesses, the "usual doctor" choice that appears once a doctor is named), required
+  questions only, a choice made and then hidden again, and signed out. Zero differences. It also
+  checks that both pages refuse to submit without each of the 14 required answers, need none of
+  the 11 optional ones, and accept and refuse the same phone numbers, emails and dates.
+- `enginePage.test.tsx` covers drafts both ways through the real encrypted storage, "Start
+  again", the draft removed after sending, the success and error windows, and the signed-out paths.
+- `redesign/tools/e2e/smart-claims-engine.cjs` does the same in a real browser against the
+  backend and emulators and compares the two stored Firestore documents: 30/30, the same 39
+  fields (37 signed in) with the same types and values for all five forms.
+- The forms have no file uploads and no money amounts, so those are not exercised here. The next
+  form moved must add them to its own parity test.
+
+**Payload notes (nothing changed, but worth knowing).** The old pages send dates as
+`Date.prototype.toString()` text ("Thu Mar 05 2026 00:00:00 GMT+0100 (West Africa Time)") because
+yup casts the date picker's Date to a string; untouched text boxes go as `""`; untouched optional
+dates and the unseen "usual doctor" choice are left out; a "usual doctor" choice is still sent
+after the doctor's name is removed. The engine page reproduces all of this
+(`smartEngine/legacyValues.ts`). **(decide later: owner)** whether to move dates to `YYYY-MM-DD`
+for every form at once; that needs the readers changed and tested first.
+
+**Schemas brought up to date.** The five inventories and seeds were written before L-03: they
+marked the four incapacity dates required (the pages now submit without them, proven by the test
+above), and inventory notes stored as help text would have been shown to customers. Fixed in
+`redesign/inventory/smart-*.json`, seeds regenerated. The incapacity dates are labelled "Total
+Incapacity Period: From" etc. instead of "From" under a heading, so the review step can tell
+them apart; keys unchanged. Engine fix found on the way: a picked day is now read as the
+customer's calendar day (it was read as UTC midnight, so west of Greenwich "tomorrow" passed a
+"not in the future" rule); backend bundle rebuilt.
+
+**Known differences, none in what is stored for an answer both pages take** (pinned in the
+"known differences" block of the parity test) **(decide later: owner)**:
+1. An answer of only spaces: the old page accepted it for a required text box; the engine asks
+   for an answer.
+2. A phone number typed after a leading space: the old page refused it; the engine accepts it
+   and stores it as typed.
+3. What customers see differs in the engine's existing style: native date and time inputs
+   instead of the DD/MM/YYYY text box with a calendar, "(optional)" beside optional questions
+   instead of an asterisk on required ones, the engine's own error wording, one list of problems
+   above the step, witness rows headed "Name and Address of Witnesses 1" with an "Add name and
+   address of witnesses" button (old: "Witness 1", "Add Witness"), and the old page only checked
+   witness rows and incapacity dates at the final Submit where the engine checks them on the step.
+
+**Left to do.** Turn the flag on in a staging project and let the owner try the five forms on a
+phone; then delete the five old pages and their yup schemas (about 3,800 lines) and lower the
+`any` budget; give the engine repeater a row name ("Witness") so the button reads "Add witness";
+move the next family (the agricultural claims share a page shape too), which will need file
+uploads and currency in the payload adapter.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
 

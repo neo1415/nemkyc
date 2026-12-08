@@ -1,4 +1,4 @@
-import React, { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { GuestIdentityProvider } from './contexts/GuestIdentityContext';
@@ -17,6 +17,8 @@ import SuperAdminRoute from './components/auth/SuperAdminRoute';
 import TwoStepGate from './components/auth/TwoStepGate';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
 import { rolesFor } from './config/staffAccess';
+import { usesFormEngine } from './config/formEngineForms';
+import type { SmartClaimFormId } from './pages/claims/smartEngine/smartClaimForms';
 
 // Component to handle inactivity timeout (must be inside AuthProvider)
 const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -147,6 +149,10 @@ const SmartStudentsProtectionClaim = lazy(() => import('./pages/claims/SmartStud
 const SmartTravellerProtectionClaim = lazy(() => import('./pages/claims/SmartTravellerProtectionClaim'));
 const SmartArtisanProtectionClaim = lazy(() => import('./pages/claims/SmartArtisanProtectionClaim'));
 const SmartGenerationZProtectionClaim = lazy(() => import('./pages/claims/SmartGenerationZProtectionClaim'));
+// The same five forms drawn by the form engine, for the ones listed in VITE_FORM_ENGINE_FORMS.
+const SmartProtectionClaimEngine = lazy(() => import('./pages/claims/smartEngine/SmartProtectionClaimEngine'));
+const smartClaim = (formId: SmartClaimFormId, legacyPage: ReactElement) =>
+  usesFormEngine(formId) ? <SmartProtectionClaimEngine formId={formId} /> : legacyPage;
 const NEMHomeProtectionClaim = lazy(() => import('./pages/claims/NEMHomeProtectionClaim'));
 
 // NEM Agricultural Claims - Batch 1
@@ -272,11 +278,11 @@ function App() {
              <Route path="/claims/fidelity-guarantee" element={<FidelityGuaranteeClaim />} />
              
              {/* NEM Smart Protection Claims Routes */}
-             <Route path="/claims/smart-motorist-protection" element={<SmartMotoristProtectionClaim />} />
-             <Route path="/claims/smart-students-protection" element={<SmartStudentsProtectionClaim />} />
-             <Route path="/claims/smart-traveller-protection" element={<SmartTravellerProtectionClaim />} />
-             <Route path="/claims/smart-artisan-protection" element={<SmartArtisanProtectionClaim />} />
-             <Route path="/claims/smart-generation-z-protection" element={<SmartGenerationZProtectionClaim />} />
+             <Route path="/claims/smart-motorist-protection" element={smartClaim('smart-motorist-protection-claim', <SmartMotoristProtectionClaim />)} />
+             <Route path="/claims/smart-students-protection" element={smartClaim('smart-students-protection-claim', <SmartStudentsProtectionClaim />)} />
+             <Route path="/claims/smart-traveller-protection" element={smartClaim('smart-traveller-protection-claim', <SmartTravellerProtectionClaim />)} />
+             <Route path="/claims/smart-artisan-protection" element={smartClaim('smart-artisan-protection-claim', <SmartArtisanProtectionClaim />)} />
+             <Route path="/claims/smart-generation-z-protection" element={smartClaim('smart-generation-z-protection-claim', <SmartGenerationZProtectionClaim />)} />
              <Route path="/claims/nem-home-protection" element={<NEMHomeProtectionClaim />} />
              
              {/* NEM Agricultural Claims Routes - Batch 1 */}

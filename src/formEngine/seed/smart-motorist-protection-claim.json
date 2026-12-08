@@ -167,7 +167,6 @@
             "required": false,
             "minItems": 0,
             "defaultValue": [],
-            "helpText": "'Add Witness' button appends {name:'', address:''}; each row titled 'Witness N' with a trash-icon remove button. No max.",
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:342",
             "children": [
               {
@@ -228,51 +227,47 @@
           },
           {
             "key": "totalIncapacityFrom",
-            "label": "From",
+            "label": "Total Incapacity Period: From",
             "type": "date",
-            "required": true,
+            "required": false,
             "placeholder": "DD/MM/YYYY",
-            "helpText": "Rendered under heading 'Total Incapacity Period'. No asterisk. See discrepancies: effectively required at final submit.",
             "validation": {
               "maxDate": "today",
-              "message": "Empty value fails with yup default '<key> is invalid' at final submit; future date: 'Start date cannot be in the future'"
+              "message": "Optional. Future date: 'Start date cannot be in the future' (createFromDateValidation().optional())"
             },
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:391"
           },
           {
             "key": "totalIncapacityTo",
-            "label": "To",
+            "label": "Total Incapacity Period: To",
             "type": "date",
-            "required": true,
+            "required": false,
             "placeholder": "DD/MM/YYYY",
-            "helpText": "Rendered under heading 'Total Incapacity Period'. No asterisk. See discrepancies.",
             "validation": {
-              "message": "Empty value fails with yup default '<key> is invalid' at final submit"
+              "message": "Optional. Any valid date (createToDateValidation().optional())"
             },
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:392"
           },
           {
             "key": "partialIncapacityFrom",
-            "label": "From",
+            "label": "Partial Incapacity Period: From",
             "type": "date",
-            "required": true,
+            "required": false,
             "placeholder": "DD/MM/YYYY",
-            "helpText": "Rendered under heading 'Partial Incapacity Period'. No asterisk. See discrepancies.",
             "validation": {
               "maxDate": "today",
-              "message": "Empty value fails with yup default '<key> is invalid' at final submit; future date: 'Start date cannot be in the future'"
+              "message": "Optional. Future date: 'Start date cannot be in the future' (createFromDateValidation().optional())"
             },
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:399"
           },
           {
             "key": "partialIncapacityTo",
-            "label": "To",
+            "label": "Partial Incapacity Period: To",
             "type": "date",
-            "required": true,
+            "required": false,
             "placeholder": "DD/MM/YYYY",
-            "helpText": "Rendered under heading 'Partial Incapacity Period'. No asterisk. See discrepancies.",
             "validation": {
-              "message": "Empty value fails with yup default '<key> is invalid' at final submit"
+              "message": "Optional. Any valid date (createToDateValidation().optional())"
             },
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:400"
           },
@@ -311,7 +306,7 @@
             "label": "Data Privacy",
             "type": "static",
             "required": false,
-            "helpText": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:421 (display only, not stored)"
           },
           {
@@ -330,7 +325,7 @@
             "label": "Declaration",
             "type": "static",
             "required": false,
-            "helpText": "Declaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+            "helpText": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:452 (display only, not stored)"
           },
           {
@@ -352,7 +347,6 @@
             "validation": {
               "message": "Signature is required"
             },
-            "helpText": "Plain text input (typed full name), not a drawn signature.",
             "sourceRef": "src/pages/claims/SmartMotoristProtectionClaim.tsx:482"
           }
         ]
@@ -400,7 +394,9 @@
       "apps/backend/server.js"
     ],
     "discrepancies": [
-      "BLOCKING BUG: totalIncapacityFrom, totalIncapacityTo, partialIncapacityFrom, partialIncapacityTo are declared `createFromDateValidation().optional()` / `createToDateValidation().optional()`, show no asterisk and are absent from stepFieldMappings, but the shared custom test in src/utils/validation.ts (`if (!value) return false;`) still runs on undefined values, so the final 'Submit Claim' (formMethods.handleSubmit over the whole schema in MultiStepForm) fails unless all four dates are filled. Verified with yup 1.6.1: `{}` -> ['a is invalid']. The toast shows the raw yup default e.g. 'totalIncapacityFrom is invalid' while the user is on step 4. Marked required:true per rule 1; the intended behaviour is clearly optional.",
+      "totalIncapacityFrom, totalIncapacityTo, partialIncapacityFrom and partialIncapacityTo are optional (`.optional()`, no asterisk). Until audit L-03 the shared date test failed on an empty value, so the form could not be sent without all four; src/utils/validation.ts now lets an empty optional date pass, and src/__tests__/smartClaims/engineParity.test.tsx submits the legacy page without them. An incapacity From date after today is still refused.",
+      "The four incapacity dates are labelled only 'From' / 'To' in the legacy page, under the headings 'Total Incapacity Period' and 'Partial Incapacity Period'. Recorded here as '<heading>: From' / '<heading>: To' (the pattern the page already uses for 'Period of Cover: From') so each answer can be told apart on a review screen. Keys are unchanged.",
+      "Witnesses: the legacy 'Add Witness' button appends {name:'', address:''}; rows are titled 'Witness N' with a trash-icon remove button; no maximum. Signature is a plain text input (typed full name), not a drawn signature.",
       "No cross-field check that periodOfCoverTo >= periodOfCoverFrom or incapacity To >= From. periodOfCoverFrom/accidentDate/incapacity From dates must be today or earlier; To dates accept any valid date (past or future).",
       "Dates: DatePicker stores a JS Date, but the schema is yup.string(), and @hookform/resolvers (raw=false) returns the CAST values, so dates are submitted as Date.prototype.toString() strings, e.g. 'Mon Jan 05 2026 00:00:00 GMT+0100 (West Africa Standard Time)', not ISO. signatureDate is added after validation so it is a Date serialised to ISO by JSON.stringify.",
       "Client sets status:'processing' in onFinalSubmit but the server overwrites it with status:'pending' (forms.cjs submissionData spreads formData first). FormViewer falls back to 'processing' only if status is missing.",
