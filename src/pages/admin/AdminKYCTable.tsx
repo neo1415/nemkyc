@@ -139,6 +139,8 @@ const AdminKYCTable: React.FC<AdminKYCTableProps> = ({ formType }) => {
             rows={kycForms}
             columns={columns}
             loading={loading}
+            // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+            showToolbar
             slots={{ toolbar: GridToolbar }}
             slotProps={{
               toolbar: {

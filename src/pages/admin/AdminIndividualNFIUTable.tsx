@@ -502,11 +502,16 @@ const AdminIndividualNFIUTable: React.FC = () => {
             rows={nfiuForms}
             columns={columns}
             loading={loading}
+            // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+            showToolbar
             slots={{ toolbar: GridToolbar }}
             slotProps={{
               toolbar: {
                 showQuickFilter: true,
                 quickFilterProps: { debounceMs: 500 },
+                // The page has its own Export CSV button.
+                csvOptions: { disableToolbarButton: true },
+                printOptions: { disableToolbarButton: true },
               },
             }}
             pageSizeOptions={[25, 50, 100]}

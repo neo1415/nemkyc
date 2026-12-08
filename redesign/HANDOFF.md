@@ -317,7 +317,14 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    form, so a submission cannot send NEM mail to an address nobody proved; the browser's
    `status:'processing'` is harmless (the server saves `pending`) and goes when the forms move to
    the form engine; clearing hidden conditional answers waits for the form engine too, because
-   doing it form by form risks dropping answers; orphaned uploads are section 5, item 8. The 12 admin tables share one cell formatter
+   doing it form by form risks dropping answers; orphaned uploads are section 5, item 8. U-08: the
+   events log and remediation audit headers are readable (MUI X 8 paints header cells itself, so
+   the white text sat on white); Individual KYC, both NFIU tables, the claims queue and two unrouted
+   tables now show their search box (MUI X 8 needs `showToolbar`); a broker opening someone else's
+   identity list is told it is not theirs instead of "Failed to fetch data"; a verification link
+   whose entry has no `verificationType` takes it from the list, then the stored number, and is
+   refused plainly when nothing says (it showed the CAC page to people, and submitting matched
+   neither type; e2e `verify-link-type.cjs`). The events total was already a real count. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

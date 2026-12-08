@@ -231,7 +231,11 @@ export default function IdentityListDetail({
       ]);
 
       if (!listRes.ok || !entriesRes.ok) {
-        throw new Error('Failed to fetch data');
+        // Say why, in plain words (audit U-08 F7): a broker opening someone else's list got 403.
+        const statuses = [listRes.status, entriesRes.status];
+        if (statuses.includes(403)) throw new Error('You do not have access to this list. Lists can only be opened by the person who uploaded them or by an administrator.');
+        if (statuses.includes(404)) throw new Error('This list was not found. It may have been deleted.');
+        throw new Error('The list could not be loaded. Please try again.');
       }
 
       const listData = await listRes.json();

@@ -2197,7 +2197,11 @@ app.get('/api/identity/verify/:token', async (req, res) => {
       }
     }
     
-    console.log(`✅ Token valid for entry ${entryDoc.id}, verificationType: ${entry.verificationType}, name: ${name || 'N/A'}`);
+    const verificationType = await entryVerificationType(entry);
+    if (!verificationType) {
+      return res.status(400).json({ valid: false, error: 'This link cannot be used. Please contact the person who sent it.' });
+    }
+    console.log(`✅ Token valid for entry ${entryDoc.id}, verificationType: ${verificationType}`);
     
     // Anyone holding the link sees this response, so it carries only what the page needs (audit
     // S-18): a first name for the greeting, the policy's last four characters, and for companies the
@@ -2205,7 +2209,7 @@ app.get('/api/identity/verify/:token', async (req, res) => {
     // customer's answers are matched against them there.
     const firstWord = (value) => (value ? String(value).trim().split(/\s+/)[0] : null);
     let companyName = null;
-    if (entry.verificationType === 'CAC' && entry.data) {
+    if (verificationType === 'CAC' && entry.data) {
       const companyNameFields = ['companyName', 'company_name', 'Company Name', 'CompanyName', 'COMPANY_NAME',
         'company', 'Company', 'COMPANY', 'businessName', 'business_name', 'Business Name', 'BusinessName'];
       for (const field of companyNameFields) {
@@ -2215,10 +2219,10 @@ app.get('/api/identity/verify/:token', async (req, res) => {
     }
     const policy = getCleanValue(policyNumber);
     const entryInfo = {
-      name: entry.verificationType === 'CAC' ? (companyName || name) : firstWord(name),
+      name: verificationType === 'CAC' ? (companyName || name) : firstWord(name),
       policyEnding: policy ? policy.slice(-4) : null,
       companyName,
-      verificationType: entry.verificationType,
+      verificationType,
       expiresAt: tokenExpiresAt.toISOString(),
       attemptsRemaining: attemptRules.attemptsRemaining(entry)
     };
@@ -2304,7 +2308,7 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
     const entry = entryDoc.data();
     
     // Verify this is a CAC verification
-    if (entry.verificationType !== 'CAC') {
+    if ((await entryVerificationType(entry)) !== 'CAC') {
       return res.status(400).json({
         success: false,
         error: 'Document upload is only available for CAC verification'
@@ -2528,7 +2532,10 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
     // CRITICAL: Check for duplicate NIN/CAC BEFORE making expensive API call
     // This prevents wasting money on already-verified identity numbers
     // ============================================
-    const verificationType = entry.verificationType;
+    const verificationType = await entryVerificationType(entry);
+    if (!verificationType) {
+      return res.status(400).json({ success: false, error: 'This link cannot be used. Please contact the person who sent it.' });
+    }
     console.log(`🔍 Checking for duplicate ${verificationType} before API call...`);
     
     try {
@@ -4534,6 +4541,22 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
 }
 
 /** The entry's NIN / BVN / CAC in plain text, or null (also null when it cannot be decrypted). */
+// The kind of check a customer link is for (audit U-08 F14). Entries created by the upload flow
+// carry verificationType; older or hand-made ones fall back to their list's type, then to the
+// number stored on the entry. Returns null when nothing says.
+async function entryVerificationType(entry) {
+  if (entry.verificationType === 'NIN' || entry.verificationType === 'CAC') return entry.verificationType;
+  if (entry.listId) {
+    const listDoc = await db.collection('identity-lists').doc(entry.listId).get().catch(() => null);
+    const listType = listDoc?.exists ? listDoc.data().listType : null;
+    if (listType === 'individual') return 'NIN';
+    if (listType === 'corporate') return 'CAC';
+  }
+  if (readIdentityNumber(entry, 'nin')) return 'NIN';
+  if (readIdentityNumber(entry, 'cac')) return 'CAC';
+  return null;
+}
+
 function readIdentityNumber(entry, kind) {
   try {
     return readIdentityNumberOrThrow(entry, kind);

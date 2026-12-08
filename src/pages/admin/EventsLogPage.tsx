@@ -501,10 +501,14 @@ const EventsLogPage: React.FC = () => {
                   whiteSpace: 'normal',
                   wordWrap: 'break-word',
                 },
+                // MUI X 8 paints each header cell itself, so a coloured row background left white text
+                // on white cells (audit U-08 F11). Same style as the CDD tables.
                 '& .MuiDataGrid-columnHeaders': {
-                  backgroundColor: 'primary.main',
-                  color: 'white',
-                  fontWeight: 'bold',
+                  backgroundColor: '#fafafa',
+                  borderBottom: '2px solid #e0e0e0',
+                },
+                '& .MuiDataGrid-columnHeaderTitle': {
+                  fontWeight: 600,
                 },
                 '& .MuiDataGrid-row:hover': {
                   backgroundColor: 'action.hover',
