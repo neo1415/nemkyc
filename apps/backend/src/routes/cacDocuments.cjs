@@ -112,7 +112,6 @@ app.post('/api/cac-documents/upload', requireAuth, requireBrokerOrAdmin, async (
     console.error('❌ Error handling CAC document upload:', error);
     res.status(500).json({
       error: 'Failed to process document upload',
-      message: error.message
     });
   }
 });
@@ -188,7 +187,6 @@ app.get('/api/cac-documents/:documentId', requireAuth, async (req, res) => {
     console.error('❌ Error retrieving CAC document:', error);
     res.status(500).json({
       error: 'Failed to retrieve document',
-      message: error.message
     });
   }
 });
@@ -264,7 +262,6 @@ app.get('/api/cac-documents/identity/:identityId', requireAuth, async (req, res)
     console.error('❌ Error retrieving CAC documents:', error);
     res.status(500).json({
       error: 'Failed to retrieve documents',
-      message: error.message
     });
   }
 });
@@ -349,7 +346,6 @@ app.put('/api/cac-documents/:documentId/replace', requireAuth, requireBrokerOrAd
     console.error('❌ Error handling CAC document replacement:', error);
     res.status(500).json({
       error: 'Failed to process document replacement',
-      message: error.message
     });
   }
 });
@@ -435,7 +431,6 @@ app.delete('/api/cac-documents/:documentId', requireAuth, requireBrokerOrAdmin, 
     console.error('❌ Error deleting CAC document:', error);
     res.status(500).json({
       error: 'Failed to delete document',
-      message: error.message
     });
   }
 });
@@ -514,7 +509,6 @@ app.get('/api/cac-documents/:documentId/download', requireAuth, async (req, res)
     console.error('❌ Error handling CAC document download:', error);
     res.status(500).json({
       error: 'Failed to process document download',
-      message: error.message
     });
   }
 });
@@ -595,7 +589,6 @@ app.post('/api/cac-documents/encrypt', requireAuth, requireBrokerOrAdmin, async 
     res.status(500).json({
       success: false,
       error: 'Failed to encrypt document',
-      message: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });

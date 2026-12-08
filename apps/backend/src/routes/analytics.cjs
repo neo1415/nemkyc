@@ -53,7 +53,7 @@ app.get('/api/analytics/health', async (req, res) => {
     res.status(503).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
-      error: error.message
+      error: 'Something went wrong on our side. Please try again.',
     });
   }
 });
@@ -178,7 +178,6 @@ app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, r
     
     res.status(500).json({
       error: 'Failed to fetch analytics overview',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -324,7 +323,6 @@ app.get('/api/analytics/daily-usage', requireAuth, requireSuperAdmin, async (req
     
     res.status(500).json({
       error: 'Failed to fetch daily usage',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -724,7 +722,6 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
     
     res.status(500).json({
       error: 'Failed to fetch broker usage',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -858,7 +855,6 @@ app.get('/api/analytics/cost-tracking', requireAuth, requireSuperAdmin, async (r
     
     res.status(500).json({
       error: 'Failed to fetch cost tracking',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -895,7 +891,6 @@ app.get('/api/analytics/budget-config', requireAuth, requireSuperAdmin, async (r
     console.error('❌ Error fetching budget config:', error);
     res.status(500).json({
       error: 'Failed to fetch budget config',
-      message: error.message
     });
   }
 });
@@ -963,7 +958,6 @@ app.post('/api/analytics/budget-config', requireAuth, requireSuperAdmin, async (
     console.error('❌ Error updating budget config:', error);
     res.status(500).json({
       error: 'Failed to update budget config',
-      message: error.message
     });
   }
 });
@@ -1205,7 +1199,6 @@ app.post('/api/analytics/check-budget-alerts', requireAuth, requireSuperAdmin, a
     console.error('❌ Error in manual budget alert check:', error);
     res.status(500).json({
       error: 'Failed to check budget alerts',
-      message: error.message
     });
   }
 });
@@ -1302,7 +1295,6 @@ app.get('/api/analytics/export', requireAuth, requireSuperAdmin, async (req, res
     console.error('❌ Error exporting report:', error);
     res.status(500).json({
       error: 'Failed to export report',
-      message: error.message
     });
   }
 });
@@ -1462,7 +1454,6 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
     console.error('❌ Error fetching audit logs:', error);
     res.status(500).json({
       error: 'Failed to fetch audit logs',
-      message: error.message
     });
   }
 });

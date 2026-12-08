@@ -229,8 +229,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
     // Return more specific error messages
     if (error.code === 9) { // FAILED_PRECONDITION
       return res.status(400).json({ 
-        error: 'Query requires an index. Please ensure Firestore indexes are configured.',
-        details: error.message
+        error: 'Query requires an index. Please ensure Firestore indexes are configured.'
       });
     }
     

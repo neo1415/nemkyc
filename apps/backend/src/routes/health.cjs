@@ -48,7 +48,6 @@ app.get('/api/health/status', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting health status:', error);
     res.status(500).json({
       error: 'Failed to get health status',
-      message: error.message
     });
   }
 });
@@ -80,7 +79,6 @@ app.get('/api/health/history', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting health history:', error);
     res.status(500).json({
       error: 'Failed to get health history',
-      message: error.message
     });
   }
 });
@@ -116,7 +114,6 @@ app.get('/api/health/error-rate', requireAuth, requireAdmin, async (req, res) =>
     console.error('❌ Error calculating error rate:', error);
     res.status(500).json({
       error: 'Failed to calculate error rate',
-      message: error.message
     });
   }
 });
@@ -155,7 +152,6 @@ app.get('/api/health/usage', requireAuth, requireSuperAdmin, async (req, res) =>
     console.error('❌ Error getting API usage:', error);
     res.status(500).json({
       error: 'Failed to get API usage',
-      message: error.message
     });
   }
 });
@@ -182,7 +178,6 @@ app.get('/api/health/alerts', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting alerts:', error);
     res.status(500).json({
       error: 'Failed to get alerts',
-      message: error.message
     });
   }
 });
@@ -211,7 +206,6 @@ app.post('/api/health/alerts/:alertId/acknowledge', requireAuth, requireAdmin, a
     console.error('❌ Error acknowledging alert:', error);
     res.status(500).json({
       error: 'Failed to acknowledge alert',
-      message: error.message
     });
   }
 });

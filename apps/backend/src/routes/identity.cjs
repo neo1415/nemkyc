@@ -821,7 +821,6 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
     console.error('❌ Error creating identity list:', error);
     res.status(500).json({
       error: 'Failed to create list',
-      message: error.message
     });
   }
 });
@@ -877,7 +876,6 @@ app.get('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, re
     console.error('❌ Error fetching identity lists:', error);
     res.status(500).json({
       error: 'Failed to fetch lists',
-      message: error.message
     });
   }
 });
@@ -940,7 +938,6 @@ app.get('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, async 
     console.error('❌ Error fetching identity list:', error);
     res.status(500).json({
       error: 'Failed to fetch list',
-      message: error.message
     });
   }
 });
@@ -1073,7 +1070,6 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
     console.error('❌ Error fetching identity entries:', error);
     res.status(500).json({
       error: 'Failed to fetch entries',
-      message: error.message
     });
   }
 });
@@ -1157,7 +1153,6 @@ app.delete('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, asy
     console.error('❌ Error deleting identity list:', error);
     res.status(500).json({
       error: 'Failed to delete list',
-      message: error.message
     });
   }
 });
@@ -1418,7 +1413,6 @@ app.post('/api/identity/lists/:listId/analyze-send-links', requireAuth, requireB
     console.error('❌ Error analyzing link sending:', error);
     res.status(500).json({
       error: 'Analysis failed',
-      message: error.message
     });
   }
 });
@@ -1825,7 +1819,6 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
     console.error('❌ Error sending verification links:', error);
     res.status(500).json({
       error: 'Failed to send verification links',
-      message: error.message
     });
   }
 });
@@ -3574,7 +3567,6 @@ app.get('/api/identity/lists/:listId/export', requireAuth, requireBrokerOrAdmin,
     console.error('❌ Error exporting identity list:', error);
     res.status(500).json({
       error: 'Failed to export list',
-      message: error.message
     });
   }
 });
@@ -3783,7 +3775,6 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
     
     res.status(500).json({
       error: 'Failed to resend verification link',
-      message: error.message
     });
   }
 });
@@ -3890,7 +3881,6 @@ app.post('/api/identity/entries/:entryId/retry-verification', requireAuth, requi
     
     res.status(500).json({
       error: 'Failed to retry verification',
-      message: error.message
     });
   }
 });
@@ -4020,7 +4010,6 @@ app.get('/api/identity/lists/:listId/activity', requireAuth, requireBrokerOrAdmi
     console.error('❌ Error fetching activity logs:', error);
     res.status(500).json({
       error: 'Failed to fetch activity logs',
-      message: error.message
     });
   }
 });
@@ -4052,7 +4041,6 @@ app.get('/api/identity/rate-limit-status', requireAuth, requireAdmin, async (req
     console.error('❌ Error fetching rate limit status:', error);
     res.status(500).json({
       error: 'Failed to fetch rate limit status',
-      message: error.message
     });
   }
 });
@@ -4098,7 +4086,6 @@ app.get('/api/identity/api-usage/monthly/:month', requireAuth, requireAdmin, asy
     console.error('❌ Error fetching monthly usage:', error);
     res.status(500).json({
       error: 'Failed to fetch monthly usage',
-      message: error.message
     });
   }
 });
@@ -4152,7 +4139,6 @@ app.get('/api/identity/api-usage/stats', requireAuth, requireAdmin, async (req, 
     console.error('❌ Error fetching usage stats:', error);
     res.status(500).json({
       error: 'Failed to fetch usage stats',
-      message: error.message
     });
   }
 });
@@ -4192,7 +4178,6 @@ app.get('/api/identity/api-usage/alerts', requireAuth, requireAdmin, async (req,
     console.error('❌ Error checking usage alerts:', error);
     res.status(500).json({
       error: 'Failed to check usage alerts',
-      message: error.message
     });
   }
 });
@@ -5260,7 +5245,6 @@ app.post('/api/identity/lists/:listId/analyze-bulk-verify', requireAuth, require
     console.error('❌ Error analyzing bulk verification:', error);
     res.status(500).json({
       error: 'Analysis failed',
-      message: error.message
     });
   }
 });
@@ -5419,7 +5403,6 @@ app.post('/api/identity/lists/:listId/bulk-verify', requireAuth, requireBrokerOr
     console.error('❌ Error starting bulk verification:', error);
     res.status(500).json({
       error: 'Bulk verification failed to start',
-      message: error.message
     });
   }
 });
@@ -5509,7 +5492,6 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     console.error('❌ Error getting job status:', error);
     res.status(500).json({
       error: 'Failed to get job status',
-      message: error.message
     });
   }
 });
@@ -5592,7 +5574,6 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
     console.error('❌ Error pausing job:', error);
     res.status(500).json({
       error: 'Failed to pause job',
-      message: error.message
     });
   }
 });
@@ -5792,7 +5773,6 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
     console.error('❌ Error resuming job:', error);
     res.status(500).json({
       error: 'Failed to resume job',
-      message: error.message
     });
   }
 });
@@ -5834,7 +5814,6 @@ app.get('/api/identity/queue/status/:queueId', requireAuth, async (req, res) => 
     console.error('❌ Error getting queue status:', error);
     res.status(500).json({
       error: 'Failed to get queue status',
-      message: error.message
     });
   }
 });
@@ -5859,7 +5838,6 @@ app.get('/api/identity/queue/user', requireAuth, async (req, res) => {
     console.error('❌ Error getting user queue items:', error);
     res.status(500).json({
       error: 'Failed to get queue items',
-      message: error.message
     });
   }
 });
@@ -5886,7 +5864,6 @@ app.get('/api/identity/queue/stats', requireAuth, requireAdmin, async (req, res)
     console.error('❌ Error getting queue stats:', error);
     res.status(500).json({
       error: 'Failed to get queue stats',
-      message: error.message
     });
   }
 });

@@ -67,7 +67,6 @@ app.get('/api/remediation/batches', requireAuth, requireAdmin, async (req, res) 
     console.error('❌ Error fetching remediation batches:', error);
     res.status(500).json({ 
       error: 'Failed to fetch batches',
-      message: error.message
     });
   }
 });
@@ -203,7 +202,6 @@ app.post('/api/remediation/batches', requireAuth, requireAdmin, async (req, res)
     console.error('❌ Error creating remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to create batch',
-      message: error.message
     });
   }
 });
@@ -255,7 +253,6 @@ app.get('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async (r
     console.error('❌ Error fetching remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to fetch batch',
-      message: error.message
     });
   }
 });
@@ -324,7 +321,6 @@ app.delete('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async
     console.error('❌ Error deleting remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to delete batch',
-      message: error.message
     });
   }
 });
@@ -431,7 +427,6 @@ app.get('/api/remediation/batches/:batchId/records', requireAuth, requireAdmin, 
     console.error('❌ Error fetching remediation records:', error);
     res.status(500).json({ 
       error: 'Failed to fetch records',
-      message: error.message
     });
   }
 });
@@ -549,7 +544,6 @@ app.patch('/api/remediation/records/:recordId', requireAuth, requireAdmin, async
     console.error('❌ Error updating remediation record:', error);
     res.status(500).json({
       error: 'Failed to update record',
-      message: error.message
     });
   }
 });
@@ -651,7 +645,6 @@ app.post('/api/remediation/records/:recordId/resend', requireAuth, requireAdmin,
     console.error('❌ Error resending verification link:', error);
     res.status(500).json({
       error: 'Failed to resend verification link',
-      message: error.message
     });
   }
 });
@@ -886,7 +879,6 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
     console.error('❌ Error sending batch emails:', error);
     res.status(500).json({
       error: 'Failed to send emails',
-      message: error.message
     });
   }
 });
@@ -1754,7 +1746,6 @@ app.get('/api/remediation/audit-logs', requireAuth, requireAdmin, async (req, re
     console.error('❌ Error fetching remediation audit logs:', error);
     res.status(500).json({
       error: 'Failed to fetch audit logs',
-      message: error.message
     });
   }
 });
@@ -1914,7 +1905,6 @@ app.get('/api/remediation/batches/:batchId/export', requireAuth, requireAdmin, a
     console.error('❌ Error exporting remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to export batch',
-      message: error.message
     });
   }
 });

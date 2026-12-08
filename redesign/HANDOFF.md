@@ -203,7 +203,10 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    The approval/rejection email now names the right form (it always said "claim") and is sent only
    for approved or rejected. `xss-clean` stays: it still cleans query strings. Note: the unused
    `PUT /api/forms/:collection/:id/status` validator rejects collection names with capitals
-   (all KYC/CDD forms) and wants an `updaterUid` it then ignores; harmless while nothing calls it. The 12 admin tables share one cell formatter
+   (all KYC/CDD forms) and wants an `updaterUid` it then ignores; harmless while nothing calls it. S-25: no 500 response sends the internal
+   error text any more (64 places; the browser gets the route's own message, and `X-Request-ID`
+   ties it to the server log); a 403 no longer reveals the caller's role. The backend test
+   `errorLeaks.test.cjs` fails if a 5xx body echoes `err.message` again. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items

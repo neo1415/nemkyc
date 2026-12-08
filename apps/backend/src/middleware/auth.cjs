@@ -435,8 +435,7 @@ const requireRole = (...allowedRoles) => {
       return res.status(403).json({ 
         error: 'Insufficient permissions',
         message: 'You do not have permission to access this resource',
-        requiredRoles: allowedRoles,
-        yourRole: req.user.rawRole
+        requiredRoles: allowedRoles
       });
     }
 

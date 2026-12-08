@@ -1200,7 +1200,7 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
 
   } catch (error) {
     console.error(`Error fetching forms data from ${req.params.collection}:`, error);
-    res.status(500).json({ error: 'Failed to fetch forms data', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch forms data' });
   }
 });
 
@@ -1376,7 +1376,7 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
 
   } catch (error) {
     console.error(`Error fetching document ${req.params.id} from ${req.params.collection}:`, error);
-    res.status(500).json({ error: 'Failed to fetch document', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch document' });
   }
 });
 
@@ -1534,7 +1534,7 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
 
   } catch (error) {
     console.error('Error updating form status:', error);
-    res.status(500).json({ error: 'Failed to update status', details: error.message });
+    res.status(500).json({ error: 'Failed to update status' });
   }
 });
 

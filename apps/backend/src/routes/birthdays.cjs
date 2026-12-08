@@ -129,7 +129,7 @@ app.post('/api/check-birthdays', requireAuth, requireSuperAdmin, emailLimiter, a
     
   } catch (error) {
     console.error('❌ Error checking birthdays:', error);
-    res.status(500).json({ error: 'Failed to check birthdays', details: error.message });
+    res.status(500).json({ error: 'Failed to check birthdays' });
   }
 });
 
@@ -175,7 +175,7 @@ app.post('/api/test-birthday-email', requireAuth, requireSuperAdmin, emailLimite
     
   } catch (error) {
     console.error('❌ Error sending test birthday email:', error);
-    res.status(500).json({ error: 'Failed to send test email', details: error.message });
+    res.status(500).json({ error: 'Failed to send test email' });
   }
 });
 
