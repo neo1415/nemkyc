@@ -123,7 +123,8 @@ function resolveDateToken(token, now = /* @__PURE__ */ new Date()) {
 function toDate(v) {
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
   if (typeof v === "string" || typeof v === "number") {
-    const d = new Date(v);
+    const day = typeof v === "string" ? v.match(/^(\d{4})-(\d{2})-(\d{2})$/) : null;
+    const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(v);
     return isNaN(d.getTime()) ? null : d;
   }
   if (v && typeof v.toDate === "function") return v.toDate();
