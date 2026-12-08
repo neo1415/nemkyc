@@ -45,7 +45,7 @@ describe('UserAttributionTable', () => {
     it('should render loading skeleton when loading is true', () => {
       render(<UserAttributionTable data={[]} loading={true} />);
       
-      expect(screen.getByText('Broker Attribution')).toBeInTheDocument();
+      expect(screen.getByText('Usage by user')).toBeInTheDocument();
     });
   });
 
@@ -53,7 +53,7 @@ describe('UserAttributionTable', () => {
     it('should render empty state when data is empty', () => {
       render(<UserAttributionTable data={[]} loading={false} />);
       
-      expect(screen.getByText('No broker data available')).toBeInTheDocument();
+      expect(screen.getByText('No usage in this period. Nobody made a verification call between these dates.')).toBeInTheDocument();
     });
   });
 
@@ -104,7 +104,7 @@ describe('UserAttributionTable', () => {
     it('should toggle sort direction on repeated clicks', () => {
       render(<UserAttributionTable data={mockData} />);
       
-      const callsHeader = screen.getByText(/Total Calls/);
+      const callsHeader = screen.getByText(/Total calls/);
       
       // Component starts descending, click to toggle to ascending
       fireEvent.click(callsHeader);
@@ -155,8 +155,8 @@ describe('UserAttributionTable', () => {
       if (firstExpandButton) {
         fireEvent.click(firstExpandButton);
         
-        expect(screen.getByText(/Datapro Calls:/)).toBeInTheDocument();
-        expect(screen.getByText(/VerifyData Calls:/)).toBeInTheDocument();
+        expect(screen.getByText(/Datapro calls:/)).toBeInTheDocument();
+        expect(screen.getByText(/VerifyData calls:/)).toBeInTheDocument();
       }
     });
   });
@@ -184,7 +184,7 @@ describe('UserAttributionTable', () => {
     it('should show correct page information', () => {
       render(<UserAttributionTable data={largeMockData} />);
       
-      expect(screen.getByText(/Showing 1 to 10 of 25 brokers/)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 1 to 10 of 25 users/)).toBeInTheDocument();
     });
 
     it('should navigate to next page', () => {
@@ -193,7 +193,7 @@ describe('UserAttributionTable', () => {
       const nextButton = screen.getByText('Next');
       fireEvent.click(nextButton);
       
-      expect(screen.getByText(/Showing 11 to 20 of 25 brokers/)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 11 to 20 of 25 users/)).toBeInTheDocument();
     });
 
     it('should disable Previous button on first page', () => {

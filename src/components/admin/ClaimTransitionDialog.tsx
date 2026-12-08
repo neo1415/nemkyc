@@ -239,10 +239,10 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
     setDeductions((rows) => rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
 
   return (
-    <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Move claim</DialogTitle>
-      <DialogContent dividers>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+    <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth aria-labelledby="move-claim-title" aria-describedby="move-claim-description">
+      <DialogTitle id="move-claim-title" sx={{ pb: 0.5 }}>Move claim</DialogTitle>
+      <DialogContent dividers sx={{ borderColor: '#ece3df' }}>
+        <Typography id="move-claim-description" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Stage {stageNumber} of {CUSTOMER_STAGES.length} · <strong>{STAGE_LABELS[current.stage]}</strong> — {STEPS[current.step].label}
         </Typography>
 
@@ -464,10 +464,12 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
           </Alert>
         )}
       </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={submitting}>Cancel</Button>
+      <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
+        <Button onClick={onClose} disabled={submitting} variant="outlined">Cancel</Button>
         <Button
           variant="contained"
+          // Declining ends the claim for the customer, so the button says so in the danger colour.
+          color={targetStep === 'declined' ? 'error' : 'primary'}
           onClick={handleSubmit}
           disabled={isTerminal || submitting || !targetStep}
         >

@@ -82,7 +82,7 @@ describe('Chart Rendering in UsageCharts', () => {
     // Verify different chart sections are rendered
     expect(screen.getByText(/Daily API Calls/i)).toBeInTheDocument();
     expect(screen.getByText(/Cost Comparison/i)).toBeInTheDocument();
-    expect(screen.getByText(/Success vs Failure Rate/i)).toBeInTheDocument();
+    expect(screen.getByText(/Success and failure/i)).toBeInTheDocument();
     expect(screen.getByText(/Cost Trends/i)).toBeInTheDocument();
   });
 

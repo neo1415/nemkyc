@@ -11,11 +11,11 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  DialogContentText,
   Button,
   TextField,
   MenuItem,
   Box,
-  Typography,
   CircularProgress,
   Alert,
 } from '@mui/material';
@@ -85,24 +85,24 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
     switch (field) {
       case 'fullName':
         if (!value.trim()) {
-          return 'Full Name is required';
+          return 'Enter their full name';
         }
         return undefined;
 
       case 'email':
         if (!value.trim()) {
-          return 'Email is required';
+          return 'Enter their email address';
         }
         // Basic email format validation
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(value)) {
-          return 'Invalid email format';
+          return 'Enter a valid email address, like name@example.com';
         }
         return undefined;
 
       case 'role':
         if (!value) {
-          return 'Role is required';
+          return 'Choose a role';
         }
         return undefined;
 
@@ -221,7 +221,7 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
 
       if (response.success) {
         // Show success message
-        toast.success(`User account created successfully. Welcome email sent to ${data.email}`);
+        toast.success(`Account created. We sent a welcome email to ${data.email}.`);
         
         // Call onSuccess callback
         onSuccess();
@@ -233,13 +233,13 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
       } else {
         // Display error from API
         setErrors({
-          general: response.error || 'Failed to create user account',
+          general: response.error || 'The account wasn’t created. Check the details and try again.',
         });
       }
     } catch (error) {
       console.error('Error creating user:', error);
       setErrors({
-        general: 'An unexpected error occurred. Please try again.',
+        general: 'Something went wrong and the account wasn’t created. Try again.',
       });
     } finally {
       setLoading(false);
@@ -254,22 +254,23 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>
-        Create New User
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth aria-labelledby="create-user-title" aria-describedby="create-user-description">
+      <DialogTitle id="create-user-title" sx={{ pb: 0.5 }}>
+        Create user
       </DialogTitle>
-      <DialogContent sx={{ mt: 2 }}>
+      <DialogContent>
+        <DialogContentText id="create-user-description" sx={{ fontSize: 14, mb: 2.5 }}>
+          We email them a temporary password, which they change the first time they sign in.
+        </DialogContentText>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 1 }}>
-          {/* General Error Alert */}
           {errors.general && (
-            <Alert severity="error" sx={{ mb: 1 }}>
+            <Alert severity="error">
               {errors.general}
             </Alert>
           )}
 
-          {/* Full Name Field */}
           <TextField
-            label="Full Name"
+            label="Full name"
             value={fullName}
             onChange={(e) => handleChange('fullName', e.target.value)}
             onBlur={() => handleBlur('fullName')}
@@ -279,9 +280,9 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
             required
             disabled={loading}
             autoFocus
+            autoComplete="off"
           />
 
-          {/* Email Field */}
           <TextField
             label="Email"
             type="email"
@@ -293,9 +294,9 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
             fullWidth
             required
             disabled={loading}
+            autoComplete="off"
           />
 
-          {/* Role Dropdown */}
           <TextField
             select
             label="Role"
@@ -303,7 +304,7 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
             onChange={(e) => handleChange('role', e.target.value)}
             onBlur={() => handleBlur('role')}
             error={touched.role && !!errors.role}
-            helperText={touched.role && errors.role}
+            helperText={(touched.role && errors.role) || 'Claims, compliance, admin and super admin are staff roles.'}
             fullWidth
             required
             disabled={loading}
@@ -328,31 +329,19 @@ export function CreateUserModal({ open, onClose, onSuccess }: CreateUserModalPro
               error={errors.claimAccess}
             />
           )}
-
-          {/* Info Message */}
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            A secure temporary password will be generated and sent to the user's email address.
-            The user must change their password on first login.
-          </Typography>
         </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} disabled={loading}>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Button onClick={handleClose} disabled={loading} variant="outlined">
           Cancel
         </Button>
         <Button
           onClick={handleSubmit}
           variant="contained"
           disabled={loading || !isFormValid()}
-          startIcon={loading ? <CircularProgress size={16} /> : null}
-          sx={{
-            bgcolor: '#800020',
-            '&:hover': {
-              bgcolor: '#600018',
-            },
-          }}
+          startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
         >
-          {loading ? 'Creating...' : 'Create User'}
+          {loading ? 'Creating…' : 'Create user'}
         </Button>
       </DialogActions>
     </Dialog>

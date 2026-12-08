@@ -35,7 +35,7 @@ describe('AuditLogsViewer', () => {
 
   it('should render loading state', () => {
     render(<AuditLogsViewer data={[]} loading={true} />);
-    expect(screen.getByText('Audit Logs')).toBeInTheDocument();
+    expect(screen.getByText('Audit logs')).toBeInTheDocument();
   });
 
   it('should render empty state', () => {

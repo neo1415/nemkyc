@@ -172,7 +172,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       await waitFor(() => {
-        expect(screen.getByText('API Analytics & Cost Tracking')).toBeInTheDocument();
+        expect(screen.getByText('API analytics')).toBeInTheDocument();
       });
 
       // Check that all major components are rendered
@@ -187,8 +187,8 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     it('should display header with title and description', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      expect(screen.getByText('API Analytics & Cost Tracking')).toBeInTheDocument();
-      expect(screen.getByText('Monitor API usage, costs, and performance metrics')).toBeInTheDocument();
+      expect(screen.getByText('API analytics')).toBeInTheDocument();
+      expect(screen.getByText('Verification calls to Datapro and VerifyData: how many, what they cost and who made them.')).toBeInTheDocument();
     });
 
     it('should show connection status indicator', () => {
@@ -210,9 +210,9 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       expect(screen.getByText('Filters')).toBeInTheDocument();
-      expect(screen.getByText('Start Date')).toBeInTheDocument();
-      expect(screen.getByText('End Date')).toBeInTheDocument();
-      expect(screen.getByText('API Provider')).toBeInTheDocument();
+      expect(screen.getByText('Start date')).toBeInTheDocument();
+      expect(screen.getByText('End date')).toBeInTheDocument();
+      expect(screen.getByText('API provider')).toBeInTheDocument();
       expect(screen.getByText('Status')).toBeInTheDocument();
     });
 
@@ -235,7 +235,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       // Find and click provider select
       const providerSelects = screen.getAllByRole('combobox');
       const providerSelect = providerSelects.find(select => 
-        select.closest('[class*="space-y-2"]')?.querySelector('label')?.textContent === 'API Provider'
+        select.closest('[class*="space-y-2"]')?.querySelector('label')?.textContent === 'API provider'
       );
 
       if (providerSelect) {
@@ -332,7 +332,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      expect(screen.getByText('Error loading analytics dashboard')).toBeInTheDocument();
+      expect(screen.getByText('The analytics didn’t load')).toBeInTheDocument();
       expect(screen.getByText('Failed to fetch analytics data')).toBeInTheDocument();
     });
 
@@ -345,7 +345,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const retryButton = screen.getByRole('button', { name: /retry/i });
+      const retryButton = screen.getByRole('button', { name: /try again/i });
       expect(retryButton).toBeInTheDocument();
     });
 
@@ -360,7 +360,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const retryButton = screen.getByRole('button', { name: /retry/i });
+      const retryButton = screen.getByRole('button', { name: /try again/i });
       fireEvent.click(retryButton);
 
       await waitFor(() => {
@@ -396,16 +396,17 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     it('should render with responsive classes', () => {
       const { container } = renderWithRouter(<AdminAnalyticsDashboard />);
 
-      // Check for responsive padding classes on the main dashboard container
+      // The staff frame pads the page, so the dashboard adds no padding of its own
       const mainContainer = container.querySelector('.analytics-dashboard');
-      expect(mainContainer).toHaveClass('space-y-4', 'md:space-y-6', 'p-3', 'md:p-6');
+      expect(mainContainer).toHaveClass('space-y-6');
+      expect(mainContainer?.className).not.toMatch(/\bp-\d/);
     });
 
     it('should have responsive header layout', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const header = screen.getByText('API Analytics & Cost Tracking').closest('div');
-      expect(header?.parentElement).toHaveClass('flex', 'flex-col', 'md:flex-row');
+      const header = screen.getByText('API analytics').closest('div');
+      expect(header?.parentElement).toHaveClass('flex', 'flex-col', 'sm:flex-row');
     });
   });
 

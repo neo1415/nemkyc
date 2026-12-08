@@ -1,165 +1,88 @@
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import { TrendingUp, TrendingDown, DollarSign, Activity, CheckCircle, XCircle } from 'lucide-react';
 import type { AnalyticsSummary } from '../../types/analytics';
+import { StatTile, StatTileGrid } from '../common/StaffCards';
+import { formatNaira } from './chartTheme';
 
 interface MetricsOverviewProps {
   summary: AnalyticsSummary | null;
   loading?: boolean;
 }
 
+const formatChange = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
+
+/** Change against the previous period, in plain words; no coloured arrows. */
+const Change = ({ value }: { value: number }) => (
+  <>
+    <span className="font-medium text-[#5b5150]">{formatChange(value)}</span> from last period
+  </>
+);
+
 /**
- * MetricsOverview Component
- * 
- * Displays key metrics cards with period comparisons
+ * The four headline numbers for the chosen period: calls, cost, success rate and calls per provider.
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
  */
 export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
   if (loading) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Loading...</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 bg-gray-200 animate-pulse rounded"></div>
-            </CardContent>
-          </Card>
-        ))}
+      <div role="status" aria-live="polite">
+        <StatTileGrid>
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-[116px] animate-pulse rounded-2xl bg-[#efe7e3] motion-reduce:animate-none">
+              <span className="sr-only">Loading...</span>
+            </div>
+          ))}
+        </StatTileGrid>
       </div>
     );
   }
 
   if (!summary) {
     return (
-      <div className="text-center py-8 text-gray-500" data-testid="metrics-overview">
-        No metrics
+      <div className="rounded-2xl border border-dashed border-[#d9cfcb] bg-white px-6 py-8 text-center text-[15px] text-[#5b5150]" data-testid="metrics-overview">
+        <p className="font-semibold text-[#1f1a1a]">No data available</p>
+        <p className="mt-1">There are no verification calls in this period. Try a wider date range.</p>
       </div>
     );
   }
 
-  // Provide default values for previousPeriodComparison if missing
-  const comparison = summary.previousPeriodComparison || {
-    callsChange: 0,
-    costChange: 0,
-    successRateChange: 0
-  };
-
-  // Provide default values for potentially missing fields
+  const comparison = summary.previousPeriodComparison || { callsChange: 0, costChange: 0, successRateChange: 0 };
   const totalCalls = summary.totalCalls || 0;
   const totalCost = summary.totalCost || 0;
   const successRate = summary.successRate || 0;
   const dataproCalls = summary.dataproCalls || 0;
   const verifydataCalls = summary.verifydataCalls || 0;
 
-  const formatCurrency = (amount: number) => {
-    return `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  };
-
-  const formatPercentage = (value: number) => {
-    return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
-  };
-
-  const getTrendIcon = (change: number) => {
-    if (change > 0) return <TrendingUp className="h-4 w-4 text-green-600" />;
-    if (change < 0) return <TrendingDown className="h-4 w-4 text-red-600" />;
-    return null;
-  };
-
-  const getTrendColor = (change: number) => {
-    if (change > 0) return 'text-green-600';
-    if (change < 0) return 'text-red-600';
-    return 'text-gray-600';
-  };
-
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-testid="metrics-overview">
-      {/* Total API Calls Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total API Calls</CardTitle>
-          <Activity className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">Metrics: {totalCalls.toLocaleString()} calls</div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-            {getTrendIcon(comparison.callsChange)}
-            <span className={getTrendColor(comparison.callsChange)}>
-              {formatPercentage(comparison.callsChange)}
-            </span>
-            <span>from last period</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Total Cost Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total Cost</CardTitle>
-          <span className="h-4 w-4 text-muted-foreground font-bold">₦</span>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{formatCurrency(totalCost)}</div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-            {getTrendIcon(comparison.costChange)}
-            <span className={getTrendColor(comparison.costChange)}>
-              {formatPercentage(comparison.costChange)}
-            </span>
-            <span>from last period</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Success Rate Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Success Rate</CardTitle>
-          <CheckCircle className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{successRate.toFixed(1)}%</div>
-          {summary.availabilityRate !== undefined && (
-            <p className="text-xs text-muted-foreground mt-1" data-testid="availability-line">
-              Details matched. Provider answered {summary.availabilityRate.toFixed(1)}% of calls
-              {summary.cacheHits ? ` · ${summary.cacheHits.toLocaleString()} served from cache` : ''}
-            </p>
-          )}
-          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-            {getTrendIcon(comparison.successRateChange)}
-            <span className={getTrendColor(comparison.successRateChange)}>
-              {formatPercentage(comparison.successRateChange)}
-            </span>
-            <span>from last period</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Provider Breakdown Card */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Provider Breakdown</CardTitle>
-          <XCircle className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Datapro (NIN)</span>
-              <span className="text-sm font-medium">{dataproCalls.toLocaleString()}</span>
+    <div className="space-y-2" data-testid="metrics-overview">
+      <StatTileGrid>
+        <StatTile label="Total API calls" value={totalCalls.toLocaleString('en-NG')} hint={<Change value={comparison.callsChange} />} />
+        <StatTile label="Total cost" value={formatNaira(totalCost)} hint={<Change value={comparison.costChange} />} />
+        <StatTile label="Success rate" value={`${successRate.toFixed(1)}%`} hint={<Change value={comparison.successRateChange} />} />
+        <div className="col-span-2 min-w-0 rounded-2xl border border-[#ece3df] bg-white p-5 lg:col-span-1">
+          <p className="text-sm font-medium text-[#5b5150]">Calls by provider</p>
+          <dl className="mt-2 space-y-1.5 text-[15px]">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="truncate text-[#5b5150]">Datapro (NIN)</dt>
+              <dd className="font-semibold tabular-nums text-[#1f1a1a]">{dataproCalls.toLocaleString('en-NG')}</dd>
             </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">VerifyData (CAC)</span>
-              <span className="text-sm font-medium">{verifydataCalls.toLocaleString()}</span>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="truncate text-[#5b5150]">VerifyData (CAC)</dt>
+              <dd className="font-semibold tabular-nums text-[#1f1a1a]">{verifydataCalls.toLocaleString('en-NG')}</dd>
             </div>
             {summary.documentAi && summary.documentAi.calls > 0 && (
-              <div className="flex justify-between items-center" data-testid="document-ai-line">
-                <span className="text-sm text-muted-foreground">Document AI (pages)</span>
-                <span className="text-sm font-medium">{summary.documentAi.pages.toLocaleString()}</span>
+              <div className="flex items-baseline justify-between gap-2" data-testid="document-ai-line">
+                <dt className="truncate text-[#5b5150]">Document AI (pages)</dt>
+                <dd className="font-semibold tabular-nums text-[#1f1a1a]">{summary.documentAi.pages.toLocaleString('en-NG')}</dd>
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </dl>
+        </div>
+      </StatTileGrid>
+      {summary.availabilityRate !== undefined && (
+        <p className="text-[13px] text-[#5b5150]" data-testid="availability-line">
+          Success rate counts calls where the details matched. Provider answered {summary.availabilityRate.toFixed(1)}% of calls
+          {summary.cacheHits ? ` · ${summary.cacheHits.toLocaleString('en-NG')} served from cache` : ''}.
+        </p>
+      )}
     </div>
   );
 }

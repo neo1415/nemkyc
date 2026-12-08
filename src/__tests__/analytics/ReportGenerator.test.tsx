@@ -93,7 +93,7 @@ describe('ReportGenerator Component', () => {
   it('renders all report format options', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    expect(screen.getByText('Generate Report')).toBeInTheDocument();
+    expect(screen.getByText('Generate report')).toBeInTheDocument();
     expect(screen.getByLabelText(/PDF - Formatted report/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Excel - Multi-sheet workbook/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/CSV - Raw data/i)).toBeInTheDocument();
@@ -131,11 +131,11 @@ describe('ReportGenerator Component', () => {
   it('displays all available report sections', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    expect(screen.getByText('Overview Metrics')).toBeInTheDocument();
-    expect(screen.getByText('Usage Data')).toBeInTheDocument();
-    expect(screen.getByText('Broker Attribution')).toBeInTheDocument();
-    expect(screen.getByText('Cost Tracking')).toBeInTheDocument();
-    expect(screen.getByText('Audit Logs')).toBeInTheDocument();
+    expect(screen.getByText('Overview metrics')).toBeInTheDocument();
+    expect(screen.getByText('Usage data')).toBeInTheDocument();
+    expect(screen.getByText('Usage by user')).toBeInTheDocument();
+    expect(screen.getByText('Cost tracking')).toBeInTheDocument();
+    expect(screen.getByText('Audit logs')).toBeInTheDocument();
   });
 
   /**
@@ -145,8 +145,8 @@ describe('ReportGenerator Component', () => {
   it('allows section selection and deselection', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    const overviewCheckbox = screen.getByLabelText('Overview Metrics');
-    const usageCheckbox = screen.getByLabelText('Usage Data');
+    const overviewCheckbox = screen.getByLabelText('Overview metrics');
+    const usageCheckbox = screen.getByLabelText('Usage data');
 
     // Overview should be selected by default
     expect(overviewCheckbox).toBeChecked();
@@ -168,7 +168,7 @@ describe('ReportGenerator Component', () => {
   it('disables generate button when no sections are selected', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    const overviewCheckbox = screen.getByLabelText('Overview Metrics');
+    const overviewCheckbox = screen.getByLabelText('Overview metrics');
     const generateButton = screen.getByRole('button', { name: /Generate PDF Report/i });
 
     // Deselect the default section
@@ -224,7 +224,7 @@ describe('ReportGenerator Component', () => {
     fireEvent.click(excelRadio);
 
     // Select multiple sections
-    const usageCheckbox = screen.getByLabelText('Usage Data');
+    const usageCheckbox = screen.getByLabelText('Usage data');
     fireEvent.click(usageCheckbox);
 
     const generateButton = screen.getByRole('button', { name: /Generate EXCEL Report/i });
@@ -401,9 +401,9 @@ describe('ReportGenerator Component', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
     // Select multiple sections
-    fireEvent.click(screen.getByLabelText('Usage Data'));
-    fireEvent.click(screen.getByLabelText('Broker Attribution'));
-    fireEvent.click(screen.getByLabelText('Audit Logs'));
+    fireEvent.click(screen.getByLabelText('Usage data'));
+    fireEvent.click(screen.getByLabelText('Usage by user'));
+    fireEvent.click(screen.getByLabelText('Audit logs'));
 
     const generateButton = screen.getByRole('button', { name: /Generate PDF Report/i });
     fireEvent.click(generateButton);

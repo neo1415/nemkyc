@@ -30,7 +30,7 @@ export const TurnOffTwoStepButton: React.FC<Props> = ({ userId, userName, onDone
       await turnOffTwoStepSignIn(userId);
       onDone({ ok: true });
     } catch (error) {
-      onDone({ ok: false, message: error instanceof Error ? error.message : 'Failed to turn off two-step sign-in' });
+      onDone({ ok: false, message: error instanceof Error ? error.message : 'Two-step sign-in wasn’t turned off. Try again.' });
     } finally {
       setBusy(false);
     }
@@ -39,23 +39,25 @@ export const TurnOffTwoStepButton: React.FC<Props> = ({ userId, userName, onDone
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" disabled={busy}>
-          <ShieldOff className="h-4 w-4 mr-1" />
-          Turn off two-step
+        <Button variant="outline" size="sm" disabled={busy} aria-label={`Turn off two-step sign-in for ${userName}`}>
+          <ShieldOff aria-hidden />
+          {busy ? 'Turning off…' : 'Turn off two-step'}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Turn off two-step sign-in for {userName}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Do this only if they lost or changed their phone, and you have confirmed it is really them
-            (for example, by calling them). If their role needs two-step sign-in, they will set it up
-            again the next time they sign in.
+            Only do this if they lost or changed their phone and you have checked it is really them, for
+            example by calling them. If their role needs two-step sign-in, they set it up again the next
+            time they sign in.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={turnOff}>Turn off two-step sign-in</AlertDialogAction>
+          <AlertDialogAction onClick={turnOff} className="bg-[#b42318] text-white hover:bg-[#912018]">
+            Turn off two-step sign-in
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
