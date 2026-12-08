@@ -83,8 +83,13 @@ vi.mock('../../components/analytics/ConnectionStatus', () => ({
   },
 }));
 
+// The mocked hook results omit some fields (e.g. dailyUsage) the component tolerates.
+type HookResult = ReturnType<typeof useAnalyticsDashboardModule.useAnalyticsDashboard>;
+
 describe('AdminAnalyticsDashboard Integration Tests', () => {
-  const mockSummary: AnalyticsSummary = {
+  // NOTE: fixtures predate the current analytics types (Date vs 'YYYY-MM-DD' strings);
+  // the dashboard renders them identically, so they are cast at the boundary.
+  const mockSummary = {
     totalCalls: 1500,
     totalCost: 125000,
     successRate: 95.5,
@@ -93,20 +98,20 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     dataproCost: 50000,
     verifydataCalls: 500,
     verifydataCost: 75000,
-    periodStart: new Date('2024-01-01'),
-    periodEnd: new Date('2024-01-31'),
+    periodStart: '2024-01-01',
+    periodEnd: '2024-01-31',
     previousPeriodComparison: {
       callsChange: 12.5,
       costChange: -5.2,
       successRateChange: 2.1,
     },
-  };
+  } as unknown as AnalyticsSummary;
 
-  const mockBrokerUsage: BrokerUsage[] = [
+  const mockBrokerUsage = [
     {
       brokerId: 'broker-1',
-      brokerName: 'John Doe',
-      brokerEmail: 'john@test.com',
+      userName: 'John Doe',
+      userEmail: 'john@test.com',
       totalCalls: 500,
       dataproCalls: 300,
       verifydataCalls: 200,
@@ -116,8 +121,8 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     },
     {
       brokerId: 'broker-2',
-      brokerName: 'Jane Smith',
-      brokerEmail: 'jane@test.com',
+      userName: 'Jane Smith',
+      userEmail: 'jane@test.com',
       totalCalls: 300,
       dataproCalls: 200,
       verifydataCalls: 100,
@@ -125,7 +130,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       successRate: 94.5,
       lastActivity: new Date('2024-01-30'),
     },
-  ];
+  ] as unknown as BrokerUsage[];
 
   const mockCostTracking: CostTrackingData = {
     currentSpending: 125000,
@@ -156,7 +161,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
   beforeEach(() => {
     mockConnectionStatus = true; // Reset to connected state
-    vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue(mockUseAnalyticsDashboard);
+    vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue(mockUseAnalyticsDashboard as unknown as HookResult);
     vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
       connected: true,
       lastUpdate: new Date(),
@@ -230,7 +235,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -291,7 +296,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -310,7 +315,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         loading: true,
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -322,7 +327,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         loading: true,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -337,7 +342,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         error: new Error('Failed to fetch analytics data'),
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -350,7 +355,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         error: new Error('Network error'),
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -365,7 +370,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         error: new Error('Network error'),
         summary: null,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 

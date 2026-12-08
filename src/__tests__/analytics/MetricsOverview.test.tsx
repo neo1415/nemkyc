@@ -14,8 +14,8 @@ describe('MetricsOverview', () => {
     dataproCost: 50000,
     verifydataCalls: 500,
     verifydataCost: 75000,
-    periodStart: new Date('2024-01-01'),
-    periodEnd: new Date('2024-01-31'),
+    periodStart: '2024-01-01',
+    periodEnd: '2024-01-31',
     previousPeriodComparison: {
       callsChange: 12.5,
       costChange: -5.2,
@@ -120,8 +120,8 @@ describe('MetricsOverview', () => {
         dataproCost: 0,
         verifydataCalls: 0,
         verifydataCost: 0,
-        periodStart: new Date('2024-01-01'),
-        periodEnd: new Date('2024-01-31'),
+        periodStart: '2024-01-01',
+        periodEnd: '2024-01-31',
         previousPeriodComparison: {
           callsChange: 0,
           costChange: 0,

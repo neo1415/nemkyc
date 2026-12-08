@@ -12,8 +12,8 @@ import type { BrokerUsage } from '../../types/analytics';
 // Generator for BrokerUsage
 const brokerUsageArbitrary = fc.record({
   brokerId: fc.uuid(),
-  brokerName: fc.string({ minLength: 3, maxLength: 50 }),
-  brokerEmail: fc.emailAddress(),
+  userName: fc.string({ minLength: 3, maxLength: 50 }),
+  userEmail: fc.emailAddress(),
   totalCalls: fc.integer({ min: 0, max: 10000 }),
   dataproCalls: fc.integer({ min: 0, max: 5000 }),
   verifydataCalls: fc.integer({ min: 0, max: 5000 }),
@@ -229,8 +229,8 @@ describe('Broker Attribution Property Tests', () => {
           (calls, count) => {
             const brokers: BrokerUsage[] = Array.from({ length: count }, (_, i) => ({
               brokerId: `broker-${i}`,
-              brokerName: `Broker ${i}`,
-              brokerEmail: `broker${i}@example.com`,
+              userName: `Broker ${i}`,
+              userEmail: `broker${i}@example.com`,
               totalCalls: calls,
               dataproCalls: Math.floor(calls / 2),
               verifydataCalls: Math.floor(calls / 2),

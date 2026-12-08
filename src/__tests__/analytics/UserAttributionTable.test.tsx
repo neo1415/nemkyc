@@ -8,8 +8,8 @@ describe('UserAttributionTable', () => {
   const mockData: BrokerUsage[] = [
     {
       brokerId: 'broker-1',
-      brokerName: 'John Doe',
-      brokerEmail: 'john@example.com',
+      userName: 'John Doe',
+      userEmail: 'john@example.com',
       totalCalls: 500,
       dataproCalls: 300,
       verifydataCalls: 200,
@@ -19,8 +19,8 @@ describe('UserAttributionTable', () => {
     },
     {
       brokerId: 'broker-2',
-      brokerName: 'Jane Smith',
-      brokerEmail: 'jane@example.com',
+      userName: 'Jane Smith',
+      userEmail: 'jane@example.com',
       totalCalls: 300,
       dataproCalls: 150,
       verifydataCalls: 150,
@@ -30,8 +30,8 @@ describe('UserAttributionTable', () => {
     },
     {
       brokerId: 'broker-3',
-      brokerName: 'Bob Johnson',
-      brokerEmail: 'bob@example.com',
+      userName: 'Bob Johnson',
+      userEmail: 'bob@example.com',
       totalCalls: 1000, // Anomaly: 2x average
       dataproCalls: 600,
       verifydataCalls: 400,
@@ -164,8 +164,8 @@ describe('UserAttributionTable', () => {
   describe('Pagination', () => {
     const largeMockData: BrokerUsage[] = Array.from({ length: 25 }, (_, i) => ({
       brokerId: `broker-${i}`,
-      brokerName: `Broker ${i}`,
-      brokerEmail: `broker${i}@example.com`,
+      userName: `Broker ${i}`,
+      userEmail: `broker${i}@example.com`,
       totalCalls: 100 + i,
       dataproCalls: 50 + i,
       verifydataCalls: 50,
@@ -223,8 +223,8 @@ describe('UserAttributionTable', () => {
       const anomalyData: BrokerUsage[] = [
         {
           brokerId: 'broker-1',
-          brokerName: 'Normal Broker',
-          brokerEmail: 'normal@example.com',
+          userName: 'Normal Broker',
+          userEmail: 'normal@example.com',
           totalCalls: 100,
           dataproCalls: 50,
           verifydataCalls: 50,
@@ -234,8 +234,8 @@ describe('UserAttributionTable', () => {
         },
         {
           brokerId: 'broker-2',
-          brokerName: 'Anomaly Broker',
-          brokerEmail: 'anomaly@example.com',
+          userName: 'Anomaly Broker',
+          userEmail: 'anomaly@example.com',
           totalCalls: 1000, // 10x the other broker
           dataproCalls: 500,
           verifydataCalls: 500,
