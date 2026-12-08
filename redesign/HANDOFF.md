@@ -108,8 +108,8 @@ Checks to run before every commit:
 
 | Command | Expected today |
 | --- | --- |
-| `npm run -s test:critical` | 50 files, 730 tests pass. |
-| `cd apps/backend && npm test` | 165 pass. |
+| `npm run -s test:critical` | 51 files, 738 tests pass. |
+| `cd apps/backend && npm test` | 170 pass. |
 | `npx tsc --noEmit -p tsconfig.app.json` | 0 errors. Test files are excluded (they carry about 1,265 type errors, mostly loose mocks; see to-do). Before 2026-12-08 this check stopped at syntax errors in one test file and hid every real error. |
 | The CAC test files (full `npx vitest run`) | 18–19 CAC test files were already failing before this work, and `encryptionService.test.ts` has 4 old failures. To tell old failures from new ones, `git stash` your change and compare the list of failing files. |
 | End-to-end and screenshot scripts | See `redesign/tools/e2e/README.md`. `critical-fixes.cjs` must stay 16/16. |
@@ -191,7 +191,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    use up a try. `IdentityListsDashboard` is now "Customer lists" (tabs People / Companies, one
    line per list: "x of y confirmed"); the upload dialog opens by itself only for a broker with no
    lists. List counters are now recounted from the entries after every change
-   (`server-utils/identityListCounts.cjs`; they used to drift). Left: the remediation batch screens.
+   (`server-utils/identityListCounts.cjs`; they used to drift). Remediation: see "Remediation batches" below.
 2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
@@ -209,7 +209,7 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
 7. **Done: saved drafts for the 37 customer forms.** See "Saved drafts" below.
    **Open:** support tickets that email the super admins, email templates, and moving forms onto
    the Form CMS one at a time (with the parity check).
-8. **Open, in this order:** type the test files; remediation batch screens;
+8. **Open, in this order:** type the test files (agent on `wip/test-types`);
    support tickets; email templates; forms onto the Form CMS; AN-*; Medium/Low.
 9. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
@@ -234,6 +234,29 @@ from one module (`apps/backend/server-utils/usageMetrics.cjs`) and the dashboard
   keys (no back-fill, no data rewrite).
 - Existing `createdAt` strings are not migrated. `apps/backend/scripts/report-date-formats.cjs`
   is a dry run that reports them (emulator only unless `--allow-production`).
+
+### Remediation batches (`/admin/remediation`)
+
+Redesigned like Customer lists: one line per batch ("3 of 9 confirmed · 1 needs review"); a batch
+page with filter chips by plain status, one status line and one action per customer, and a review
+dialog that compares the two names. Screenshots: `redesign/screens/new/remediation/`. Bugs fixed:
+
+- Counters are recounted from the records (approved/rejected used to drop out of every counter).
+- A review note was never saved (the dialog read the comment before it was set). Now saved.
+- "Resend" made a new link but never emailed it, while the page said "Link resent". Send new link
+  now makes the link and emails it; it also gives 3 fresh tries (a customer who used all three got
+  a link that was refused at once).
+- "Delete" left the batch in the list and its emailed links working. Deleted batches are hidden
+  (kept as `cancelled` for the audit trail) and their open links expire.
+- The public link sent the full name and policy number; now first name and last four (S-18).
+- Emailing customers (one batch, or "not sent yet") asks first; a 4th email to one person asks again.
+
+Not changed, **ask the owner**: remediation checks people with Paystack's BVN lookup
+(`/bank/resolve_bvn`) and companies with Paystack's CAC lookup, not the NIN/CAC provider the rest
+of the app uses; it ignores `MOCK_IDENTITY_PROVIDERS`, a provider outage uses up a try (fixed for
+identity lists, not here), and the whole registry answer is stored on the record. Moving it onto
+the identity-list provider (or retiring remediation in favour of identity lists) is a product call.
+The pages are not in the sidebar (open `/admin/remediation` directly).
 
 ### Saved drafts (branch `wip/drafts`)
 

@@ -85,6 +85,16 @@ const counts = async (batchId) => {
   check('S-18 the link shows the policy by its last four characters', openBody.record?.policyEnding === String(tag).slice(-4) && !shown.includes(`POL/R/${tag}`));
   check('the link reports three tries left after a resend', openBody.record?.attemptsRemaining === 3);
 
+  // Deleting a batch hides it and stops the links already sent.
+  const waiting = await record('email_sent');
+  const waitingToken = (await waiting.get()).data().token;
+  r = await api('DELETE', `/api/remediation/batches/${batchId}`, token);
+  check('staff can delete a batch', r.status === 200, String(r.status));
+  const listed = await api('GET', '/api/remediation/batches', token);
+  check('a deleted batch is no longer listed', listed.status === 200 && !(listed.body.batches || []).some((b) => b.id === batchId));
+  const dead = await (await fetch(`${API}/api/remediation/verify/${waitingToken}`, { headers: { Origin: ORIGIN } })).json().catch(() => ({}));
+  check("a deleted batch's links stop working", dead.valid === false && dead.expired === true, JSON.stringify(dead).slice(0, 100));
+
   const passed = results.filter(Boolean).length;
   console.log(`\n${passed}/${results.length} passed`);
   process.exit(passed === results.length ? 0 : 1);

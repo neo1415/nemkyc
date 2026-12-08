@@ -1,324 +1,112 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
   Box,
-  Typography,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   TextField,
-  LinearProgress,
-  Chip,
-  Divider,
+  Typography,
 } from '@mui/material';
-import { CheckCircle, Cancel } from '@mui/icons-material';
 import type { RemediationRecord } from '@/types/remediation';
 
 interface RecordReviewDialogProps {
   record: RemediationRecord | null;
   open: boolean;
   onClose: () => void;
-  onApprove: (comment: string) => void;
-  onReject: (comment: string) => void;
+  /** Called with the comment as typed; the parent saves it. May return a promise. */
+  onApprove: (comment: string) => unknown;
+  onReject: (comment: string) => unknown;
+}
+
+/** The name the registry returned, from whichever fields the provider used. */
+export function recordName(response: Record<string, unknown> | undefined): string | null {
+  if (!response) return null;
+  const text = (key: string) => (typeof response[key] === 'string' && response[key] ? String(response[key]) : '');
+  const joined = (...keys: string[]) => keys.map(text).filter(Boolean).join(' ');
+  return text('name') || text('fullName') || text('companyName') || text('company_name')
+    || joined('firstName', 'middleName', 'lastName') || joined('first_name', 'middle_name', 'last_name') || null;
 }
 
 /**
- * Dialog for reviewing flagged remediation records that need manual approval.
- * Displays submitted vs existing data side-by-side with name match score visualization.
- * Requirements: 5.4, 5.5
+ * A customer's number was found, but the name on the record is not close enough to the name on
+ * the policy to confirm it automatically. Staff compare the two and decide.
  */
-const RecordReviewDialog: React.FC<RecordReviewDialogProps> = ({
-  record,
-  open,
-  onClose,
-  onApprove,
-  onReject,
-}) => {
+const RecordReviewDialog: React.FC<RecordReviewDialogProps> = ({ record, open, onClose, onApprove, onReject }) => {
   const [comment, setComment] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saving, setSaving] = useState<'approve' | 'reject' | null>(null);
 
-  const handleClose = () => {
-    setComment('');
-    setIsSubmitting(false);
-    onClose();
-  };
-
-  const handleApprove = async () => {
-    setIsSubmitting(true);
-    try {
-      await onApprove(comment);
-      setComment('');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleReject = async () => {
-    setIsSubmitting(true);
-    try {
-      await onReject(comment);
-      setComment('');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Get the verified name from the verification response
-  const getVerifiedName = (): string => {
-    if (!record?.verificationResponse) return 'N/A';
-    const response = record.verificationResponse as Record<string, unknown>;
-    
-    // Try different possible field names for the verified name
-    if (typeof response.name === 'string') return response.name;
-    if (typeof response.fullName === 'string') return response.fullName;
-    if (typeof response.first_name === 'string' && typeof response.last_name === 'string') {
-      return `${response.first_name} ${response.last_name}`;
-    }
-    if (typeof response.firstName === 'string' && typeof response.lastName === 'string') {
-      return `${response.firstName} ${response.lastName}`;
-    }
-    
-    return 'N/A';
-  };
-
-  // Get match score color based on threshold
-  const getMatchScoreColor = (score: number): 'success' | 'warning' | 'error' => {
-    if (score >= 80) return 'success';
-    if (score >= 60) return 'warning';
-    return 'error';
-  };
-
-  // Get match score text color
-  const getMatchScoreTextColor = (score: number): string => {
-    if (score >= 80) return '#2e7d32'; // green
-    if (score >= 60) return '#ed6c02'; // orange
-    return '#d32f2f'; // red
-  };
+  useEffect(() => {
+    if (open) setComment('');
+  }, [open, record?.id]);
 
   if (!record) return null;
 
+  const decide = async (decision: 'approve' | 'reject') => {
+    setSaving(decision);
+    try {
+      await (decision === 'approve' ? onApprove(comment) : onReject(comment));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const onRecord = recordName(record.verificationResponse) || record.submittedCompanyName || null;
+  const onPolicy = record.existingName || record.customerName;
+  const score = typeof record.nameMatchScore === 'number' ? record.nameMatchScore : null;
+  const numberLabel = record.identityType === 'corporate' ? 'CAC number' : 'NIN';
+
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      maxWidth="md"
-      fullWidth
-      PaperProps={{
-        sx: { borderRadius: 2 }
-      }}
-    >
-      <DialogTitle sx={{ pb: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography variant="h6">Review Record</Typography>
-          <Chip
-            label={record.status?.replace(/_/g, ' ') || 'review required'}
-            color="warning"
-            size="small"
-          />
-        </Box>
-      </DialogTitle>
-      
-      <DialogContent dividers>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {/* Customer Information Section */}
-          <Box>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom sx={{ fontWeight: 600 }}>
-              Customer Information
-            </Typography>
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, 
-              gap: 2,
-              p: 2,
-              bgcolor: 'grey.50',
-              borderRadius: 1
-            }}>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Customer Name
-                </Typography>
-                <Typography fontWeight="medium">{record.customerName}</Typography>
-              </Box>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Email
-                </Typography>
-                <Typography fontWeight="medium">{record.email}</Typography>
-              </Box>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Policy Number
-                </Typography>
-                <Typography fontWeight="medium">{record.policyNumber}</Typography>
-              </Box>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Broker
-                </Typography>
-                <Typography fontWeight="medium">{record.brokerName}</Typography>
-              </Box>
-              <Box>
-                <Typography variant="caption" color="text.secondary">
-                  Identity Type
-                </Typography>
-                <Chip 
-                  label={record.identityType} 
-                  size="small" 
-                  color={record.identityType === 'corporate' ? 'primary' : 'default'}
-                />
-              </Box>
-              {record.submittedIdentityNumber && (
-                <Box>
-                  <Typography variant="caption" color="text.secondary">
-                    Submitted {record.identityType === 'corporate' ? 'CAC Number' : 'NIN/BVN'}
-                  </Typography>
-                  <Typography fontWeight="medium">{record.submittedIdentityNumber}</Typography>
-                </Box>
-              )}
-            </Box>
-          </Box>
+    <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="sm" fullWidth>
+      <DialogTitle sx={{ pb: 0.5 }}>Does this name belong to {record.customerName}?</DialogTitle>
+      <DialogContent>
+        <Typography color="text.secondary" sx={{ mb: 2 }}>
+          The {numberLabel} the customer typed was found, but the name on the record is
+          {score === null ? ' different from' : ` only ${score}% similar to`} the name on the policy.
+        </Typography>
 
-          <Divider />
-
-          {/* Name Comparison Section - Side by Side */}
-          <Box>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom sx={{ fontWeight: 600 }}>
-              Name Comparison
-            </Typography>
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, 
-              gap: 2 
-            }}>
-              {/* Existing Name */}
-              <Box sx={{ 
-                p: 2, 
-                bgcolor: 'grey.100', 
-                borderRadius: 1,
-                border: '1px solid',
-                borderColor: 'grey.300'
-              }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                  Existing Name (from upload)
-                </Typography>
-                <Typography variant="h6" fontWeight="bold">
-                  {record.existingName || record.customerName}
-                </Typography>
-              </Box>
-              
-              {/* Verified Name */}
-              <Box sx={{ 
-                p: 2, 
-                bgcolor: 'primary.light', 
-                borderRadius: 1,
-                color: 'primary.contrastText',
-                border: '1px solid',
-                borderColor: 'primary.main'
-              }}>
-                <Typography variant="caption" sx={{ display: 'block', mb: 0.5, opacity: 0.9 }}>
-                  Verified Name (from ID verification)
-                </Typography>
-                <Typography variant="h6" fontWeight="bold">
-                  {getVerifiedName()}
-                </Typography>
-              </Box>
-            </Box>
-          </Box>
-
-          {/* Match Score Visualization */}
-          {record.nameMatchScore !== undefined && record.nameMatchScore !== null && (
-            <Box sx={{ textAlign: 'center', py: 2 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                Name Match Score
-              </Typography>
-              
-              {/* Score Display */}
-              <Typography
-                variant="h2"
-                sx={{
-                  fontWeight: 'bold',
-                  color: getMatchScoreTextColor(record.nameMatchScore),
-                  mb: 1
-                }}
-              >
-                {record.nameMatchScore}%
-              </Typography>
-              
-              {/* Progress Bar */}
-              <Box sx={{ width: '100%', maxWidth: 400, mx: 'auto', mb: 1 }}>
-                <LinearProgress
-                  variant="determinate"
-                  value={record.nameMatchScore}
-                  color={getMatchScoreColor(record.nameMatchScore)}
-                  sx={{ 
-                    height: 10, 
-                    borderRadius: 5,
-                    bgcolor: 'grey.200'
-                  }}
-                />
-              </Box>
-              
-              {/* Threshold Indicator */}
-              <Typography variant="body2" color="text.secondary">
-                {record.nameMatchScore >= 80 
-                  ? '✓ Above 80% threshold - Auto-approval eligible'
-                  : record.nameMatchScore >= 60
-                  ? '⚠ Between 60-80% - Manual review recommended'
-                  : '✗ Below 60% - Significant mismatch detected'}
-              </Typography>
-            </Box>
+        <Box component="dl" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '150px 1fr' }, columnGap: 2, rowGap: { xs: 0.25, sm: 1.25 }, m: 0, mb: 2 }}>
+          <Typography component="dt" color="text.secondary">Name on the policy</Typography>
+          <Typography component="dd" sx={{ m: 0, mb: { xs: 1, sm: 0 }, fontWeight: 600, overflowWrap: 'anywhere' }}>{onPolicy}</Typography>
+          <Typography component="dt" color="text.secondary">Name on the {numberLabel}</Typography>
+          <Typography component="dd" sx={{ m: 0, mb: { xs: 1, sm: 0 }, fontWeight: 600, overflowWrap: 'anywhere' }}>{onRecord || 'Not returned by the registry'}</Typography>
+          {record.submittedIdentityNumber && (
+            <>
+              <Typography component="dt" color="text.secondary">{numberLabel} typed</Typography>
+              <Typography component="dd" sx={{ m: 0, mb: { xs: 1, sm: 0 } }}>{record.submittedIdentityNumber}</Typography>
+            </>
           )}
-
-          <Divider />
-
-          {/* Review Comment */}
-          <Box>
-            <Typography variant="subtitle2" color="text.secondary" gutterBottom sx={{ fontWeight: 600 }}>
-              Review Comment
-            </Typography>
-            <TextField
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              multiline
-              rows={3}
-              fullWidth
-              placeholder="Add a comment explaining your decision (optional)..."
-              disabled={isSubmitting}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  bgcolor: 'background.paper'
-                }
-              }}
-            />
-          </Box>
+          <Typography component="dt" color="text.secondary">Policy</Typography>
+          <Typography component="dd" sx={{ m: 0, overflowWrap: 'anywhere' }}>
+            {[record.policyNumber, record.brokerName && record.brokerName !== 'Direct' ? record.brokerName : null].filter(Boolean).join(' · ')}
+          </Typography>
         </Box>
+
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Approve if it is the same person (a nickname, a missing middle name, a spelling difference).
+          Reject if it is someone else; you can then send the customer a new link.
+        </Typography>
+        <TextField
+          label="Note for the audit log (optional)"
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
+          multiline
+          minRows={2}
+          fullWidth
+          disabled={Boolean(saving)}
+        />
       </DialogContent>
-      
-      <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-        <Button
-          onClick={handleClose}
-          disabled={isSubmitting}
-        >
-          Cancel
+      <DialogActions sx={{ px: 3, pb: 2, gap: 1, flexWrap: 'wrap' }}>
+        <Button onClick={onClose} disabled={Boolean(saving)} sx={{ textTransform: 'none', mr: 'auto' }}>Cancel</Button>
+        <Button variant="outlined" color="error" onClick={() => decide('reject')} disabled={Boolean(saving)} sx={{ textTransform: 'none' }}>
+          {saving === 'reject' ? 'Saving…' : 'Reject: someone else'}
         </Button>
         <Button
-          variant="contained"
-          color="error"
-          startIcon={<Cancel />}
-          onClick={handleReject}
-          disabled={isSubmitting}
+          variant="contained" onClick={() => decide('approve')} disabled={Boolean(saving)}
+          sx={{ bgcolor: '#800020', '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}
         >
-          Reject
-        </Button>
-        <Button
-          variant="contained"
-          color="success"
-          startIcon={<CheckCircle />}
-          onClick={handleApprove}
-          disabled={isSubmitting}
-        >
-          Approve
+          {saving === 'approve' ? 'Saving…' : 'Approve: same person'}
         </Button>
       </DialogActions>
     </Dialog>

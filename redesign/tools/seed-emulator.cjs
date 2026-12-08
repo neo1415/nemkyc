@@ -471,7 +471,7 @@ async function seedRemediation(users) {
       const st = s.mode === 'pending' ? 'pending' : ['verified', 'verified', 'email_sent', 'review_required', 'verification_failed', 'approved', 'rejected', 'link_expired', 'email_sent'][k++ % 9];
       const upd = { status: st, createdAt: Timestamp.fromDate(created), updatedAt: Timestamp.fromDate(daysAgo(Math.max(0, s.age - int(1, 5)))) };
       if (st !== 'pending') { upd.emailSentAt = Timestamp.fromDate(daysAgo(Math.max(0, s.age - 1))); upd.tokenExpiresAt = Timestamp.fromDate(new Date(NOW + (st === 'link_expired' ? -2 : 5) * DAY)); }
-      if (['verified', 'approved', 'review_required', 'rejected'].includes(st)) Object.assign(upd, { submittedIdentityNumber: '0000*******', verifiedAt: Timestamp.fromDate(daysAgo(Math.max(0, s.age - 3))), nameMatchScore: st === 'review_required' ? 62 : st === 'rejected' ? 41 : int(88, 100), verificationResponse: { source: 'mock', note: 'FAKE provider response' } });
+      if (['verified', 'approved', 'review_required', 'rejected'].includes(st)) Object.assign(upd, { submittedIdentityNumber: '0000*******', verifiedAt: Timestamp.fromDate(daysAgo(Math.max(0, s.age - 3))), nameMatchScore: st === 'review_required' ? 62 : st === 'rejected' ? 41 : int(88, 100), verificationResponse: registryName(d.data().customerName, st) });
       if (['approved', 'rejected'].includes(st)) Object.assign(upd, { reviewedBy: users.compliance.uid, reviewedAt: Timestamp.fromDate(daysAgo(Math.max(0, s.age - 4))), reviewComment: st === 'approved' ? 'Minor spelling difference, approved (TEST).' : 'Different person on NIN record (TEST).' });
       if (st === 'verification_failed') Object.assign(upd, { verificationAttempts: 2, lastAttemptError: 'NIN not found (TEST)' });
       if (st === 'email_sent' && !remediationToken && d.data().identityType === 'individual') remediationToken = d.data().token;
@@ -485,6 +485,16 @@ async function seedRemediation(users) {
     out.push({ id: res.batchId, name: s.name, status: s.mode });
   }
   return { batches: out, remediationToken };
+}
+
+/** A fake registry answer in the shape the server stores (first/middle/last name). A review or a
+ *  rejection gets a name that differs from the policy, as in real life. */
+function registryName(customerName, status) {
+  const [first = 'Test', ...rest] = String(customerName || '').replace(/ \(TEST\)$/, '').split(' ');
+  const last = rest.join(' ') || 'Customer';
+  if (status === 'review_required') return { first_name: first, middle_name: 'Adewale', last_name: `${last}-Bello`, source: 'mock', note: 'FAKE provider response' };
+  if (status === 'rejected') return { first_name: 'Chinedu', last_name: 'Eze', source: 'mock', note: 'FAKE provider response' };
+  return { first_name: first, last_name: last, source: 'mock', note: 'FAKE provider response' };
 }
 
 async function main() {

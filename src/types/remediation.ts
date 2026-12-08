@@ -525,6 +525,10 @@ export interface BatchSummary extends ListSummary {
   status: RemediationBatchStatus;
   /** The remediation API sends the record count as `totalRecords`. */
   totalRecords: number;
+  reviewRequiredCount?: number;
+  emailSentCount?: number;
+  /** How many days an emailed link works. */
+  expirationDays?: number;
 }
 
 export interface PublicRecordInfo extends PublicEntryInfo {

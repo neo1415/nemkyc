@@ -33,7 +33,8 @@ app.get('/api/remediation/batches', requireAuth, requireAdmin, async (req, res) 
       .orderBy('createdAt', 'desc')
       .get();
     
-    const batches = batchesSnapshot.docs.map(doc => {
+    // Deleted batches are kept (marked cancelled) for the audit trail but not listed.
+    const batches = batchesSnapshot.docs.filter(doc => doc.data().status !== 'cancelled').map(doc => {
       const data = doc.data();
       const totalRecords = data.totalRecords || 0;
       const verifiedCount = data.verifiedCount || 0;
@@ -285,6 +286,19 @@ app.delete('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async
       deletedBy: req.user.uid,
       deletedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    // Links already emailed must stop working: expire every link that is still open.
+    const openRecords = await db.collection('remediation-records')
+      .where('batchId', '==', batchId)
+      .where('status', 'in', ['pending', 'email_sent', 'email_failed', 'link_expired', 'verification_failed'])
+      .get();
+    for (let i = 0; i < openRecords.docs.length; i += 400) {
+      const writes = db.batch();
+      for (const doc of openRecords.docs.slice(i, i + 400)) {
+        writes.update(doc.ref, { tokenExpiresAt: admin.firestore.Timestamp.now() });
+      }
+      await writes.commit();
+    }
     
     // Create audit log
     await createAuditLog(

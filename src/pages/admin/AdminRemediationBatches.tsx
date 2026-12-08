@@ -1,72 +1,63 @@
-import React, { useState, useEffect } from 'react';
-import {
-  DataGrid,
-  GridColDef,
-  GridToolbar,
-  GridActionsCellItem,
-  GridRowParams,
-} from '@mui/x-data-grid';
-import {
-  ThemeProvider,
-  createTheme,
-  Box,
-  Typography,
-  Chip,
-  Button,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  CircularProgress,
-  Alert,
-} from '@mui/material';
-import {
-  Visibility,
-  Delete,
-  Download,
-  Send,
-  Add,
-  Refresh,
-  History,
-} from '@mui/icons-material';
-import { useAuth } from '@/contexts/AuthContext';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  IconButton,
+  Menu,
+  MenuItem,
+  Typography,
+} from '@mui/material';
+import { Add as AddIcon, MoreVert as MoreIcon, Refresh as RefreshIcon } from '@mui/icons-material';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { Card, CardContent } from '@/components/ui/card';
-import { FileText, CheckCircle, Clock, AlertTriangle, XCircle } from 'lucide-react';
-import type {
-  BatchSummary,
-  RemediationBatchStatus,
-} from '@/types/remediation';
+import type { BatchSummary } from '@/types/remediation';
 import BatchUploadDialog from '@/components/remediation/BatchUploadDialog';
-import { toDateSafe } from '@/utils/toDateSafe';
+import { batchesSummary, describeBatch } from '@/components/remediation/recordStatus';
+import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStatus';
 
-// Custom theme with burgundy and gold (matching existing admin tables)
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+const BURGUNDY = '#800020';
 
+type Confirm = { kind: 'send' | 'delete'; batch: BatchSummary } | null;
+
+/**
+ * Remediation batches: customers whose NIN or CAC number is missing or wrong on their policy.
+ * One line per batch, in the same plain style as Customer lists.
+ */
 const AdminRemediationBatches: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [batches, setBatches] = useState<BatchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedBatchId, setSelectedBatchId] = useState<string | null>(null);
-  const [sendingEmails, setSendingEmails] = useState<string | null>(null);
-  const [exporting, setExporting] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [menu, setMenu] = useState<{ anchor: HTMLElement; batch: BatchSummary } | null>(null);
+  const [confirm, setConfirm] = useState<Confirm>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const fetchBatches = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API_BASE_URL}/api/remediation/batches`, { credentials: 'include' });
+      if (!response.ok) throw new Error(String(response.status));
+      const data = await response.json();
+      setBatches(data.batches || []);
+    } catch (err) {
+      console.error('Error fetching batches:', err);
+      setError('Could not load the batches. Check your connection and press Refresh.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!user || !isAdmin()) {
@@ -74,508 +65,250 @@ const AdminRemediationBatches: React.FC = () => {
       return;
     }
     fetchBatches();
-  }, [user, isAdmin, navigate]);
+  }, [user, isAdmin, navigate, fetchBatches]);
 
-  const fetchBatches = async () => {
+  const sendEmails = async (batch: BatchSummary) => {
+    setBusy(batch.id);
     try {
-      setLoading(true);
-      setError(null);
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-      const response = await fetch(`${API_BASE_URL}/api/remediation/batches`, {
-        credentials: 'include',
+      const response = await fetch(`${API_BASE_URL}/api/remediation/batches/${batch.id}/send-emails`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch batches');
-      }
-
-      const data = await response.json();
-      setBatches(data.batches || []);
-    } catch (err) {
-      console.error('Error fetching batches:', err);
-      setError('Failed to load remediation batches');
-      toast({
-        title: 'Error',
-        description: 'Failed to load remediation batches',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleViewRecords = (batchId: string) => {
-    navigate(`/admin/remediation/${batchId}`);
-  };
-
-  const handleSendEmails = async (batchId: string) => {
-    try {
-      setSendingEmails(batchId);
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-      const response = await fetch(
-        `${API_BASE_URL}/api/remediation/batches/${batchId}/send-emails`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to send emails');
-      }
-
+      if (!response.ok) throw new Error(String(response.status));
       const result = await response.json();
       toast({
-        title: 'Emails Sent',
-        description: `Successfully sent ${result.sent} emails. ${result.failed} failed.`,
+        title: `${result.sent} ${result.sent === 1 ? 'email' : 'emails'} sent`,
+        description: result.failed ? `${result.failed} did not send. Open the batch to see which.` : undefined,
       });
-      fetchBatches(); // Refresh data
+      fetchBatches();
     } catch (err) {
       console.error('Error sending emails:', err);
-      toast({
-        title: 'Error',
-        description: 'Failed to send emails',
-        variant: 'destructive',
-      });
+      toast({ title: 'The emails were not sent', description: 'Nothing was sent. Try again.', variant: 'destructive' });
     } finally {
-      setSendingEmails(null);
+      setBusy(null);
     }
   };
 
-  const handleExport = async (batchId: string) => {
+  const exportBatch = async (batch: BatchSummary) => {
+    setBusy(batch.id);
     try {
-      setExporting(batchId);
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-      const response = await fetch(
-        `${API_BASE_URL}/api/remediation/batches/${batchId}/export`,
-        {
-          credentials: 'include',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to export batch');
-      }
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
+      const response = await fetch(`${API_BASE_URL}/api/remediation/batches/${batch.id}/export`, { credentials: 'include' });
+      if (!response.ok) throw new Error(String(response.status));
+      const url = window.URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
-      link.download = `remediation-batch-${batchId}.csv`;
+      link.download = `${batch.name || 'remediation-batch'}.csv`.replace(/[^\w.\- ]+/g, '');
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
+      link.remove();
       window.URL.revokeObjectURL(url);
-
-      toast({
-        title: 'Export Complete',
-        description: 'Batch data exported successfully',
-      });
     } catch (err) {
       console.error('Error exporting batch:', err);
-      toast({
-        title: 'Error',
-        description: 'Failed to export batch',
-        variant: 'destructive',
-      });
+      toast({ title: 'The download did not start', description: 'Try again.', variant: 'destructive' });
     } finally {
-      setExporting(null);
+      setBusy(null);
     }
   };
 
-  const handleDeleteClick = (batchId: string) => {
-    setSelectedBatchId(batchId);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!selectedBatchId) return;
-
+  const deleteBatch = async (batch: BatchSummary) => {
+    setBusy(batch.id);
     try {
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-      const response = await fetch(
-        `${API_BASE_URL}/api/remediation/batches/${selectedBatchId}`,
-        {
-          method: 'DELETE',
-          credentials: 'include',
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error('Failed to delete batch');
-      }
-
-      setBatches(batches.filter((b) => b.id !== selectedBatchId));
-      toast({
-        title: 'Batch Deleted',
-        description: 'Remediation batch deleted successfully',
-      });
+      const response = await fetch(`${API_BASE_URL}/api/remediation/batches/${batch.id}`, { method: 'DELETE', credentials: 'include' });
+      if (!response.ok) throw new Error(String(response.status));
+      setBatches((current) => current.filter((b) => b.id !== batch.id));
+      toast({ title: `"${batch.name}" deleted` });
     } catch (err) {
       console.error('Error deleting batch:', err);
-      toast({
-        title: 'Error',
-        description: 'Failed to delete batch',
-        variant: 'destructive',
-      });
+      toast({ title: 'The batch was not deleted', description: 'Try again.', variant: 'destructive' });
     } finally {
-      setDeleteDialogOpen(false);
-      setSelectedBatchId(null);
+      setBusy(null);
     }
   };
 
-  const handleUploadSuccess = (batchId: string) => {
-    setUploadDialogOpen(false);
-    fetchBatches();
-    toast({
-      title: 'Batch Created',
-      description: 'Remediation batch created successfully',
-    });
+  const onConfirm = () => {
+    if (!confirm) return;
+    const { kind, batch } = confirm;
+    setConfirm(null);
+    if (kind === 'send') sendEmails(batch);
+    else deleteBatch(batch);
   };
-
-  const getStatusColor = (status: RemediationBatchStatus) => {
-    switch (status) {
-      case 'pending':
-        return 'warning';
-      case 'in_progress':
-        return 'info';
-      case 'completed':
-        return 'success';
-      case 'cancelled':
-        return 'error';
-      default:
-        return 'default';
-    }
-  };
-
-  const formatDate = (date: unknown) => {
-    const d = toDateSafe(date);
-    if (!d) return 'N/A';
-    return d.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-    });
-  };
-
-  // Calculate summary statistics
-  const stats = {
-    total: batches.length,
-    pending: batches.filter((b) => b.status === 'pending').length,
-    inProgress: batches.filter((b) => b.status === 'in_progress').length,
-    completed: batches.filter((b) => b.status === 'completed').length,
-    totalRecords: batches.reduce((sum, b) => sum + b.totalRecords, 0),
-    totalVerified: batches.reduce((sum, b) => sum + b.verifiedCount, 0),
-  };
-
-  const columns: GridColDef[] = [
-    {
-      field: 'actions',
-      headerName: 'Actions',
-      width: 200,
-      type: 'actions',
-      getActions: (params: GridRowParams) => [
-        <GridActionsCellItem
-          key="view"
-          icon={<Visibility />}
-          label="View Records"
-          onClick={() => handleViewRecords(params.id as string)}
-        />,
-        <GridActionsCellItem
-          key="send"
-          icon={
-            sendingEmails === params.id ? (
-              <CircularProgress size={20} />
-            ) : (
-              <Send />
-            )
-          }
-          label="Send Emails"
-          onClick={() => handleSendEmails(params.id as string)}
-          disabled={sendingEmails === params.id || params.row.status === 'completed'}
-        />,
-        <GridActionsCellItem
-          key="export"
-          icon={
-            exporting === params.id ? (
-              <CircularProgress size={20} />
-            ) : (
-              <Download />
-            )
-          }
-          label="Export"
-          onClick={() => handleExport(params.id as string)}
-          disabled={exporting === params.id}
-        />,
-        <GridActionsCellItem
-          key="delete"
-          icon={<Delete />}
-          label="Delete"
-          onClick={() => handleDeleteClick(params.id as string)}
-        />,
-      ],
-    },
-    {
-      field: 'name',
-      headerName: 'Batch Name',
-      width: 200,
-      flex: 1,
-    },
-    {
-      field: 'status',
-      headerName: 'Status',
-      width: 130,
-      renderCell: (params) => (
-        <Chip
-          label={params.value?.replace('_', ' ') || 'pending'}
-          color={getStatusColor(params.value)}
-          size="small"
-        />
-      ),
-    },
-    {
-      field: 'progress',
-      headerName: 'Progress',
-      width: 120,
-      renderCell: (params) => (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Box
-            sx={{
-              width: 60,
-              height: 8,
-              bgcolor: 'grey.200',
-              borderRadius: 1,
-              overflow: 'hidden',
-            }}
-          >
-            <Box
-              sx={{
-                width: `${params.value || 0}%`,
-                height: '100%',
-                bgcolor: 'primary.main',
-              }}
-            />
-          </Box>
-          <Typography variant="body2">{params.value || 0}%</Typography>
-        </Box>
-      ),
-    },
-    {
-      field: 'totalRecords',
-      headerName: 'Total Records',
-      width: 120,
-      type: 'number',
-    },
-    {
-      field: 'verifiedCount',
-      headerName: 'Verified',
-      width: 100,
-      type: 'number',
-    },
-    {
-      field: 'pendingCount',
-      headerName: 'Pending',
-      width: 100,
-      type: 'number',
-    },
-    {
-      field: 'createdAt',
-      headerName: 'Created',
-      width: 120,
-      valueFormatter: (params) => formatDate(params),
-    },
-  ];
 
   if (!user || !isAdmin()) return null;
 
   return (
-    <ThemeProvider theme={theme}>
-      <Box sx={{ p: 3 }}>
-        {/* Header */}
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            mb: 3,
-          }}
-        >
-          <div>
-            <Typography variant="h4" gutterBottom>
-              Identity Remediation
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Manage customer identity verification batches
-            </Typography>
-          </div>
-          <Box sx={{ display: 'flex', gap: 2 }}>
-            <Button
-              variant="outlined"
-              startIcon={<History />}
-              onClick={() => navigate('/admin/remediation/audit-logs')}
-            >
-              Audit Logs
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={fetchBatches}
-              disabled={loading}
-            >
-              Refresh
-            </Button>
-            <Button
-              variant="contained"
-              startIcon={<Add />}
-              onClick={() => setUploadDialogOpen(true)}
-            >
-              New Batch
-            </Button>
-          </Box>
+    <Box sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.6rem', sm: '2rem' } }}>
+            Remediation batches
+          </Typography>
+          <Typography color="text.secondary" sx={{ mt: 0.5, maxWidth: 640 }}>
+            Customers whose NIN or CAC number is missing or wrong on their policy. Upload a batch, email
+            each customer a link, then review the names that don't match exactly.
+          </Typography>
         </Box>
-
-        {/* Summary Statistics Cards */}
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          <Card className="flex-1 min-w-[180px]">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Total Batches</p>
-                  <p className="text-2xl font-bold">{stats.total}</p>
-                </div>
-                <FileText className="h-8 w-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="flex-1 min-w-[180px]">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Pending</p>
-                  <p className="text-2xl font-bold text-yellow-600">
-                    {stats.pending}
-                  </p>
-                </div>
-                <Clock className="h-8 w-8 text-yellow-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="flex-1 min-w-[180px]">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">In Progress</p>
-                  <p className="text-2xl font-bold text-blue-600">
-                    {stats.inProgress}
-                  </p>
-                </div>
-                <AlertTriangle className="h-8 w-8 text-blue-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="flex-1 min-w-[180px]">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Completed</p>
-                  <p className="text-2xl font-bold text-green-600">
-                    {stats.completed}
-                  </p>
-                </div>
-                <CheckCircle className="h-8 w-8 text-green-600" />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="flex-1 min-w-[180px]">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600">Total Verified</p>
-                  <p className="text-2xl font-bold text-purple-600">
-                    {stats.totalVerified} / {stats.totalRecords}
-                  </p>
-                </div>
-                <CheckCircle className="h-8 w-8 text-purple-600" />
-              </div>
-            </CardContent>
-          </Card>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Button onClick={() => navigate('/admin/remediation/audit-logs')} sx={{ textTransform: 'none', color: 'text.secondary' }}>
+            Audit log
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setUploadOpen(true)}
+            sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none', fontWeight: 600 }}
+          >
+            New batch
+          </Button>
         </Box>
-
-        {/* Error Alert */}
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-
-        {/* Data Grid */}
-        <Box sx={{ height: 600, width: '100%', bgcolor: 'background.paper' }}>
-          <DataGrid
-            rows={batches}
-            columns={columns}
-            loading={loading}
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 500 },
-              },
-            }}
-            pageSizeOptions={[10, 25, 50, 100]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-              sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] },
-            }}
-            disableRowSelectionOnClick
-            getRowId={(row) => row.id}
-          />
-        </Box>
-
-        {/* Upload Dialog */}
-        <BatchUploadDialog
-          open={uploadDialogOpen}
-          onClose={() => setUploadDialogOpen(false)}
-          onSuccess={handleUploadSuccess}
-        />
-
-        {/* Delete Confirmation Dialog */}
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-        >
-          <DialogTitle>Delete Batch</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete this remediation batch? This action
-              cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button
-              onClick={handleDeleteConfirm}
-              color="error"
-              variant="contained"
-            >
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
       </Box>
-    </ThemeProvider>
+
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
+
+      {batches.length > 0 && (
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
+          <Typography color="text.secondary">{batchesSummary(batches)}</Typography>
+          <Button size="small" startIcon={<RefreshIcon />} onClick={fetchBatches} disabled={loading} sx={{ textTransform: 'none', color: 'text.secondary', flexShrink: 0 }}>
+            Refresh
+          </Button>
+        </Box>
+      )}
+
+      {loading && batches.length === 0 ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress sx={{ color: BURGUNDY }} /></Box>
+      ) : batches.length === 0 && !error ? (
+        <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
+          <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>No batches yet</Typography>
+          <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 520, mx: 'auto' }}>
+            Upload a spreadsheet of customers with their name, email and policy number. Nothing is sent until you press Send.
+          </Typography>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none', fontWeight: 600 }}>
+            New batch
+          </Button>
+        </Box>
+      ) : (
+        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
+          {batches.map((batch) => {
+            const state = describeBatch(batch);
+            const total = batch.totalRecords || 0;
+            const confirmed = batch.verifiedCount || 0;
+            const notSent = batch.pendingCount || 0;
+            const review = batch.reviewRequiredCount || 0;
+            const created = toDate(batch.createdAt as never);
+            const percent = total > 0 ? Math.round((confirmed / total) * 100) : 0;
+            return (
+              <Box component="li" key={batch.id} sx={{ minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', '&:hover': { borderColor: BURGUNDY } }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 2 }}>
+                  <Box
+                    component="button"
+                    type="button"
+                    onClick={() => navigate(`/admin/remediation/${batch.id}`)}
+                    sx={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, p: 0, cursor: 'pointer', font: 'inherit', color: 'inherit' }}
+                  >
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+                      <Typography sx={{ fontWeight: 600, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>{batch.name}</Typography>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE_CLASSES[state.tone]}`}>{state.label}</span>
+                    </Box>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, overflowWrap: 'anywhere' }}>
+                      {[batch.originalFileName, created ? `created ${shortDate(created)}` : null].filter(Boolean).join(' · ')}
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 1.5 }}>
+                      <Box
+                        role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% confirmed`}
+                        sx={{ width: { xs: '100%', sm: 360 }, height: 6, borderRadius: 3, bgcolor: '#f1e6e8', overflow: 'hidden' }}
+                      >
+                        <Box sx={{ width: `${percent}%`, height: '100%', bgcolor: BURGUNDY }} />
+                      </Box>
+                      <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
+                        {confirmed.toLocaleString()} of {total.toLocaleString()} confirmed
+                      </Typography>
+                      {review > 0 && (
+                        <Typography variant="body2" sx={{ color: '#b54708', whiteSpace: 'nowrap' }}>· {review} {review === 1 ? 'needs' : 'need'} review</Typography>
+                      )}
+                      {(batch.failedCount || 0) > 0 && (
+                        <Typography variant="body2" sx={{ color: '#b42318', whiteSpace: 'nowrap' }}>· {batch.failedCount} didn't match</Typography>
+                      )}
+                    </Box>
+                  </Box>
+                  {busy === batch.id ? (
+                    <CircularProgress size={22} sx={{ m: 1, color: BURGUNDY }} />
+                  ) : (
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+                      {notSent > 0 && (
+                        <Button
+                          size="small" variant="outlined" onClick={() => setConfirm({ kind: 'send', batch })}
+                          sx={{ textTransform: 'none', borderColor: BURGUNDY, color: BURGUNDY, display: { xs: 'none', sm: 'inline-flex' } }}
+                        >
+                          Email {notSent} {notSent === 1 ? 'customer' : 'customers'}
+                        </Button>
+                      )}
+                      <IconButton aria-label={`More actions for ${batch.name}`} onClick={(e) => setMenu({ anchor: e.currentTarget, batch })}>
+                        <MoreIcon />
+                      </IconButton>
+                    </Box>
+                  )}
+                </Box>
+              </Box>
+            );
+          })}
+        </Box>
+      )}
+
+      <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        {menu && (menu.batch.pendingCount || 0) > 0 && (
+          <MenuItem onClick={() => { setConfirm({ kind: 'send', batch: menu.batch }); setMenu(null); }}>
+            Email {menu.batch.pendingCount} not sent yet
+          </MenuItem>
+        )}
+        <MenuItem onClick={() => { if (menu) exportBatch(menu.batch); setMenu(null); }}>Download as CSV</MenuItem>
+        <MenuItem onClick={() => { if (menu) setConfirm({ kind: 'delete', batch: menu.batch }); setMenu(null); }} sx={{ color: '#b42318' }}>
+          Delete batch
+        </MenuItem>
+      </Menu>
+
+      <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth>
+        {confirm?.kind === 'send' && (
+          <>
+            <DialogTitle>Email {confirm.batch.pendingCount} {confirm.batch.pendingCount === 1 ? 'customer' : 'customers'}?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                Each customer in "{confirm.batch.name}" who has not had an email yet gets a link to confirm their
+                {' '}NIN or CAC number. The link works for {confirm.batch.expirationDays || 7} days.
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setConfirm(null)} sx={{ textTransform: 'none' }}>Cancel</Button>
+              <Button variant="contained" onClick={onConfirm} sx={{ bgcolor: BURGUNDY, '&:hover': { bgcolor: '#600018' }, textTransform: 'none' }}>
+                Send emails
+              </Button>
+            </DialogActions>
+          </>
+        )}
+        {confirm?.kind === 'delete' && (
+          <>
+            <DialogTitle>Delete "{confirm.batch.name}"?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                The batch and its {confirm.batch.totalRecords} {confirm.batch.totalRecords === 1 ? 'customer' : 'customers'} are removed, and
+                {' '}links already sent stop working. This cannot be undone.
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setConfirm(null)} sx={{ textTransform: 'none' }}>Cancel</Button>
+              <Button variant="contained" color="error" onClick={onConfirm} sx={{ textTransform: 'none' }}>Delete batch</Button>
+            </DialogActions>
+          </>
+        )}
+      </Dialog>
+
+      <BatchUploadDialog
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onSuccess={() => {
+          setUploadOpen(false);
+          fetchBatches();
+          toast({ title: 'Batch created', description: 'Nothing has been sent yet.' });
+        }}
+      />
+    </Box>
   );
 };
 
