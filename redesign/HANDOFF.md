@@ -161,6 +161,16 @@ The critical fixes are on this branch only. To put them live (staging first):
     can send a set-your-password link instead (`generatePasswordResetLink`); it changes the welcome
     email staff receive, so it waits for your go-ahead.
 
+11. **Encryption keys (S-27, Low, not started on purpose).** One `ENCRYPTION_KEY` both encrypts
+    NIN/BVN/CAC numbers and keys the cache hashes, and ciphertexts carry no key id, so the key
+    cannot be rotated. The fix touches every stored number, so it needs a planned window:
+    (1) derive two keys from `ENCRYPTION_KEY` with HKDF (one to encrypt, one to hash) and write a
+    `keyId` on new ciphertexts, reading old ones without it; (2) a script, dry run first, that
+    re-encrypts old values and re-hashes `verified-identities`; (3) store a keyed hash on each
+    verified identity entry so the duplicate check queries it instead of decrypting every verified
+    entry on each check (`server-utils/duplicateDetector.cjs`), with a back-fill. Say when you want
+    it; it is about a day with the migration rehearsed on the emulator.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -259,7 +269,12 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    current password before changing it (Firebase REST sign-in, `server-utils/currentPassword.cjs`),
    ends the user's other sessions afterwards, refuses a sign-in with an expired temporary password,
    and users can no longer clear their own `mustChangePassword` (e2e `password-change.cjs`).
-   Left: temporary passwords are still emailed (owner, section 5, item 10). The 12 admin tables share one cell formatter
+   Left: temporary passwords are still emailed (owner, section 5, item 10). L-09: NIN/CAC autofill fills only
+   fields the form has (read from react-hook-form), so `dob`, `birthstate`, `birthlga` and
+   `companyStatus` are no longer saved as stray keys and the real `dateOfBirth` / `placeOfBirth`
+   are filled; forms that name the field `dob` (Corporate KYC directors) still get it. The
+   submit-time check already runs for everyone (S-08). In `src/__tests__/autoFill` 15 old failing
+   tests now pass (40 to 25 failing; the rest failed before). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

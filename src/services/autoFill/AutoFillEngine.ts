@@ -34,6 +34,8 @@ export interface AutoFillEngineConfig {
   userName?: string;
   userEmail?: string;
   reactHookFormSetValue?: (name: string, value: any) => void;
+  /** Whether the form has a field by this name; autofill writes only fields the form has (L-09). */
+  isFormField?: (name: string) => boolean;
   onSuccess?: (populatedFieldCount: number) => void;
   onError?: (error: { code: string; message: string }) => void;
   onComplete?: () => void;
@@ -82,6 +84,9 @@ export class AutoFillEngine {
     // Set React Hook Form setValue if provided
     if (config.reactHookFormSetValue) {
       this.formPopulator.setReactHookFormSetValue(config.reactHookFormSetValue);
+    }
+    if (config.isFormField) {
+      this.fieldMapper.setFormFieldCheck(config.isFormField);
     }
   }
 

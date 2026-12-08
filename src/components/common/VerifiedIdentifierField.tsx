@@ -42,6 +42,7 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: false,
   });
 

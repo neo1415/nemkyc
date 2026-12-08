@@ -305,6 +305,7 @@ const IndividualNFIU: React.FC = () => {
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: true // guests get a match-only check at submit; registry data is never sent to them
   });
 
