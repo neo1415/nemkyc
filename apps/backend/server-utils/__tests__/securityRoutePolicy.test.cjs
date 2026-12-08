@@ -52,7 +52,7 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('PATCH', '/api/users/:userId/role', { roles: ['super admin'] });
   assertPolicy('POST', '/api/forms/multiple', { roles: ['claims'] });
   assertPolicy('PUT', '/api/forms/:collection/:id/status', { roles: ['claims'] });
-  assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['claims'] });
+  assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['admin', 'super admin'] });
   assertPolicy('POST', '/api/pdf/download', { roles: ['claims'] });
   assertPolicy('POST', '/api/check-birthdays', { roles: ['super admin'] });
   assertPolicy('POST', '/api/test-birthday-email', { roles: ['super admin'] });
@@ -60,7 +60,6 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('DELETE', '/api/users/:userId/mfa', { roles: ['super admin'] });
   assertPolicy('GET', '/api/forms/:collection/:id');
   assertPolicy('GET', '/api/forms/:collection/:id/documents/:field');
-  assertPolicy('POST', '/api/update-claim-status', { roles: ['claims'] });
   assertPolicy('POST', '/api/claims/:collection/:id/transition', { roles: ['claims'] });
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/accept');
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/query');
@@ -107,7 +106,8 @@ test('rate limiters are registered before the routes they protect', () => {
 
 test('document downloads proxy only files referenced by an authorized submission', () => {
   assert.ok(source.includes('resolveManagedStorageObject(submissionData[field], bucket.name)'));
-  assert.ok(source.includes('if (!staffRoles.has(req.user.role))'));
+  assert.ok(source.includes('const staffAccess = staffCanAccessCollection(req.user, collection);'));
+  assert.ok(source.includes('if (!staffAccess) {'));
   assert.ok(source.includes("'Content-Disposition': `attachment; filename=\"${safeName}\"`"));
   assert.ok(source.includes("'Cache-Control': 'private, no-store, max-age=0'"));
 });

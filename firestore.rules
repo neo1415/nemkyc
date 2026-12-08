@@ -4,17 +4,19 @@ service cloud.firestore {
 
     // ========== Helper Functions ==========
 
-    function getUserRole() {
-      return get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data.role;
+    function userProfile() {
+      return get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data;
     }
 
-    // Normalize known role variants to canonical values using ternary expressions
+    // A profile disabled by an administrator has no role at all (audit S-05): the Firebase ID
+    // token it still holds stays valid for up to an hour, but every staff check below fails.
+    // The profile is read once per call (rules cap how many expressions a request may evaluate).
     function normalizedRole() {
-      return getUserRole() == 'superAdmin' || getUserRole() == 'super-admin' || getUserRole() == 'super_admin' || getUserRole() == 'Super Admin' || getUserRole() == 'SuperAdmin'
-        ? 'super admin'
-        : (getUserRole() == 'user' || getUserRole() == 'User')
-          ? 'default'
-          : getUserRole();
+      let profile = userProfile();
+      let role = profile.get('disabled', false) == true ? 'disabled' : profile.get('role', 'default');
+      return role in ['superAdmin', 'super-admin', 'super_admin', 'Super Admin', 'SuperAdmin'] ? 'super admin'
+        : role in ['user', 'User'] ? 'default'
+        : role;
     }
 
     function isSuperAdmin() {
@@ -49,16 +51,55 @@ service cloud.firestore {
       return isAdmin() || isCompliance() || isSuperAdmin();
     }
 
-    function isClaimsOrAdminOrCompliance() {
-      return isClaims() || isAdmin() || isCompliance() || isSuperAdmin();
-    }
-
-    function isBrokerOrAdminOrCompliance() {
-      return isBroker() || isAdmin() || isCompliance() || isSuperAdmin();
-    }
-
     function isAuthenticatedUser() {
       return request.auth != null;
+    }
+
+    // ----- Claim scope (audit S-06) -----
+    // Mirrors resolveAssignedClaimCollections in apps/backend/server-utils/customerFormPolicy.cjs:
+    // claimAccessAll, or the collection is in assignedClaimCollections or in the claim unit the
+    // officer's email is routed to; an officer with no assignment at all keeps every claim type.
+    // src/__tests__/securityRulesRegression.test.ts checks these maps against the backend config.
+    // Claim unit of each routed email, and the claim collections of each unit.
+    function claimUnitOfEmail() {
+      return {
+        'motorclaimunit@nem-insurance.com': 'motor',
+        'folahanoluwadaisi@nem-insurance.com': 'motor',
+        'genaccidentclaims@nem-insurance.com': 'general-accident',
+        'nathanielaina@nem-insurance.com': 'general-accident',
+        'fire&marineclaims@nem-insurance.com': 'fire-marine',
+        'jumokeamuni@nem-insurance.com': 'fire-marine',
+        'specialriskclaims@nem-insurance.com': 'special-risk',
+        'abimboladada@nem-insurance.com': 'special-risk'
+      };
+    }
+
+    function claimUnitCollections(unit) {
+      return unit == 'motor' ? ['motor-claims']
+        : unit == 'general-accident' ? ['professional-indemnity-claims', 'public-liability-claims', 'employers-liability-claims', 'combined-gpa-employers-liability-claims', 'group-personal-accident-claims', 'money-insurance-claims', 'goods-in-transit-claims', 'contractors-claims', 'all-risk-claims', 'fidelity-guarantee-claims', 'smart-motorist-protection-claims', 'smart-students-protection-claims', 'smart-traveller-protection-claims', 'smart-artisan-protection-claims', 'smart-generation-z-protection-claims']
+        : unit == 'fire-marine' ? ['burglary-claims', 'fire-special-perils-claims', 'rent-assurance-claims', 'nem-home-protection-claims']
+        : unit == 'special-risk' ? ['livestock-claims', 'farm-property-produce-claims', 'poultry-claims', 'fishery-fish-farm-claims', 'yield-index-claims', 'multi-perils-crop-claims']
+        : [];
+    }
+
+    function claimsOfficerMayAccess(claimCollection) {
+      let profile = userProfile();
+      let assigned = profile.get('assignedClaimCollections', []) == null ? [] : profile.get('assignedClaimCollections', []);
+      return profile.get('claimAccessAll', false) == true
+        || claimCollection in assigned
+        || emailUnitMayAccess(claimCollection, assigned);
+    }
+
+    // Only evaluated when the profile itself does not grant access (rules cap expressions per request).
+    function emailUnitMayAccess(claimCollection, assigned) {
+      let byEmail = claimUnitCollections(claimUnitOfEmail().get(request.auth.token.get('email', '').lower(), ''));
+      return claimCollection in byEmail || (assigned.size() == 0 && byEmail.size() == 0);
+    }
+
+    // Staff who may read and update a claim collection: admins, and claims officers within their
+    // assignment. Compliance works on KYC/CDD/NFIU only.
+    function isClaimStaffFor(claimCollection) {
+      return isAdminOrSuperAdmin() || (isClaims() && claimsOfficerMayAccess(claimCollection));
     }
 
     // Helper function to check if user owns the document (by email)
@@ -115,16 +156,14 @@ service cloud.firestore {
         (request.auth.uid == userId &&
          (!("role" in request.resource.data) || request.resource.data.role in ['default', 'user']) &&
          !request.resource.data.keys().hasAny(['claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'roleRequest'])) ||
-        (exists(/databases/$(database)/documents/userroles/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data.role in ['super admin', 'superAdmin', 'super-admin', 'SuperAdmin'])
+        isSuperAdmin()
       );
 
-      // Users can read their own document, super admins can read any
-      // Note: We check super admin role directly here to avoid circular dependency
+      // Users can read their own document, super admins can read any. isSuperAdmin() is false
+      // for a disabled profile (audit S-05).
       allow read: if request.auth != null && (
         request.auth.uid == userId || 
-        (exists(/databases/$(database)/documents/userroles/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data.role in ['super admin', 'superAdmin', 'super-admin', 'SuperAdmin'])
+        isSuperAdmin()
       );
       
       // Users can update their own document (including tour fields)
@@ -132,70 +171,76 @@ service cloud.firestore {
       // Tour fields: onboardingTourStep, onboardingTourStartedAt, onboardingTourLastAction, onboardingTourCompleted
       allow update: if request.auth != null && (
         (request.auth.uid == userId &&
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword'])) ||
-        (exists(/databases/$(database)/documents/userroles/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data.role in ['super admin', 'superAdmin', 'super-admin', 'SuperAdmin'])
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity'])) ||
+        isSuperAdmin()
       );
       
       // Only super admins can delete
-      allow delete: if request.auth != null &&
-        exists(/databases/$(database)/documents/userroles/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/userroles/$(request.auth.uid)).data.role in ['super admin', 'superAdmin', 'super-admin', 'SuperAdmin'];
+      allow delete: if isSuperAdmin();
     }
 
     // ========== KYC & CDD Collections ==========
+    // Compliance and admins only (audit S-06: the claims role used to read all of these).
 
     match /partners-kyc/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /individual-kyc/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /individual-kyc-forms/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if isAdminOrCompliance();
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    // Lower-case legacy name; AdminCDDTable still reads it.
+    match /individual-kyc-form/{docId} {
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /Individual-kyc-form/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc-form/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc-forms/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /agents-kyc/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
@@ -203,7 +248,7 @@ service cloud.firestore {
 
     // NFIU Forms - Individual
     match /individual-nfiu-form/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
@@ -211,297 +256,277 @@ service cloud.firestore {
 
     // NFIU Forms - Corporate
     match /corporate-nfiu-form/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /brokers-kyc/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /naicom-partners-cdd/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /naicom-corporate-cdd/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /brokers-cdd/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /agentsCDD/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /partnersCDD/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
       allow update: if isAdminOrCompliance();
       allow delete: if isAdminOrSuperAdmin();
     }
 
     // ========== Claims Collections ==========
+    // Admins, and claims officers within their assignment (audit S-06). Compliance has no access.
+    // Client updates stay for the tables that still call updateDoc (L-10 moves them to the API).
 
     match /motor-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('motor-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('motor-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /public-liability-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('public-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('public-liability-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /rent-assurance-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('rent-assurance-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('rent-assurance-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /professional-indemnity-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('professional-indemnity-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('professional-indemnity-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /employers-liability-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('employers-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('employers-liability-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /goods-in-transit-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('goods-in-transit-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('goods-in-transit-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fire-special-perils-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('fire-special-perils-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('fire-special-perils-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /group-personal-accident-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('group-personal-accident-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('group-personal-accident-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /combined-gpa-employers-liability-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('combined-gpa-employers-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('combined-gpa-employers-liability-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /burglary-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('burglary-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('burglary-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /all-risk-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('all-risk-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('all-risk-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /money-insurance-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('money-insurance-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('money-insurance-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fidelity-guarantee-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('fidelity-guarantee-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('fidelity-guarantee-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /contractors-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('contractors-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('contractors-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-motorist-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('smart-motorist-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('smart-motorist-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-students-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('smart-students-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('smart-students-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-traveller-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('smart-traveller-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('smart-traveller-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-artisan-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('smart-artisan-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('smart-artisan-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-generation-z-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('smart-generation-z-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('smart-generation-z-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /nem-home-protection-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('nem-home-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('nem-home-protection-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     // ========== Agricultural Claims Collections ==========
 
     match /livestock-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('livestock-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('livestock-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /farm-property-produce-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('farm-property-produce-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('farm-property-produce-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /poultry-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('poultry-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('poultry-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fishery-fish-farm-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('fishery-fish-farm-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('fishery-fish-farm-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /yield-index-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('yield-index-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('yield-index-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /multi-perils-crop-claims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('multi-perils-crop-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('multi-perils-crop-claims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     // ========== Legacy Claims Collections (camelCase - backward compatibility) ==========
 
     match /goodsInTransitClaims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('goodsInTransitClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('goodsInTransitClaims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fireAndSpecialPerilsClaims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('fireAndSpecialPerilsClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('fireAndSpecialPerilsClaims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /groupPersonalAccidentClaims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('groupPersonalAccidentClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('groupPersonalAccidentClaims');
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    // Read by AdminClaimsTable.
+    match /fireSpecialPerilsClaims/{docId} {
+      allow read: if isClaimStaffFor('fireSpecialPerilsClaims') || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if isClaimStaffFor('fireSpecialPerilsClaims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fidelityGuaranteeClaims/{docId} {
-      allow read: if isClaimsOrAdminOrCompliance() || 
-        (isAuthenticatedUser() && isOwner());
+      allow read: if isClaimStaffFor('fidelityGuaranteeClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimsOrAdminOrCompliance();
+      allow update: if isClaimStaffFor('fidelityGuaranteeClaims');
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -651,9 +676,8 @@ service cloud.firestore {
          exists(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)) &&
          get(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)).data.createdBy == request.auth.uid);
       
-      // Audit logs can be created by authenticated brokers, admins, and super admins (for client-side audit logging)
-      // Backend system also creates audit logs via service account
-      allow create: if isBrokerOrAdminOrCompliance();
+      // Written by the backend only (audit S-11): a client could forge any actor or event.
+      allow create: if false;
       // Audit logs are immutable - no updates allowed
       allow update: if false;
       // Audit logs cannot be deleted
@@ -669,9 +693,8 @@ service cloud.firestore {
          exists(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)) &&
          get(/databases/$(database)/documents/identity-lists/$(get(/databases/$(database)/documents/identity-entries/$(resource.data.identityRecordId)).data.listId)).data.createdBy == request.auth.uid);
       
-      // Audit logs can be created by authenticated brokers, admins, and super admins (for client-side audit logging)
-      // Backend system also creates audit logs via service account
-      allow create: if isBrokerOrAdminOrCompliance();
+      // Written by the backend only (audit S-11): a client could forge any actor or event.
+      allow create: if false;
       // Audit logs are immutable - no updates allowed
       allow update: if false;
       // Audit logs cannot be deleted
@@ -687,9 +710,8 @@ service cloud.firestore {
       // Admins and compliance can read audit logs
       allow read: if isSuperAdmin() || isAdmin() || isCompliance();
       
-      // Audit logs can be created by authenticated users (for client-side audit logging)
-      // Backend system also creates audit logs via service account
-      allow create: if isAuthenticatedUser();
+      // Written by the backend only (audit S-11): any signed-in account could forge entries.
+      allow create: if false;
       // Audit logs are immutable - no updates allowed
       allow update: if false;
       // Audit logs cannot be deleted
@@ -741,9 +763,19 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // ========== General fallback ==========
+    // ========== Other collections the admin UI reads ==========
+    // There is no catch-all rule (audit S-12): it gave every admin read access to backend-only
+    // collections (sessions, rateLimits, eventLogs, loginMetadata, verified-identities, api-usage*).
+    // Anything not matched above is denied to clients.
 
-    match /{document=**} {
+    // Older NFIU submissions, listed in AdminCorporateNFIUTable.
+    match /formSubmissions/{docId} {
+      allow read: if isAdminOrSuperAdmin();
+      allow write: if false;
+    }
+
+    // CAC document versions (cacMetadataService); written by the backend.
+    match /cac-document-version-history/{docId} {
       allow read: if isAdminOrSuperAdmin();
       allow write: if false;
     }

@@ -1,9 +1,30 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const firestoreRules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
 const storageRules = readFileSync(resolve(process.cwd(), 'storage.rules'), 'utf8');
+const backendPolicy = createRequire(import.meta.url)('../../apps/backend/server-utils/customerFormPolicy.cjs');
+
+/** The `match /<name>/...` blocks between two markers, as [name, body] pairs. */
+function blocks(rules: string, from: string, to: string): Array<[string, string]> {
+  const section = rules.slice(rules.indexOf(from), rules.indexOf(to));
+  return section.split(/\n\s*match \//).slice(1).map((block) => [block.slice(0, block.indexOf('/')), block]);
+}
+
+/** Email -> claim collections, as the rules' claimUnitOfEmail() and claimUnitCollections() define it. */
+function unitMap(rules: string): Record<string, string[]> {
+  const emailBody = rules.slice(rules.indexOf('function claimUnitOfEmail()'));
+  const literal = emailBody.slice(emailBody.indexOf('{', emailBody.indexOf('return')), emailBody.indexOf('};') + 1);
+  const unitOfEmail: Record<string, string> = JSON.parse(literal.replace(/'/g, '"'));
+  const unitsBody = rules.slice(rules.indexOf('function claimUnitCollections(unit)'), rules.indexOf('function claimsOfficerMayAccess'));
+  const units: Record<string, string[]> = {};
+  for (const [, unit, list] of unitsBody.matchAll(/unit == '([a-z-]+)' \? \[([^\]]*)\]/g)) {
+    units[unit] = list.split(',').map((item) => item.trim().replace(/'/g, ''));
+  }
+  return Object.fromEntries(Object.entries(unitOfEmail).map(([email, unit]) => [email, units[unit]]));
+}
 
 describe('deployed Firebase security rules', () => {
   it('does not let ordinary users list every KYC or CDD submission', () => {
@@ -11,8 +32,77 @@ describe('deployed Firebase security rules', () => {
       'allow read: if isAdminOrCompliance() || isClaims() || isDefault();',
     );
     expect(firestoreRules).toContain(
-      'isClaimsOrAdminOrCompliance() || (isAuthenticatedUser() && isOwner())',
+      'isAdminOrCompliance() || (isAuthenticatedUser() && isOwner())',
     );
+  });
+
+  it('keeps the claims role out of KYC, CDD and NFIU submissions (audit S-06)', () => {
+    const kyc = blocks(firestoreRules, '// ========== KYC & CDD Collections', '// ========== Claims Collections');
+    expect(kyc.length).toBeGreaterThanOrEqual(16);
+    for (const [name, body] of kyc) {
+      expect(body, name).toContain('allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());');
+      expect(body, name).not.toMatch(/isClaims/);
+    }
+    const files = blocks(storageRules, '// ========== KYC Forms', '// ========== Claims Forms');
+    expect(files.length).toBeGreaterThanOrEqual(16);
+    for (const [name, body] of files) expect(body, name).toContain('allow read: if isAdminOrCompliance();');
+  });
+
+  it('scopes every claim collection to admins and the officers assigned to it (audit S-06)', () => {
+    const claims = blocks(firestoreRules, '// ========== Claims Collections', '// ========== Identity Collection System');
+    expect(claims.length).toBeGreaterThanOrEqual(31);
+    for (const [name, body] of claims) {
+      expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}') || (isAuthenticatedUser() && isOwner());`);
+      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}');`);
+      expect(body, name).toContain('allow delete: if isAdminOrSuperAdmin();');
+    }
+    const files = blocks(storageRules, '// ========== Claims Forms', '// ========== Admin Uploads');
+    expect(files.length).toBe(20);
+    for (const [name, body] of files) expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}');`);
+    expect(firestoreRules).not.toContain('isClaimsOrAdminOrCompliance');
+    expect(storageRules).not.toContain('isClaimsOrAdminOrCompliance');
+  });
+
+  it('routes claim units in the rules exactly as the backend does', () => {
+    for (const rules of [firestoreRules, storageRules]) {
+      const map = unitMap(rules);
+      const emails = new Set<string>(backendPolicy.CLAIM_FORM_CONFIGS.flatMap(
+        (c: { unitRecipientEmail: string; unitAdminEmail: string }) => [c.unitRecipientEmail, c.unitAdminEmail].map((e) => e.toLowerCase()),
+      ));
+      expect(Object.keys(map).sort()).toEqual([...emails].sort());
+      for (const email of emails) {
+        expect([...map[email]].sort(), email).toEqual([...backendPolicy.getAssignedClaimCollectionsForEmail(email)].sort());
+      }
+      expect(rules).toContain('profile.get(\'claimAccessAll\', false) == true');
+      expect(rules).toContain('|| claimCollection in assigned');
+      expect(rules).toContain('return claimCollection in byEmail || (assigned.size() == 0 && byEmail.size() == 0);');
+    }
+  });
+
+  it('gives a disabled profile no role (audit S-05)', () => {
+    expect(firestoreRules).toContain("let role = profile.get('disabled', false) == true ? 'disabled' : profile.get('role', 'default');");
+    expect(storageRules).toContain(": profile.get('disabled', false) == true ? 'disabled'");
+    expect(firestoreRules).not.toMatch(/data\.role in \['super admin'/);
+  });
+
+  it('lets only the backend write audit logs (audit S-11)', () => {
+    for (const name of ['audit-logs', 'cacDocumentAuditLogs', 'cac-document-audit-logs', 'identity-logs', 'identity-activity-logs', 'remediation-audit-logs']) {
+      const body = firestoreRules.slice(firestoreRules.indexOf(`match /${name}/{docId}`));
+      const block = body.slice(0, body.indexOf('\n    }'));
+      expect(block, name).toContain('allow create: if false;');
+      expect(block, name).toContain('allow update: if false;');
+      expect(block, name).toContain('allow delete: if false;');
+    }
+  });
+
+  it('has no catch-all rule that opens backend-only collections to admins (audit S-12)', () => {
+    expect(firestoreRules).not.toMatch(/match \/\{document=\*\*\}/);
+    for (const name of ['eventLogs', 'loginMetadata', 'verified-identities', 'api-usage', 'api-usage-logs']) {
+      expect(firestoreRules, name).not.toContain(`match /${name}/`);
+    }
+    // Collections the admin UI reads that the catch-all used to cover:
+    expect(firestoreRules).toMatch(/match \/formSubmissions\/\{docId\} \{\s*allow read: if isAdminOrSuperAdmin\(\);\s*allow write: if false;/);
+    expect(firestoreRules).toMatch(/match \/cac-document-version-history\/\{docId\} \{\s*allow read: if isAdminOrSuperAdmin\(\);\s*allow write: if false;/);
   });
 
   it('leaves submission writes to the backend and status changes to staff', () => {
@@ -32,7 +122,7 @@ describe('deployed Firebase security rules', () => {
 
   it('prevents users from promoting their own userroles document or widening claim scope', () => {
     expect(firestoreRules).toContain(
-      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword'])",
+      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity'])",
     );
   });
 

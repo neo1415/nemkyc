@@ -8,7 +8,7 @@
 const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 
 function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
-  const { resolveSession } = sessions;
+  const { resolveSession, destroyUserSessions } = sessions;
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
@@ -16,12 +16,6 @@ function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSec
 const sessionCache = new Map();
 const SESSION_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
 
-/**
- * Get user session from cache or Firestore
- * @param {string} sessionToken - The session token
- * @param {object} db - Firestore database instance
- * @returns {Promise<object|null>} User data or null if not found
- */
 /**
  * Resolves a session id to the user's profile (cached briefly). Returns null for unknown,
  * malformed or expired sessions. The returned object always carries `uid`.
@@ -54,6 +48,40 @@ async function getCachedSession(sessionToken, db) {
  */
 function invalidateSessionCache(sessionToken) {
   sessionCache.delete(sessionToken);
+}
+
+/** Drops every cached session of one user (after a disable or role change). */
+function invalidateUserSessionCache(uid) {
+  for (const [token, cached] of sessionCache.entries()) {
+    if (cached.data?.uid === uid) sessionCache.delete(token);
+  }
+}
+
+/**
+ * Ends every way a user is signed in (audit S-05): Firebase refresh tokens are revoked (ID tokens
+ * minted before now fail `verifyIdToken(token, true)`), server sessions are deleted, and this
+ * instance's session cache forgets them. Other backend instances may serve a cached session for
+ * up to SESSION_CACHE_TTL; the deleted session cannot be resolved again after that.
+ */
+async function revokeUserAccess(uid) {
+  await admin.auth().revokeRefreshTokens(uid);
+  await destroyUserSessions(uid);
+  invalidateUserSessionCache(uid);
+}
+
+/** Profile fields that route handlers need on req.user (claim scope for audit S-06). */
+function claimScopeFields(userData) {
+  return {
+    claimAccessAll: userData.claimAccessAll === true,
+    assignedClaimCollections: Array.isArray(userData.assignedClaimCollections) ? userData.assignedClaimCollections : [],
+  };
+}
+
+function rejectDisabled(res) {
+  return res.status(403).json({
+    error: 'Account disabled',
+    message: 'Your account has been disabled. Please contact an administrator.'
+  });
 }
 
 /**
@@ -151,7 +179,8 @@ const requireAuth = async (req, res, next) => {
         
         // Try to verify as Firebase ID token first
         try {
-          const decodedToken = await admin.auth().verifyIdToken(sessionToken);
+          // checkRevoked: tokens of disabled users, and tokens minted before revokeUserAccess, fail.
+          const decodedToken = await admin.auth().verifyIdToken(sessionToken, true);
           console.log('✅ Valid Firebase ID token for user:', decodedToken.uid);
           
           // Fetch user data from userroles collection using UID
@@ -166,10 +195,12 @@ const requireAuth = async (req, res, next) => {
           }
           
           const userData = userDoc.data();
+          if (userData.disabled === true) return rejectDisabled(res);
           
           // Attach user data to request
           req.user = {
             ...userData,
+            ...claimScopeFields(userData),
             uid: decodedToken.uid,
             email: decodedToken.email || userData.email,
             role: normalizeRole(userData.role),
@@ -259,6 +290,10 @@ const requireAuth = async (req, res, next) => {
       
       // Get user data from cache or Firestore
       const userData = await getCachedSession(sessionToken, db);
+      if (userData.disabled === true) {
+        invalidateSessionCache(sessionToken);
+        return rejectDisabled(res);
+      }
       
       // Check timeout if lastActivity exists
       if (userData.lastActivity) {
@@ -306,7 +341,8 @@ const requireAuth = async (req, res, next) => {
         email: userData.email,
         name: userData.name || userData.displayName,
         role: normalizeRole(userData.role),
-        rawRole: userData.role // Keep original for logging
+        rawRole: userData.role, // Keep original for logging
+        ...claimScopeFields(userData)
       };
 
       if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
@@ -518,6 +554,8 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     canAccessIdentityList,
     getCachedSession,
     invalidateSessionCache,
+    invalidateUserSessionCache,
+    revokeUserAccess,
     isAdminOrCompliance,
     isAdminOrSuperAdmin,
     isClaimsOrAdminOrCompliance,

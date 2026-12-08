@@ -60,8 +60,16 @@ const AdminClaimsTable: React.FC<AdminClaimsTableProps> = ({ formType }) => {
       const allClaims: any[] = [];
       
       for (const collectionName of claimCollections) {
-        const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
-        const querySnapshot = await getDocs(q);
+        // A claims officer may read only their assigned claim types (audit S-06); skip the rest
+        // instead of failing the whole table.
+        let querySnapshot;
+        try {
+          const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
+          querySnapshot = await getDocs(q);
+        } catch (collectionError) {
+          console.warn(`Unable to read claim collection ${collectionName}:`, collectionError);
+          continue;
+        }
         
         querySnapshot.forEach((doc) => {
           allClaims.push({

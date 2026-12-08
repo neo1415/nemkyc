@@ -9,6 +9,7 @@
  * only adds authorization, persistence, audit and notification.
  */
 const lifecycle = require('../lib/claimLifecycle.cjs');
+const { staffCanAccessCollection } = require('../lib/formAccess.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -17,10 +18,8 @@ module.exports = function register(app, ctx) {
     requireAuth,
     requireClaims,
     normalizeRole,
-    isClaimsOrAdminOrCompliance,
     validateCollectionName,
     isClaimFormType,
-    resolveAssignedClaimCollections,
     resolveClaimFormConfig,
     normalizeNotificationEmails,
     getClaimStaffEmails,
@@ -69,19 +68,12 @@ module.exports = function register(app, ctx) {
     return ownerIds.includes(user.uid) || (user.email && ownerEmails.includes(String(user.email).toLowerCase()));
   }
 
-  /** Claims officers only see the claim units they are assigned to; admins and compliance see all. */
+  /**
+   * Claims officers only move claims of the units they are assigned to; admins move any claim;
+   * compliance works on KYC/CDD/NFIU, not claims (audit S-06). See src/lib/formAccess.cjs.
+   */
   async function assertStaffScope(req, res, collection) {
-    const role = normalizeRole(req.user.role);
-    if (role !== 'claims') return true;
-    const profile = await db.collection('userroles').doc(req.user.uid).get();
-    const profileData = profile.exists ? profile.data() : {};
-    const allowed = resolveAssignedClaimCollections({
-      email: req.user.email,
-      role,
-      assignedClaimCollections: profileData.assignedClaimCollections,
-      claimAccessAll: profileData.claimAccessAll,
-    });
-    if (allowed === null || (Array.isArray(allowed) && allowed.includes(collection))) return true;
+    if (staffCanAccessCollection(req.user, collection)) return true;
     res.status(403).json({ error: 'Forbidden', message: 'This claim belongs to a unit you are not assigned to' });
     return false;
   }
@@ -268,8 +260,7 @@ module.exports = function register(app, ctx) {
     try {
       const claimDoc = await loadClaim(req, res);
       if (!claimDoc) return;
-      const staff = isClaimsOrAdminOrCompliance(normalizeRole(req.user.role));
-      if (!staff && !isOwner(req.user, claimDoc.data)) {
+      if (!staffCanAccessCollection(req.user, claimDoc.collection) && !isOwner(req.user, claimDoc.data)) {
         return res.status(403).json({ error: 'Forbidden', message: 'This claim is not yours' });
       }
       const url = String(req.body?.url || '');

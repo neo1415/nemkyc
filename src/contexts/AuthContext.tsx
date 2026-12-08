@@ -483,6 +483,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    // Read the Bearer session copy before localStorage is cleared below; reading it afterwards
+    // always found nothing, so the server session was never destroyed (audit S-05).
+    const storedSession = localStorage.getItem('__session');
+
     // Clear user state immediately to prevent role leakage
     setUser(null);
     setFirebaseUser(null);
@@ -555,7 +559,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('✅ Logout: React Query cache cleared');
 
     // Destroy the server-side session (cookie and any Bearer fallback copy) before the Firebase sign-out.
-    const storedSession = localStorage.getItem('__session');
     try {
       await fetch(`${API_BASE_URL}/api/logout`, {
         method: 'POST',

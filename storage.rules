@@ -5,11 +5,17 @@ service firebase.storage {
     
     // ========== Helper Functions ==========
     
-    // Get user role from Firestore (only works if authenticated)
+    function userProfile() {
+      return firestore.get(/databases/(default)/documents/userroles/$(request.auth.uid)).data;
+    }
+
+    // Get user role from Firestore (only works if authenticated). A profile disabled by an
+    // administrator has no role (audit S-05).
     function getUserRole() {
-      return request.auth != null 
-        ? firestore.get(/databases/(default)/documents/userroles/$(request.auth.uid)).data.role
-        : null;
+      let profile = request.auth == null ? null : userProfile();
+      return profile == null ? null
+        : profile.get('disabled', false) == true ? 'disabled'
+        : profile.role;
     }
     
     // Normalize role variants to canonical values
@@ -47,8 +53,47 @@ service firebase.storage {
       return isAdmin() || isCompliance() || isSuperAdmin();
     }
     
-    function isClaimsOrAdminOrCompliance() {
-      return isClaims() || isAdmin() || isCompliance() || isSuperAdmin();
+    // Claim scope (audit S-06), the same as firestore.rules claimsOfficerMayAccess and
+    // apps/backend/src/lib/formAccess.cjs. securityRulesRegression.test.ts keeps them in step.
+    // Claim unit of each routed email, and the claim collections of each unit.
+    function claimUnitOfEmail() {
+      return {
+        'motorclaimunit@nem-insurance.com': 'motor',
+        'folahanoluwadaisi@nem-insurance.com': 'motor',
+        'genaccidentclaims@nem-insurance.com': 'general-accident',
+        'nathanielaina@nem-insurance.com': 'general-accident',
+        'fire&marineclaims@nem-insurance.com': 'fire-marine',
+        'jumokeamuni@nem-insurance.com': 'fire-marine',
+        'specialriskclaims@nem-insurance.com': 'special-risk',
+        'abimboladada@nem-insurance.com': 'special-risk'
+      };
+    }
+
+    function claimUnitCollections(unit) {
+      return unit == 'motor' ? ['motor-claims']
+        : unit == 'general-accident' ? ['professional-indemnity-claims', 'public-liability-claims', 'employers-liability-claims', 'combined-gpa-employers-liability-claims', 'group-personal-accident-claims', 'money-insurance-claims', 'goods-in-transit-claims', 'contractors-claims', 'all-risk-claims', 'fidelity-guarantee-claims', 'smart-motorist-protection-claims', 'smart-students-protection-claims', 'smart-traveller-protection-claims', 'smart-artisan-protection-claims', 'smart-generation-z-protection-claims']
+        : unit == 'fire-marine' ? ['burglary-claims', 'fire-special-perils-claims', 'rent-assurance-claims', 'nem-home-protection-claims']
+        : unit == 'special-risk' ? ['livestock-claims', 'farm-property-produce-claims', 'poultry-claims', 'fishery-fish-farm-claims', 'yield-index-claims', 'multi-perils-crop-claims']
+        : [];
+    }
+
+    function claimsOfficerMayAccess(claimCollection) {
+      let profile = userProfile();
+      let assigned = profile.get('assignedClaimCollections', []) == null ? [] : profile.get('assignedClaimCollections', []);
+      return profile.get('claimAccessAll', false) == true
+        || claimCollection in assigned
+        || emailUnitMayAccess(claimCollection, assigned);
+    }
+
+    // Only evaluated when the profile itself does not grant access (rules cap expressions per request).
+    function emailUnitMayAccess(claimCollection, assigned) {
+      let byEmail = claimUnitCollections(claimUnitOfEmail().get(request.auth.token.get('email', '').lower(), ''));
+      return claimCollection in byEmail || (assigned.size() == 0 && byEmail.size() == 0);
+    }
+
+    // Admins, and claims officers within their assignment. Compliance has no claim access.
+    function isClaimStaffFor(claimCollection) {
+      return isAdminOrSuperAdmin() || (isClaims() && claimsOfficerMayAccess(claimCollection));
     }
     
     function isBroker() {
@@ -87,6 +132,7 @@ service firebase.storage {
 
     
     // ========== KYC Forms ==========
+    // KYC, CDD and NFIU files: compliance and admins only (audit S-06).
     // Pattern: individual-kyc/{folder}/{fileName}
     // The fileService creates nested paths: path/timestamp_filename
     match /individual-kyc/{folder}/{fileName} {
@@ -97,7 +143,7 @@ service firebase.storage {
       // Read: Allow anyone (needed for getDownloadURL after upload)
       // Note: URLs are not guessable (contain timestamp + random filename)
       // Files are only linked from authenticated form submissions in Firestore
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       
       // Update: No one (files are immutable once uploaded)
       allow update: if false;
@@ -108,42 +154,42 @@ service firebase.storage {
     
     match /Individual-kyc-form/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-kyc/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-kyc-form/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /agents-kyc/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /brokers-kyc/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /partners-kyc/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
@@ -151,49 +197,49 @@ service firebase.storage {
     // ========== CDD Forms ==========
     match /individual-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /corporate-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /naicom-corporate-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /naicom-partners-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /agents-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /brokers-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /partners-cdd/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
@@ -203,14 +249,14 @@ service firebase.storage {
     // The fileService creates nested paths: path/timestamp_filename
     match /corporate-nfiu/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /individual-nfiu/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isAdminOrCompliance();
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
@@ -218,140 +264,140 @@ service firebase.storage {
     // ========== Claims Forms ==========
     match /motor-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('motor-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /burglary-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('burglary-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /fire-special-perils-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('fire-special-perils-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /all-risk-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('all-risk-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /goods-in-transit-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('goods-in-transit-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /money-insurance-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('money-insurance-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /employers-liability-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('employers-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /public-liability-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('public-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /professional-indemnity-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('professional-indemnity-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /fidelity-guarantee-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('fidelity-guarantee-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /contractors-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('contractors-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /group-personal-accident-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('group-personal-accident-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /rent-assurance-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('rent-assurance-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /combined-gpa-employers-liability-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('combined-gpa-employers-liability-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-motorist-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('smart-motorist-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-students-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('smart-students-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-traveller-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('smart-traveller-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-artisan-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('smart-artisan-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /smart-generation-z-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('smart-generation-z-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /nem-home-protection-claims/{folder}/{fileName} {
       allow create: if isValidFileType() && isValidFileSize();
-      allow read: if isClaimsOrAdminOrCompliance();
+      allow read: if isClaimStaffFor('nem-home-protection-claims');
       allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }

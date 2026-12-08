@@ -793,6 +793,7 @@ const {
   createSession,
   resolveSession,
   destroySession,
+  destroyUserSessions,
 } = require('./src/lib/sessions.cjs').createSessionStore({ db, crypto });
 
 // Set Firestore client settings with reasonable timeouts
@@ -916,6 +917,8 @@ const {
   canAccessIdentityList,
   getCachedSession,
   invalidateSessionCache,
+  invalidateUserSessionCache,
+  revokeUserAccess,
   isAdminOrCompliance,
   isAdminOrSuperAdmin,
   isClaimsOrAdminOrCompliance,
@@ -938,7 +941,7 @@ const {
   logger,
   logAuditSecurityEvent,
   logSecurityEvent,
-  sessions: { resolveSession },
+  sessions: { resolveSession, destroyUserSessions },
 });
 
 // ============= INPUT VALIDATION MIDDLEWARE (src/middleware/validation.cjs; definitions unchanged) =============
@@ -1693,12 +1696,6 @@ app.use((req, res, next) => {
 
 // Apply CSRF protection middleware conditionally
 app.use((req, res, next) => {
-  const publicAuditPaths = new Set([
-    '/api/audit/form_view',
-    '/api/audit/form_submission',
-    '/api/audit/document_upload'
-  ]);
-  const isPublicAuditEvent = req.method === 'POST' && publicAuditPaths.has(req.path);
   // Requests authenticated with an explicit Authorization header cannot be forged by a cross-site
   // page (browsers never attach that header automatically), so the double-submit cookie adds nothing
   // and only fails when the browser blocks third-party cookies (Safari, iOS, Brave, strict Chrome).
@@ -1717,14 +1714,13 @@ app.use((req, res, next) => {
   const isCredentialFreePublicEndpoint = req.method === 'POST'
     && ['/api/public/upload', '/api/public/guest-session', '/api/public/account-status', '/api/public/forgot-password'].includes(req.path);
 
-  if (isPublicAuditEvent || hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
+  if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
     req.path === '/listenForUpdates' ||
     req.path === '/csrf-token' ||
     req.path === '/send-to-user' ||
     req.path === '/send-to-admin-and-claims' ||
     req.path === '/send-to-admin-and-compliance' ||
-    req.path === '/api/update-claim-status' ||
     req.path === '/api/exchange-token' ||
     req.path === '/api/register' ||       // Registration doesn't need CSRF (user not authenticated yet)
     req.path === '/api/verify/nin' ||    // Demo NIN verification
@@ -1793,7 +1789,6 @@ app.use('/send-status-update-email', emailLimiter);
 app.use('/send-claim-approval-email', emailLimiter);
 
 // Sensitive operations
-app.use('/api/update-claim-status', sensitiveOperationLimiter);
 app.use('/api/users/:userId/role', sensitiveOperationLimiter);
 app.use('/api/users/:userId', sensitiveOperationLimiter); // DELETE user
 app.use('/api/cleanup-expired-ips', sensitiveOperationLimiter);
@@ -2149,6 +2144,8 @@ const ctx = {
   destroySession,
   getCachedSession,
   invalidateSessionCache,
+  invalidateUserSessionCache,
+  revokeUserAccess,
   // server-utils modules
   CUSTOMER_FORM_CONFIGS,
   getCustomerFormConfig,

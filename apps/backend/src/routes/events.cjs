@@ -17,6 +17,16 @@ module.exports = function register(app, ctx) {
 
 // ============= EVENTS LOG API ENDPOINTS =============
 
+// Raw IPs, IP hashes, user agents and locations are personal data: only super admins see them
+// (audit S-19). Other staff get the events without these fields.
+const SENSITIVE_EVENT_FIELDS = ['rawIP', 'ipHash', 'userAgent', 'location'];
+const withoutSensitiveFields = (event) => {
+  const copy = { ...event };
+  for (const field of SENSITIVE_EVENT_FIELDS) delete copy[field];
+  return copy;
+};
+const mayViewSensitiveEventFields = (user) => user?.role === 'super admin';
+
 // Get event logs with filtering and pagination (Admin only)
 // ✅ PROTECTED: Requires claims, compliance, admin, or super admin role
 app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
@@ -46,6 +56,10 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
     console.log('📋 Parsed parameters:', {
       page, limit, action, targetType, actorEmail, startDate, endDate, searchTerm, advanced
     });
+
+    if (advanced === 'true' && !mayViewSensitiveEventFields(req.user)) {
+      return res.status(403).json({ error: 'Only super admins can view the advanced events log' });
+    }
 
     // Validate pagination parameters
     const pageNum = parseInt(page);
@@ -166,8 +180,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
       
       // For regular view, exclude sensitive fields
       if (advanced !== 'true') {
-        const { rawIP, ipHash, userAgent, location, ...regularData } = eventData;
-        return { id: doc.id, ...regularData };
+        return { id: doc.id, ...withoutSensitiveFields(eventData) };
       }
       
       // For advanced view, include all fields but remove rawIP if expired
@@ -258,6 +271,10 @@ app.get('/api/events-logs/:id', requireAuth, requireClaims, async (req, res) => 
     }
 
     const data = doc.data();
+
+    if (!mayViewSensitiveEventFields(req.user)) {
+      return res.json({ id: doc.id, ...withoutSensitiveFields(data) });
+    }
     
     // Remove rawIP if expired
     if (data.rawIPExpiry && data.rawIPExpiry.toDate() < new Date()) {
