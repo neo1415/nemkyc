@@ -195,7 +195,8 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
 2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
    (section 5). Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
-   L-06, L-07, U-01, U-02, U-03, U-04, P-01. The 12 admin tables share one cell formatter
+   L-06, L-07, U-01, U-02, U-03, U-04, P-01, and Medium S-17 (identity lists/entries and remediation
+   batches/records are written only by the backend; `firestore.rules`, e2e `identity-rules.cjs`). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items
