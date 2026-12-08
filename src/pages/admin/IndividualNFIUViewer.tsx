@@ -31,19 +31,19 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
     
     // Handle Firebase Timestamp objects
     if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
-      return new Date(value.seconds * 1000).toLocaleDateString();
+      return new Date(value.seconds * 1000).toLocaleDateString('en-GB');
     }
     
     // Handle regular Date objects
     if (value instanceof Date) {
-      return value.toLocaleDateString();
+      return value.toLocaleDateString('en-GB');
     }
     
     // Handle date strings
     if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString();
+        return date.toLocaleDateString('en-GB');
       }
     }
     

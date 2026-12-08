@@ -46,6 +46,7 @@ import {
   SubmissionSkeleton,
   formatSubmittedDate,
 } from '@/components/common/SubmissionView';
+import { isSerialNumberField } from '@/utils/serialNumberField';
 
 interface FormFieldWithValue extends FormField {
   value: any;
@@ -350,11 +351,7 @@ const FormViewer: React.FC = () => {
       section.fields.forEach((field: FormField) => {
         // Skip system/technical fields, file uploads, and S/N fields in FormViewer
         const excludedFields = ['formId', 'id', 'collection', 'timestamp', 'sn', 'S/N', 'serialNumber', 'rowNumber'];
-        if (excludedFields.includes(field.key) ||
-            field.key.toLowerCase().includes('sn') ||
-            field.key.toLowerCase().includes('serial') ||
-            field.label?.toLowerCase().includes('s/n') ||
-            field.label?.toLowerCase().includes('serial')) {
+        if (excludedFields.includes(field.key) || isSerialNumberField(field)) {
           return;
         }
         
@@ -468,7 +465,7 @@ const FormViewer: React.FC = () => {
         if (isNaN(dateObj.getTime())) {
           return 'N/A';
         }
-        return dateObj.toLocaleDateString();
+        return dateObj.toLocaleDateString('en-GB');
       } catch (e) {
         return 'N/A';
       }
@@ -479,14 +476,14 @@ const FormViewer: React.FC = () => {
       if (isNaN(date.getTime())) {
         return 'N/A';
       }
-      return date.toLocaleDateString();
+      return date.toLocaleDateString('en-GB');
     }
     
     // Handle string dates
     if (typeof date === 'string') {
       const parsedDate = new Date(date);
       if (!isNaN(parsedDate.getTime())) {
-        return parsedDate.toLocaleDateString();
+        return parsedDate.toLocaleDateString('en-GB');
       }
       return 'N/A';
     }
@@ -924,7 +921,7 @@ const FormViewer: React.FC = () => {
   // Read-only claim lifecycle panel (claims only). Transitions go through ClaimTransitionDialog.
   const claimBlock = isClaim ? resolveClaimBlock(formData) : null;
   const claimDays = claimBlock ? daysSinceNotification(claimBlock) : null;
-  const formatMillis = (value?: number | null) => (value ? new Date(value).toLocaleDateString() : 'N/A');
+  const formatMillis = (value?: number | null) => (value ? new Date(value).toLocaleDateString('en-GB') : 'N/A');
   const formatNaira = (value?: number | null) => (value === null || value === undefined ? 'N/A' : `₦${value.toLocaleString()}`);
   const waitingOnLabel = claimBlock
     ? claimBlock.waitingOn === 'customer' ? 'Customer' : claimBlock.waitingOn === 'nem' ? 'NEM' : '—'

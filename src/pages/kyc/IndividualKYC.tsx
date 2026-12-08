@@ -1048,7 +1048,7 @@ const IndividualKYC: React.FC = () => {
               <div>
                 <Label>Date</Label>
                 <Input
-                  value={new Date().toLocaleDateString()}
+                  value={new Date().toLocaleDateString('en-GB')}
                   disabled
                   className="bg-[#fbf8f6]"
                 />

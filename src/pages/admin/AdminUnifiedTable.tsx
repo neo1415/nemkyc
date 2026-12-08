@@ -48,6 +48,7 @@ import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { FORM_MAPPINGS } from '@/config/formMappings';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { StaffTablePage, SubmissionStatusPill, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { isSerialNumberField } from '@/utils/serialNumberField';
 
 interface FormData {
   id: string;
@@ -433,10 +434,7 @@ const fetchForms = async () => {
         
           section.fields.forEach(field => {
             if (excludedFields.includes(field.key) ||
-                field.key.toLowerCase().includes('sn') ||
-                field.key.toLowerCase().includes('serial') ||
-                field.label?.toLowerCase().includes('s/n') ||
-                field.label?.toLowerCase().includes('serial')) return;
+                isSerialNumberField(field)) return;
             
             if (field.type === 'array' && field.key === 'directors') {
             // Add director fields
@@ -471,10 +469,7 @@ const fetchForms = async () => {
             section.fields.forEach(field => {
               if (excludedFields.includes(field.key) || 
                   field.type === 'file' ||
-                  field.key.toLowerCase().includes('sn') ||
-                  field.key.toLowerCase().includes('serial') ||
-                  field.label?.toLowerCase().includes('s/n') ||
-                  field.label?.toLowerCase().includes('serial')) return;
+                  isSerialNumberField(field)) return;
             
             if (field.type === 'array' && field.key === 'directors') {
               ['firstName', 'lastName', 'email', 'phoneNumber'].forEach(dirField => {
@@ -593,10 +588,7 @@ const fetchForms = async () => {
           if (field.type !== 'file' && 
               !excludeFields.includes(field.key) && 
               !priorityFields.includes(field.key) &&
-              !field.key.toLowerCase().includes('sn') &&
-              !field.key.toLowerCase().includes('serial') &&
-              !field.label?.toLowerCase().includes('s/n') &&
-              !field.label?.toLowerCase().includes('serial')) {
+              !isSerialNumberField(field)) {
             allFieldsInOrder.push(field);
           }
         });

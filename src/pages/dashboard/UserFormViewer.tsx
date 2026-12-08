@@ -30,6 +30,8 @@ import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import { formatDate as formatDateUtil } from '../../utils/dateFormatter';
 import { toDateSafe } from '../../utils/toDateSafe';
+import { otherAnswerKeys } from '../admin/otherAnswers';
+import { isSerialNumberField } from '../../utils/serialNumberField';
 
 interface FormFieldWithValue extends FormField {
   value: any;
@@ -181,8 +183,10 @@ const UserFormViewer: React.FC = () => {
         if (data.naicomField || data.typeOfEntity === 'naicom') return 'naicom-partners-cdd';
         return 'partners-kyc';
       },
-      'Individual-kyc-form': 'individual-cdd',
-      'corporate-kyc-form': 'corporate-kyc',
+      // The KYC forms have their own field lists (same as the staff viewer). They used to be shown
+      // with the CDD lists, so KYC answers were missing from the customer's own view.
+      'Individual-kyc-form': 'Individual-kyc-form',
+      'corporate-kyc-form': 'corporate-kyc-form',
       'individual-kyc': 'individual-cdd',
       'individual-nfiu-form': 'individual-nfiu-form',
       'corporate-nfiu-form': 'corporate-nfiu-form',
@@ -236,10 +240,7 @@ const UserFormViewer: React.FC = () => {
       section.fields.forEach((field: FormField) => {
         // Skip administrative fields
         if (adminFields.includes(field.key) ||
-            field.key.toLowerCase().includes('sn') ||
-            field.key.toLowerCase().includes('serial') ||
-            field.label?.toLowerCase().includes('s/n') ||
-            field.label?.toLowerCase().includes('serial')) {
+            isSerialNumberField(field)) {
           return;
         }
 
@@ -270,6 +271,18 @@ const UserFormViewer: React.FC = () => {
         organized[section.title] = sectionFields;
       }
     });
+
+    // Never hide a saved answer from the person who sent it: list anything the mapping did not
+    // show, as the staff viewer does (audit U-03).
+    const shownKeys = Object.values(organized).flat().map((field) => field.key);
+    const others = otherAnswerKeys(data, [...shownKeys, ...adminFields]).map((key) => ({
+      key,
+      label: formatFieldLabel(key),
+      type: getFieldType(key, data[key]),
+      value: data[key],
+      section: 'Other answers',
+    })) as FormFieldWithValue[];
+    if (others.length > 0) organized['Other answers'] = others;
 
     return organized;
   };

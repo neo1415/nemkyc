@@ -187,7 +187,7 @@ const ClaimsQueue: React.FC = () => {
       headerName: 'Last update',
       width: 140,
       type: 'date',
-      valueFormatter: (value: Date | null) => (value ? value.toLocaleDateString() : '—'),
+      valueFormatter: (value: Date | null) => (value ? value.toLocaleDateString('en-GB') : '—'),
     },
   ];
 

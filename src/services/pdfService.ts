@@ -2,6 +2,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatDate } from '../utils/dateFormatter';
+import { isSerialNumberField } from '../utils/serialNumberField';
 
 export interface PDFOptions {
   title: string;
@@ -100,10 +101,7 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
         if (EXCLUDED_FIELDS.includes(field.key) || 
             FILE_FIELDS.includes(field.key) || 
             field.type === 'file' ||
-            field.key.toLowerCase().includes('sn') ||
-            field.key.toLowerCase().includes('serial') ||
-            field.label?.toLowerCase().includes('s/n') ||
-            field.label?.toLowerCase().includes('serial')) {
+            isSerialNumberField(field)) {
           return;
         }
         

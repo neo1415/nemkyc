@@ -1121,7 +1121,7 @@ const EmployersLiabilityClaim: React.FC = () => {
             <div>
               <Label>Date</Label>
               <Input
-                value={new Date().toLocaleDateString()}
+                value={new Date().toLocaleDateString('en-GB')}
                 disabled
                 className="bg-[#f3ece9]"
               />

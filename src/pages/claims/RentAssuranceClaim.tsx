@@ -850,7 +850,7 @@ const RentAssuranceClaim = () => {
             />
 
             <div className="text-sm text-muted-foreground">
-              Date: {new Date().toLocaleDateString()}
+              Date: {new Date().toLocaleDateString('en-GB')}
             </div>
           </div>
         </FormProvider>

@@ -128,7 +128,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     // CSV rows - all data
     const rows = kycForms.map(form => [
       form.id || 'N/A',
-      form.createdAt?.toLocaleDateString() || formatDate(form.createdAt || form.timestamp || form.submittedAt),
+      form.createdAt?.toLocaleDateString('en-GB') || formatDate(form.createdAt || form.timestamp || form.submittedAt),
       form.officeLocation || 'N/A',
       form.title || 'N/A',
       form.firstName || 'N/A',
