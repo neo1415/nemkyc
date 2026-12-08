@@ -484,7 +484,7 @@ export interface LegacyVerificationEmailData {
 // These can be removed once all code is migrated
 
 export type RemediationBatchStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled';
-export type RemediationRecordStatus = EntryStatus | 'link_expired' | 'review_required' | 'approved' | 'rejected';
+export type RemediationRecordStatus = EntryStatus | 'email_sent' | 'link_expired' | 'review_required' | 'approved' | 'rejected';
 export type IdentityType = 'individual' | 'corporate';
 
 export interface RemediationBatch extends Omit<IdentityList, 'columns' | 'emailColumn'> {
@@ -499,7 +499,8 @@ export interface RemediationBatch extends Omit<IdentityList, 'columns' | 'emailC
   reviewRequiredCount: number;
 }
 
-export interface RemediationRecord extends Omit<IdentityEntry, 'data' | 'nin' | 'cac' | 'cacCompanyName'> {
+export interface RemediationRecord extends Omit<IdentityEntry, 'data' | 'nin' | 'cac' | 'cacCompanyName' | 'status'> {
+  status: RemediationRecordStatus;
   batchId: string;
   customerName: string;
   phone?: string;
@@ -522,6 +523,8 @@ export interface RemediationRecord extends Omit<IdentityEntry, 'data' | 'nin' | 
 
 export interface BatchSummary extends ListSummary {
   status: RemediationBatchStatus;
+  /** The remediation API sends the record count as `totalRecords`. */
+  totalRecords: number;
 }
 
 export interface PublicRecordInfo extends PublicEntryInfo {
@@ -529,4 +532,40 @@ export interface PublicRecordInfo extends PublicEntryInfo {
   policyNumber: string;
   brokerName: string;
   identityType: IdentityType;
+}
+
+/** One row of an uploaded remediation spreadsheet, after checking (BatchUploadDialog). */
+export interface ParsedUploadRow {
+  customerName: string;
+  email: string;
+  phone?: string;
+  policyNumber: string;
+  brokerName: string;
+  identityType: IdentityType;
+  existingName?: string;
+  existingDob?: string;
+  isValid: boolean;
+  errors: string[];
+  rowNumber: number;
+}
+
+/** Actions written to the remediation audit log by `apps/backend/src/routes/remediation.cjs`. */
+export type AuditLogAction =
+  | 'batch_created' | 'batch_deleted' | 'emails_sent' | 'link_generated' | 'link_resent'
+  | 'verification_attempted' | 'verification_success' | 'verification_failed'
+  | 'record_approved' | 'record_rejected' | 'export_generated';
+
+export type AuditActorType = 'admin' | 'customer' | 'system';
+
+export interface RemediationAuditLog {
+  id: string;
+  action: AuditLogAction;
+  actorType: AuditActorType;
+  actorId?: string;
+  batchId?: string;
+  recordId?: string;
+  details?: Record<string, unknown>;
+  ipAddress?: string;
+  userAgent?: string;
+  timestamp: unknown;
 }

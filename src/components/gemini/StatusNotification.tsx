@@ -4,7 +4,7 @@ import React from 'react';
 import { ProcessingStatus, VerificationResult } from '../../types/geminiDocumentVerification';
 
 interface StatusNotificationProps {
-  status: ProcessingStatus;
+  status: ProcessingStatus | 'uploading';
   message: string;
   result?: VerificationResult;
   onDismiss?: () => void;
@@ -20,7 +20,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
   onRetry,
   className = ''
 }) => {
-  const getNotificationStyle = (status: ProcessingStatus): string => {
+  const getNotificationStyle = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'completed':
         return result?.isMatch 
@@ -36,7 +36,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
     }
   };
 
-  const getIcon = (status: ProcessingStatus): string => {
+  const getIcon = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'completed':
         return result?.isMatch ? '✅' : '⚠️';
@@ -50,7 +50,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
     }
   };
 
-  const getTitle = (status: ProcessingStatus): string => {
+  const getTitle = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'completed':
         return result?.isMatch ? 'Verification Successful' : 'Verification Issues Found';

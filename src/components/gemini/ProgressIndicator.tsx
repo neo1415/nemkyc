@@ -4,7 +4,7 @@ import React from 'react';
 import { ProcessingStatus } from '../../types/geminiDocumentVerification';
 
 interface ProgressIndicatorProps {
-  status: ProcessingStatus;
+  status: ProcessingStatus | 'uploading';
   progress: number;
   message: string;
   stage?: string;
@@ -20,7 +20,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   estimatedTimeRemaining,
   className = ''
 }) => {
-  const getStatusColor = (status: ProcessingStatus): string => {
+  const getStatusColor = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'uploading':
         return 'bg-blue-500';
@@ -35,7 +35,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
     }
   };
 
-  const getStatusIcon = (status: ProcessingStatus): string => {
+  const getStatusIcon = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'uploading':
         return '📤';

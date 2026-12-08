@@ -8,6 +8,7 @@ const AdminSmartTravellerProtectionClaimsTable: React.FC = () => {
     <AdminUnifiedTable 
       collectionName="smart-traveller-protection-claims"
       title="Smart Traveller Protection Claims"
+      isClaim={true}
     />
   );
 };

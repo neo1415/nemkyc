@@ -48,6 +48,8 @@ interface UserRole {
   dateCreated?: any;
   dateModified?: any;
   mfaEnrolled?: boolean | null;
+  assignedClaimCollections?: string[];
+  claimAccessAll?: boolean;
 }
 
 const AdminUsersTable: React.FC = () => {
@@ -171,7 +173,7 @@ const AdminUsersTable: React.FC = () => {
   };
 
   const handleTwoStepTurnedOff = (userId: string, result: { ok: true } | { ok: false; message: string }) => {
-    if (!result.ok) {
+    if ('message' in result) {
       toast({ title: "Error", description: result.message, variant: "destructive" });
       return;
     }

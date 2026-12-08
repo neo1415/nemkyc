@@ -273,10 +273,9 @@ async function callBackendDecryption(
       });
       
       // Try fallback URL patterns for production
-      const fallbackUrls = [
-        `${baseUrl}/api/cac-documents/decrypt`,
-        `/api/cac-documents/decrypt`
-      ].filter(url => url !== apiUrl); // Remove the URL we already tried
+      // Same-origin path, in case API_BASE_URL points at the wrong host. (This used to reference an
+      // undefined `baseUrl` and threw a ReferenceError instead of retrying.)
+      const fallbackUrls = [`/api/cac-documents/decrypt`].filter(url => url !== apiUrl);
       
       console.log('🔄 [Decryption] Trying fallback URLs due to HTML response...');
       

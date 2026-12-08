@@ -263,7 +263,7 @@ export class AutoFillEngine {
       }
 
       // Show success
-      this.visualFeedback.showSuccess(`Successfully filled ${populationResult.populatedFields.length} fields`);
+      this.visualFeedback.showSuccess('Filled in from the official record', populationResult.populatedFields.length);
 
       // Call success callback
       if (this.config.onSuccess) {
@@ -489,7 +489,7 @@ export class AutoFillEngine {
       }
 
       // Show success
-      this.visualFeedback.showSuccess(`Successfully filled ${populationResult.populatedFields.length} fields`);
+      this.visualFeedback.showSuccess('Filled in from the official record', populationResult.populatedFields.length);
 
       // Call success callback
       if (this.config.onSuccess) {

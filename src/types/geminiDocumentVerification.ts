@@ -276,6 +276,14 @@ export interface DocumentUploadEvent {
   fileName: string;
   fileSize: number;
   timestamp: Date;
+  // Optional details the audit logger records when a caller provides them.
+  clientInfo?: any;
+  documentId?: any;
+  ipAddress?: any;
+  mimeType?: any;
+  sessionId?: any;
+  uploadMethod?: any;
+  userAgent?: any;
 }
 
 export interface OCRProcessingEvent {
@@ -288,16 +296,44 @@ export interface OCRProcessingEvent {
   processingTime: number;
   apiCost: number;
   timestamp: Date;
+  // Optional details the audit logger records when a caller provides them.
+  apiCallsCount?: any;
+  documentId?: any;
+  errorDetails?: any;
+  extractionSuccess?: any;
+  fieldsExtracted?: any;
+  ocrProvider?: any;
+  processingDuration?: any;
+  processingEndTime?: any;
+  processingStartTime?: any;
+  sessionId?: any;
 }
 
 export interface VerificationEvent {
   processingId: string;
   userId: string;
-  verificationType: 'cac' | 'individual';
+  verificationType: 'cac' | 'individual' | 'naicom';
   success: boolean;
   mismatches: FieldMismatch[];
   apiProvider: 'verifydata' | 'datapro' | 'gemini';
   timestamp: Date;
+  // Optional details the audit logger records when a caller provides them.
+  apiCallsCount?: any;
+  canProceed?: any;
+  confidence?: any;
+  criticalMismatchCount?: any;
+  documentId?: any;
+  errorDetails?: any;
+  fallbackUsed?: any;
+  formId?: any;
+  mismatchCount?: any;
+  requiresManualReview?: any;
+  sessionId?: any;
+  verificationDuration?: any;
+  verificationEndTime?: any;
+  verificationProvider?: any;
+  verificationStartTime?: any;
+  verificationSuccess?: any;
 }
 
 export interface FormBlockingEvent {
@@ -306,6 +342,16 @@ export interface FormBlockingEvent {
   reason: string;
   documentType: string;
   timestamp: Date;
+  // Optional details the audit logger records when a caller provides them.
+  automaticUnblockConditions?: any;
+  blockingDuration?: any;
+  blockingReason?: any;
+  blockingType?: any;
+  canOverride?: any;
+  documentId?: any;
+  overrideRequirements?: any;
+  sessionId?: any;
+  userGuidance?: any;
 }
 
 export interface APIErrorEvent {
@@ -313,4 +359,19 @@ export interface APIErrorEvent {
   error: string;
   retryAttempt: number;
   timestamp: Date;
+  // Optional details the audit logger records when a caller provides them.
+  apiEndpoint?: any;
+  apiProvider?: any;
+  documentId?: any;
+  errorCode?: any;
+  errorMessage?: any;
+  httpMethod?: any;
+  maxRetries?: any;
+  quotaExceeded?: any;
+  rateLimitHit?: any;
+  requestDuration?: any;
+  sessionId?: any;
+  statusCode?: any;
+  userId?: any;
+  willRetry?: any;
 }

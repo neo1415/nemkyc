@@ -201,7 +201,7 @@ export class GeminiAuditLogger {
         fallbackUsed: event.fallbackUsed,
         errorDetails: event.errorDetails
       }),
-      sensitiveDataMasked: this.config.enableSensitiveDataMasked,
+      sensitiveDataMasked: this.config.enableSensitiveDataMasking,
       processingTime: event.verificationDuration,
       severity: event.verificationSuccess ? 'info' : 'warning',
       category: 'verification',

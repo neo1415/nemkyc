@@ -36,7 +36,7 @@ import { FieldValidationIndicator } from '@/components/validation/FieldValidatio
 import { ValidationTooltip } from '@/components/validation/ValidationTooltip';
 import { ValidationAnnouncer } from '@/components/validation/ValidationAnnouncer';
 import { FieldValidationStatus } from '@/types/realtimeVerificationValidation';
-import { DocumentUploadSection } from '@/components/gemini/DocumentUploadSection';
+import { DocumentUploadSection, type DocumentVerificationStatus } from '@/components/gemini/DocumentUploadSection';
 import { formSubmissionController } from '@/services/geminiFormSubmissionController';
 import { createDOBValidation, createPhoneValidation } from '@/utils/validation';
 
@@ -289,7 +289,7 @@ const IndividualKYC: React.FC = () => {
   const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
   const [ninValidation, setNinValidation] = useState<FormatValidationResult | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
-  const [documentVerificationStatus, setDocumentVerificationStatus] = useState<'idle' | 'uploading' | 'processing' | 'verified' | 'failed'>('idle');
+  const [documentVerificationStatus, setDocumentVerificationStatus] = useState<DocumentVerificationStatus>('idle');
   const [documentVerificationBlocked, setDocumentVerificationBlocked] = useState(false);
   const [documentVerificationResult, setDocumentVerificationResult] = useState<any>(null);
   

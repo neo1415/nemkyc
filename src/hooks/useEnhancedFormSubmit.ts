@@ -137,9 +137,10 @@ type IdentityCheckOutcome =
  * A picked date as the calendar day the customer chose ('YYYY-MM-DD'). Date pickers hold local
  * midnight, which serialises to the previous day in UTC for Nigerian customers.
  */
-const calendarDay = (value: unknown) => {
+const calendarDay = (value: unknown): string | Date | undefined => {
   const date = value instanceof Date ? value : typeof value === 'string' && /\dT\d/.test(value) ? new Date(value) : null;
-  if (!date || isNaN(date.getTime())) return value;
+  // Form date fields hold a Date or a string; anything else is passed on as it was.
+  if (!date || isNaN(date.getTime())) return value as string | Date | undefined;
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 

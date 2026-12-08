@@ -1,7 +1,8 @@
 import React from 'react';
 
 interface CompleteFormReviewProps {
-  formData: Record<string, unknown> | null | undefined;
+  // Any form's values object (typed interfaces such as FireSpecialPerilsClaimData included).
+  formData: object | null | undefined;
 }
 
 const INTERNAL_FIELDS = new Set([

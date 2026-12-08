@@ -183,7 +183,7 @@ export class DataFetcher {
     }
 
     // Sort audit logs by timestamp descending (newest first)
-    if (allData.length > 0 && 'timestamp' in allData[0]) {
+    if (allData.length > 0 && 'timestamp' in (allData[0] as object)) {
       allData.sort((a: any, b: any) => b.timestamp.getTime() - a.timestamp.getTime());
     }
 

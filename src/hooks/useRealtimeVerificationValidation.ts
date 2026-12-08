@@ -256,7 +256,7 @@ export function useRealtimeVerificationValidation(
    * Attach blur listener to identifier field
    * This triggers verification when user completes entering the identifier
    */
-  const attachToIdentifierField = useCallback((inputElement: HTMLInputElement) => {
+  const attachToIdentifierField = useCallback((inputElement: HTMLInputElement): (() => void) | undefined => {
     if (!inputElement) {
       console.warn('[useRealtimeVerificationValidation] Cannot attach to null input element');
       return;

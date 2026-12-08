@@ -768,12 +768,14 @@ export async function getListDocumentStatusSummary(
         };
         
         // Convert Firestore Timestamps to Date objects and ensure proper status
-        const transformedDoc: CACDocumentMetadata = {
+        // The Firestore id fills `id` unless the stored document already carries one.
+        const transformedDoc = {
+          id: doc.id,
           ...data,
           uploadedAt: timestampToDate(data.uploadedAt),
           status: data.status as DocumentStatus,
           encryptionMetadata
-        };
+        } as CACDocumentMetadata;
         
         allDocuments.push(transformedDoc);
       });
