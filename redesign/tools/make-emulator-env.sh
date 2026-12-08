@@ -46,6 +46,8 @@ EMAIL_ALLOWLIST=nobody@example.invalid
 FRONTEND_URL=http://localhost:5173
 APP_URL=http://localhost:5173
 SUPER_ADMIN_EMAIL=superadmin@example.invalid
+# Support tickets: every test and screenshot run comes from this one machine, so lift the per-connection limit.
+SUPPORT_TICKETS_PER_IP_PER_HOUR=1000
 EOF
 chmod 600 "$out/backend.env" "$out/throwaway.pem"
 echo "wrote $out/backend.env"

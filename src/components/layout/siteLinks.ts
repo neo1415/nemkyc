@@ -5,6 +5,9 @@ export const SECTION_LINKS = [
   { label: 'Help', to: '/#help' },
 ] as const;
 
+/** The "Report a problem" form (support tickets). */
+export const REPORT_PROBLEM_LINK = { label: 'Report a problem', to: '/support' } as const;
+
 /** Where a signed-in person's "My account" link goes. */
 export function accountPath(isAdmin: boolean): string {
   return isAdmin ? '/admin' : '/dashboard';

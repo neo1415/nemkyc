@@ -285,6 +285,10 @@ const Index = () => {
                 <dd className="mt-1 font-medium leading-snug">199 Ikorodu Road, Obanikoro, Lagos</dd>
               </div>
             </dl>
+            <p className="mt-8 border-t border-[#ece3df] pt-6 text-[15px] text-[#5b5150]">
+              Something on this website not working?{' '}
+              <Link to="/support" className="font-semibold text-primary underline-offset-2 hover:underline">Report a problem</Link>
+            </p>
           </div>
           <div className="relative min-h-[300px]">
             <Photo photo={LANDING_PHOTOS.support} className="absolute inset-0" sizes="(min-width: 1024px) 45vw, 100vw" />

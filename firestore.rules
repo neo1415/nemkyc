@@ -700,6 +700,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Support tickets and their reference counter - backend only. Customers and staff read and
+    // write them through /api/support-tickets, which checks who is asking.
+    match /support-tickets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /support-ticket-counters/{docId} {
+      allow read, write: if false;
+    }
+
     match /rateLimits/{docId} {
       // No client read access - backend only
       allow read: if false;

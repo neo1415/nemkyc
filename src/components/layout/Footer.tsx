@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { CONTACTS, SECTION_LINKS, accountPath } from './siteLinks';
+import { CONTACTS, REPORT_PROBLEM_LINK, SECTION_LINKS, accountPath } from './siteLinks';
 
 const link = 'inline-flex min-h-[44px] items-center hover:text-[#f2c94c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c]';
 
@@ -16,7 +16,7 @@ const Footer = () => {
           <p className="text-lg font-semibold">NEM Forms</p>
           <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-white/70">Claims and compliance forms for NEM Insurance Plc customers.</p>
           <ul className="mt-4 flex flex-col text-[15px]">
-            {[...SECTION_LINKS, account].map(l => (
+            {[...SECTION_LINKS, REPORT_PROBLEM_LINK, account].map(l => (
               <li key={l.to}><Link to={l.to} className={link}>{l.label}</Link></li>
             ))}
           </ul>
