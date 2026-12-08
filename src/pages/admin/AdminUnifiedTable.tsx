@@ -8,13 +8,11 @@ import {
   GridFilterModel
 } from '@mui/x-data-grid';
 import { 
-  ThemeProvider, 
   Button,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
-  Chip,
   IconButton,
   Box,
   Typography,
@@ -49,7 +47,7 @@ import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { FORM_MAPPINGS } from '@/config/formMappings';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { staffTheme as theme } from '@/theme/staffTheme';
+import { StaffTablePage, SubmissionStatusPill, ExportCsvButton } from '@/components/common/StaffTablePage';
 
 interface FormData {
   id: string;
@@ -75,6 +73,7 @@ const AdminUnifiedTable: React.FC<AdminUnifiedTableProps> = ({
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [columns, setColumns] = useState<GridColDef[]>([]);
@@ -96,6 +95,7 @@ const AdminUnifiedTable: React.FC<AdminUnifiedTableProps> = ({
 const fetchForms = async () => {
   try {
     setLoading(true);
+    setLoadError(false);
     console.log(`AdminUnifiedTable: Fetching forms from collection '${collectionName}'`);
 
     const formsRef = collection(db, collectionName);
@@ -149,6 +149,7 @@ const fetchForms = async () => {
     }
   } catch (error) {
     console.error(`AdminUnifiedTable: Error fetching forms:`, error);
+    setLoadError(true);
     toast({ title: 'Error fetching data', variant: 'destructive' });
   } finally {
     setLoading(false);
@@ -562,14 +563,7 @@ const fetchForms = async () => {
             width: 120,
             renderCell: (params) => {
               const status = params.value || 'processing';
-              const getColor = (status: string) => {
-                switch (status.toLowerCase()) {
-                  case 'approved': return 'success';
-                  case 'rejected': return 'error';
-                  default: return 'warning';
-                }
-              };
-              return <Chip label={status} color={getColor(status)} size="small" />;
+              return <SubmissionStatusPill status={status} />;
             },
           });
         } else if (field === 'createdAt') {
@@ -908,104 +902,90 @@ const fetchForms = async () => {
   });
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <Typography variant="h4" component="h1" gutterBottom>
-            {title}
-          </Typography>
-          
-          {/* Filters and Export */}
-          <Box display="flex" gap={2} mb={3} alignItems="center" flexWrap="wrap">
-            <TextField
-              label="Search"
-              variant="outlined"
-              size="small"
-              value={filterValue}
-              onChange={(e) => setFilterValue(e.target.value)}
-              sx={{ minWidth: 200 }}
-            />
-            
-            {isClaim && (
-              <FormControl size="small" sx={{ minWidth: 120 }}>
-                <InputLabel>Status</InputLabel>
-                <Select
-                  value={statusFilter}
-                  label="Status"
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <MenuItem value="all">All</MenuItem>
-                  <MenuItem value="processing">Processing</MenuItem>
-                  <MenuItem value="approved">Approved</MenuItem>
-                  <MenuItem value="rejected">Rejected</MenuItem>
-                </Select>
-              </FormControl>
-            )}
-            
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-              sx={{ ml: 'auto' }}
-            >
-              Export CSV
-            </Button>
-          </Box>
-        </div>
-
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={filteredForms}
-            columns={columns}
-            loading={loading}
-            getRowClassName={getRowClassName}
-            slots={{
-              toolbar: GridToolbar,
-            }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                csvOptions: {
-                  fileName: `${collectionName}-export`,
-                  delimiter: ',',
-                  includeHeaders: true,
-                },
-              },
-            }}
-            initialState={{
-              pagination: {
-                paginationModel: { page: 0, pageSize: 25 },
-              },
-            }}
-            pageSizeOptions={[10, 25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            sx={{
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: 'rgba(128, 0, 32, 0.04)',
-              },
-            }}
+    <StaffTablePage
+      title={title}
+      count={forms.length}
+      shownCount={filteredForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchForms}
+      noun={isClaim ? 'claim' : 'submission'}
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
+      filters={
+        <>
+          <TextField
+            label="Search"
+            variant="outlined"
+            size="small"
+            value={filterValue}
+            onChange={(e) => setFilterValue(e.target.value)}
+            sx={{ minWidth: 200 }}
           />
-        </div>
-
-        {/* Delete Confirmation Dialog */}
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-        >
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            Are you sure you want to delete this form? This action cannot be undone.
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+          {isClaim && (
+            <FormControl size="small" sx={{ minWidth: 140 }}>
+              <InputLabel>Status</InputLabel>
+              <Select
+                value={statusFilter}
+                label="Status"
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="processing">Processing</MenuItem>
+                <MenuItem value="approved">Approved</MenuItem>
+                <MenuItem value="rejected">Rejected</MenuItem>
+              </Select>
+            </FormControl>
+          )}
+        </>
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <DataGrid
+          rows={filteredForms}
+          columns={columns}
+          loading={loading}
+          getRowClassName={getRowClassName}
+          slots={{
+            toolbar: GridToolbar,
+          }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              csvOptions: {
+                fileName: `${collectionName}-export`,
+                delimiter: ',',
+                includeHeaders: true,
+              },
+            },
+          }}
+          initialState={{
+            pagination: {
+              paginationModel: { page: 0, pageSize: 25 },
+            },
+          }}
+          pageSizeOptions={[10, 25, 50, 100]}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          Are you sure you want to delete this form? This action cannot be undone.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

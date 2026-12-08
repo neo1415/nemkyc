@@ -7,7 +7,6 @@ import {
   GridRowId
 } from '@mui/x-data-grid';
 import { 
-  ThemeProvider, 
   Button,
   Dialog,
   DialogTitle,
@@ -40,7 +39,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { cellText } from '../../utils/cellText';
-import { staffTheme as theme } from '@/theme/staffTheme';
+import { StaffTablePage, ExportCsvButton, statusSelectSx } from '@/components/common/StaffTablePage';
 
 interface FormData {
   id: string;
@@ -80,6 +79,7 @@ const AdminPoultryClaimsTable: React.FC = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
@@ -95,6 +95,7 @@ const AdminPoultryClaimsTable: React.FC = () => {
 
   const fetchForms = async () => {
     try {
+      setLoadError(false);
       setLoading(true);
       const formsRef = collection(db, 'poultry-claims');
       const q = query(formsRef, orderBy('timestamp', 'desc'));
@@ -112,6 +113,7 @@ const AdminPoultryClaimsTable: React.FC = () => {
 
       setForms(formsData);
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching forms:', error);
       toast({ title: 'Error fetching data', variant: 'destructive' });
     } finally {
@@ -364,32 +366,12 @@ const AdminPoultryClaimsTable: React.FC = () => {
       width: 150,
       renderCell: (params: any) => {
         const status = params.row.status || 'pending';
-        const getStatusColor = (status: string) => {
-          switch (status?.toLowerCase()) {
-            case 'approved': return 'success';
-            case 'rejected': return 'error';
-            case 'processing': return 'info';
-            default: return 'warning';
-          }
-        };
         return (
           <FormControl size="small" fullWidth>
             <Select
               value={status}
               onChange={(e) => handleStatusUpdate(params.row.id, e.target.value)}
-              sx={{
-                backgroundColor: getStatusColor(status) === 'success' ? '#e8f5e8' : 
-                                getStatusColor(status) === 'error' ? '#ffeaea' : 
-                                getStatusColor(status) === 'info' ? '#e3f2fd' : '#fff3cd',
-                color: getStatusColor(status) === 'success' ? '#2e7d32' : 
-                       getStatusColor(status) === 'error' ? '#d32f2f' : 
-                       getStatusColor(status) === 'info' ? '#1976d2' : '#ed6c02',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                '& .MuiOutlinedInput-notchedOutline': {
-                  border: 'none'
-                }
-              }}
+              sx={statusSelectSx(status)}
             >
               <MenuItem value="pending">Pending</MenuItem>
               <MenuItem value="processing">Processing</MenuItem>
@@ -415,95 +397,82 @@ const AdminPoultryClaimsTable: React.FC = () => {
   ];
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-              Poultry Claims Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-          
-          <Box display="flex" gap={2} mb={3} alignItems="center" flexWrap="wrap">
-            <TextField
-              label="Search (Policy Number, Name)"
-              variant="outlined"
-              size="small"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              sx={{ minWidth: 300 }}
-            />
-            
-            <FormControl size="small" sx={{ minWidth: 120 }}>
-              <InputLabel>Status</InputLabel>
-              <Select
-                value={statusFilter}
-                label="Status"
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <MenuItem value="all">All</MenuItem>
-                <MenuItem value="pending">Pending</MenuItem>
-                <MenuItem value="processing">Processing</MenuItem>
-                <MenuItem value="approved">Approved</MenuItem>
-                <MenuItem value="rejected">Rejected</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-        </div>
-
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={filteredForms}
-            columns={columns}
-            loading={loading}
-            slots={{
-              toolbar: GridToolbar,
-            }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-              },
-            }}
-            initialState={{
-              pagination: {
-                paginationModel: { page: 0, pageSize: 50 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            sx={{
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: 'rgba(128, 0, 32, 0.04)',
-              },
-            }}
+    <StaffTablePage
+      title="Poultry claims"
+      count={forms.length}
+      shownCount={filteredForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchForms}
+      noun="claim"
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
+      filters={
+        <>
+          <TextField
+            label="Search by policy number or name"
+            variant="outlined"
+            size="small"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            sx={{ minWidth: 300 }}
           />
-        </div>
-
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-        >
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            Are you sure you want to delete this form? This action cannot be undone.
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDelete} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="pending">Pending</MenuItem>
+              <MenuItem value="processing">Processing</MenuItem>
+              <MenuItem value="approved">Approved</MenuItem>
+              <MenuItem value="rejected">Rejected</MenuItem>
+            </Select>
+          </FormControl>
+        </>
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <DataGrid
+          rows={filteredForms}
+          columns={columns}
+          loading={loading}
+          slots={{
+            toolbar: GridToolbar,
+          }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+            },
+          }}
+          initialState={{
+            pagination: {
+              paginationModel: { page: 0, pageSize: 50 },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          Are you sure you want to delete this form? This action cannot be undone.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

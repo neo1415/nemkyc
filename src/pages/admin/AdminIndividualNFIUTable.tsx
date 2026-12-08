@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
-import { ThemeProvider } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,7 +9,7 @@ import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/fi
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
-import { staffTheme as theme } from '@/theme/staffTheme';
+import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
 
 // CSV export - no PDF library needed
 
@@ -21,6 +20,7 @@ const AdminIndividualNFIUTable: React.FC = () => {
   const { toast } = useToast();
   const [nfiuForms, setNfiuForms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   useEffect(() => {
@@ -33,6 +33,7 @@ const AdminIndividualNFIUTable: React.FC = () => {
 
   const fetchNFIUForms = async () => {
     try {
+      setLoadError(false);
       // Sort by timestamp descending (latest first)
       const q = query(collection(db, 'individual-nfiu-form'), orderBy('timestamp', 'desc'));
       const querySnapshot = await getDocs(q);
@@ -50,6 +51,7 @@ const AdminIndividualNFIUTable: React.FC = () => {
 
       setNfiuForms(forms.map(form => maskSensitiveRecord(form)));
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching Individual NFIU forms:', error);
       toast({
         title: 'Error',
@@ -468,65 +470,55 @@ const AdminIndividualNFIUTable: React.FC = () => {
   }
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-              Individual NFIU Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-        </div>
-        
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={nfiuForms}
-            columns={columns}
-            loading={loading}
-            // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
-            showToolbar
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 500 },
-                // The page has its own Export CSV button.
-                csvOptions: { disableToolbarButton: true },
-                printOptions: { disableToolbarButton: true },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-            }}
-            checkboxSelection
-            disableRowSelectionOnClick
-          />
-        </div>
-
-        <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete this Individual NFIU form? This action cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
-            <Button onClick={handleDelete} color="error">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+    <StaffTablePage
+      title="Individual NFIU"
+      count={nfiuForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchNFIUForms}
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={nfiuForms.length === 0} />}
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <DataGrid
+          rows={nfiuForms}
+          columns={columns}
+          loading={loading}
+          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+          showToolbar
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              quickFilterProps: { debounceMs: 500 },
+              // The page has its own Export CSV button.
+              csvOptions: { disableToolbarButton: true },
+              printOptions: { disableToolbarButton: true },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+          }}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this Individual NFIU form? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
+          <Button onClick={handleDelete} color="error">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

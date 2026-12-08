@@ -7,7 +7,6 @@ import {
   GridFilterModel
 } from '@mui/x-data-grid';
 import { 
-  ThemeProvider, 
   Button,
   Dialog,
   DialogTitle,
@@ -49,7 +48,7 @@ import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { format } from 'date-fns';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { staffTheme as theme } from '@/theme/staffTheme';
+import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
 
 interface FormData {
   id: string;
@@ -64,6 +63,7 @@ const AdminIndividualCDDTable: React.FC = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [columns, setColumns] = useState<GridColDef[]>([]);
@@ -79,6 +79,7 @@ const AdminIndividualCDDTable: React.FC = () => {
 
   const fetchForms = async () => {
     try {
+      setLoadError(false);
       setLoading(true);
       const formsRef = collection(db, 'individual-kyc');
       const q = query(formsRef, orderBy('timestamp', 'desc'));
@@ -93,6 +94,7 @@ const AdminIndividualCDDTable: React.FC = () => {
       setForms(maskedForms);
       generateColumns(maskedForms);
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching forms:', error);
       toast({
         title: "Error",
@@ -524,91 +526,56 @@ const AdminIndividualCDDTable: React.FC = () => {
   }
 
   return (
-    <ThemeProvider theme={theme}>
-      <Box sx={{ height: '100vh', width: '100%', p: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-          <Typography variant="h4" component="h1" sx={{ color: '#800020', fontWeight: 'bold' }}>
-            Individual CDD Management
-          </Typography>
-          
-          <Button
-            variant="contained"
-            startIcon={<GetApp />}
-            onClick={handleExportCSV}
-            sx={{
-              backgroundColor: '#800020',
-              color: 'white',
-              '&:hover': {
-                backgroundColor: '#600018'
-              },
-              borderRadius: '8px',
-              textTransform: 'none',
-              fontWeight: 'bold'
-            }}
-          >
-            Export CSV
+    <StaffTablePage
+      title="Individual CDD"
+      count={forms.length}
+      shownCount={filteredForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchForms}
+      actions={<ExportCsvButton onClick={handleExportCSV} disabled={forms.length === 0} />}
+      filters={
+        <TextField
+          label="Search forms"
+          variant="outlined"
+          size="small"
+          value={filterValue}
+          onChange={(e) => setFilterValue(e.target.value)}
+          sx={{ minWidth: 300 }}
+        />
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <DataGrid
+          rows={filteredForms}
+          columns={columns}
+          loading={loading}
+          pageSizeOptions={[10, 25, 50, 100]}
+          initialState={{
+            pagination: {
+              paginationModel: { page: 0, pageSize: 25 },
+            },
+          }}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
+      </div>
+
+      <Dialog open={deleteDialogOpen} onClose={handleDeleteCancel}>
+        <DialogTitle>Confirm Deletion</DialogTitle>
+        <DialogContent>
+          Are you sure you want to delete this form? This action cannot be undone.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel} color="primary">
+            Cancel
           </Button>
-        </Box>
-
-        <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-          <TextField
-            label="Search forms..."
-            variant="outlined"
-            size="small"
-            value={filterValue}
-            onChange={(e) => setFilterValue(e.target.value)}
-            sx={{ minWidth: 300 }}
-          />
-        </Box>
-
-        <Box sx={{ height: 'calc(100vh - 200px)', width: '100%' }}>
-          <DataGrid
-            rows={filteredForms}
-            columns={columns}
-            loading={loading}
-            pageSizeOptions={[10, 25, 50, 100]}
-            initialState={{
-              pagination: {
-                paginationModel: { page: 0, pageSize: 25 },
-              },
-            }}
-            checkboxSelection
-            disableRowSelectionOnClick
-            sx={{
-              '& .MuiDataGrid-root': {
-                border: 'none',
-              },
-              '& .MuiDataGrid-cell': {
-                borderBottom: 'none',
-              },
-              '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#f5f5f5',
-                color: '#800020',
-                fontWeight: 'bold',
-              },
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: '#f8f8f8',
-              },
-            }}
-          />
-        </Box>
-
-        <Dialog open={deleteDialogOpen} onClose={handleDeleteCancel}>
-          <DialogTitle>Confirm Deletion</DialogTitle>
-          <DialogContent>
-            Are you sure you want to delete this form? This action cannot be undone.
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={handleDeleteCancel} color="primary">
-              Cancel
-            </Button>
-            <Button onClick={handleDeleteConfirm} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
-      </Box>
-    </ThemeProvider>
+          <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 
