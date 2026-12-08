@@ -298,7 +298,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -351,7 +351,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -421,7 +421,7 @@ describe('IndividualKYC Form Regression Tests', () => {
         saveDraft: mockSaveDraft,
         clearDraft: vi.fn(),
         loadDraft: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useFormDraft>);
 
       render(
         <TestWrapper>
@@ -661,7 +661,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -701,7 +701,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -758,7 +758,7 @@ describe('CorporateKYC Form Regression Tests', () => {
         saveDraft: mockSaveDraft,
         clearDraft: vi.fn(),
         loadDraft: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useFormDraft>);
 
       render(
         <TestWrapper>

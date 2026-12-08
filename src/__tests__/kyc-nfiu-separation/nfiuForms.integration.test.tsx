@@ -329,7 +329,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -358,7 +358,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={false}>
@@ -387,7 +387,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -413,7 +413,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -624,7 +624,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -651,7 +651,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
