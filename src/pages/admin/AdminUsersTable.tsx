@@ -3,23 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/use-toast';
 import { getAllUsers, updateUserRole, deleteUser } from '../../services/userService';
-import { 
-  Table, 
-  TableBody, 
-  TableCell, 
-  TableHead, 
-  TableHeader, 
-  TableRow 
-} from '../../components/ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Button } from '../../components/ui/button';
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from '../../components/ui/select';
-import { 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -31,14 +18,14 @@ import {
   AlertDialogTrigger,
 } from '../../components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
-import { ChevronDown, Trash2, UserPlus, Shield } from 'lucide-react';
+import { Shield, Trash2, UserPlus, UserRoundCheck } from 'lucide-react';
 import { normalizeRole, isAdminRole } from '../../utils/roleNormalization';
 import { CreateUserModal } from '../../components/admin/CreateUserModal';
 import { EditUserClaimAccessModal } from '../../components/admin/EditUserClaimAccessModal';
 import { TurnOffTwoStepButton } from '../../components/admin/TurnOffTwoStepButton';
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
 import { toDateSafe } from '../../utils/toDateSafe';
+import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from '../../components/common/States';
 
 interface UserRole {
   id: string;
@@ -59,57 +46,51 @@ const requestedRoleOf = (u: UserRole): string | null =>
   u.brokerRequest?.status === 'pending' ? 'broker'
     : (u.roleRequest?.status === 'pending' ? (u.roleRequest.role || null) : null);
 
+const ROLE_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'default', label: 'Customer' },
+  { value: 'broker', label: 'Broker' },
+  { value: 'claims', label: 'Claims' },
+  { value: 'compliance', label: 'Compliance' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'super admin', label: 'Super admin' },
+];
+
+const roleLabel = (role: string | undefined | null) => {
+  const normalized = normalizeRole(role || '');
+  return ROLE_OPTIONS.find((option) => option.value === normalized)?.label ?? (role ? role.charAt(0).toUpperCase() + role.slice(1) : 'None');
+};
+
+const closedRoleDialog = { open: false, userId: '', userName: '', currentRole: '', newRole: '' };
+
 const AdminUsersTable: React.FC = () => {
-  const { user, firebaseUser, hasRole } = useAuth();
+  const { user, hasRole } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRole[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [claimAccessModalOpen, setClaimAccessModalOpen] = useState(false);
   const [selectedClaimsUser, setSelectedClaimsUser] = useState<UserRole | null>(null);
-
-  const [roleChangeDialog, setRoleChangeDialog] = useState<{
-    open: boolean;
-    userId: string;
-    userName: string;
-    currentRole: string;
-    newRole: string;
-  }>({
-    open: false,
-    userId: '',
-    userName: '',
-    currentRole: '',
-    newRole: '',
-  });
+  const [roleChangeDialog, setRoleChangeDialog] = useState(closedRoleDialog);
 
   useEffect(() => {
-    console.log('AdminUsersTable useEffect - Current user:', user);
-    console.log('AdminUsersTable useEffect - hasRole(super admin):', hasRole('super admin'));
     if (!hasRole('super admin')) {
-      console.log('User does not have super admin role, redirecting to unauthorized');
       navigate('/unauthorized');
       return;
     }
-    console.log('User has super admin role, fetching users...');
     fetchUsers();
   }, [hasRole, navigate]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      console.log('Fetching users from backend...');
-      // Use backend service instead of direct Firebase calls
+      setLoadFailed(false);
       const usersList = await getAllUsers();
-      console.log('Users fetched from backend:', usersList);
       setUsers(usersList);
     } catch (error) {
       console.error('Error fetching users:', error);
-      toast({
-        title: "Error",
-        description: "Failed to fetch users",
-        variant: "destructive",
-      });
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -117,76 +98,49 @@ const AdminUsersTable: React.FC = () => {
 
   const formatDateTime = (timestamp: any) => {
     const date = toDateSafe(timestamp);
-    if (!date) return 'N/A';
-
-    return date.toLocaleDateString('en-GB') + ' : ' + date.toLocaleTimeString('en-GB', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    });
+    if (!date) return '—';
+    return date.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   };
 
   const handleRoleChange = async (userId: string, newRole: string) => {
-    const user = users.find(u => u.id === userId);
-    if (!user) return;
-
-    // Open confirmation dialog
-    setRoleChangeDialog({
-      open: true,
-      userId,
-      userName: user.name,
-      currentRole: user.role,
-      newRole,
-    });
+    const target = users.find(u => u.id === userId);
+    if (!target) return;
+    setRoleChangeDialog({ open: true, userId, userName: target.name, currentRole: target.role, newRole });
   };
 
   const confirmRoleChange = async () => {
     const { userId, newRole } = roleChangeDialog;
-    
+
     try {
       // Backend verifies session token and extracts updater UID automatically
       await updateUserRole(userId, newRole);
 
-      // Update local state optimistically
       const now = new Date();
-      setUsers(prevUsers => 
-        prevUsers.map(u => 
-          u.id === userId 
+      setUsers(prevUsers =>
+        prevUsers.map(u =>
+          u.id === userId
             // The server marks any pending request granted or declined with this change.
             ? { ...u, role: newRole, dateModified: now, brokerRequest: null, roleRequest: null }
             : u
         )
       );
-      
-      toast({
-        title: "Success",
-        description: "User role updated successfully",
-        duration: 3000,
-      });
+
+      toast({ title: 'Role changed', description: `${roleChangeDialog.userName} is now ${roleLabel(newRole)}.`, duration: 3000 });
     } catch (error) {
       console.error('Error updating user role:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update user role",
-        variant: "destructive",
-      });
+      toast({ title: 'The role wasn’t changed', description: 'Try again. If it keeps happening, tell the IT team.', variant: 'destructive' });
     } finally {
-      setRoleChangeDialog({
-        open: false,
-        userId: '',
-        userName: '',
-        currentRole: '',
-        newRole: '',
-      });
+      setRoleChangeDialog(closedRoleDialog);
     }
   };
 
   const handleTwoStepTurnedOff = (userId: string, result: { ok: true } | { ok: false; message: string }) => {
     if ('message' in result) {
-      toast({ title: "Error", description: result.message, variant: "destructive" });
+      toast({ title: 'Two-step sign-in is still on', description: result.message, variant: 'destructive' });
       return;
     }
     setUsers(prevUsers => prevUsers.map(u => (u.id === userId ? { ...u, mfaEnrolled: false } : u)));
-    toast({ title: "Two-step sign-in turned off", description: "They will set it up again at their next sign-in if their role needs it.", duration: 5000 });
+    toast({ title: 'Two-step sign-in turned off', description: 'They will set it up again at their next sign-in if their role needs it.', duration: 5000 });
   };
 
   // Declining keeps the current role; the server records the request as declined.
@@ -194,10 +148,10 @@ const AdminUsersTable: React.FC = () => {
     try {
       await updateUserRole(target.id, target.role);
       setUsers(prev => prev.map(u => (u.id === target.id ? { ...u, brokerRequest: null, roleRequest: null, dateModified: new Date() } : u)));
-      toast({ title: 'Request declined', description: `${target.name || target.email} keeps the ${target.role} role.`, duration: 3000 });
+      toast({ title: 'Request declined', description: `${target.name || target.email} keeps the ${roleLabel(target.role)} role.`, duration: 3000 });
     } catch (error) {
       console.error('Error declining request:', error);
-      toast({ title: 'Error', description: 'Could not decline the request', variant: 'destructive' });
+      toast({ title: 'The request wasn’t declined', description: 'Try again.', variant: 'destructive' });
     }
   };
 
@@ -205,265 +159,262 @@ const AdminUsersTable: React.FC = () => {
     try {
       // Backend verifies session token and extracts deleter UID automatically
       await deleteUser(userId, userName);
-      
-      // Update local state
       setUsers(prevUsers => prevUsers.filter(u => u.id !== userId));
-      
-      toast({
-        title: "Success",
-        description: "User deleted successfully from both Firebase Auth and Firestore",
-        duration: 3000,
-      });
+      toast({ title: 'User deleted', description: `${userName} can no longer sign in.`, duration: 3000 });
     } catch (error) {
       console.error('Error deleting user:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete user",
-        variant: "destructive",
-      });
+      toast({ title: 'The user wasn’t deleted', description: 'Try again. If it keeps happening, tell the IT team.', variant: 'destructive' });
     }
   };
 
-  // Filter users by normalized roles
-  // Regular users: those with 'default' or 'user' roles (normalized to 'default')
-  // Admin users: those with admin, super admin, compliance, or claims roles
+  const handleCreateSuccess = () => {
+    fetchUsers();
+    toast({ title: 'User created', description: 'We sent them a welcome email.', duration: 3000 });
+  };
+
+  // Regular users: 'default' and 'broker'. Staff: admin, super admin, compliance and claims.
   const waitingUsers = users.filter(u => requestedRoleOf(u));
   const regularUsers = users.filter(u => !isAdminRole(u.role));
   const adminUsers = users.filter(u => isAdminRole(u.role));
 
-  const UserTable = ({ usersList, title }: { usersList: UserRole[], title: string }) => (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>
-          {usersList.length} {title.toLowerCase()}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Role</TableHead>
-                <TableHead>Claim Access</TableHead>
-                <TableHead>Date Created</TableHead>
-                <TableHead>Date Modified</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {usersList.map((userRole) => (
+  const header = (
+    <PageHeader
+      title="Users"
+      description="Everyone with an account, their role and, for claims officers, which claims they can open."
+      actions={
+        <Button onClick={() => setCreateModalOpen(true)} disabled={loading || loadFailed}>
+          <UserPlus aria-hidden />
+          Create user
+        </Button>
+      }
+    />
+  );
+
+  const UserTable = ({ usersList, emptyTitle, emptyText }: { usersList: UserRole[]; emptyTitle: string; emptyText: string }) =>
+    usersList.length === 0 ? (
+      <EmptyState title={emptyTitle} description={emptyText} />
+    ) : (
+      <div className="overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
+        <Table className="min-w-[980px]">
+          <TableHeader className="bg-[#fbf8f6]">
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>Claim access</TableHead>
+              <TableHead>Created</TableHead>
+              <TableHead>Last changed</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {usersList.map((userRole) => {
+              const requested = requestedRoleOf(userRole);
+              return (
                 <TableRow key={userRole.id}>
-                  <TableCell className="font-medium">{userRole.name}</TableCell>
-                  <TableCell>{userRole.email}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                        <span className="capitalize">{userRole.role}</span>
-                        {requestedRoleOf(userRole) && (
-                          <span className="flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">
-                            Asked for <span className="capitalize">{requestedRoleOf(userRole)}</span>
-                            <Button variant="outline" size="sm" className="h-6 px-2 text-xs"
-                              onClick={() => handleRoleChange(userRole.id, requestedRoleOf(userRole)!)}>
-                              Grant
-                            </Button>
-                            <Button variant="ghost" size="sm" className="h-6 px-2 text-xs"
-                              onClick={() => handleDeclineRequest(userRole)}>
-                              Decline
-                            </Button>
-                          </span>
-                        )}
-                        <Select
-                          value={userRole.role}
-                          onValueChange={(value) => handleRoleChange(userRole.id, value)}
+                    <p className="font-medium text-[#1f1a1a]">{userRole.name || '—'}</p>
+                    <p className="text-[13px] text-[#5b5150]">{userRole.email}</p>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusPill>{roleLabel(userRole.role)}</StatusPill>
+                      {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
+                      <Select value={userRole.role} onValueChange={(value) => handleRoleChange(userRole.id, value)}>
+                        <SelectTrigger
+                          aria-label={`Change role for ${userRole.name || userRole.email}`}
+                          className="h-8 w-auto gap-1 rounded-lg border-[#d9cfcb] px-2 text-[13px] text-[#5b5150]"
                         >
-                          <SelectTrigger className="w-auto border-none shadow-none p-0 h-auto">
-                            <ChevronDown className="h-4 w-4" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="default">Default</SelectItem>
-                            <SelectItem value="broker">Broker</SelectItem>
-                            <SelectItem value="claims">Claims</SelectItem>
-                            <SelectItem value="compliance">Compliance</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                            <SelectItem value="super admin">Super Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
+                          <span>Change</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLE_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </TableCell>
                   <TableCell>
                     {normalizeRole(userRole.role) === 'claims' ? (
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm">
-                          {formatClaimAccessSummary(
-                            userRole.role,
-                            userRole.email,
-                            userRole.assignedClaimCollections,
-                            userRole.claimAccessAll
-                          )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm text-[#1f1a1a]">
+                          {formatClaimAccessSummary(userRole.role, userRole.email, userRole.assignedClaimCollections, userRole.claimAccessAll)}
                         </span>
                         <Button
                           variant="outline"
                           size="sm"
+                          aria-label={`Edit claim access for ${userRole.name || userRole.email}`}
                           onClick={() => {
                             setSelectedClaimsUser(userRole);
                             setClaimAccessModalOpen(true);
                           }}
                         >
-                          <Shield className="h-4 w-4 mr-1" />
+                          <Shield aria-hidden />
                           Edit
                         </Button>
                       </div>
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
                     )}
                   </TableCell>
-                  <TableCell>{formatDateTime(userRole.dateCreated)}</TableCell>
-                  <TableCell>{formatDateTime(userRole.dateModified)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                    {userRole.mfaEnrolled && userRole.id !== user?.uid && (
-                      <TurnOffTwoStepButton
-                        userId={userRole.id}
-                        userName={userRole.name}
-                        onDone={(result) => handleTwoStepTurnedOff(userRole.id, result)}
-                      />
-                    )}
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete User</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Are you sure you want to permanently delete {userRole.name}? 
-                            This action cannot be undone and will remove them from the entire application.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction 
-                            onClick={() => handleDeleteUser(userRole.id, userRole.name)}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    <div className="flex items-center justify-end gap-2">
+                      {userRole.mfaEnrolled && userRole.id !== user?.uid && (
+                        <TurnOffTwoStepButton
+                          userId={userRole.id}
+                          userName={userRole.name}
+                          onDone={(result) => handleTwoStepTurnedOff(userRole.id, result)}
+                        />
+                      )}
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-9 w-9 text-[#b42318] hover:border-[#b42318] hover:text-[#b42318]"
+                            aria-label={`Delete ${userRole.name || userRole.email}`}
                           >
-                            Delete Permanently
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                            <Trash2 aria-hidden />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete {userRole.name || userRole.email}?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Their account is removed and they can no longer sign in. This can’t be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDeleteUser(userRole.id, userRole.name)}
+                              className="bg-[#b42318] text-white hover:bg-[#912018]"
+                            >
+                              Delete user
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </TableCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
-  );
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    );
 
-  if (loading) {
+  if (loading && users.length === 0) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-lg">Loading users...</div>
+      <div className="space-y-6">
+        {header}
+        <SkeletonRows rows={6} label="Loading users" />
       </div>
     );
   }
 
-  const handleCreateSuccess = () => {
-    fetchUsers();
-    toast({
-      title: "Success",
-      description: "User created successfully. Welcome email sent.",
-      duration: 3000,
-    });
-  };
+  if (loadFailed) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <ErrorState title="The user list didn’t load" onRetry={fetchUsers} />
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">User Management</h1>
-          <p className="text-muted-foreground">Manage user roles and permissions</p>
-        </div>
-        <Button 
-          onClick={() => setCreateModalOpen(true)}
-          className="flex items-center gap-2"
-        >
-          <UserPlus className="h-4 w-4" />
-          Create User
-        </Button>
-      </div>
+    <div className="space-y-6">
+      {header}
 
-      <Tabs key={waitingUsers.length ? 'waiting' : 'regular'} defaultValue={waitingUsers.length ? 'waiting' : 'regular'} className="w-full">
-        <TabsList className={`grid w-full ${waitingUsers.length ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          {waitingUsers.length > 0 && (
-            <TabsTrigger value="waiting">Waiting for a decision ({waitingUsers.length})</TabsTrigger>
-          )}
-          <TabsTrigger value="regular">Regular Users ({regularUsers.length})</TabsTrigger>
-          <TabsTrigger value="admin">Admin Users ({adminUsers.length})</TabsTrigger>
+      {waitingUsers.length > 0 && (
+        <section aria-labelledby="role-requests-title" className="rounded-2xl border border-[#fedf89] bg-[#fffaeb]">
+          <div className="flex items-start gap-3 px-5 pt-5">
+            <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
+            <div>
+              <h2 id="role-requests-title" className="text-lg font-semibold text-[#1f1a1a]">
+                {waitingUsers.length === 1 ? '1 role request is' : `${waitingUsers.length} role requests are`} waiting for you
+              </h2>
+              <p className="mt-0.5 text-sm text-[#5b5150]">
+                These people asked for a role when they signed up. Granting changes their role; declining keeps the role they have.
+              </p>
+            </div>
+          </div>
+          <ul className="mt-4 divide-y divide-[#fedf89] border-t border-[#fedf89]">
+            {waitingUsers.map((waiting) => {
+              const requested = requestedRoleOf(waiting)!;
+              return (
+                <li key={waiting.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-medium text-[#1f1a1a]">{waiting.name || waiting.email}</p>
+                    <p className="truncate text-sm text-[#5b5150]">
+                      {waiting.email} · asked for <strong className="font-semibold">{roleLabel(requested)}</strong>, now {roleLabel(waiting.role)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleDeclineRequest(waiting)}>
+                      Decline
+                    </Button>
+                    <Button size="sm" onClick={() => handleRoleChange(waiting.id, requested)}>
+                      Grant {roleLabel(requested)}
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <Tabs defaultValue="regular" className="w-full">
+        <TabsList>
+          <TabsTrigger value="regular">Customers and brokers ({regularUsers.length.toLocaleString('en-NG')})</TabsTrigger>
+          <TabsTrigger value="admin">Staff ({adminUsers.length.toLocaleString('en-NG')})</TabsTrigger>
         </TabsList>
-        
-        {waitingUsers.length > 0 && (
-          <TabsContent value="waiting" className="mt-6">
-            <p className="mb-3 text-sm text-muted-foreground">
-              These people asked for a role when they signed up. Choose the role in the Role column to grant it; choosing any other role declines the request.
-            </p>
-            <UserTable usersList={waitingUsers} title="Waiting for a decision" />
-          </TabsContent>
-        )}
 
-        <TabsContent value="regular" className="mt-6">
-          <UserTable usersList={regularUsers} title="Regular Users" />
+        <TabsContent value="regular" className="mt-4">
+          <UserTable
+            usersList={regularUsers}
+            emptyTitle="No customers or brokers yet"
+            emptyText="People who sign up on the website appear here."
+          />
         </TabsContent>
-        
-        <TabsContent value="admin" className="mt-6">
-          <UserTable usersList={adminUsers} title="Admin Users" />
+
+        <TabsContent value="admin" className="mt-4">
+          <UserTable
+            usersList={adminUsers}
+            emptyTitle="No staff accounts yet"
+            emptyText="Use Create user to add a claims, compliance or admin account."
+          />
         </TabsContent>
       </Tabs>
 
-      {/* Role Change Confirmation Dialog */}
-      <AlertDialog open={roleChangeDialog.open} onOpenChange={(open) => {
-        if (!open) {
-          setRoleChangeDialog({
-            open: false,
-            userId: '',
-            userName: '',
-            currentRole: '',
-            newRole: '',
-          });
-        }
-      }}>
+      <AlertDialog
+        open={roleChangeDialog.open}
+        onOpenChange={(open) => {
+          if (!open) setRoleChangeDialog(closedRoleDialog);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Confirm Role Change</AlertDialogTitle>
+            <AlertDialogTitle>Change {roleChangeDialog.userName || 'this user'}’s role?</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to change the role of <strong>{roleChangeDialog.userName}</strong> from{' '}
-              <strong className="capitalize">{roleChangeDialog.currentRole}</strong> to{' '}
-              <strong className="capitalize">{roleChangeDialog.newRole}</strong>?
-              <br /><br />
-              This will immediately affect their access permissions across the application.
+              From <strong>{roleLabel(roleChangeDialog.currentRole)}</strong> to <strong>{roleLabel(roleChangeDialog.newRole)}</strong>. Their access changes
+              straight away.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRoleChange}>
-              Confirm Change
-            </AlertDialogAction>
+            <AlertDialogAction onClick={confirmRoleChange}>Change role</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Create User Modal */}
-      <CreateUserModal
-        open={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        onSuccess={handleCreateSuccess}
-      />
+      <CreateUserModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} onSuccess={handleCreateSuccess} />
 
       <EditUserClaimAccessModal
         open={claimAccessModalOpen}

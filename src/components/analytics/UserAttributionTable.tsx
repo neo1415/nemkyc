@@ -1,18 +1,13 @@
 import { useState } from 'react';
 import * as React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '../ui/table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { Button } from '../ui/button';
-import { ChevronDown, ChevronUp, Download, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download } from 'lucide-react';
 import type { BrokerUsage } from '../../types/analytics';
 import { formatDate } from '../../utils/dateFormatter';
+import { SectionCard } from '../common/StaffCards';
+import { StatusPill } from '../common/States';
+import { formatNaira } from './chartTheme';
 
 interface UserAttributionTableProps {
   data: BrokerUsage[];
@@ -23,10 +18,19 @@ interface UserAttributionTableProps {
 type SortField = 'userName' | 'totalCalls' | 'totalCost' | 'successRate' | 'lastActivity' | 'userRole';
 type SortDirection = 'asc' | 'desc';
 
+const columns: Array<{ field: SortField; label: string; numeric?: boolean }> = [
+  { field: 'userName', label: 'Name' },
+  { field: 'userRole', label: 'Role' },
+  { field: 'totalCalls', label: 'Total calls', numeric: true },
+  { field: 'totalCost', label: 'Cost', numeric: true },
+  { field: 'successRate', label: 'Success rate', numeric: true },
+  { field: 'lastActivity', label: 'Last activity' },
+];
+
+const TITLE = 'Usage by user';
+
 /**
- * UserAttributionTable Component
- * 
- * Displays user usage attribution with sorting, pagination, and CSV export
+ * Who made the verification calls, with sorting, pagination and CSV export.
  * Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.11
  */
 export function UserAttributionTable({ data, loading, onExportCSV }: UserAttributionTableProps) {
@@ -38,39 +42,27 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
 
   if (loading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>User Attribution</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="h-64 bg-gray-200 animate-pulse rounded"></div>
-        </CardContent>
-      </Card>
+      <SectionCard title={TITLE}>
+        <div role="status" aria-live="polite" className="h-64 animate-pulse rounded-xl bg-[#efe7e3] motion-reduce:animate-none">
+          <span className="sr-only">Loading usage by user</span>
+        </div>
+      </SectionCard>
     );
   }
 
   if (!data || data.length === 0) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>User Attribution</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center py-8 text-gray-500">
-            No user data available
-          </div>
-        </CardContent>
-      </Card>
+      <SectionCard title={TITLE}>
+        <p className="py-6 text-center text-[15px] text-[#5b5150]">No usage in this period. Nobody made a verification call between these dates.</p>
+      </SectionCard>
     );
   }
 
-  // Anomaly detection: brokers with unusually high usage (>2x average)
+  // Anomaly detection: users with unusually high usage (>2x average)
   const avgCalls = data.reduce((sum, b) => sum + b.totalCalls, 0) / data.length;
   const anomalyThreshold = avgCalls * 2;
-
   const isAnomaly = (broker: BrokerUsage) => broker.totalCalls > anomalyThreshold;
 
-  // Sorting logic
   const sortedData = [...data].sort((a, b) => {
     let aValue: any = a[sortField];
     let bValue: any = b[sortField];
@@ -87,7 +79,6 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
     }
   });
 
-  // Pagination
   const totalPages = Math.ceil(sortedData.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedData = sortedData.slice(startIndex, startIndex + itemsPerPage);
@@ -102,151 +93,118 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
   };
 
   const toggleRowExpansion = (brokerId: string) => {
-    const newExpanded = new Set(expandedRows);
-    if (newExpanded.has(brokerId)) {
-      newExpanded.delete(brokerId);
-    } else {
-      newExpanded.add(brokerId);
-    }
-    setExpandedRows(newExpanded);
-  };
-
-  const formatCurrency = (amount: number) => {
-    return `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
-  };
-
-  const SortIcon = ({ field }: { field: SortField }) => {
-    if (sortField !== field) return null;
-    return sortDirection === 'asc' ? (
-      <ChevronUp className="h-4 w-4 inline ml-1" />
-    ) : (
-      <ChevronDown className="h-4 w-4 inline ml-1" />
-    );
+    const next = new Set(expandedRows);
+    if (next.has(brokerId)) next.delete(brokerId);
+    else next.add(brokerId);
+    setExpandedRows(next);
   };
 
   return (
-    <Card data-testid="user-attribution-table">
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>User Attribution ({sortedData.length} users)</CardTitle>
-        {onExportCSV && (
-          <Button onClick={onExportCSV} variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Export CSV
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent>
-        <div className="rounded-md border">
-          <Table>
-            <TableHeader>
+    <div data-testid="user-attribution-table">
+      <SectionCard
+        title={TITLE}
+        description={`${sortedData.length.toLocaleString('en-NG')} ${sortedData.length === 1 ? 'person' : 'people'} made verification calls in this period.`}
+        actions={
+          onExportCSV && (
+            <Button onClick={onExportCSV} variant="outline" size="sm">
+              <Download aria-hidden />
+              Export CSV
+            </Button>
+          )
+        }
+        flush
+      >
+        <div className="border-t border-[#ece3df]">
+          <Table className="min-w-[720px]">
+            <TableHeader className="bg-[#fbf8f6]">
               <TableRow>
-                <TableHead className="w-[50px]"></TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('userName')}
-                >
-                  Name <SortIcon field="userName" />
+                <TableHead className="w-[52px]">
+                  <span className="sr-only">Details</span>
                 </TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('userRole')}
-                >
-                  Role <SortIcon field="userRole" />
-                </TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('totalCalls')}
-                >
-                  Total Calls <SortIcon field="totalCalls" />
-                </TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('totalCost')}
-                >
-                  Cost <SortIcon field="totalCost" />
-                </TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('successRate')}
-                >
-                  Success Rate <SortIcon field="successRate" />
-                </TableHead>
-                <TableHead
-                  className="cursor-pointer hover:bg-gray-50"
-                  onClick={() => handleSort('lastActivity')}
-                >
-                  Last Activity <SortIcon field="lastActivity" />
-                </TableHead>
+                {columns.map((column) => {
+                  const active = sortField === column.field;
+                  return (
+                    <TableHead
+                      key={column.field}
+                      aria-sort={active ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
+                      className={column.numeric ? 'text-right' : undefined}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSort(column.field)}
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded font-semibold text-[#5b5150] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      >
+                        {column.label}
+                        {/* A text arrow, not an icon, so the header buttons stay distinct from the row buttons. */}
+                        <span aria-hidden className={active ? 'text-primary' : 'invisible'}>
+                          {sortDirection === 'asc' ? '↑' : '↓'}
+                        </span>
+                      </button>
+                    </TableHead>
+                  );
+                })}
               </TableRow>
             </TableHeader>
             <TableBody>
               {paginatedData.map((broker) => {
-                const isExpanded = expandedRows.has(broker.userId || broker.brokerId);
+                const key = broker.userId || broker.brokerId;
+                const isExpanded = expandedRows.has(key);
+                const anomaly = isAnomaly(broker);
                 return (
-                  <React.Fragment key={broker.userId || broker.brokerId || Math.random().toString()}>
-                    <TableRow
-                      className={isAnomaly(broker) ? 'bg-yellow-50' : ''}
-                    >
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleRowExpansion(broker.userId || broker.brokerId)}
-                      >
-                        {expandedRows.has(broker.userId || broker.brokerId) ? (
-                          <ChevronUp className="h-4 w-4" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4" />
-                        )}
-                      </Button>
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        {broker.userName}
-                        {isAnomaly(broker) && (
-                          <AlertTriangle className="h-4 w-4 text-yellow-600" />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="capitalize">{(broker as any).userRole || 'N/A'}</TableCell>
-                    <TableCell>{broker.totalCalls.toLocaleString()}</TableCell>
-                    <TableCell>{formatCurrency(broker.totalCost)}</TableCell>
-                    <TableCell>{broker.successRate.toFixed(1)}%</TableCell>
-                    <TableCell>{formatDate(broker.lastActivity)}</TableCell>
-                  </TableRow>
-                  {expandedRows.has(broker.userId || broker.brokerId) && (
-                    <TableRow>
-                      <TableCell colSpan={7} className="bg-gray-50">
-                        <div className="p-4 space-y-2">
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="text-sm font-medium">Email:</span>
-                              <span className="text-sm ml-2">{broker.userEmail}</span>
-                            </div>
-                            <div>
-                              <span className="text-sm font-medium">User ID:</span>
-                              <span className="text-sm ml-2">{broker.brokerId}</span>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="text-sm font-medium">Datapro Calls:</span>
-                              <span className="text-sm ml-2">{broker.dataproCalls.toLocaleString()}</span>
-                            </div>
-                            <div>
-                              <span className="text-sm font-medium">VerifyData Calls:</span>
-                              <span className="text-sm ml-2">{broker.verifydataCalls.toLocaleString()}</span>
-                            </div>
-                          </div>
-                          {isAnomaly(broker) && (
-                            <div className="mt-2 p-2 bg-yellow-100 rounded text-sm text-yellow-800">
-                              ⚠️ This user has unusually high usage (above average threshold)
-                            </div>
-                          )}
+                  <React.Fragment key={key || Math.random().toString()}>
+                    <TableRow className={anomaly ? 'bg-[#fffaeb]' : undefined}>
+                      <TableCell className="py-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => toggleRowExpansion(key)}
+                          aria-expanded={isExpanded}
+                          aria-label={`${isExpanded ? 'Hide' : 'Show'} details for ${broker.userName}`}
+                        >
+                          {isExpanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+                        </Button>
+                      </TableCell>
+                      <TableCell className="font-medium text-[#1f1a1a]">
+                        <div className="flex items-center gap-2">
+                          {broker.userName}
+                          {anomaly && <StatusPill tone="warning">High usage</StatusPill>}
                         </div>
                       </TableCell>
+                      <TableCell className="capitalize text-[#5b5150]">{(broker as any).userRole || 'N/A'}</TableCell>
+                      <TableCell className="text-right tabular-nums">{broker.totalCalls.toLocaleString('en-NG')}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatNaira(broker.totalCost)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{broker.successRate.toFixed(1)}%</TableCell>
+                      <TableCell className="text-[#5b5150]">{formatDate(broker.lastActivity)}</TableCell>
                     </TableRow>
-                  )}
+                    {isExpanded && (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={7} className="bg-[#fbf8f6]">
+                          <dl className="grid gap-x-6 gap-y-2 p-2 text-sm sm:grid-cols-2">
+                            <div className="flex gap-2">
+                              <dt className="text-[#5b5150]">Email:</dt>
+                              <dd className="text-[#1f1a1a]">{broker.userEmail}</dd>
+                            </div>
+                            <div className="flex gap-2">
+                              <dt className="text-[#5b5150]">User ID:</dt>
+                              <dd className="break-all text-[#1f1a1a]">{broker.brokerId}</dd>
+                            </div>
+                            <div className="flex gap-2">
+                              <dt className="text-[#5b5150]">Datapro calls:</dt>
+                              <dd className="tabular-nums text-[#1f1a1a]">{broker.dataproCalls.toLocaleString('en-NG')}</dd>
+                            </div>
+                            <div className="flex gap-2">
+                              <dt className="text-[#5b5150]">VerifyData calls:</dt>
+                              <dd className="tabular-nums text-[#1f1a1a]">{broker.verifydataCalls.toLocaleString('en-NG')}</dd>
+                            </div>
+                          </dl>
+                          {anomaly && (
+                            <p className="mx-2 mt-2 rounded-lg bg-[#fffaeb] p-3 text-sm text-[#b54708]">
+                              This person made more than twice the average number of calls in this period.
+                            </p>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    )}
                   </React.Fragment>
                 );
               })}
@@ -254,46 +212,34 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
           </Table>
         </div>
 
-        {/* Pagination Controls */}
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-gray-500">
-            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, sortedData.length)} of{' '}
-            {sortedData.length} users
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(currentPage - 1)}
-              disabled={currentPage === 1}
-            >
+        <nav aria-label="Usage by user pages" className="flex flex-col gap-3 border-t border-[#ece3df] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#5b5150]">
+            Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, sortedData.length)} of {sortedData.length} users
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setCurrentPage(currentPage - 1)} disabled={currentPage === 1}>
               Previous
             </Button>
-            <div className="flex items-center gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .slice(0, 5) // Show max 5 page buttons
-                .map((page) => (
-                  <Button
-                    key={`page-${page}`}
-                    variant={currentPage === page ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </Button>
-                ))}
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setCurrentPage(currentPage + 1)}
-              disabled={currentPage === totalPages}
-            >
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .slice(0, 5)
+              .map((page) => (
+                <Button
+                  key={`page-${page}`}
+                  variant={currentPage === page ? 'default' : 'outline'}
+                  size="sm"
+                  aria-current={currentPage === page ? 'page' : undefined}
+                  aria-label={`Page ${page}`}
+                  onClick={() => setCurrentPage(page)}
+                >
+                  {page}
+                </Button>
+              ))}
+            <Button variant="outline" size="sm" onClick={() => setCurrentPage(currentPage + 1)} disabled={currentPage === totalPages}>
               Next
             </Button>
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </nav>
+      </SectionCard>
+    </div>
   );
 }
