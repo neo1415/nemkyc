@@ -42,12 +42,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
   // Register the field with react-hook-form on mount
   React.useEffect(() => {
     register(name);
-    console.log(`[DatePicker] Registered field: ${name}`);
   }, [name, register]);
   
   // Debug: Log when value changes
   React.useEffect(() => {
-    console.log(`[DatePicker] Value changed for ${name}:`, value, typeof value);
   }, [value, name]);
   
   // Format date for display (DD/MM/YYYY)
@@ -92,12 +90,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
     const input = e.target.value;
     setInputValue(input);
     
-    console.log('[DatePicker] Input changed:', { fieldName: name, input });
     
     // Try to parse the date
     const parsed = parseTypedDate(input);
     if (parsed) {
-      console.log('[DatePicker] Parsed date:', { fieldName: name, parsed, formatted: formatDisplayDate(parsed) });
       setValue(name, parsed);
       if (error) clearErrors(name);
     }
@@ -128,11 +124,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
         }
       } as React.FocusEvent<HTMLInputElement>;
       
-      console.log('[DatePicker] Calling onBlur with synthetic event:', {
-        fieldName: name,
-        value: value,
-        formattedValue: formatDisplayDate(value)
-      });
       
       onBlur(syntheticEvent);
     }
@@ -140,7 +131,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
 
   const handleCalendarSelect = (date: Date | undefined) => {
     if (date) {
-      console.log('[DatePicker] Calendar date selected:', { fieldName: name, date, formatted: formatDisplayDate(date) });
       setValue(name, date);
       setInputValue(formatDisplayDate(date));
       if (error) clearErrors(name);

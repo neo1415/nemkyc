@@ -236,16 +236,12 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                   type="button"
                   size="lg"
                   onClick={async () => {
-                    console.log('Submit button clicked');
-                    console.log('Form errors:', formMethods.formState.errors);
-                    console.log('Form values:', formMethods.getValues());
 
                     setIsValidating(true);
 
                     try {
                       await formMethods.handleSubmit(
                         async (data: Record<string, unknown>) => {
-                          console.log('Form validation passed, calling onSubmit with data:', data);
                           await onSubmit(data);
                           setIsValidating(false);
                         },
