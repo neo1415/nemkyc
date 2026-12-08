@@ -1216,7 +1216,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             isOpen={authShowSuccess}
             onClose={() => setAuthShowSuccess()}
             title="Fire Special Perils Claim Submitted Successfully!"
-            message="Your fire special perils claim has been received and is being processed. You will receive updates via email and SMS."
+            message="Your fire special perils claim has been received and is being processed. You will receive updates by email."
             formType="Fire Special Perils Claim"
           />
         </div>

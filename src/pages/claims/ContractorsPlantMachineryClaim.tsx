@@ -979,7 +979,7 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Contractors Claim Submitted Successfully!"
-          message="Your contractors plant & machinery claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your contractors plant & machinery claim has been received and is being processed. You will receive updates by email."
           formType="Contractors Plant & Machinery Claim"
         />
       </div>

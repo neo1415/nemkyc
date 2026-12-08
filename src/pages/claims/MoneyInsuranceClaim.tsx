@@ -828,7 +828,7 @@ const MoneyInsuranceClaim: React.FC = () => {
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Money Insurance Claim Submitted Successfully!"
-          message="Your money insurance claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your money insurance claim has been received and is being processed. You will receive updates by email."
           formType="Money Insurance Claim"
         />
       </div>

@@ -1023,7 +1023,7 @@ const GroupPersonalAccidentClaim: React.FC = () => {
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Group Personal Accident Claim Submitted Successfully!"
-          message="Your group personal accident claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your group personal accident claim has been received and is being processed. You will receive updates by email."
           formType="Group Personal Accident Claim"
         />
       </div>

@@ -1226,7 +1226,7 @@ const EmployersLiabilityClaim: React.FC = () => {
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Employers Liability Claim Submitted Successfully!"
-          message="Your employers liability claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your employers liability claim has been received and is being processed. You will receive updates by email."
           formType="Employers Liability Claim"
         />
       </div>

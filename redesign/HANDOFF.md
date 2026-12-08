@@ -307,7 +307,17 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    `formSubmissions` rules. Corporate NFIU works for compliance (the older-records query runs only
    for admins, whom its rule allows), claims staff no longer reach NFIU pages the rules refuse, and
    older records stored as "Corporate NFIU" are no longer dropped by the filter. The dashboard's
-   health calls were already admin-only. Remediation for compliance: section 5, item 13. The 12 admin tables share one cell formatter
+   health calls were already admin-only. Remediation for compliance: section 5, item 13. L-14: the confirmation email greets the account or
+   guest it is sent to (it greeted the client named on the form, or "Valued Customer" for forms
+   that use `nameOfInsured`); staff mail and the audit log get the name on the form
+   (`server-utils/submissionNames.cjs`). Success messages no longer promise SMS updates (none are
+   sent). A signed form now saves `signatureDate` (the submission time) unless the form sent one;
+   the admin "Signature Date" column was always empty (e2e `submission-effects.cjs`). Decided, not
+   changed: the confirmation still goes to the account or guest email, not an email typed in the
+   form, so a submission cannot send NEM mail to an address nobody proved; the browser's
+   `status:'processing'` is harmless (the server saves `pending`) and goes when the forms move to
+   the form engine; clearing hidden conditional answers waits for the form engine too, because
+   doing it form by form risks dropping answers; orphaned uploads are section 5, item 8. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

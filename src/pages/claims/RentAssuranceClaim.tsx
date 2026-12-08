@@ -922,7 +922,7 @@ const RentAssuranceClaim = () => {
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Form Submitted Successfully!"
-          message="Your form has been received and is being processed. You will receive updates via email and SMS."
+          message="Your form has been received and is being processed. You will receive updates by email."
           formType="Custom Form"
         />
       </div>

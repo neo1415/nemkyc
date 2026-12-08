@@ -8,6 +8,7 @@ const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
 const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields, isUnclaimedGuestSubmission } = require('../lib/guestSubmissions.cjs');
+const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -673,8 +674,12 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
     // Normalize to lowercase for consistent querying
     const rawEmail = req.user?.email || userDetails.email || guestOwner?.guestEmail || userEmail || formData?.email || formData?.emailAddress;
     const submitterEmail = rawEmail ? rawEmail.toLowerCase().trim() : null;
-    const personalName = [formData?.firstName, formData?.lastName].filter(Boolean).join(' ').trim();
-    const submitterName = formData?.name || formData?.insuredFirstName || formData?.companyName || personalName || userDetails.displayName || 'Valued Customer';
+    // Staff see the name on the form; the confirmation greets the account or guest it goes to (L-14).
+    // getUserDetailsForLogging falls back to the email prefix or 'Unknown', which is not a name.
+    const accountName = [undefined, null, 'Unknown', submitterEmail?.split('@')[0]].includes(userDetails.displayName)
+      ? '' : userDetails.displayName;
+    const submitterName = formNameOf(formData) || accountName || guestOwner?.guestName || 'Valued Customer';
+    const recipientName = recipientNameOf({ accountName, guestName: guestOwner?.guestName, formData });
 
     // Audit S-08: the server decides "verified". Whatever the browser claimed is dropped, and the
     // submitted details are compared with the registry result held for this NIN / RC number.
@@ -698,6 +703,9 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       userUid,
       submittedByUid: userUid,
       status: 'pending',
+      // Forms show today's date beside the signature but never sent it, so the admin "Signature
+      // Date" was always empty (L-14). The day it was signed is the day it was submitted.
+      ...(answers.signature && !answers.signatureDate ? { signatureDate: admin.firestore.FieldValue.serverTimestamp() } : {}),
       ...(guestOwner || {}),
       ...(isClaimFormType(formType, collectionName) ? { claim: claimLifecycle.initialClaimBlock() } : {})
     };
@@ -781,7 +789,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
           formType,
           ticketId,
           status: 'pending',
-          submitterName: formData?.name || formData?.companyName || 'Unknown',
+          submitterName: formNameOf(formData) || 'Unknown',
           submitterEmail: formData?.email || formData?.emailAddress || userEmail || 'Unknown'
         },
         ipMasked: req.ipData?.masked,
@@ -806,7 +814,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       if (submitterEmail) {
         await sendEmail(submitterEmail, 
           `${formType} Submission Confirmation - Ticket #${ticketId}`, 
-          generateConfirmationEmailHTML(formType, ticketId, submitterName));
+          generateConfirmationEmailHTML(formType, ticketId, recipientName));
         console.log('📧 User confirmation email sent to:', submitterEmail);
       }
 
