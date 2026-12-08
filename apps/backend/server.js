@@ -1751,6 +1751,7 @@ app.use((req, res, next) => {
 // ============= RATE LIMITING CONFIGURATION (src/config/rateLimits.cjs; definitions unchanged) =============
 const {
   authLimiter,
+  authIpLimiter,
   submissionLimiter,
   apiLimiter,
   sensitiveOperationLimiter,
@@ -1762,8 +1763,8 @@ const {
 } = require('./src/config/rateLimits.cjs').createRateLimiters({ rateLimit, logRateLimitHit });
 
 // Apply rate limiting to specific endpoints
-app.use('/api/exchange-token', authLimiter);
-app.use('/api/register', authLimiter);
+app.use('/api/exchange-token', authIpLimiter, authLimiter);
+app.use('/api/register', authIpLimiter, authLimiter);
 
 // Form submission endpoints
 app.use('/api/submit-form', submissionLimiter);

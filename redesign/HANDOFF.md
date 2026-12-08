@@ -146,6 +146,13 @@ The critical fixes are on this branch only. To put them live (staging first):
    whether to move guest uploads to an `incoming/` folder that is moved on submission (code work)
    and then add "delete after 7 days" on `incoming/`.
 
+9. **Sign-in abuse (S-21).** (a) Firebase Console, Authentication, Settings: turn on a password
+   policy (12+ characters) and email enumeration protection; password guessing goes straight to
+   Firebase, so the backend cannot limit it. (b) Set `TURNSTILE_SECRET_KEY` (backend) and the site
+   key (frontend) so guest forms need the human check; without them it is off. (c) The rate-limit
+   and guest counters live in each server's memory, so they reset on every deploy and are not shared
+   if Render runs more than one instance; a Redis store (Render Key Value) fixes that, at a cost.
+
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
@@ -228,7 +235,10 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    type is the checked one (`server-utils/fileSignature.cjs`, e2e `public-upload.cjs`). A wrong type
    or a file over 10 MB now gets a 400/413 with a plain message (it used to be a 500). Left for S-22:
    upload slots tied to a draft, and cleaning up files never attached to a submission (owner:
-   section 5, item 8). The 12 admin tables share one cell formatter
+   section 5, item 8). S-21 (part): failed sign-in exchanges and registrations
+   are capped at 50 per network per 15 minutes, whatever email the request names (e2e
+   `auth-rate-limit.cjs`); form submissions already had a per-network cap. Left for the owner
+   (section 5, item 9): a shared rate-limit store, Turnstile keys and a Firebase password policy. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items

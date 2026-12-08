@@ -34,6 +34,25 @@ const authLimiter = rateLimit({
   }
 });
 
+// A ceiling per network under authLimiter: that one is keyed on the email in the body, so changing
+// the email gave unlimited failed attempts (audit S-21). Failures only; generous because mobile
+// carriers put many customers behind one address.
+const authIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 50,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.ip || req.connection?.remoteAddress || 'unknown',
+  handler: async (req, res) => {
+    await logRateLimitHit(req).catch(err => console.error('Failed to log rate limit:', err));
+    res.status(429).json({
+      error: 'Too many authentication attempts. Please try again in 15 minutes.',
+      retryAfter: '15 minutes'
+    });
+  }
+});
+
 // Form submission rate limiting - prevents spam while allowing legitimate use
 const submissionLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -156,6 +175,7 @@ const publicUploadLimiter = rateLimit({
 
   return {
     authLimiter,
+    authIpLimiter,
     submissionLimiter,
     apiLimiter,
     sensitiveOperationLimiter,
