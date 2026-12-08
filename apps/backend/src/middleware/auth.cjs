@@ -6,6 +6,7 @@
  * security policy tests identify handlers by name). `sessions` is the store from src/lib/sessions.cjs.
  */
 const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
+const { ROLE_SETS } = require('./roleSets.cjs');
 
 function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
   const { resolveSession, destroyUserSessions } = sessions;
@@ -452,28 +453,28 @@ const requireRole = (...allowedRoles) => {
  * Middleware to require super admin role
  * Convenience wrapper for requireRole('super admin')
  */
-const requireSuperAdmin = requireRole('super admin');
+const requireSuperAdmin = requireRole(...ROLE_SETS.superAdmin);
 
 /**
  * Middleware to require admin or super admin role
  */
-const requireAdmin = requireRole('admin', 'super admin');
+const requireAdmin = requireRole(...ROLE_SETS.admin);
 
 /**
  * Middleware to require compliance, admin, or super admin role
  */
-const requireCompliance = requireRole('compliance', 'admin', 'super admin');
+const requireCompliance = requireRole(...ROLE_SETS.compliance);
 
 /**
  * Middleware to require claims, compliance, admin, or super admin role
  */
-const requireClaims = requireRole('claims', 'compliance', 'admin', 'super admin');
+const requireClaims = requireRole(...ROLE_SETS.claims);
 
 /**
  * Middleware to require broker, compliance, admin, or super admin role
  * Used for identity collection endpoints
  */
-const requireBrokerOrAdmin = requireRole('broker', 'compliance', 'admin', 'super admin');
+const requireBrokerOrAdmin = requireRole(...ROLE_SETS.brokerOrAdmin);
 
 /**
  * Helper function to check if user can access a specific identity list

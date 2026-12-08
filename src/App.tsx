@@ -16,6 +16,7 @@ import RoleProtectedRoute from './components/auth/RoleProtectedRoute';
 import SuperAdminRoute from './components/auth/SuperAdminRoute';
 import TwoStepGate from './components/auth/TwoStepGate';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
+import { rolesFor } from './config/staffAccess';
 
 // Component to handle inactivity timeout (must be inside AuthProvider)
 const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -332,31 +333,31 @@ function App() {
              
               <Route path="admin" element={
                 <PasswordResetGuard>
-                  <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+                  <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                     <AdminDashboard />
                   </RoleProtectedRoute>
                 </PasswordResetGuard>
               } />
 
            <Route path="admin/profile" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <AdminProfile />
              </RoleProtectedRoute>
            } />
 
            {FORM_CMS_ENABLED && <Route path="admin/forms" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <FormCmsList />
              </RoleProtectedRoute>
            } />}
            {FORM_CMS_ENABLED && <Route path="admin/forms/:formId" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <FormCmsEditor />
              </RoleProtectedRoute>
            } />}
 
            <Route path="admin/claims-queue" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
                <ClaimsQueue />
              </RoleProtectedRoute>
            } />
@@ -609,7 +610,7 @@ function App() {
           } />
           
            <Route path="admin/users" element={
-             <RoleProtectedRoute allowedRoles={['super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('users')}>
                <AdminUsersTable />
              </RoleProtectedRoute>
            } />
@@ -633,39 +634,39 @@ function App() {
           } />
           
               <Route path="admin/events-log" element={
-                <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+                <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                   <EventsLogPage />
                 </RoleProtectedRoute>
               } />
 
           {/* Identity Remediation Routes */}
           <Route path="admin/remediation" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <AdminRemediationBatches />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/remediation/audit-logs" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <RemediationAuditLogs />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/remediation/:batchId" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <AdminRemediationRecords />
             </RoleProtectedRoute>
           } />
 
           {/* Identity Collection Routes (New flexible system) */}
           <Route path="admin/identity" element={
-            <RoleProtectedRoute allowedRoles={['broker', 'admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('identity')}>
               <IdentityListsDashboard />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/identity/:listId" element={
-            <RoleProtectedRoute allowedRoles={['broker', 'admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('identity')}>
               <IdentityListDetail />
             </RoleProtectedRoute>
           } />
@@ -687,12 +688,12 @@ function App() {
                </ProtectedRoute>
              } />
              <Route path="admin/support" element={
-               <RoleProtectedRoute allowedRoles={['admin', 'super admin']}>
+               <RoleProtectedRoute allowedRoles={rolesFor('support')}>
                  <AdminSupportTickets />
                </RoleProtectedRoute>
              } />
              <Route path="admin/support/:ref" element={
-               <RoleProtectedRoute allowedRoles={['admin', 'super admin']}>
+               <RoleProtectedRoute allowedRoles={rolesFor('support')}>
                  <AdminSupportTicket />
                </RoleProtectedRoute>
              } />

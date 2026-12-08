@@ -21,7 +21,8 @@
 
 const policy = require('../../server-utils/formCmsPolicy.cjs');
 
-const STAFF = ['claims', 'compliance', 'admin', 'super admin'];
+const { ROLE_SETS } = require('../middleware/roleSets.cjs');
+const STAFF = ROLE_SETS.claims;
 const FORM_ID = /^[a-z0-9][a-z0-9-]{1,80}$/;
 const MAX_SCHEMA_BYTES = 512 * 1024;
 

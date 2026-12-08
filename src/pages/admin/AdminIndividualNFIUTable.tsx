@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { canOpen } from '../../config/staffAccess';
 import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
@@ -26,7 +27,8 @@ const theme = createTheme({
 });
 
 const AdminIndividualNFIUTable: React.FC = () => {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
+  const allowed = canOpen(user?.role, 'kycCdd');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [nfiuForms, setNfiuForms] = useState<any[]>([]);
@@ -34,12 +36,12 @@ const AdminIndividualNFIUTable: React.FC = () => {
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   useEffect(() => {
-    if (!user || !isAdmin()) {
+    if (!user || !allowed) {
       navigate('/unauthorized');
       return;
     }
     fetchNFIUForms();
-  }, [user, isAdmin, navigate]);
+  }, [user, allowed, navigate]);
 
   const fetchNFIUForms = async () => {
     try {
@@ -473,7 +475,7 @@ const AdminIndividualNFIUTable: React.FC = () => {
     },
   ];
 
-  if (!user || !isAdmin()) {
+  if (!user || !allowed) {
     return null;
   }
 

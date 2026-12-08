@@ -1,6 +1,7 @@
 'use strict';
 
 const tickets = require('../../server-utils/supportTickets.cjs');
+const { ROLE_SETS } = require('../middleware/roleSets.cjs');
 
 /**
  * Support tickets. Anyone (guest or signed in) reports a problem; every super admin is emailed;
@@ -20,7 +21,7 @@ const tickets = require('../../server-utils/supportTickets.cjs');
  */
 module.exports = function register(app, ctx) {
   const { admin, db, guestProtection, rateLimit, requireAuth, requireRole, sanitizeEmail, sanitizeEmailSubject } = ctx;
-  const requireSupportStaff = requireRole('admin', 'super admin');
+  const requireSupportStaff = requireRole(...ROLE_SETS.admin);
   const collection = () => db.collection(tickets.COLLECTION);
   const counter = () => db.collection('support-ticket-counters').doc('tickets');
   const now = () => admin.firestore.Timestamp.now();

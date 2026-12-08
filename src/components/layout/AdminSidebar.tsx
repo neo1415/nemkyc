@@ -20,7 +20,8 @@ import { cn } from '../../lib/utils';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible';
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { normalizeRole, rolesMatch } from '../../utils/roleNormalization';
+import { normalizeRole } from '../../utils/roleNormalization';
+import { canOpen } from '../../config/staffAccess';
 import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
 
 /**
@@ -29,15 +30,14 @@ import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
  */
 export function resolveSidebarAccess(rawRole: string | undefined) {
   const role = normalizeRole(rawRole);
-  const isPlatformAdmin = rolesMatch(role, 'admin') || rolesMatch(role, 'super admin');
   return {
     role,
-    canViewUsers: rolesMatch(role, 'super admin'),
-    canViewClaims: isPlatformAdmin || rolesMatch(role, 'claims'),
-    canViewKYCCDD: isPlatformAdmin || rolesMatch(role, 'compliance'),
-    canViewIdentityCollection: isPlatformAdmin || rolesMatch(role, 'compliance') || rolesMatch(role, 'broker'),
+    canViewUsers: canOpen(role, 'users'),
+    canViewClaims: canOpen(role, 'claims'),
+    canViewKYCCDD: canOpen(role, 'kycCdd'),
+    canViewIdentityCollection: canOpen(role, 'identity'),
     // Support tickets: admins and super admins reply; only super admins are emailed.
-    canViewSupport: isPlatformAdmin,
+    canViewSupport: canOpen(role, 'support'),
   };
 }
 

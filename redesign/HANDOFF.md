@@ -176,6 +176,11 @@ The critical fixes are on this branch only. To put them live (staging first):
     lifecycle, and "approved" there means "offer issued" in the lifecycle. Decide what each table's
     buttons should mean in lifecycle terms (approve = issue offer? settle?); then they can go through
     `POST /api/claims/:collection/:id/transition` and the rules can stop direct status writes.
+13. **Remediation for compliance staff (L-13).** Compliance staff were routed to the identity
+    remediation pages, but every remediation API admits only admins, so the pages failed. They are
+    now routed to "unauthorized" like the API. If compliance should run remediation, change
+    `remediation` in `src/config/staffAccess.ts` and the remediation routes' guard to
+    `requireCompliance` together (the test `staffAccess.test.ts` checks they match).
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -296,7 +301,13 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    were missing from `/api/users/list`) and shows pending broker or role requests first, with an
    "Asked for X" badge and Grant or Decline. A role change marks the request `granted` or
    `declined` with who decided and when. After a broker sign-up the person sees "Broker request
-   received" instead of being sent to a page they may not open (e2e `user-requests.cjs`). The 12 admin tables share one cell formatter
+   received" instead of being sent to a page they may not open (e2e `user-requests.cjs`). L-13: `src/config/staffAccess.ts` says which roles open each staff area;
+   the routes, the admin sidebar and the NFIU pages read it, and `staffAccess.test.ts` checks it
+   against the backend guards (now in `apps/backend/src/middleware/roleSets.cjs`) and the NFIU and
+   `formSubmissions` rules. Corporate NFIU works for compliance (the older-records query runs only
+   for admins, whom its rule allows), claims staff no longer reach NFIU pages the rules refuse, and
+   older records stored as "Corporate NFIU" are no longer dropped by the filter. The dashboard's
+   health calls were already admin-only. Remediation for compliance: section 5, item 13. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

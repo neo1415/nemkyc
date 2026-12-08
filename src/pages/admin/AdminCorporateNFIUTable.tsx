@@ -11,6 +11,7 @@ import { useToast } from '../../hooks/use-toast';
 import { auditService } from '../../services/auditService';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
+import { canOpen } from '../../config/staffAccess';
 
 const theme = createTheme({
   palette: {
@@ -27,7 +28,8 @@ const theme = createTheme({
 });
 
 const AdminCorporateNFIUTable: React.FC = () => {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
+  const allowed = canOpen(user?.role, 'kycCdd');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [nfiuForms, setNfiuForms] = useState<any[]>([]);
@@ -35,12 +37,12 @@ const AdminCorporateNFIUTable: React.FC = () => {
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   useEffect(() => {
-    if (!user || !isAdmin()) {
+    if (!user || !allowed) {
       navigate('/unauthorized');
       return;
     }
     fetchNFIUForms();
-  }, [user, isAdmin, navigate]);
+  }, [user, allowed, navigate]);
 
   const fetchNFIUForms = async () => {
     try {
@@ -48,9 +50,11 @@ const AdminCorporateNFIUTable: React.FC = () => {
       const nfiuCollectionQuery = query(collection(db, 'corporate-nfiu-form'), orderBy('submittedAt', 'desc'));
       const nfiuSnapshot = await getDocs(nfiuCollectionQuery);
       
-      // Query formSubmissions collection for old Corporate NFIU forms
-      const formSubmissionsQuery = query(collection(db, 'formSubmissions'), orderBy('submittedAt', 'desc'));
-      const formSubmissionsSnapshot = await getDocs(formSubmissionsQuery);
+      // Older Corporate NFIU forms sit in formSubmissions, which only admins may read (audit L-13:
+      // the query used to fail the whole page for compliance staff).
+      const formSubmissionsDocs = canOpen(user?.role, 'legacySubmissions')
+        ? (await getDocs(query(collection(db, 'formSubmissions'), orderBy('submittedAt', 'desc')))).docs
+        : [];
       
       // Process corporate-nfiu-form collection
       const nfiuForms = nfiuSnapshot.docs.map((doc) => {
@@ -66,7 +70,20 @@ const AdminCorporateNFIUTable: React.FC = () => {
       });
       
       // Process formSubmissions collection - filter for Corporate NFIU forms only
-      const oldNfiuForms = formSubmissionsSnapshot.docs
+      // Filter on the stored formType before it is replaced with 'NFIU' below; filtering after the
+      // replacement dropped records saved as "Corporate NFIU".
+      const isCorporateNfiu = (data: any) => {
+        const formType = String(data.formType || '').toLowerCase();
+        const formVariant = String(data.formVariant || '').toLowerCase();
+        return (
+          (formType.includes('corporate') && formType.includes('nfiu')) ||
+          (formVariant === 'corporate' && formType.includes('nfiu')) ||
+          // Corporate-specific fields as a fallback
+          Boolean(data.incorporationNumber && data.insured && !data.firstName)
+        );
+      };
+      const oldNfiuForms = formSubmissionsDocs
+        .filter((doc) => isCorporateNfiu(doc.data()))
         .map((doc) => {
           const data = doc.data();
           return {
@@ -77,19 +94,8 @@ const AdminCorporateNFIUTable: React.FC = () => {
             formType: 'NFIU',
             _sourceCollection: 'formSubmissions', // Track source collection for routing
           };
-        })
-        .filter((form: any) => {
-          // Filter for Corporate NFIU forms based on formType field or presence of corporate-specific fields
-          const formType = form.formType?.toLowerCase() || '';
-          const formVariant = form.formVariant?.toLowerCase() || '';
-          return (
-            (formType.includes('corporate') && formType.includes('nfiu')) ||
-            (formVariant === 'corporate' && formType.includes('nfiu')) ||
-            // Check for corporate-specific fields as fallback
-            (form.incorporationNumber && form.insured && !form.firstName)
-          );
         });
-      
+
       // Combine both arrays and sort by submittedAt
       const allForms = [...nfiuForms, ...oldNfiuForms].sort((a, b) => {
         const dateA = a.submittedAt instanceof Date ? a.submittedAt : new Date(a.submittedAt || 0);
@@ -805,7 +811,7 @@ const AdminCorporateNFIUTable: React.FC = () => {
     }
   ];
 
-  if (!user || !isAdmin()) {
+  if (!user || !allowed) {
     return null;
   }
 
