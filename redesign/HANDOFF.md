@@ -4,7 +4,7 @@ This file is for anyone (person or Claude session) picking up the redesign on br
 `redesign/platform-audit-31kc1c`. It records what the owner asked for, what was decided, what is
 built, how to run and check it, and what is left. Read it top to bottom before changing anything.
 
-Last updated: 2026-12-07, after commit `77c77f1` (customer dashboard).
+Last updated: 2026-12-08, after merging the security, MFA, identity-trust, dates and registration-wall work.
 
 ---
 
@@ -176,28 +176,30 @@ with a code.
 
 Decisions made without the owner are marked **(decide later: owner)**. Add to this list as you go.
 
-1. **Identity/CAC remediation flow UI.** The owner asked for it directly: "I didn't see anything
-   concerning the user data remediation stuff. That's where the whole CAC… Let's go ahead and make
-   it and build it anyway… we can test it on localhost." Backend exists (`/api/remediation/*`,
-   `/api/identity/*`, `remediation-*` and `identity-*` collections, seeded). Build: the staff
-   screens (batches, records, statuses, resend, export) and the customer link page (`/verify/<token>`,
-   NIN or CAC with document upload), plain and phone-first. Fix L-05 (one failed attempt locks the
-   customer out) and S-09 (broker's NIN verified, customer's stored) on the way.
-2. **MFA for staff** (S-04): built on branch `wip/staff-mfa` (see section 5, "Turning on two-step
-   sign-in"). Left: the owner turns TOTP on and tells staff; then consider the rules check (item 6
-   there). The branch also changed `scripts/route-table.baseline.jsonl` for the removed and added
-   routes only; that baseline was already out of date on this branch before.
-3. **Remaining High audit items:** S-05 (sessions survive disabling or role change:
-   `verifyIdToken(token, true)`, revoke on change), S-06/S-07 (claims role reading KYC/CDD/NFIU,
-   hard deletes, `/api/update-claim-status`), S-11, L-02, L-04, L-06, L-07, U-01..U-04,
-   P-01. (S-08 and S-10 are done on `wip/identity-trust`; what they leave open is in
-   `IDENTITY-DATA.md` section 5.)
-4. **Navigation:** on phones the navbar wraps "NEM Forms" onto two lines; redo the navbar and
-   footer for the new landing page and dashboard.
-5. **Registration wall** quick fix (L-01): guest-first, as recommended in `REGISTRATION-WALL.md`.
-6. Earlier asks still open: saved drafts for long forms, support tickets that email the super
-   admins, email templates, and moving forms onto the Form CMS one at a time (with the parity check).
-7. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
+Status on 2026-12-08: everything below marked **Done** is merged into this branch and passes
+`test:critical`, the backend tests and every script in `tools/e2e/` (run on the merged code).
+
+1. **Done: identity/CAC customer link and staff list.** `/verify/<token>` rebuilt (L-05, S-09, S-18,
+   outages refund the try); staff list `IdentityListDetail` shows one plain status per person.
+   Decisions **(decide later: owner)**: the public link shows only first name, policy ending and
+   tries left; staff resending a link gives the customer 3 fresh tries; a registry outage does not
+   use up a try. Left: redesign `IdentityListsDashboard` and the remediation batch screens the same way.
+2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
+   (section 5). Left: the rules check for the second factor.
+3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
+   L-06, L-07, U-01, U-02, U-04, P-01. Left: U-03 leftovers (the "cause of loss" column shows
+   `[object Object]` on the yield-index and multi-perils tables), what `IDENTITY-DATA.md` section 5
+   leaves open (typed NIN/BVN/CAC answers are still stored as typed), the AN-* analytics items
+   listed under "Dates and analytics" below, and the Medium/Low items in `AUDIT.md`.
+4. **Done: navigation.** New navbar and footer.
+5. **Done: registration wall** (L-01), guest-first; see `REGISTRATION-WALL.md` section 6.
+6. **Done: P-01 landing weight.** A phone's first visit went from about 5 MB to 1.5 MB: an unused
+   3.8 MB preload removed, Firestore/Storage and the sign-in and dashboard pages load on demand,
+   a 2.5 kB on-screen logo (PDFs keep the original), WebP photos with JPEG fallback.
+   `src/firebase/app.ts` has the app and Auth only; import `src/firebase/config.ts` for `db`/`storage`.
+7. **Open:** saved drafts for long forms, support tickets that email the super admins, email
+   templates, and moving forms onto the Form CMS one at a time (with the parity check).
+8. **Ask the owner first:** AI claim features, proposal intake, Supabase, paid SMS/WhatsApp.
 
 ### Dates and analytics (L-06, L-07, U-02; branch `wip/dates-analytics`)
 
