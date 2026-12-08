@@ -251,3 +251,30 @@ test('a date picked in Lagos matches every registry date format (no day-early UT
   assert.equal(matchNINData({ firstName: 'Ada', lastName: 'Obi', dateOfBirth: picked }, { firstName: 'Ada', lastName: 'Obi', birthdate: '23-05-1990' }).matches, false);
   assert.equal(matchNINData({ firstName: 'Ada', lastName: 'Obi', dateOfBirth: '1990-05-22' }, { firstName: 'Ada', lastName: 'Obi', birthdate: '21-05-1990' }).matches, false);
 });
+
+// Audit S-23: one shared daily count for paid document reads by guests and ordinary accounts.
+test('S-23 document reading stops for the day after the shared cap, staff are not counted', async () => {
+  const previous = process.env.GUEST_DAILY_DOCUMENT_CAP;
+  process.env.GUEST_DAILY_DOCUMENT_CAP = '2';
+  try {
+    const protection = createGuestProtection({ rateLimit, secret: 's' });
+    const build = (app) => app.post('/read', protection.documentDailyCap, (_req, res) => res.json({ ok: true }));
+    const guest = await serve(build);
+    const staff = await serve(build, { user: { uid: 'c1', role: 'compliance' } });
+    try {
+      assert.equal((await post(`${guest.url}/read`, {})).status, 200);
+      assert.equal((await post(`${guest.url}/read`, {})).status, 200);
+      const refused = await post(`${guest.url}/read`, {});
+      assert.equal(refused.status, 429);
+      assert.equal(refused.body.code, 'DAILY_CAP_REACHED');
+      // The browser shows this and lets the customer continue; it must not read as a rejection of the file.
+      assert.ok(!/invalid|unsupported|format|too large|corrupt|could not read|unreadable/i.test(refused.body.message));
+      assert.equal((await post(`${staff.url}/read`, {})).status, 200);
+    } finally {
+      await guest.close();
+      await staff.close();
+    }
+  } finally {
+    if (previous === undefined) delete process.env.GUEST_DAILY_DOCUMENT_CAP; else process.env.GUEST_DAILY_DOCUMENT_CAP = previous;
+  }
+});

@@ -482,6 +482,19 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    other's. e2e `ownership.cjs` (5). Left: verified email (section 5, item 18).
    L-08 was already fixed in `server-services/dataproClient.cjs`: Excel serial and ISO dates parse,
    and a list without a gender column no longer fails the customer.
+   S-23: document reading (a paid Google call) now has one shared daily count for guests and
+   ordinary accounts, `GUEST_DAILY_DOCUMENT_CAP` (default 300, staff and brokers not counted), on top
+   of the hourly per-connection limit; cost logging was already in place (AN-30). Over the cap the
+   backend answers 429 and the customer keeps the file and continues. Fixed with it: the upload
+   section treated any non-retryable error as "your document was rejected", so an hourly limit, an
+   outage or this cap marked the upload failed; service errors (`UNKNOWN_ERROR`, `API_*`,
+   timeouts, network) now keep the file as "inconclusive" for a manual check
+   (`serviceLimitNotRejection.test.tsx`). The count runs before the request is validated, so junk
+   requests use it up; the worst case is that automatic reading pauses for the day, which never
+   blocks a customer. Left for the owner: the processor is in the US region (cross-border transfer
+   under the NDPA; say so in the privacy notice or move to an EU processor).
+   Flaky: `similarityCalculations.property.test.ts` (random inputs) failed once and passed on three
+   reruns; it is not in `test:critical`.
    P-03 (usage counters) was already fixed with `FieldValue.increment`. The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5

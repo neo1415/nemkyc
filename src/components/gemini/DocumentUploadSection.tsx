@@ -16,6 +16,14 @@ export type DocumentVerificationStatus = 'idle' | 'uploading' | 'processing' | '
 class DefinitiveRejection extends Error {}
 
 const DEFINITIVE_ERROR_CODES = new Set(['VERIFICATION_FAILED', 'UNSUPPORTED_FORMAT', 'FILE_TOO_LARGE', 'CORRUPTED_FILE', 'INVALID_DOCUMENT_TYPE']);
+// Problems on our side (limits, outages, timeouts, unknown failures). These never reject the
+// customer's document, even when the processor marks them not retryable: a 429 from the backend's
+// rate limit or daily cap (audit S-23) arrives as UNKNOWN_ERROR with retryable false.
+const SERVICE_ERROR_CODES = new Set([
+  'UNKNOWN_ERROR', 'API_UNAVAILABLE', 'API_RATE_LIMITED', 'API_AUTHENTICATION_FAILED', 'API_QUOTA_EXCEEDED',
+  'OFFICIAL_RECORDS_UNAVAILABLE', 'PROCESSING_TIMEOUT', 'PROCESSING_INTERRUPTED', 'CONCURRENT_LIMIT_EXCEEDED',
+  'STORAGE_ERROR', 'DATABASE_ERROR', 'NETWORK_ERROR',
+]);
 
 const isClientSideRejection = (message: string) =>
   /invalid|unsupported|format|too large|corrupt|password|not the requested|wrong document|does not appear to be|not a valid|could not read|unreadable|could not extract text/i.test(message);
@@ -377,7 +385,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
         const rawMessage: string = typeof rawError === 'string' ? rawError : rawError?.message || '';
         let errorMessage = rawMessage || 'Document processing failed';
         const definitive = (errorCode ? DEFINITIVE_ERROR_CODES.has(errorCode) : false)
-          || (rawError?.retryable === false && Boolean(errorCode))
+          || (rawError?.retryable === false && Boolean(errorCode) && !SERVICE_ERROR_CODES.has(errorCode as string))
           || isClientSideRejection(rawMessage);
         
         // Provide user-friendly error messages

@@ -180,6 +180,25 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
     return next();
   }
 
+  /**
+   * Document reading is a paid Google call (audit S-23). The hourly limit above is per connection;
+   * this is one shared count a day for everyone who is not staff or a broker. Over it the browser
+   * keeps the file and lets the customer continue (it treats a 429 as "check it by hand").
+   */
+  async function documentDailyCap(req, res, next) {
+    if (isTrustedLookupCaller(req)) return next();
+    const { count } = await counters.hit('guest-daily-document-reads', { resetAt: nextUtcMidnight });
+    if (count > envInt('GUEST_DAILY_DOCUMENT_CAP', 300)) {
+      console.error(`🚨 Daily document-reading cap reached (${count - 1}); refusing until midnight UTC`);
+      return res.status(429).json({
+        error: 'Daily limit reached',
+        code: 'DAILY_CAP_REACHED',
+        message: 'Automatic document checks are paused for today.',
+      });
+    }
+    return next();
+  }
+
   // ---------- match-only responses ----------
 
   const MATCH_REQUIREMENTS = {
@@ -235,6 +254,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
 
   return {
     GUEST_SESSION_HEADER,
+    documentDailyCap,
     documentReadLimiter,
     guestDailyCap,
     guestSessionHandler,

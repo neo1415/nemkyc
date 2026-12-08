@@ -16,6 +16,7 @@ app.post('/api/document-ai/process',
   optionalAuth,
   guestProtection.requireHumanCheck,
   guestProtection.documentReadLimiter,
+  guestProtection.documentDailyCap,
   async (req, res) => {
   console.log('📄 [DOCUMENT AI] Endpoint hit! Method:', req.method, 'Path:', req.path);
   console.log('📄 [DOCUMENT AI] Body keys:', Object.keys(req.body || {}));
