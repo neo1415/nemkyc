@@ -28,10 +28,9 @@ const KYCForms: React.FC = () => {
       icon: User,
       path: '/kyc/individual',
       requirements: [
-        'Valid government ID',
-        'Proof of address',
-        'Passport photograph',
-        'Employment details'
+        'Your NIN',
+        'Your NIN slip or ID card, to upload',
+        'Your occupation, employer and income details'
       ]
     },
     {
@@ -41,10 +40,9 @@ const KYCForms: React.FC = () => {
       icon: Building2,
       path: '/kyc/corporate',
       requirements: [
-        'Certificate of incorporation',
-        'Memorandum of association',
-        'Directors information',
-        'Financial statements'
+        'Your CAC (RC) number',
+        'Your CAC certificate, to upload',
+        "Your directors' details"
       ]
     }
   ];
@@ -116,7 +114,7 @@ const KYCForms: React.FC = () => {
               <CardContent>
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Required Documents:</h4>
+                    <h4 className="font-medium text-gray-900 mb-2">What you'll need:</h4>
                     <ul className="space-y-1">
                       {kyc.requirements.map((req, index) => (
                         <li key={index} className="flex items-center space-x-2 text-sm text-gray-600">

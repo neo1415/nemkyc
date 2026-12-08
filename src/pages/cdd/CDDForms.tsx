@@ -33,10 +33,9 @@ const CDDForms: React.FC = () => {
       path: '/cdd/corporate',
       color: 'bg-blue-100 text-blue-900',
       requirements: [
-        'Certificate of incorporation',
-        'Directors information',
-        'Business registration details',
-        'Bank account information'
+        'Your CAC certificate',
+        "Each director's details and means of ID",
+        'Tax ID and bank account details'
       ]
     },
     {
@@ -47,10 +46,10 @@ const CDDForms: React.FC = () => {
       path: '/cdd/partners',
       color: 'bg-green-100 text-green-900',
       requirements: [
-        'Partnership agreement',
-        'Partners information',
-        'Business registration',
-        'Tax clearance certificate'
+        'Certificate of incorporation and CAC status report',
+        "Each director's details and means of ID",
+        'Bank account details',
+        'Tax clearance and VAT certificates, if you have them'
       ]
     },
     {
@@ -61,10 +60,9 @@ const CDDForms: React.FC = () => {
       path: '/cdd/individual',
       color: 'bg-purple-100 text-purple-900',
       requirements: [
-        'Valid identification',
-        'Proof of address',
-        'Employment details',
-        'Bank account information'
+        'A valid means of identification',
+        'Your BVN and tax ID',
+        'Your employer details'
       ]
     },
     {
@@ -75,9 +73,8 @@ const CDDForms: React.FC = () => {
       path: '/cdd/agents',
       color: 'bg-orange-100 text-orange-900',
       requirements: [
-        'NAICOM license',
-        'Professional credentials',
-        'Business registration',
+        'Your agent ID and NAICOM certificate',
+        'Your BVN and tax ID',
         'Bank account details'
       ]
     },
@@ -89,10 +86,10 @@ const CDDForms: React.FC = () => {
       path: '/cdd/brokers',
       color: 'bg-red-100 text-red-900',
       requirements: [
-        'Brokerage license',
-        'Professional indemnity',
-        'Company registration',
-        'Financial statements'
+        'Certificate of incorporation',
+        "Directors' details and means of ID",
+        'Bank account details',
+        'NAICOM licence certificate, if you have it'
       ]
     }
   ];
@@ -178,7 +175,7 @@ const CDDForms: React.FC = () => {
               <CardContent>
                 <div className="space-y-4">
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-2">Required Documents:</h4>
+                    <h4 className="font-medium text-gray-900 mb-2">What you'll need:</h4>
                     <ul className="space-y-1">
                       {cdd.requirements.map((req, index) => (
                         <li key={index} className="flex items-center space-x-2 text-sm text-gray-600">
@@ -210,7 +207,7 @@ const CDDForms: React.FC = () => {
             <div>
               <h3 className="font-medium text-gray-900 mb-2">Documentation Requirements:</h3>
               <p>• All documents must be clear and legible</p>
-              <p>• File formats: PDF, JPG, PNG (max 3MB each)</p>
+              <p>• File formats: PDF, JPG, PNG (max 10 MB each)</p>
               <p>• Documents must be current and valid</p>
             </div>
           </div>

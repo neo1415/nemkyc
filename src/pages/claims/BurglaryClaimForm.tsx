@@ -966,7 +966,7 @@ const BurglaryClaimForm: React.FC = () => {
               </div>
               <h1 className="text-3xl font-bold tracking-tight mb-2">Burglary, Housebreaking and Larceny Claim Form</h1>
               <p className="text-muted-foreground">
-                Submit your burglary insurance claim with all required details and supporting documents.
+                Submit your burglary insurance claim with all required details.
               </p>
             </div>
 

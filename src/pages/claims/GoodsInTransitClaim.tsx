@@ -1701,7 +1701,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Upload a document showing the terms and conditions of carriage. This should be a specimen copy of your standard carriage conditions. Maximum file size: 3MB</p>
+                <p>Upload a document showing the terms and conditions of carriage. This should be a specimen copy of your standard carriage conditions. Maximum file size: 10 MB</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

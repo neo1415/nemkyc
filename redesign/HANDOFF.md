@@ -181,6 +181,16 @@ The critical fixes are on this branch only. To put them live (staging first):
     now routed to "unauthorized" like the API. If compliance should run remediation, change
     `remediation` in `src/config/staffAccess.ts` and the remediation routes' guard to
     `requireCompliance` together (the test `staffAccess.test.ts` checks they match).
+14. **Pre-selected answers and unchecked uploads (U-05).** Most claim forms start their Yes/No
+    questions on "No", so a "required" question counts as answered when the customer never
+    touched it, and Fire & Special Perils marks document uploads as required without checking
+    them. Removing the defaults (or checking the uploads) changes which answers a customer must
+    give, which ground rule 4 reserves for you. Recommended: no default on factual Yes/No
+    questions, and the Fire uploads checked as their labels say; both best done as the forms
+    move to the form engine.
+15. **Declaration wording (U-05).** The KYC, CDD and NFIU declarations end "the policy shall be
+    cancelled and the claim shall be forfeited", although these forms are not claims. It is legal
+    text, so it was left as it is; please have it checked.
 
 ### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
 
@@ -329,7 +339,14 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    chosen file until submit) and "uploaded and verified" when nothing had checked it; they now
    show "Attached: <file name>" or "Not attached" (`AttachedDocumentRow`). Money answers on the
    agricultural, NEM Home and Fidelity review steps no longer show "₦Not provided" or a bare "₦"
-   (`src/utils/naira.ts`). The 12 admin tables share one cell formatter
+   (`src/utils/naira.ts`). U-05: file-size notes now match the 10 MB limit the upload field
+   enforces (some said 3 MB or 5 MB); the KYC and CDD choosers list what each form really asks for
+   (they listed proof of address, financial statements and other documents no form collects);
+   "Contact Support" on the claims page opens the support page and the dead "Download Forms
+   (PDF)" button is gone; the age error no longer says "to submit a claim" on KYC and NFIU forms;
+   All Risk and Burglary no longer promise uploads they do not have. There was no "Test NIN" left.
+   Pre-selected "No" answers and the declaration wording wait for the owner (section 5, items 14
+   and 15). The 12 admin tables share one cell formatter
    (`src/utils/cellText.ts`): ticked choices read "Flood, Drought", dates "2 Dec 2026", an
    object its name, never `[object Object]`. Left: what `IDENTITY-DATA.md` section 5
    leaves open (typed NIN/BVN/CAC answers are still stored as typed), the analytics follow-ups

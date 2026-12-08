@@ -645,7 +645,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
                 
                 {watchedValues.intimationMode === 'written' && (
                   <FileUpload
-                    label="Written Intimation Document (PDF, max 3MB)"
+                    label="Written Intimation Document (PDF)"
                     onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, writtenIntimation: file }))}
                     currentFile={uploadedFiles.writtenIntimation}
                     accept=".pdf"
@@ -704,7 +704,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
                 
                 {watchedValues.contractInWriting === 'yes' && (
                   <FileUpload
-                    label="Contract Document (PDF, max 3MB)"
+                    label="Contract Document (PDF)"
                     onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, contractDocument: file }))}
                     currentFile={uploadedFiles.contractDocument}
                     accept=".pdf"

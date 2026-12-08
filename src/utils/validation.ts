@@ -984,7 +984,7 @@ export function validateDOB(dateOfBirth: string): ValidationResult {
   if (age < 18) {
     return {
       isValid: false,
-      error: 'You must be at least 18 years old to submit a claim'
+      error: 'You must be at least 18 years old'
     };
   }
   

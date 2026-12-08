@@ -742,7 +742,7 @@ const AllRiskClaim: React.FC = () => {
               All Risk Insurance Claim Form
             </h1>
             <p className="text-gray-600 mt-2">
-              Submit your all risk insurance claim with all required details and supporting documents.
+              Submit your all risk insurance claim with all required details.
             </p>
           </div>
 

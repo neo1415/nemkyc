@@ -289,11 +289,9 @@ const ClaimsForms: React.FC = () => {
               If you're unsure which form to use or need assistance with your claim, our support team is here to help.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button variant="outline">
-                Contact Support
-              </Button>
-              <Button variant="outline">
-                Download Forms (PDF)
+              {/* Audit U-05: both buttons did nothing; there are no PDF forms to download. */}
+              <Button variant="outline" asChild>
+                <Link to={`/support?from=${encodeURIComponent('/claims')}`}>Contact Support</Link>
               </Button>
             </div>
           </div>
