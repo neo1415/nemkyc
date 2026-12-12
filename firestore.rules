@@ -157,7 +157,7 @@ service cloud.firestore {
       allow create: if request.auth != null && (
         (request.auth.uid == userId &&
          (!("role" in request.resource.data) || request.resource.data.role in ['default', 'user']) &&
-         !request.resource.data.keys().hasAny(['claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'roleRequest'])) ||
+         !request.resource.data.keys().hasAny(['claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'roleRequest', 'brokerRequest'])) ||
         isSuperAdmin()
       );
 
@@ -170,10 +170,12 @@ service cloud.firestore {
       
       // Users can update their own document (including tour fields)
       // Super admins can update any document (for role changes)
+      // Role requests are written by the server only: a user could otherwise put a pending
+      // "admin" request in the admin queue themselves, as on create (audit S-01).
       // Tour fields: onboardingTourStep, onboardingTourStartedAt, onboardingTourLastAction, onboardingTourCompleted
       allow update: if request.auth != null && (
         (request.auth.uid == userId &&
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity'])) ||
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity', 'roleRequest', 'brokerRequest'])) ||
         isSuperAdmin()
       );
       
