@@ -174,3 +174,24 @@ test('demo mode is never honoured in production', () => {
   assert.equal(demoReads.length, 3);
   assert.ok(!/const \{[^}]*\bdemoMode\b[^}]*\} = req\.body/.test(source));
 });
+
+test('production CORS does not trust localhost origins (the session cookie is SameSite=None)', () => {
+  const { execFileSync } = require('node:child_process');
+  const corsPath = path.resolve(__dirname, '../../src/config/cors.cjs');
+  const list = (env) => JSON.parse(execFileSync(process.execPath, ['-e',
+    `process.stdout.write(JSON.stringify(require(${JSON.stringify(corsPath)}).allowedOrigins))`,
+  ], { env: { ...process.env, NODE_ENV: env, ADDITIONAL_ALLOWED_ORIGINS: '' } }).toString());
+  const production = list('production');
+  assert.ok(production.includes('https://nemforms.com'));
+  assert.equal(production.filter((o) => o.startsWith('http://localhost')).length, 0, production.join(', '));
+  assert.ok(list('development').includes('http://localhost:8080'));
+});
+
+test('the identity-link CAC upload checks file bytes and keeps the browser file name out of the storage path', () => {
+  const start = source.indexOf("app.post('/api/identity/verify/:token/upload-document'");
+  assert.ok(start >= 0);
+  const handler = source.slice(start, start + 6000);
+  assert.match(handler, /verifiedFileType\(file\.buffer, file\.mimetype\)/);
+  assert.match(handler, /\$\{documentId\}_\$\{safeName\}/);
+  assert.doesNotMatch(handler, /\$\{documentId\}_\$\{file\.originalname\}/);
+});

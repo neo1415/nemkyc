@@ -122,7 +122,7 @@ describe('deployed Firebase security rules', () => {
 
   it('prevents users from promoting their own userroles document or widening claim scope', () => {
     expect(firestoreRules).toContain(
-      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity'])",
+      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity', 'roleRequest', 'brokerRequest'])",
     );
   });
 
@@ -153,5 +153,32 @@ describe('deployed Firebase security rules', () => {
     expect(storageRules).toMatch(
       /match \/public\/\{fileName\}[\s\S]*?allow read: if true;/,
     );
+  });
+});
+
+describe('hosting security headers (firebase.json)', () => {
+  const hosting = JSON.parse(readFileSync(resolve(process.cwd(), 'firebase.json'), 'utf8')).hosting;
+  const headers: Record<string, string> = Object.fromEntries(
+    hosting.headers
+      .find((h: { source: string }) => h.source === '**')
+      .headers.map((h: { key: string; value: string }) => [h.key, h.value]),
+  );
+
+  it('no other site can frame the app (clickjacking), and HSTS/nosniff stay on', () => {
+    expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'self'");
+    expect(headers['X-Frame-Options']).toBe('SAMEORIGIN');
+    expect(headers['Strict-Transport-Security']).toMatch(/max-age=\d+/);
+    expect(headers['X-Content-Type-Options']).toBe('nosniff');
+  });
+});
+
+describe('userroles: role requests are server-written only (audit S-01)', () => {
+  const block = firestoreRules.slice(firestoreRules.indexOf('match /userroles/{userId}'), firestoreRules.indexOf('// ========== KYC & CDD'));
+  const create = block.slice(block.indexOf('allow create'), block.indexOf('allow read'));
+  const update = block.slice(block.indexOf('allow update'), block.indexOf('allow delete'));
+
+  it.each(['roleRequest', 'brokerRequest'])('a user cannot write %s on their own profile', (field) => {
+    expect(create).toContain(`'${field}'`);
+    expect(update).toContain(`'${field}'`);
   });
 });

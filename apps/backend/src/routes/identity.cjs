@@ -2,6 +2,7 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
 const attemptRules = require('../../server-utils/identityAttempts.cjs');
 const identityRedaction = require('../../server-utils/identityRedaction.cjs');
 const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
@@ -1850,6 +1851,19 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
         error: 'File size must not exceed 10MB'
       });
     }
+
+    // Trust the file's first bytes, not the type the browser declared (as /api/public/upload does).
+    if (verifiedFileType(file.buffer, file.mimetype) !== file.mimetype) {
+      return res.status(400).json({
+        success: false,
+        error: 'This file does not look like a PDF, JPEG or PNG. Please choose another file.'
+      });
+    }
+    // The browser-supplied name goes into a storage path and back to staff screens: keep it plain.
+    const safeName = String(file.originalname || 'document')
+      .normalize('NFKC')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(-120);
     
     console.log(`📄 Uploading CAC document: ${documentType} for token: ${token.substring(0, 8)}...`);
     
@@ -1895,7 +1909,7 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
     const documentId = `${entryDoc.id}_${documentType}_${Date.now()}`;
     
     // Store encrypted document in Firebase Storage
-    const storagePath = `cac-documents/${entryDoc.id}/${documentType}/${documentId}_${file.originalname}`;
+    const storagePath = `cac-documents/${entryDoc.id}/${documentType}/${documentId}_${safeName}`;
     const storageRef = admin.storage().bucket().file(storagePath);
     
     await storageRef.save(Buffer.from(encrypted, 'base64'), {
