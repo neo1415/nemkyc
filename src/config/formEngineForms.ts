@@ -25,3 +25,17 @@ export const parseEngineForms = (raw: string | undefined): ReadonlySet<string> =
 const enabled = parseEngineForms(import.meta.env.VITE_FORM_ENGINE_FORMS as string | undefined);
 
 export const usesFormEngine = (formId: string): boolean => enabled.has(formId);
+
+/** Forms that have an engine page at all (the five Smart claims). */
+const ENGINE_PAGE_FORMS: ReadonlySet<string> = parseEngineForms(DEFAULT_ENGINE_FORMS);
+export const hasEnginePage = (formId: string): boolean => ENGINE_PAGE_FORMS.has(formId);
+
+/**
+ * What publishing a form in the Form CMS does for customers:
+ *  - 'live': the customer page draws the published schema, so new visitors see it;
+ *  - 'switched-off': the form has an engine page but this build shows the old page;
+ *  - 'not-on-engine': the customer page is still hand-written, so publishing changes nothing there.
+ */
+export type PublishReach = 'live' | 'switched-off' | 'not-on-engine';
+export const publishReach = (formId: string, enabledForms: ReadonlySet<string> = enabled): PublishReach =>
+  !hasEnginePage(formId) ? 'not-on-engine' : enabledForms.has(formId) ? 'live' : 'switched-off';

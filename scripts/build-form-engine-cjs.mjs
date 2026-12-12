@@ -2,6 +2,11 @@
  * Bundle src/formEngine (pure TS) to CommonJS for the Express backend, so the browser and the
  * server validate with the same code.  node scripts/build-form-engine-cjs.mjs [--check]
  * --check exits 1 if the committed bundle is out of date (used by tests).
+ *
+ * Also copies the bundled schemas of the forms whose customer page is drawn by the engine
+ * (src/formEngine/seed/smart-*-protection-claim.json, the same files the pages bundle) to the
+ * backend, which deploys without src/. The server uses them as the key baseline for publishing
+ * and for the required-answer check while nothing is published.
  */
 import { build } from 'vite';
 import fs from 'node:fs';
@@ -16,11 +21,28 @@ const [result] = [await build({
   },
 })].flat();
 const code = result.output[0].code;
+
+const seedDir = 'src/formEngine/seed';
+const baselineFile = 'apps/backend/src/lib/liveEngineForms.generated.json';
+const baseline = {};
+for (const file of fs.readdirSync(seedDir).filter(f => /^smart-.*-protection-claim\.json$/.test(f)).sort()) {
+  const rev = JSON.parse(fs.readFileSync(`${seedDir}/${file}`, 'utf8'));
+  baseline[rev.formId] = JSON.parse(JSON.stringify(rev.schema, (k, v) => (k === 'sourceRef' ? undefined : v)));
+}
+const baselineJson = `${JSON.stringify(baseline, null, 1)}\n`;
+
+const outputs = [[outfile, code, 'node scripts/build-form-engine-cjs.mjs'], [baselineFile, baselineJson, 'node scripts/build-form-engine-cjs.mjs']];
 if (process.argv.includes('--check')) {
-  const current = fs.existsSync(outfile) ? fs.readFileSync(outfile, 'utf8') : '';
-  if (current !== code) { console.error(`${outfile} is out of date: run node scripts/build-form-engine-cjs.mjs`); process.exit(1); }
+  let stale = false;
+  for (const [file, content, fix] of outputs) {
+    const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+    if (current !== content) { console.error(`${file} is out of date: run ${fix}`); stale = true; }
+  }
+  if (stale) process.exit(1);
   console.log('up to date');
 } else {
-  fs.writeFileSync(outfile, code);
-  console.log(`wrote ${outfile} (${code.length} bytes)`);
+  for (const [file, content] of outputs) {
+    fs.writeFileSync(file, content);
+    console.log(`wrote ${file} (${content.length} bytes)`);
+  }
 }

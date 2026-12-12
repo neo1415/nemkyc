@@ -10,9 +10,12 @@
  * KYC/CDD/NFIU/identity forms need a second person's approval before publishing: someone with
  * compliance/admin/super admin who is not the person who last edited the draft.
  * Field keys that were ever published cannot change type, because stored answers use them.
+ * Forms whose customer page is drawn from the published schema (liveEngineForms.cjs) are stricter:
+ * a publish can't add, remove, rename or retype any stored answer key.
  */
 
 const engine = require('../src/lib/formEngine.generated.cjs');
+const live = require('./liveEngineForms.cjs');
 
 const COMPLIANCE_CATEGORIES = new Set(['kyc', 'cdd', 'nfiu', 'identity']);
 const EDITORS = { claims: ['claims'], kyc: ['compliance'], cdd: ['compliance'], nfiu: ['compliance'], identity: ['compliance'], other: [] };
@@ -96,6 +99,7 @@ function publishChecks({ draft, publishedSchemas, publisherRole, publisherUid })
   if (!shape.length) {
     for (const i of engine.lintSchema(draft.schema)) if (i.level === 'error') blocking.push(`${i.path}: ${i.message}`);
     for (const i of lockedKeyViolations(publishedSchemas, draft.schema)) blocking.push(i.message);
+    blocking.push(...live.liveKeyViolations(draft.formId || draft.schema.id, draft.schema));
   }
   if (needsSecondApproval(draft.schema.category)) {
     const approved = draft.approvedBy && draft.approvedRevisionHash === hashSchema(draft.schema);
@@ -121,4 +125,5 @@ module.exports = {
   publishChecks,
   hashSchema,
   fieldTypes,
+  live,
 };

@@ -71,3 +71,66 @@ test('shared engine validates on the server exactly like the browser', () => {
   assert.deepEqual(p.engine.validate(s, { injured: 'true' }).map(e => e.key), ['details']);
   assert.deepEqual(p.engine.pruneHidden(s, { injured: 'false', details: 'x', extra: 'y' }), { injured: 'false' });
 });
+
+// The five Smart claims draw their customer page from the published schema (liveEngineForms.cjs).
+const live = require('../liveEngineForms.cjs');
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const liveDraft = (mutate) => {
+  const s = clone(live.baselineSchema('smart-students-protection-claim'));
+  if (mutate) mutate(s);
+  return { formId: 'smart-students-protection-claim', schema: s, updatedBy: 'u1' };
+};
+const publishLive = (draft, publishedSchemas = []) => p.publishChecks({ draft, publishedSchemas, publisherRole: 'admin', publisherUid: 'u1' });
+const field = (s, key) => s.sections.flatMap(sec => sec.fields).find(f => f.key === key);
+
+test('live forms: words, order, required and choices can be published', () => {
+  assert.deepEqual(publishLive(liveDraft()), []);
+  assert.deepEqual(publishLive(liveDraft(s => {
+    field(s, 'policyNumber').label = 'Policy number';
+    field(s, 'policyNumber').helpText = 'On your certificate';
+    field(s, 'injuryDescription').required = true;
+    field(s, 'accidentDate').required = false;
+    field(s, 'isUsualDoctor').options = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
+    s.sections[0].fields.reverse();
+    s.sections.reverse();
+  })), []);
+});
+
+test('live forms: a publish cannot remove, rename, retype or add stored answer keys, even the first one', () => {
+  assert.match(publishLive(liveDraft(s => { s.sections[0].fields = s.sections[0].fields.filter(f => f.key !== 'policyNumber'); })).join(), /"policyNumber" is missing/);
+  assert.match(publishLive(liveDraft(s => { field(s, 'policyNumber').key = 'policyNo'; })).join(), /"policyNumber" is missing.*"policyNo" is a new question/);
+  assert.match(publishLive(liveDraft(s => { field(s, 'phone').type = 'text'; })).join(), /"phone" changed from phone to text/);
+  assert.match(publishLive(liveDraft(s => { field(s, 'witnesses').children[0].key = 'fullName'; })).join(), /"witnesses\[\]\.name" is missing/);
+  assert.match(publishLive(liveDraft(s => { s.collection = 'other'; })).join(), /collection/);
+  // Display-only text may change freely.
+  assert.deepEqual(publishLive(liveDraft(s => { s.sections.at(-1).fields = s.sections.at(-1).fields.filter(f => f.type !== 'static'); })), []);
+  // Other forms keep the old rule (type locks only).
+  assert.deepEqual(p.publishChecks({ draft: { schema: schema('claims', [{ key: 'other', label: 'O', type: 'text', required: true }]) }, publishedSchemas: [schema()], publisherRole: 'admin', publisherUid: 'u1' }), []);
+});
+
+test('live forms: the backend copy of the bundled schemas matches src/formEngine/seed', () => {
+  const fs = require('fs'); const path = require('path');
+  const dir = path.resolve(__dirname, '../../../../src/formEngine/seed');
+  const ids = fs.readdirSync(dir).filter(f => /^smart-.*-protection-claim\.json$/.test(f)).map(f => f.replace(/\.json$/, '')).sort();
+  assert.deepEqual(Object.keys(live.FORM_TYPES).sort(), ids);
+  for (const id of ids) {
+    const seed = JSON.parse(fs.readFileSync(path.join(dir, `${id}.json`), 'utf8')).schema;
+    assert.deepEqual(p.engine.answerKeyShape(live.baselineSchema(id)), p.engine.answerKeyShape(seed), id);
+    assert.equal(live.formIdForType(live.FORM_TYPES[id]), id);
+  }
+  assert.equal(live.formIdForType('Motor Claim'), null);
+});
+
+test('live forms: required answers are checked on the payload the page sends', () => {
+  const s = live.baselineSchema('smart-students-protection-claim');
+  const full = {
+    policyNumber: 'SSP/1', periodOfCoverFrom: 'Thu Mar 05 2026 00:00:00 GMT+0100 (West Africa Time)', periodOfCoverTo: 'Fri Mar 05 2027 00:00:00 GMT+0100',
+    nameOfInsured: 'Ada', address: 'Lagos', phone: '08031234567', email: 'a@example.com',
+    accidentDate: 'Sun Mar 01 2026 00:00:00 GMT+0100', accidentTime: '10:00', accidentLocation: 'Ikeja', accidentDescription: 'Fell',
+    injuryDescription: '', witnesses: [], doctorNameAddress: '', otherInsurerName: '', otherInsurerAddress: '', otherInsurerPolicyNumber: '',
+    agreeToDataPrivacy: true, declarationTrue: true, signature: 'Ada',
+  };
+  assert.deepEqual(p.engine.missingRequired(s, full), []);
+  assert.deepEqual(p.engine.missingRequired(s, { ...full, policyNumber: '', declarationTrue: false }).map(m => m.path), ['policyNumber', 'declarationTrue']);
+  assert.deepEqual(p.engine.missingRequired(s, { ...full, witnesses: [{ name: 'Bola', address: '' }] }).map(m => m.path), ['witnesses[0].address']);
+});

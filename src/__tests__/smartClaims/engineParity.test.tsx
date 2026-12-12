@@ -38,6 +38,12 @@ vi.mock('../../contexts/GuestIdentityContext', () => {
   const setLastGuest = vi.fn();
   return { useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity, setLastGuest, lastGuest: null }) };
 });
+// The page asks the Form CMS for a published schema first; these tests use the bundled one
+// (the published path has its own test, publishedSchema.test.tsx).
+vi.mock('../../pages/claims/smartEngine/publishedSchema', async () => {
+  const forms = await vi.importActual<typeof import('../../pages/claims/smartEngine/smartClaimForms')>('../../pages/claims/smartEngine/smartClaimForms');
+  return { loadSmartClaimSchema: async (id: import('../../pages/claims/smartEngine/smartClaimForms').SmartClaimFormId) => ({ schema: forms.smartClaimSchema(id), source: 'bundled', revision: null }) };
+});
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../../utils/csrfToken', () => ({ getCSRFToken: vi.fn().mockResolvedValue('csrf-token') }));
 vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));

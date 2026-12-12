@@ -6,6 +6,7 @@ import LoadingSpinner from '../common/LoadingSpinner';
 
 // Staff-only chrome loads on demand so visitors never download it (audit P-01).
 const StaffShell = lazy(() => import('./StaffShell'));
+const StaffPageFrame = lazy(() => import('./StaffShell').then(m => ({ default: m.StaffPageFrame })));
 
 const PageLoading = () => (
   <div className="flex justify-center py-16" role="status" aria-live="polite">
@@ -66,7 +67,16 @@ const Layout: React.FC = () => {
     <div className="min-h-screen bg-[#fbf8f6]">
       <Navbar />
       <main>
-        <Page />
+        {location.pathname.startsWith('/admin') ? (
+          // A broker's customer lists live under /admin: same look as the staff panel, without its sidebar.
+          <Suspense fallback={<PageLoading />}>
+            <StaffPageFrame>
+              <Page />
+            </StaffPageFrame>
+          </Suspense>
+        ) : (
+          <Page />
+        )}
       </main>
     </div>
   );

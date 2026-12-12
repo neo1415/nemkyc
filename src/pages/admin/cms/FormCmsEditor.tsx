@@ -2,9 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { normalizeRole } from '@/utils/roleNormalization';
-import { diffSchemas, formatDate, lintSchema, type Field, type FieldType, type FormSchema, type LintIssue, type SchemaChange } from '@/formEngine';
+import { answerKeyChanges, diffSchemas, formatDate, lintSchema, type Field, type FieldType, type FormSchema, type LintIssue, type SchemaChange } from '@/formEngine';
 import { FieldControl, FormRenderer } from '@/formEngine/react';
 import { formCmsApi, FormCmsError, type FormDetail } from '@/services/formCmsApi';
+import { hasEnginePage, publishReach } from '@/config/formEngineForms';
+import { REACH_COPY } from './publishReachCopy';
+import { smartClaimSchema, type SmartClaimFormId } from '@/pages/claims/smartEngine/smartClaimForms';
 import {
   FIELD_PALETTE, addSection, deleteField, deleteSection, describeCondition, duplicateField, getField, insertField,
   moveField, moveSection, newField, topLevelKeys, typeLabel, updateField, updateSection, type FieldAddr,
@@ -62,7 +65,7 @@ function AddHere({ onAdd }: { onAdd: (t: FieldType, label: string) => void }) {
 }
 
 function ChangeList({ changes }: { changes: SchemaChange[] }) {
-  if (!changes.length) return <p className="text-sm text-muted-foreground">No changes from the live version.</p>;
+  if (!changes.length) return <p className="text-sm text-muted-foreground">No changes from the published version.</p>;
   const tone = { added: 'bg-emerald-50 text-emerald-800', removed: 'bg-red-50 text-red-800', changed: 'bg-amber-50 text-amber-800', moved: 'bg-sky-50 text-sky-800', form: 'bg-muted text-foreground' } as const;
   const word = { added: 'Added', removed: 'Removed', changed: 'Changed', moved: 'Moved', form: 'Form' } as const;
   return (
@@ -157,12 +160,17 @@ export default function FormCmsEditor() {
   };
 
   const locked = useMemo(() => publishedTypes(detail), [detail]);
+  const reach = publishReach(formId);
   const issues = useMemo(() => {
     if (!schema) return [];
     const local = lintSchema(schema);
     const server = serverIssues.filter(i => /was published as/.test(i.message));
-    return [...local, ...server];
-  }, [schema, serverIssues]);
+    // Forms with an engine page keep their stored answer keys (the server refuses the publish too).
+    const keys: LintIssue[] = hasEnginePage(formId)
+      ? answerKeyChanges(smartClaimSchema(formId as SmartClaimFormId), schema).map(p => ({ level: 'error', path: p.path, message: p.message }))
+      : [];
+    return [...local, ...server, ...keys];
+  }, [schema, serverIssues, formId]);
   const errors = issues.filter(i => i.level === 'error');
   const changes = useMemo(() => (detail?.published && schema ? diffSchemas(detail.published.schema, schema) : []), [detail, schema]);
 
@@ -206,7 +214,7 @@ export default function FormCmsEditor() {
   };
   const publish = async () => {
     setBusy(true); setNotice(null);
-    try { const r = await formCmsApi.publish(formId, changeNote); await load(); setNotice({ tone: 'ok', text: `Published as v${r.published}. New visitors get it now; people part-way through keep the version they started.` }); setChangeNote(''); }
+    try { const r = await formCmsApi.publish(formId, changeNote); await load(); setNotice({ tone: 'ok', text: REACH_COPY[reach].published(r.published) }); setChangeNote(''); }
     catch (e) { setNotice({ tone: 'bad', text: e instanceof Error ? e.message : 'Could not publish', problems: e instanceof FormCmsError ? e.problems : [] }); }
     finally { setBusy(false); }
   };
@@ -226,7 +234,7 @@ export default function FormCmsEditor() {
         <div className="min-w-0">
           <h1 className="truncate text-base font-semibold">{schema.title}</h1>
           <p className="text-xs text-muted-foreground">
-            {schema.category} · {detail.def.publishedRevision ? `live v${detail.def.publishedRevision}` : 'not live yet'}{baseRevision ? ` · draft v${baseRevision}` : ''}
+            {schema.category} · {detail.def.publishedRevision ? `published v${detail.def.publishedRevision}` : 'not published yet'}{baseRevision ? ` · draft v${baseRevision}` : ''} · {REACH_COPY[reach].short}
           </p>
         </div>
         <span aria-live="polite" className={`text-sm font-medium ${save === 'saved' ? 'text-emerald-700' : save === 'error' || save === 'conflict' ? 'text-destructive' : 'text-muted-foreground'}`}>{saveText}</span>
@@ -354,7 +362,7 @@ export default function FormCmsEditor() {
               <div className="flex flex-col gap-3 text-sm text-muted-foreground">
                 <h2 className="font-semibold text-foreground">Editing</h2>
                 <p>Click a question to change its wording, whether it's needed, and when it shows. Click a step on the left to rename it.</p>
-                <p>Everything saves as a draft automatically. Customers see changes only after an admin publishes.</p>
+                <p>Everything saves as a draft automatically. {reach === 'live' ? 'Customers see changes only after an admin publishes.' : REACH_COPY[reach].banner}</p>
                 {errors.length > 0 && <button className="self-start font-semibold text-destructive underline" onClick={() => setTab('logic')}>{errors.length} problem{errors.length > 1 ? 's' : ''} to fix before publishing</button>}
               </div>
             )}
@@ -394,7 +402,7 @@ export default function FormCmsEditor() {
                 <b>{i.level === 'error' ? 'Must fix' : 'Check'}:</b> {i.message}
               </div>
             ))}
-            <p className="text-xs text-muted-foreground">One schema drives the customer page, the server's checks, the staff record and the PDF, so they can't disagree.</p>
+            <p className="text-xs text-muted-foreground">{REACH_COPY[reach].logic}</p>
           </aside>
         </div>
       )}
@@ -402,17 +410,18 @@ export default function FormCmsEditor() {
       {tab === 'publish' && (
         <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="flex flex-col gap-4">
-            <h2 className="text-lg font-semibold">{detail.published ? `What changes from live v${detail.published.revision}` : 'First publish'}</h2>
-            {detail.published ? <ChangeList changes={changes} /> : <p className="text-sm text-muted-foreground">This form has never been published from the CMS. Publishing makes it available at the CMS address; the old page keeps working until the form is switched over.</p>}
+            <p role="note" className={`rounded-xl border p-4 text-sm ${reach === 'live' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>{REACH_COPY[reach].banner}</p>
+            <h2 className="text-lg font-semibold">{detail.published ? `What changes from published v${detail.published.revision}` : 'First publish'}</h2>
+            {detail.published ? <ChangeList changes={changes} /> : <p className="text-sm text-muted-foreground">{REACH_COPY[reach].firstPublish}</p>}
             <div className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-5">
-              <h3 className="font-semibold">Before it goes live</h3>
+              <h3 className="font-semibold">Before you publish</h3>
               <p className={`text-sm ${errors.length ? 'text-destructive' : 'text-emerald-700'}`}>{errors.length ? `${errors.length} problem${errors.length > 1 ? 's' : ''} to fix (see Logic & checks)` : 'All checks pass'}</p>
               {save !== 'saved' && <p className="text-sm text-amber-800">Wait for the draft to save.</p>}
               {needsApproval && <p className="text-sm">{approved ? <span className="text-emerald-700">Approved by a second person</span> : <span className="text-amber-800">KYC, CDD and NFIU forms need a second person (compliance) to approve these exact changes. Any edit clears the approval.</span>}</p>}
               <label className="flex flex-col gap-1.5 text-sm"><span className="font-semibold">Note for the change log</span>
                 <input className="h-10 rounded-lg border border-input px-3" value={changeNote} onChange={e => setChangeNote(e.target.value)} placeholder="What changed and why" /></label>
               <div className="flex flex-wrap gap-2">
-                {canPublish && <button className={btnPrimary} disabled={busy || !!errors.length || save !== 'saved' || !detail.def.draftRevision || (needsApproval && !approved)} onClick={publish}>Publish now</button>}
+                {canPublish && <button className={btnPrimary} disabled={busy || !!errors.length || save !== 'saved' || !detail.def.draftRevision || (needsApproval && !approved)} onClick={publish}>{REACH_COPY[reach].publishLabel}</button>}
                 {canApprove && <button className={btnSecondary} disabled={busy || save !== 'saved' || !detail.def.draftRevision || approved} onClick={approve}>Approve these changes</button>}
                 {!canPublish && <p className="text-sm text-muted-foreground">An admin publishes. They'll see your draft here.</p>}
               </div>
@@ -426,13 +435,13 @@ export default function FormCmsEditor() {
                 <li key={h.revision} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <b className="font-mono">v{h.revision}</b>
                   <span className="min-w-0 flex-1">{h.changeNote || '—'}<br /><span className="text-xs text-muted-foreground">{formatDate(h.publishedAt ?? h.createdAt, true)}</span></span>
-                  {h.status === 'published' ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Live</span>
+                  {h.status === 'published' ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Published</span>
                     : h.status === 'draft' ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Draft</span>
                     : canEdit && !detail.def.draftRevision ? <button className="text-sm font-semibold text-primary hover:underline" disabled={busy} onClick={() => restore(h.revision)}>Restore</button> : null}
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-muted-foreground">Every submission records the version it was filled in on. Restoring makes a new version; nothing is overwritten.</p>
+            <p className="text-xs text-muted-foreground">Restoring copies an old version into a new draft; nothing is overwritten.</p>
           </aside>
         </div>
       )}

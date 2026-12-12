@@ -45,6 +45,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { getStorage } = require('firebase-admin/storage');
 const claimLifecycle = require(path.join(repoRoot, 'apps/backend/src/lib/claimLifecycle.cjs'));
+const { schemaForCollection, answersFor } = require('./seedFormValues.cjs');
 
 const BUCKET = `${PROJECT_ID}.appspot.com`;
 initializeApp({ projectId: PROJECT_ID, storageBucket: BUCKET });
@@ -159,8 +160,10 @@ async function uploadPlaceholder(objectPath) {
 }
 
 // ---------- submissions ----------
+// Only used for a collection with no form schema in src/formEngine/seed (none today).
 const MAPPING_FOR = {
   'individual-kyc': 'individual-cdd',
+  'corporate-kyc': 'corporate-cdd',
   agentsCDD: 'agents-kyc',
   partnersCDD: 'partners-kyc',
 };
@@ -170,6 +173,7 @@ const FORM_TYPE_LABEL = {
   'individual-kyc': 'Individual CDD', 'corporate-kyc': 'Corporate CDD', 'brokers-kyc': 'Brokers CDD',
   agentsCDD: 'Agents CDD', partnersCDD: 'Partners CDD',
 };
+const SEED_HELPERS = { pick, int, person, fakeAddress, fakePhone, fakeNin, fakeBvn, fakeRc, iso, DAY, FIRST, LAST, MAKES };
 const titleFromCollection = (c) => c.replace(/-claims$/, '').split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') + ' Claim';
 
 function fakeValue(field, ctx) {
@@ -185,7 +189,9 @@ function fakeValue(field, ctx) {
   }
   if (t === 'time') return `${String(int(6, 22)).padStart(2, '0')}:${pick(['00', '15', '30', '45'])}`;
   if (t === 'email' || /email/.test(k)) return /company|corporate|business/.test(k) ? 'info@' + ctx.company.split(' ')[0].toLowerCase() + '-test.example.com' : ctx.p.email;
-  if (t === 'number' || t === 'currency' || /amount|value|sum|cost|premium|estimate|turnover|income|quantity|number of|count/.test(k) && !/policy|reg|phone|account|rc|nin|bvn|id/.test(k)) {
+  if (/nationality|country/.test(k)) return 'Nigeria';
+  if (/phone|mobile|gsm|telephone|contactpersonno/.test(k)) return fakePhone();
+  if (t === 'number' || t === 'currency' || /amount|value|sum|cost|premium|estimate|turnover|income|quantity|number of|\bcount\b/.test(k) && !/policy|reg|phone|account|rc|nin|bvn|id|source/.test(k)) {
     return t === 'currency' || /amount|value|sum|cost|premium|estimate|turnover|income/.test(k) ? int(5, 900) * 10000 : int(1, 40);
   }
   if (t === 'file') return ctx.fileUrl;
@@ -201,7 +207,7 @@ function fakeValue(field, ctx) {
   if (t === 'object') return { note: 'Sample nested value (TEST)' };
   if (/\bnin\b|^nin|ninnumber|identificationnumber|idnumber/.test(k)) return fakeNin();
   if (/bvn/.test(k)) return fakeBvn();
-  if (/rc|cacnumber|incorporationnumber|registrationnumber/.test(k) && /company|cac|incorporation|rc|business/.test(k)) return fakeRc();
+  if (/^rc|rcnumber|cacnumber|incorporationnumber/.test(k)) return fakeRc();
   if (/policy/.test(k)) return ctx.policy;
   if (/phone|mobile|gsm|telephone/.test(k)) return fakePhone();
   if (/surname|lastname/.test(k)) return ctx.p.last;
@@ -271,8 +277,9 @@ async function seedSubmissions(users) {
   const customerOwned = new Set(['motor-claims', 'Individual-kyc-form', 'individual-nfiu-form', 'burglary-claims', 'smart-motorist-protection-claims', 'nem-home-protection-claims', 'individual-kyc']);
 
   for (const { collection, category } of SUBMISSION_COLLECTIONS) {
+    const schema = schemaForCollection(collection);
     const mapping = FORM_MAPPINGS[MAPPING_FOR[collection] || collection];
-    const fields = mapping ? mapping.sections.flatMap((s) => s.fields) : [];
+    const fields = !schema && mapping ? mapping.sections.flatMap((s) => s.fields) : [];
     const count = HEAVY.has(collection) ? int(5, 8) : int(2, 3);
     created[collection] = [];
     for (let i = 0; i < count; i++) {
@@ -282,12 +289,13 @@ async function seedSubmissions(users) {
       const docRef = db.collection(collection).doc();
       const fileUrl = await uploadPlaceholder(`test-documents/${collection}/${docRef.id}/supporting-document.pdf`);
       const ctx = { date, p, company: pick(COMPANIES), policy: fakePolicy(collection.startsWith('motor') || collection.includes('motorist') ? 'MTR' : 'P'), fileUrl };
-      const data = {};
+      // The keys the real form writes (its engine schema); the old mapping only as a fallback.
+      const data = schema ? answersFor(schema, ctx, SEED_HELPERS) : {};
       for (const f of fields) {
         if (['status', 'submittedAt', 'submittedBy', 'createdAt', 'formType', 'timestamp', 'ticketId'].includes(f.key)) continue;
         data[f.key] = fakeValue(f, ctx);
       }
-      if (!fields.length) Object.assign(data, { name: p.full, email: p.email, phone: fakePhone(), address: fakeAddress(), policyNumber: ctx.policy });
+      if (!schema && !fields.length) Object.assign(data, { name: p.full, email: p.email, phone: fakePhone(), address: fakeAddress(), policyNumber: ctx.policy });
       const formType = FORM_TYPE_LABEL[collection] || (mapping && mapping.title) || titleFromCollection(collection);
       const prefix = (formType.match(/[A-Z]/g) || ['G', 'E', 'N']).join('').padEnd(3, 'X').slice(0, 3);
       const base = {
