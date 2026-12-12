@@ -230,7 +230,8 @@ const SmartGenerationZProtectionClaim: React.FC = () => {
     isSubmitting,
     showError,
     errorMessage,
-    closeError
+    closeError,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Smart Generation Z Protection Claim',
     onSuccess: () => clearDraft()
@@ -747,6 +748,7 @@ const SmartGenerationZProtectionClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

@@ -296,7 +296,8 @@ const IndividualCDD: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Individual CDD',
     onSuccess: () => clearDraft()
@@ -720,6 +721,7 @@ const IndividualCDD: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Individual CDD Submitted Successfully!"

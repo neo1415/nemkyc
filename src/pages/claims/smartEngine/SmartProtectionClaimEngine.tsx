@@ -43,6 +43,7 @@ export default function SmartProtectionClaimEngine({ formId }: { formId: SmartCl
   const {
     handleSubmit, showSummary, setShowSummary, confirmSubmit,
     showLoading, loadingMessage, showSuccess, closeSuccess, showError, errorMessage, closeError,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({ formType, onSuccess: clearDraft });
 
   // The old pages opened a summary window with its own Submit button. Here the customer has
@@ -104,6 +105,7 @@ export default function SmartProtectionClaimEngine({ formId }: { formId: SmartCl
       <FormLoadingModal isOpen={showLoading} message={loadingMessage} />
       <ErrorModal isOpen={showError} onClose={closeError} title="Submission Error" message={errorMessage} />
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

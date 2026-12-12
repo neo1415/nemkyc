@@ -315,7 +315,8 @@ const MotorClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Motor Claim',
     onSuccess: () => clearDraft()
@@ -870,10 +871,11 @@ const MotorClaim: React.FC = () => {
 
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Motor Claim Submitted Successfully!"
-          message="Your entry is successful with a copy sent to your email address. Our claim team will contact you shortly through your email or phone number."
+          message="Your claim has been sent and we have emailed you a copy. Our claims team will contact you by email or phone."
           formType="Motor Claim"
         />
       </div>

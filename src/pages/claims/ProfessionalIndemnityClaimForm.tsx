@@ -375,7 +375,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
     isSubmitting: authSubmitting,
     proceedToSignup,
     dismissAuthDialog,
-    formType
+    formType,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -1021,6 +1022,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
             
             {/* Success Modal */}
             <SuccessModal
+              ticketId={submissionTicketId}
               isOpen={showSuccess || authShowSuccess || authSubmitting}
               onClose={() => {
                 setShowSuccess(false);

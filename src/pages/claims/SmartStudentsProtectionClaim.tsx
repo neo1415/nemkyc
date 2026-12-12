@@ -230,7 +230,8 @@ const SmartStudentsProtectionClaim: React.FC = () => {
     isSubmitting,
     showError,
     errorMessage,
-    closeError
+    closeError,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Smart Students Protection Claim',
     onSuccess: () => clearDraft()
@@ -747,6 +748,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

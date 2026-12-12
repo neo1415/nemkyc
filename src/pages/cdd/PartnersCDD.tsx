@@ -383,7 +383,8 @@ const PartnersCDD: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Partners CDD',
     onSuccess: () => clearDraft()
@@ -1271,6 +1272,7 @@ const PartnersCDD: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Partners CDD Submitted Successfully!"

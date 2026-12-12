@@ -1,8 +1,9 @@
 import React from 'react';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../ui/dialog';
-import { CheckCircle2, Home, Loader2 } from 'lucide-react';
+import { CheckCircle2, Home, LayoutDashboard, Loader2 } from 'lucide-react';
 import { useGuestIdentity } from '@/contexts/GuestIdentityContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { GuestAccountOffer } from '@/components/auth/GuestAccountOffer';
 
 interface SuccessModalProps {
@@ -13,6 +14,17 @@ interface SuccessModalProps {
   formType?: string;
   isLoading?: boolean;
   loadingMessage?: string;
+  /** The reference the server gave the submission, e.g. "MOT-12345678". */
+  ticketId?: string | null;
+}
+
+/** The signed-in account, or null; the window is also drawn outside the sign-in provider (tests, previews). */
+function useSignedInUser() {
+  try {
+    return useAuth().user;
+  } catch {
+    return null;
+  }
 }
 
 /** The window that says a form was sent, and what happens next. */
@@ -23,10 +35,14 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
   message,
   formType = "form",
   isLoading = false,
-  loadingMessage = "Sending your form. Please keep this page open."
+  loadingMessage = "Sending your form. Please keep this page open.",
+  ticketId
 }) => {
   // Set only when the form was just sent by a guest: they are offered an account, never made to have one.
   const { lastGuest } = useGuestIdentity();
+  const user = useSignedInUser();
+  // Customers follow their forms on /dashboard; staff accounts have their own pages.
+  const isSignedIn = Boolean(user) && !lastGuest && (user?.role === 'default' || user?.role === 'broker');
   const defaultMessage = `Your ${formType.toLowerCase()} has been submitted successfully. You will receive a confirmation email shortly.`;
 
   return (
@@ -52,6 +68,17 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
         </DialogHeader>
         {!isLoading && (
           <div className="space-y-4">
+            {ticketId && (
+              <div className="rounded-xl border border-[#ece3df] px-4 py-3 text-center" data-testid="submission-reference">
+                <p className="text-sm text-[#5b5150]">Your reference</p>
+                <p className="mt-0.5 select-all font-mono text-xl font-semibold tracking-wide text-[#1f1a1a]">{ticketId}</p>
+                <p className="mt-1 text-sm text-[#5b5150]">
+                  {isSignedIn
+                    ? 'Keep it for your records. You can follow this form in your account.'
+                    : `We've emailed this reference to ${lastGuest?.email ?? 'you'}. Please keep it for your records.`}
+                </p>
+              </div>
+            )}
             <div className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
               <p className="font-semibold text-[#1f1a1a]">Questions about this?</p>
               <p className="mt-1">
@@ -64,7 +91,13 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
           </div>
         )}
         {!isLoading && (
-          <DialogFooter className="gap-2 sm:space-x-0">
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            {isSignedIn && (
+              <Button onClick={() => window.location.href = '/dashboard'} size="lg" className="w-full">
+                <LayoutDashboard aria-hidden />
+                Track it in your account
+              </Button>
+            )}
             <Button onClick={() => window.location.href = '/'} variant="outline" size="lg" className="w-full">
               <Home aria-hidden />
               Back to home

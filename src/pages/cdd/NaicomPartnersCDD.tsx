@@ -425,7 +425,8 @@ const NaicomPartnersCDD: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'NAICOM Partners CDD',
     onSuccess: () => clearDraft()
@@ -1385,6 +1386,7 @@ const NaicomPartnersCDD: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="NAICOM Partners CDD Submitted Successfully!"

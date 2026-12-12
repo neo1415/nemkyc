@@ -335,7 +335,8 @@ const IndividualNFIU: React.FC = () => {
     closeError,
     showVerificationMismatch,
     verificationMismatchData,
-    closeVerificationMismatch
+    closeVerificationMismatch,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Individual NFIU',
     onSuccess: () => clearDraft(),
@@ -1209,6 +1210,7 @@ const IndividualNFIU: React.FC = () => {
       />
 
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="NFIU Form Submitted Successfully!"

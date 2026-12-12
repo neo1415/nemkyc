@@ -369,7 +369,8 @@ const IndividualKYC: React.FC = () => {
     closeError,
     showVerificationMismatch,
     verificationMismatchData,
-    closeVerificationMismatch
+    closeVerificationMismatch,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Individual KYC',
     onSuccess: () => {
@@ -1373,6 +1374,7 @@ const IndividualKYC: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="KYC Form Submitted Successfully!"

@@ -317,7 +317,8 @@ const AllRiskClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -792,6 +793,7 @@ const AllRiskClaim: React.FC = () => {
 
           {/* Success Modal */}
           <SuccessModal
+            ticketId={submissionTicketId}
             isOpen={showSuccess || authShowSuccess || authSubmitting}
             onClose={() => {
               setShowSuccess(false);

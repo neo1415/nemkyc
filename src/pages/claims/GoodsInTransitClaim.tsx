@@ -301,7 +301,8 @@ const GoodsInTransitClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   const formMethods = useForm<any>({
@@ -1975,6 +1976,7 @@ const GoodsInTransitClaim: React.FC = () => {
         
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess || authShowSuccess || authSubmitting}
           onClose={() => {
             setShowSuccess(false);

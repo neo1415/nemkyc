@@ -3,10 +3,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Audit L-01: an account is an optional extra offered after a guest's form is sent.
-const testState = vi.hoisted(() => ({ lastGuest: null as null | { name: string; email: string } }));
+const testState = vi.hoisted(() => ({
+  lastGuest: null as null | { name: string; email: string },
+  user: null as null | { uid: string; email: string; role: string },
+}));
 
 vi.mock('../contexts/GuestIdentityContext', () => ({
   useGuestIdentity: () => ({ lastGuest: testState.lastGuest }),
+}));
+vi.mock('../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: testState.user }),
 }));
 vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
 
@@ -19,7 +25,7 @@ const ADA = { name: 'Ada Obi', email: 'ada@example.com' };
 const LINK_BUTTON = 'Email me a link to create an account';
 const reply = (status: number, body: unknown = {}) => ({ ok: status < 300, status, json: async () => body });
 
-beforeEach(() => { testState.lastGuest = null; });
+beforeEach(() => { testState.lastGuest = null; testState.user = null; });
 afterEach(() => vi.unstubAllGlobals());
 
 describe('"form sent" screen', () => {
@@ -34,6 +40,27 @@ describe('"form sent" screen', () => {
   it('shows no account offer to someone who is signed in', () => {
     render(<SuccessModal isOpen onClose={vi.fn()} formType="Motor Claim" />);
     expect(screen.queryByRole('button', { name: LINK_BUTTON })).toBeNull();
+  });
+
+  it('shows a signed-in customer their reference and where to track it', () => {
+    testState.user = { uid: 'u1', email: 'ada@example.com', role: 'default' };
+    render(<SuccessModal isOpen onClose={vi.fn()} formType="Motor Claim" ticketId="MOT-12345678" />);
+    expect(screen.getByText('Your reference')).toBeTruthy();
+    expect(screen.getByText('MOT-12345678')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Track it in your account/ })).toBeTruthy();
+  });
+
+  it("tells a guest their reference was emailed, with no account link", () => {
+    testState.lastGuest = ADA;
+    render(<SuccessModal isOpen onClose={vi.fn()} formType="Motor Claim" ticketId="MOT-12345678" />);
+    expect(screen.getByText('MOT-12345678')).toBeTruthy();
+    expect(screen.getByText(/We've emailed this reference to ada@example.com/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Track it in your account/ })).toBeNull();
+  });
+
+  it('leaves the reference out when the server sent none', () => {
+    render(<SuccessModal isOpen onClose={vi.fn()} formType="Motor Claim" />);
+    expect(screen.queryByText('Your reference')).toBeNull();
   });
 });
 

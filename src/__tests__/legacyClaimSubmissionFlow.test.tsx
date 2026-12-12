@@ -102,6 +102,7 @@ describe('legacy claims account-bound submission flow', () => {
     expect(body.guest).toEqual({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(body.formType).toBe('Motor Claim');
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
+    expect(result.current.ticketId).toBe('MC-1');
   });
 
   // Audit L-01: a second claim from the same guest email goes through like the first.
@@ -190,5 +191,6 @@ describe('legacy claims account-bound submission flow', () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer firebase-token');
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ formType });
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
+    expect(result.current.ticketId).toBe('CLM-123');
   });
 });

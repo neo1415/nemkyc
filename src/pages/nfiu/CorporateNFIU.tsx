@@ -556,7 +556,8 @@ const CorporateNFIU: React.FC = () => {
     isSubmitting,
     showVerificationMismatch,
     verificationMismatchData,
-    closeVerificationMismatch
+    closeVerificationMismatch,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Corporate NFIU',
     onSuccess: () => clearDraft(),
@@ -1732,6 +1733,7 @@ const CorporateNFIU: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Corporate NFIU Submitted Successfully!"

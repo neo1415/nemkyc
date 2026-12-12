@@ -337,7 +337,8 @@ const MoneyInsuranceClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -828,6 +829,7 @@ const MoneyInsuranceClaim: React.FC = () => {
 
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Money Insurance Claim Submitted Successfully!"

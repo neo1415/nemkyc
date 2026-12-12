@@ -230,7 +230,8 @@ const SmartTravellerProtectionClaim: React.FC = () => {
     isSubmitting,
     showError,
     errorMessage,
-    closeError
+    closeError,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Smart Traveller Protection Claim',
     onSuccess: () => clearDraft()
@@ -747,6 +748,7 @@ const SmartTravellerProtectionClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

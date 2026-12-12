@@ -350,7 +350,8 @@ const AgentsCDD: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Agents CDD',
     onSuccess: () => clearDraft()
@@ -1104,6 +1105,7 @@ const AgentsCDD: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Agents CDD Submitted Successfully!"

@@ -337,7 +337,8 @@ const FireSpecialPerilsClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   const formMethods = useForm<FireSpecialPerilsClaimData>({
@@ -1213,6 +1214,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
           
           {/* Success Modal */}
           <SuccessModal
+            ticketId={submissionTicketId}
             isOpen={authShowSuccess}
             onClose={() => setAuthShowSuccess()}
             title="Fire Special Perils Claim Submitted Successfully!"

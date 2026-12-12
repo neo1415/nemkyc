@@ -175,7 +175,8 @@ const LivestockClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Livestock Insurance Claim',
     onSuccess: () => clearDraft()
@@ -593,6 +594,7 @@ const LivestockClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

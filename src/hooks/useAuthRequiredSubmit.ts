@@ -13,6 +13,7 @@ import {
   readPendingFileFields,
   stripFilesFromPayload,
 } from '../utils/pendingSubmission';
+import { readTicketId } from '../utils/submissionTicket';
 import type { User as FirebaseUser } from 'firebase/auth';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
@@ -132,6 +133,8 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [shouldProcessSubmission, setShouldProcessSubmission] = useState(false);
+  // The reference the server gave the submission, shown in the success window.
+  const [ticketId, setTicketId] = useState<string | null>(null);
 
   // Check for pending submission on mount and process it
   useEffect(() => {
@@ -172,6 +175,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
               throw new Error(await getSubmissionError(response));
             }
 
+            setTicketId(await readTicketId(response));
             // Clear pending submission after successful submit
             sessionStorage.removeItem('pendingSubmission');
             sessionStorage.removeItem('pendingSubmissionKey');
@@ -235,6 +239,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
         throw new Error(await getSubmissionError(response));
       }
 
+      setTicketId(await readTicketId(response));
       sessionStorage.removeItem('pendingSubmission');
       sessionStorage.removeItem('pendingSubmissionKey');
       setLastGuest(guestIdentity);
@@ -279,6 +284,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
     handleSubmitWithAuth,
     showAuthDialog,
     showSuccess,
+    ticketId,
     setShowSuccess: closeSuccessModal,
     isSubmitting,
     proceedToSignup,

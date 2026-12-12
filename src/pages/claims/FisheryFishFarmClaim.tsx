@@ -188,7 +188,8 @@ const FisheryFishFarmClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Fishery and Fish Farm Insurance Claim',
     onSuccess: () => clearDraft()
@@ -660,6 +661,7 @@ const FisheryFishFarmClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

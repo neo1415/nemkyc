@@ -445,7 +445,8 @@ const EmployersLiabilityClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess,
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -1220,6 +1221,7 @@ const EmployersLiabilityClaim: React.FC = () => {
 
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Employers Liability Claim Submitted Successfully!"

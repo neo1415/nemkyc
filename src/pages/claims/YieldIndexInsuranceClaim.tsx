@@ -230,7 +230,8 @@ const YieldIndexInsuranceClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Yield Index Insurance Claim',
     onSuccess: () => clearDraft()
@@ -864,6 +865,7 @@ const YieldIndexInsuranceClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

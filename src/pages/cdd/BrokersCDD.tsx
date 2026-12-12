@@ -386,7 +386,8 @@ const BrokersCDD: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Brokers CDD',
     onSuccess: () => clearDraft()
@@ -1367,6 +1368,7 @@ const BrokersCDD: React.FC = () => {
       />
 
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Brokers CDD Submitted Successfully!"

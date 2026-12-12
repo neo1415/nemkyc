@@ -257,7 +257,8 @@ const NEMHomeProtectionClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'NEM Home Protection Claim',
     onSuccess: () => clearDraft()
@@ -848,6 +849,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

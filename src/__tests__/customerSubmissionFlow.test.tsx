@@ -223,6 +223,7 @@ describe('account-bound customer submission flow', () => {
     const { result } = renderHook(() => useEnhancedFormSubmit({ formType: 'Corporate CDD' }));
 
     await waitFor(() => expect(result.current.showSuccess).toBe(true), { timeout: 5000 });
+    expect(result.current.ticketId).toBe('CDD-123');
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const submittedBody = JSON.parse(fetchMock.mock.calls[1][1].body);
@@ -253,6 +254,8 @@ describe('account-bound customer submission flow', () => {
       expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-firebase-token');
       expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ formType });
       expect(result.current.showSuccess).toBe(true);
+      // The success window shows the reference the server gave the submission.
+      expect(result.current.ticketId).toBe('CLM-123');
     },
   );
 

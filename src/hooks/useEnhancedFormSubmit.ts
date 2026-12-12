@@ -14,6 +14,7 @@ import {
   stripFilesFromPayload,
 } from '../utils/pendingSubmission';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { readTicketId } from '../utils/submissionTicket';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -41,6 +42,8 @@ interface UseEnhancedFormSubmitReturn {
   isSubmitting: boolean;
   showSummary: boolean;
   showSuccess: boolean;
+  /** The reference the server gave the submission (e.g. MOT-12345678), once it is sent. */
+  ticketId: string | null;
   showError: boolean;
   errorMessage: string;
   showLoading: boolean;
@@ -340,6 +343,7 @@ export const useEnhancedFormSubmit = (
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [formData, setFormData] = useState<any>(null);
@@ -485,6 +489,7 @@ export const useEnhancedFormSubmit = (
                 throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
               }
 
+              setTicketId(await readTicketId(response));
               // Clear pending submission after successful submit
               sessionStorage.removeItem('pendingSubmission');
               sessionStorage.removeItem('pendingSubmissionKey');
@@ -517,6 +522,7 @@ export const useEnhancedFormSubmit = (
                 throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
               }
 
+              setTicketId(await readTicketId(response));
               // Clear pending submission after successful submit
               sessionStorage.removeItem('pendingSubmission');
               sessionStorage.removeItem('pendingSubmissionKey');
@@ -670,6 +676,7 @@ export const useEnhancedFormSubmit = (
       if (!response.ok) {
         throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
       }
+      setTicketId(await readTicketId(response));
       setLastGuest(guestIdentity);
     };
 
@@ -803,6 +810,7 @@ export const useEnhancedFormSubmit = (
     isSubmitting,
     showSummary,
     showSuccess,
+    ticketId,
     showError,
     errorMessage,
     showLoading,

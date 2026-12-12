@@ -171,7 +171,8 @@ const FarmPropertyProduceClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Farm Property and Produce Insurance Claim',
     onSuccess: () => clearDraft()
@@ -625,6 +626,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"

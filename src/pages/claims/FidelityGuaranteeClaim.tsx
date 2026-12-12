@@ -286,7 +286,8 @@ const FidelityGuaranteeClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   const formMethods = useForm<any>({
@@ -725,6 +726,7 @@ const FidelityGuaranteeClaim: React.FC = () => {
         </Dialog>
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Claim Submitted Successfully!"

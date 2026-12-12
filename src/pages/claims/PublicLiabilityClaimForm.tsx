@@ -340,7 +340,8 @@ const PublicLiabilityClaimForm: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess,
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -750,6 +751,7 @@ const PublicLiabilityClaimForm: React.FC = () => {
           
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Public Liability Claim Submitted!"

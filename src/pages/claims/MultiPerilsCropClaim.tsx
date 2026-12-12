@@ -230,7 +230,8 @@ const MultiPerilsCropClaim: React.FC = () => {
     confirmSubmit,
     closeSuccess,
     formData: submissionData,
-    isSubmitting
+    isSubmitting,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Multi-Perils Crop Insurance Claim',
     onSuccess: () => clearDraft()
@@ -866,6 +867,7 @@ const MultiPerilsCropClaim: React.FC = () => {
 
       {/* Success Modal */}
       <SuccessModal
+        ticketId={submissionTicketId}
         isOpen={showSuccess}
         onClose={closeSuccess}
         title="Claim Submitted Successfully!"
