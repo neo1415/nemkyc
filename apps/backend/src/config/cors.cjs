@@ -9,12 +9,19 @@ const { logSecurityEvent } = require('../../server-utils/auditLogger.cjs');
 // ============= CORS CONFIGURATION =============
 // ✅ SECURE: Explicit whitelist only, no wildcard patterns
 
-const allowedOrigins = [
-  // Development environments
+// Local development origins. Not trusted in production: the session cookie is SameSite=None,
+// so any page a staff member happens to run on one of these ports (a dev server, a tool
+// started by a compromised npm package) could otherwise make signed-in API calls and read
+// the answers.
+const developmentOrigins = process.env.NODE_ENV === 'production' ? [] : [
   'http://localhost:3000',
   'http://localhost:3001',
   'http://localhost:8080', // Vite dev server
-  
+];
+
+const allowedOrigins = [
+  ...developmentOrigins,
+
   // Production NEM domains
   'https://nemforms.com',
   'https://www.nemforms.com',
