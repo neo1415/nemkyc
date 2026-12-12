@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { toMillisSafe } from '../../utils/toDateSafe';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
@@ -11,7 +13,8 @@ import { auditService } from '../../services/auditService';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
 import { canOpen } from '../../config/staffAccess';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 const AdminCorporateNFIUTable: React.FC = () => {
   const { user } = useAuth();
@@ -86,9 +89,8 @@ const AdminCorporateNFIUTable: React.FC = () => {
 
       // Combine both arrays and sort by submittedAt
       const allForms = [...nfiuForms, ...oldNfiuForms].sort((a, b) => {
-        const dateA = a.submittedAt instanceof Date ? a.submittedAt : new Date(a.submittedAt || 0);
-        const dateB = b.submittedAt instanceof Date ? b.submittedAt : new Date(b.submittedAt || 0);
-        return dateB.getTime() - dateA.getTime();
+        // Day-first strings ("10/12/2026") from older submissions sort by their real day.
+        return toMillisSafe(b.submittedAt) - toMillisSafe(a.submittedAt);
       });
 
       setNfiuForms(allForms.map(form => maskSensitiveRecord(form)));
@@ -150,34 +152,7 @@ const AdminCorporateNFIUTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getValue = (form: any, field: string): string => {
     return cellText(form[field]);
@@ -354,6 +329,13 @@ const AdminCorporateNFIUTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params: any) => formatDate(params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // Company Information - in exact form order
     {
@@ -814,7 +796,7 @@ const AdminCorporateNFIUTable: React.FC = () => {
       actions={<ExportCsvButton onClick={exportToCSV} disabled={nfiuForms.length === 0} />}
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={nfiuForms}
           columns={columns}
           loading={loading}

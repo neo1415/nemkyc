@@ -2,6 +2,7 @@ import React from 'react';
 import { Download } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from './States';
 import { cn } from '../../lib/utils';
+import { lifecycleStatus } from '../../lib/claimLifecycle';
 
 /**
  * The frame every staff submissions table shares: a page header with the record count and the
@@ -62,6 +63,23 @@ export function statusLabel(status: unknown): string {
 export const SubmissionStatusPill: React.FC<{ status: unknown; label?: string }> = ({ status, label }) => (
   <StatusPill tone={statusTone(status)}>{label ?? statusLabel(status)}</StatusPill>
 );
+
+/**
+ * The status of one record in a staff table or header: a claim with a lifecycle block shows its
+ * stage and step ("Accept · Offer queried"); anything else shows its `status` word.
+ */
+export function recordStatus(record: { claim?: unknown; status?: unknown } | null | undefined, fallback = 'pending'): { label: string; tone: StatusTone } {
+  const lifecycle = lifecycleStatus(record as Parameters<typeof lifecycleStatus>[0]);
+  if (lifecycle) return lifecycle;
+  const status = record?.status || fallback;
+  return { label: statusLabel(status), tone: statusTone(status) };
+}
+
+/** `recordStatus` as a pill. */
+export const RecordStatusPill: React.FC<{ record: { claim?: unknown; status?: unknown } | null | undefined; fallback?: string }> = ({ record, fallback }) => {
+  const { label, tone } = recordStatus(record, fallback);
+  return <StatusPill tone={tone}>{label}</StatusPill>;
+};
 
 /** "1 submission", "1,204 submissions". */
 export function countLabel(count: number, singular = 'submission', plural = `${singular}s`): string {

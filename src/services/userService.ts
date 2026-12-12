@@ -10,6 +10,8 @@ export interface UserRole {
   email: string;
   role: string;
   dateCreated?: any;
+  /** Self sign-up (POST /api/register) writes `createdAt`; staff-created accounts write `dateCreated`. */
+  createdAt?: unknown;
   dateModified?: any;
   assignedClaimCollections?: string[] | null;
   claimAccessAll?: boolean;

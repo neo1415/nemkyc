@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
@@ -8,7 +9,8 @@ import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/fi
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 // CSV export - no PDF library needed
 
@@ -83,34 +85,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const exportToCSV = () => {
     // CSV headers - all fields in exact form order
@@ -128,7 +103,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     // CSV rows - all data
     const rows = kycForms.map(form => [
       form.id || 'N/A',
-      form.createdAt?.toLocaleDateString('en-GB') || formatDate(form.createdAt || form.timestamp || form.submittedAt),
+      formatDate(form.createdAt || form.timestamp || form.submittedAt),
       form.officeLocation || 'N/A',
       form.title || 'N/A',
       form.firstName || 'N/A',
@@ -218,6 +193,13 @@ const AdminIndividualKYCTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // All form fields in exact order they appear in the form (using renderCell as per changelog)
     {
@@ -477,7 +459,7 @@ const AdminIndividualKYCTable: React.FC = () => {
       actions={<ExportCsvButton onClick={exportToCSV} disabled={kycForms.length === 0} />}
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={kycForms}
           columns={columns}
           loading={loading}

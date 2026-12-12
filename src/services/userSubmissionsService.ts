@@ -1,4 +1,5 @@
-import { collection, query, where, getDocs, Timestamp, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { collection, query, where, getDocs, onSnapshot, Unsubscribe } from 'firebase/firestore';
+import { toDateSafe } from '../utils/toDateSafe';
 import { db } from '../firebase/config';
 import { COMPLIANCE_COLLECTION_NAMES, SUBMISSION_COLLECTION_NAMES } from '../config/submissionCatalog';
 import type { ClaimBlock } from '../lib/claimLifecycle';
@@ -18,15 +19,14 @@ export interface SubmissionCard {
 // All form collections to query
 const FORM_COLLECTIONS = SUBMISSION_COLLECTION_NAMES;
 
-const toSubmissionCard = (collectionName: string, id: string, data: any): SubmissionCard => {
-  const rawDate = data.submittedAt || data.createdAt || data.timestamp;
+export const toSubmissionCard = (collectionName: string, id: string, data: any): SubmissionCard => {
+  // Older submissions stored day-first strings ("10/12/2026" is 10 December); toDateSafe reads them.
+  const submitted = toDateSafe(data.submittedAt) || toDateSafe(data.createdAt) || toDateSafe(data.timestamp);
   return {
     id,
     ticketId: data.ticketId || data.formId || id,
     formType: data.formType || collectionName.replace(/[-_]/g, ' '),
-    submittedAt: rawDate instanceof Timestamp
-      ? rawDate.toDate()
-      : rawDate?.toDate?.() || new Date(rawDate || Date.now()),
+    submittedAt: submitted || new Date(),
     status: data.status || 'processing',
     collection: collectionName,
     claim: data.claim && typeof data.claim === 'object' ? (data.claim as Partial<ClaimBlock>) : null,

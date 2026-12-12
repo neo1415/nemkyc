@@ -6,6 +6,26 @@
  */
 
 import { validateDate } from './dateValidator';
+import { toDateSafe } from './toDateSafe';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * The one date format staff and customers see: "12 Dec 2026". Reads every stored shape through
+ * `toDateSafe` (day-first strings such as "10/12/2026" are 10 December). Built by hand so every
+ * browser shows the same text ("Sep", never "Sept"). Returns `fallback` when there is no date.
+ */
+export function formatDisplayDate(value: unknown, fallback = '—'): string {
+  const d = toDateSafe(value);
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : fallback;
+}
+
+/** Date and 24-hour time: "12 Dec 2026, 11:28". Returns `fallback` when there is no date. */
+export function formatDisplayDateTime(value: unknown, fallback = '—'): string {
+  const d = toDateSafe(value);
+  return d ? `${formatDisplayDate(d)}, ${pad(d.getHours())}:${pad(d.getMinutes())}` : fallback;
+}
 
 /**
  * Date format style options
@@ -50,6 +70,11 @@ export function formatDate(value: unknown, options: DateFormatOptions = {}): str
 
   const date = validationResult.date;
 
+  // The house format ("12 Dec 2026", "12 Dec 2026, 11:28") for the default style and locale.
+  if (style === 'medium' && locale === 'en-GB') {
+    return includeTime ? formatDisplayDateTime(date, fallback) : formatDisplayDate(date, fallback);
+  }
+
   try {
     // Configure date format options based on style
     const dateOptions = getDateFormatOptions(style, includeTime);
@@ -82,7 +107,7 @@ export function formatDateLong(value: unknown): string {
 }
 
 /**
- * Formats a date with time (e.g., "Feb 20, 2024, 3:45 PM")
+ * Formats a date with time (e.g., "20 Feb 2024, 15:45")
  * 
  * @param value - The value to format
  * @returns Formatted date-time string or fallback message
@@ -132,9 +157,9 @@ function getDateFormatOptions(style: DateFormatStyle, includeTime: boolean): Int
 
   // Add time if requested
   if (includeTime) {
-    options.hour = 'numeric';
+    options.hour = '2-digit';
     options.minute = '2-digit';
-    options.hour12 = true;
+    options.hour12 = false;
   }
 
   return options;

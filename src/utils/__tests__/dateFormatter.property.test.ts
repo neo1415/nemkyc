@@ -72,7 +72,7 @@ describe('Date Formatter Property Tests', () => {
   test('Property 5: Formatter successfully produces output for both date-only and date-time formats', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           // Date-only format
           const dateOnly = formatDate(date, { includeTime: false });
@@ -96,7 +96,7 @@ describe('Date Formatter Property Tests', () => {
   test('Property 5: All format styles produce valid output for valid dates', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           const styles: Array<'short' | 'medium' | 'long' | 'full'> = ['short', 'medium', 'long', 'full'];
           
@@ -139,7 +139,7 @@ describe('Date Formatter Property Tests', () => {
   test('Property 2: Valid Date objects produce formatted output (not fallback)', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           const result = formatDate(date);
           

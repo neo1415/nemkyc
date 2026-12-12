@@ -8,6 +8,10 @@ import {
   isStorageOrFileUrl,
   shouldOmitFieldFromPdfBody
 } from '../../utils/pdfFieldPolicy';
+import { lifecycleStatus, type ClaimBlock } from '../../lib/claimLifecycle';
+import { statusLabel } from '../common/StaffTablePage';
+import { submittedDate } from '../../utils/submissionStats';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 export interface PDFSubmissionData {
   [key: string]: any;
@@ -43,14 +47,30 @@ export interface PDFBlueprint {
   };
 }
 
-// Immutable letterhead content
-const LETTERHEAD = {
+// Letterhead: one line each for the company, the address and the contact details (numbers and
+// address confirmed from nem-insurance.com).
+export const LETTERHEAD = {
   company: 'NEM Insurance Plc',
-  address: '199, IKORODU ROAD, OBANIKORO, LAGOS',
-  contact: '199 Ikorodu Road, Obanikoro, Lagos • Tel: 0201 448 9560',
-  phones: 'Claims: +234 811 793 5563 • nemsupport@nem-insurance.com',
-  emails: 'Email: nem@nem-insurance.com • claims@nem-insurance.com'
+  address: '199 Ikorodu Road, Obanikoro, Lagos',
+  contact: 'Head office 0201 448 9560  •  Claims +234 811 793 5563  •  nemsupport@nem-insurance.com',
 };
+
+/**
+ * The line under the title: ticket, current status and submission date, e.g.
+ * "Ticket MOT-12345678  •  Status: Accept · Offer queried  •  Submitted 10 Dec 2026".
+ * Claims on the lifecycle show their stage and step; other records their status word.
+ */
+export function pdfReferenceLine(data: PDFSubmissionData): string {
+  const parts: string[] = [];
+  const ticket = data.ticketId || data.formId;
+  if (ticket) parts.push(`Ticket ${ticket}`);
+  const lifecycle = lifecycleStatus(data as { claim?: Partial<ClaimBlock> | null });
+  const status = lifecycle ? lifecycle.label : data.status ? statusLabel(data.status) : '';
+  if (status) parts.push(`Status: ${status}`);
+  const submitted = submittedDate(data);
+  if (submitted) parts.push(`Submitted ${formatDisplayDate(submitted)}`);
+  return parts.join('  •  ');
+}
 
 
 const CLAIMS_PROCEDURE = [
@@ -326,17 +346,11 @@ export class DynamicPDFGenerator {
     
     const addressWidth = this.pdf.getTextWidth(LETTERHEAD.address);
     this.pdf.text(LETTERHEAD.address, (this.pageWidth - addressWidth) / 2, 44);
-    
+
     const contactWidth = this.pdf.getTextWidth(LETTERHEAD.contact);
     this.pdf.text(LETTERHEAD.contact, (this.pageWidth - contactWidth) / 2, 49);
-    
-    const phonesWidth = this.pdf.getTextWidth(LETTERHEAD.phones);
-    this.pdf.text(LETTERHEAD.phones, (this.pageWidth - phonesWidth) / 2, 54);
-    
-    const emailsWidth = this.pdf.getTextWidth(LETTERHEAD.emails);
-    this.pdf.text(LETTERHEAD.emails, (this.pageWidth - emailsWidth) / 2, 59);
 
-    this.yPosition = 72;
+    this.yPosition = 62;
   }
 
   private addTitle(): void {
@@ -347,7 +361,20 @@ export class DynamicPDFGenerator {
     const titleWidth = this.pdf.getTextWidth(title);
     const centerX = (this.pageWidth - titleWidth) / 2;
     this.pdf.text(title, centerX, this.yPosition);
-    this.yPosition += 8;
+    this.yPosition += 7;
+
+    const reference = pdfReferenceLine(this.submissionData);
+    if (reference) {
+      this.pdf.setFontSize(10);
+      this.pdf.setFont(this.pdf.getFont().fontName, 'normal');
+      this.pdf.setTextColor(60, 60, 60);
+      const referenceWidth = this.pdf.getTextWidth(reference);
+      this.pdf.text(reference, (this.pageWidth - referenceWidth) / 2, this.yPosition);
+      this.pdf.setTextColor(0, 0, 0);
+      this.yPosition += 9;
+    } else {
+      this.yPosition += 1;
+    }
   }
 
   private addPolicyMeta(): void {
@@ -673,23 +700,8 @@ export class DynamicPDFGenerator {
 
   private formatDate(date: any): string {
     if (!date) return '';
-    try {
-      if (date.toDate && typeof date.toDate === 'function') {
-        return date.toDate().toLocaleDateString('en-GB');
-      }
-      if (date instanceof Date) {
-        return date.toLocaleDateString('en-GB');
-      }
-      if (typeof date === 'string') {
-        const parsedDate = new Date(date);
-        if (!isNaN(parsedDate.getTime())) {
-          return parsedDate.toLocaleDateString('en-GB');
-        }
-      }
-    } catch (error) {
-      console.warn('Date formatting error:', error);
-    }
-    return String(date);
+    // toDateSafe reads day-first strings ("10/12/2026" is 10 December) and Timestamps.
+    return formatDisplayDate(date, String(date));
   }
 
   private formatCurrency(amount: any): string {

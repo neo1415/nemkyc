@@ -105,7 +105,7 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/generate-test-events","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/forms/multiple","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/forms/:collectionName/:formId","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/pdf/download","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/pdf/download","handlers":["requireAuth","pdfDownloadHandler"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/remediation/batches","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/remediation/batches","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/remediation/batches/:batchId","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}

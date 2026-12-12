@@ -4,6 +4,9 @@ import { ArrowLeft, Download, FileText, Lock, SearchX } from 'lucide-react';
 import { EmptyState, ErrorState, StatusPill } from './States';
 import { statusLabel, statusTone } from './StaffTablePage';
 import { cn } from '../../lib/utils';
+import { toDateSafe } from '../../utils/toDateSafe';
+import { lifecycleStatus, type ClaimBlock } from '../../lib/claimLifecycle';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 /**
  * Pieces for reading one submission: a header (form name, ticket, date, status, actions),
@@ -139,6 +142,8 @@ export const SubmissionHeader: React.FC<{
   ticketId?: string | null;
   submittedAt?: string | null;
   status?: unknown;
+  /** A claim's lifecycle block. When it has a step, the header shows "Stage · Step" instead of `status`. */
+  claim?: unknown;
   /** Extra pills or notes after the status. */
   meta?: React.ReactNode;
   actions?: React.ReactNode;
@@ -146,7 +151,8 @@ export const SubmissionHeader: React.FC<{
   onBack?: () => void;
   backLabel?: string;
   className?: string;
-}> = ({ title, ticketId, submittedAt, status, meta, actions, backTo, onBack, backLabel = 'Back', className }) => {
+}> = ({ title, ticketId, submittedAt, status, claim, meta, actions, backTo, onBack, backLabel = 'Back', className }) => {
+  const lifecycle = lifecycleStatus({ claim: claim as Partial<ClaimBlock> | null | undefined });
   const backClass =
     'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#5b5150] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
   return (
@@ -172,7 +178,11 @@ export const SubmissionHeader: React.FC<{
               </span>
             )}
             {submittedAt && <span>Submitted {submittedAt}</span>}
-            <SubmissionStatus status={status} />
+            {lifecycle ? (
+              <StatusPill tone={lifecycle.tone}>{lifecycle.label}</StatusPill>
+            ) : (
+              <SubmissionStatus status={status} />
+            )}
             {meta}
           </div>
         </div>
@@ -267,20 +277,13 @@ export const HeaderButton: React.FC<
 };
 
 /**
- * A submission date for the header, e.g. "8 Dec 2026". Accepts a Date, an ISO or other date
- * string, a Firestore Timestamp, or `{ seconds }`. Returns null when there is no usable date.
+ * A submission date for the header, e.g. "8 Dec 2026". Reads every stored shape through
+ * `toDateSafe`: Date, ISO string, Firestore Timestamp, `{ seconds }`, and the day-first strings older
+ * submissions stored ("10/12/2026" is 10 December, "25/09/2026" is 25 September). Text that is not a
+ * date is shown as it is; null when there is nothing.
  */
 export function formatSubmittedDate(value: unknown): string | null {
   if (value === null || value === undefined || value === '') return null;
-  let date: Date | null = null;
-  if (value instanceof Date) date = value;
-  else if (typeof value === 'string' || typeof value === 'number') date = new Date(value);
-  else if (typeof value === 'object') {
-    const candidate = value as { toDate?: () => Date; seconds?: number; _seconds?: number };
-    if (typeof candidate.toDate === 'function') date = candidate.toDate();
-    else if (typeof candidate.seconds === 'number') date = new Date(candidate.seconds * 1000);
-    else if (typeof candidate._seconds === 'number') date = new Date(candidate._seconds * 1000);
-  }
-  if (!date || Number.isNaN(date.getTime())) return typeof value === 'string' ? value : null;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (toDateSafe(value)) return formatDisplayDate(value);
+  return typeof value === 'string' ? value : null;
 }

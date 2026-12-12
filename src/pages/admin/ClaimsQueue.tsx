@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { formatDisplayDate } from '@/utils/dateFormatter';
 import { useNavigate } from 'react-router-dom';
 import { DataGrid, GridColDef, GridToolbar } from '@mui/x-data-grid';
 import { FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
@@ -187,7 +189,7 @@ const ClaimsQueue: React.FC = () => {
       headerName: 'Last update',
       width: 140,
       type: 'date',
-      valueFormatter: (value: Date | null) => (value ? value.toLocaleDateString('en-GB') : '—'),
+      valueFormatter: (value: Date | null) => formatDisplayDate(value),
     },
   ];
 
@@ -251,7 +253,7 @@ const ClaimsQueue: React.FC = () => {
         </div>
       )}
       <div style={{ height: 640, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredRows}
           columns={columns}
           loading={loading}

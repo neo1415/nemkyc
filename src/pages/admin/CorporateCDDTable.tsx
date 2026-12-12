@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { useNavigate } from 'react-router-dom';
 import { 
   DataGrid, 
@@ -40,9 +41,9 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 // CSV export - no PDF library needed
-import { format } from 'date-fns';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -129,34 +130,7 @@ const CorporateCDDTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -313,6 +287,13 @@ const CorporateCDDTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // All form fields in exact order they appear in the form (using renderCell as per changelog)
     {
@@ -1013,7 +994,7 @@ const CorporateCDDTable: React.FC = () => {
       }
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredForms}
           columns={columns}
           loading={loading}

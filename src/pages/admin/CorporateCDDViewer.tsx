@@ -1,4 +1,6 @@
+import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
 import React, { useState, useEffect } from 'react';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate, SubmissionSkeleton, SubmissionError, SubmissionNotFound, BackToListLink } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -105,19 +107,19 @@ const CorporateCDDViewer: React.FC = () => {
     
     // Handle Firebase Timestamp objects
     if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
-      return new Date(value.seconds * 1000).toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle regular Date objects
     if (value instanceof Date) {
-      return value.toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle date strings
     if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString('en-GB');
+        return formatDisplayDate(date);
       }
     }
     
@@ -322,6 +324,13 @@ const CorporateCDDViewer: React.FC = () => {
             <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
               Download PDF
             </HeaderButton>
+            <SubmissionStatusControls
+              collection={'corporate-kyc'}
+              id={formData.id}
+              status={formData.status}
+              hasEmail={recordHasEmail(formData)}
+              onChange={(next) => setFormData((prev) => (prev ? { ...prev, status: next } : prev))}
+            />
             <HeaderButton onClick={() => navigate('/admin')}>Close</HeaderButton>
           </>
         }

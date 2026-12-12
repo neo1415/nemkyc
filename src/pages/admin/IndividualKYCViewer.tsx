@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,11 +11,13 @@ import html2canvas from 'html2canvas';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
 
 interface IndividualKYCViewerProps {
+  /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
+  statusControls?: React.ReactNode;
   data: any;
   onClose: () => void;
 }
 
-const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose }) => {
+const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose, statusControls }) => {
   const openDocument = (field: string, fileName: string) =>
     downloadSubmissionDocument('Individual-kyc-form', data.id, field, fileName)
       .catch((error: Error) => window.alert(error.message));
@@ -36,19 +39,19 @@ const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose
     
     // Handle Firebase Timestamp objects
     if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
-      return new Date(value.seconds * 1000).toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle regular Date objects
     if (value instanceof Date) {
-      return value.toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle date strings
     if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString('en-GB');
+        return formatDisplayDate(date);
       }
     }
     
@@ -158,6 +161,7 @@ const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose
               Download PDF
             </HeaderButton>
             <HeaderButton onClick={onClose}>Close</HeaderButton>
+            {statusControls}
           </>
         }
       />

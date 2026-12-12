@@ -1,13 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { submittedDate } from '../../utils/submissionStats';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessClaimCollection, isClaimCollection } from '../../config/claimAccessPolicy';
 import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Button, TextField, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
+import { Button, TextField } from '@mui/material';
 import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
+import SubmissionStatusControls, { recordHasEmail } from '../../components/admin/SubmissionStatusControls';
 import {
   ClaimBlock,
   CUSTOMER_STAGES,
@@ -22,7 +24,6 @@ import { useToast } from '../../hooks/use-toast';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { otherAnswerKeys } from './otherAnswers';
-import { sendDecisionEmail } from '../../services/emailService';
 import { downloadClaimDocument, downloadSubmissionDocument } from '../../services/secureDocumentService';
 import CorporateKYCViewer from './CorporateKYCViewer';
 import CorporateNFIUViewer from './CorporateNFIUViewer';
@@ -47,6 +48,7 @@ import {
   formatSubmittedDate,
 } from '@/components/common/SubmissionView';
 import { isSerialNumberField } from '@/utils/serialNumberField';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormFieldWithValue extends FormField {
   value: any;
@@ -73,8 +75,6 @@ const FormViewer: React.FC = () => {
   const [editValues, setEditValues] = useState<Record<string, any>>({});
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [status, setStatus] = useState<string>('processing');
-  const [showStatusModal, setShowStatusModal] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<string>('');
   const [transitionOpen, setTransitionOpen] = useState(false);
 
   const isClaim = Boolean(collection) && (
@@ -461,41 +461,7 @@ const FormViewer: React.FC = () => {
     return 'text';
   };
 
-  const formatDate = (date: any): string => {
-    if (!date) return 'N/A';
-    
-    // Handle Firestore Timestamp objects
-    if (date.toDate && typeof date.toDate === 'function') {
-      try {
-        const dateObj = date.toDate();
-        if (isNaN(dateObj.getTime())) {
-          return 'N/A';
-        }
-        return dateObj.toLocaleDateString('en-GB');
-      } catch (e) {
-        return 'N/A';
-      }
-    }
-    
-    // Handle Date objects
-    if (date instanceof Date) {
-      if (isNaN(date.getTime())) {
-        return 'N/A';
-      }
-      return date.toLocaleDateString('en-GB');
-    }
-    
-    // Handle string dates
-    if (typeof date === 'string') {
-      const parsedDate = new Date(date);
-      if (!isNaN(parsedDate.getTime())) {
-        return parsedDate.toLocaleDateString('en-GB');
-      }
-      return 'N/A';
-    }
-    
-    return String(date);
-  };
+  const formatDate = (date: unknown): string => formatDisplayDate(date, 'N/A');
 
   const formatTime = (time: any): string => {
     if (!time) return 'N/A';
@@ -608,52 +574,6 @@ const FormViewer: React.FC = () => {
       delete newValues[fieldKey];
       return newValues;
     });
-  };
-
-  const handleStatusUpdate = async (newStatus: string) => {
-    setPendingStatus(newStatus);
-    setShowStatusModal(true);
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (!formData || !collection || !id || !pendingStatus) return;
-
-    try {
-      const docRef = doc(db, collection, id);
-      await updateDoc(docRef, {
-        status: pendingStatus,
-        updatedAt: new Date()
-      });
-      
-      setStatus(pendingStatus);
-      setFormData((prev: any) => prev ? { ...prev, status: pendingStatus } : null);
-      
-      // Tell the customer. The server finds their email on the saved submission (audit S-20).
-      if (pendingStatus === 'approved' || pendingStatus === 'rejected') {
-        try {
-          await sendDecisionEmail(collection, id, pendingStatus);
-        } catch (emailError) {
-          // The status is saved either way; say the email did not go.
-          console.error('Decision email not sent:', emailError);
-          toast({ title: 'Status saved, but the customer was not emailed', description: String((emailError as Error).message || emailError), variant: 'destructive' });
-        }
-      }
-      
-      toast({
-        title: 'Success',
-        description: `Status updated to ${pendingStatus}`,
-      });
-      
-      setShowStatusModal(false);
-      setPendingStatus('');
-    } catch (error) {
-      console.error('Error updating status:', error);
-      toast({
-        title: 'Error',
-        description: 'Error updating status',
-        variant: 'destructive',
-      });
-    }
   };
 
   const generatePDF = async () => {
@@ -884,7 +804,7 @@ const FormViewer: React.FC = () => {
       <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
       <p>
         {identityCheck.type === 'CAC' ? 'RC number' : 'NIN'} and the details on this form match the registry
-        {identityCheck.checkedAt ? ` (checked ${new Date(identityCheck.checkedAt).toLocaleDateString('en-GB')})` : ''}.
+        {identityCheck.checkedAt ? ` (checked ${formatDisplayDate(identityCheck.checkedAt)})` : ''}.
       </p>
     </div>
   ) : null;
@@ -927,7 +847,7 @@ const FormViewer: React.FC = () => {
   // Read-only claim lifecycle panel (claims only). Transitions go through ClaimTransitionDialog.
   const claimBlock = isClaim ? resolveClaimBlock(formData) : null;
   const claimDays = claimBlock ? daysSinceNotification(claimBlock) : null;
-  const formatMillis = (value?: number | null) => (value ? new Date(value).toLocaleDateString('en-GB') : 'N/A');
+  const formatMillis = (value?: number | null) => formatDisplayDate(value, 'N/A');
   const formatNaira = (value?: number | null) => (value === null || value === undefined ? 'N/A' : `₦${value.toLocaleString()}`);
   const waitingOnLabel = claimBlock
     ? claimBlock.waitingOn === 'customer' ? 'Customer' : claimBlock.waitingOn === 'nem' ? 'NEM' : '—'
@@ -1044,6 +964,20 @@ const FormViewer: React.FC = () => {
     </AnswerSection>
   ) : null;
 
+  // Processing / Approved / Rejected for KYC, CDD and NFIU forms (claims move through the claim steps).
+  const statusControls = !isClaim && collection && id ? (
+    <SubmissionStatusControls
+      collection={collection}
+      id={id}
+      status={status}
+      hasEmail={recordHasEmail(formData)}
+      onChange={(next) => {
+        setStatus(next);
+        setFormData((prev: any) => (prev ? { ...prev, status: next } : prev));
+      }}
+    />
+  ) : null;
+
   // Use specialized viewers for specific form types
   if (collection === 'corporate-kyc-form') {
     return (
@@ -1052,6 +986,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <CorporateKYCViewer
           data={formData}
+          statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
       </div>
@@ -1065,6 +1000,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <CorporateNFIUViewer
           data={formData}
+          statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
       </div>
@@ -1078,6 +1014,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <IndividualKYCViewer
           data={formData}
+          statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
       </div>
@@ -1091,6 +1028,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <IndividualNFIUViewer
           data={formData}
+          statusControls={statusControls}
           collection={collection}
           submissionId={id}
           onClose={() => navigate(-1)}
@@ -1106,6 +1044,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <IndividualCDDViewer
           data={formData}
+          statusControls={statusControls}
           collection={collection}
           submissionId={id}
           onClose={() => navigate(-1)}
@@ -1121,6 +1060,7 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <BrokersCDDViewer
           data={formData}
+          statusControls={statusControls}
           collection={collection}
           submissionId={id}
         />
@@ -1140,30 +1080,17 @@ const FormViewer: React.FC = () => {
   const mapping = FORM_MAPPINGS[getFormMappingKey(collection || '', formData)];
   const formTitle = mapping?.title || collection?.replace(/[-_]/g, ' ').toUpperCase();
 
-  const statusOptions: { value: string; label: string; tone: 'warning' | 'success' | 'danger' }[] = [
-    { value: 'processing', label: 'Processing', tone: 'warning' },
-    { value: 'approved', label: 'Approved', tone: 'success' },
-    { value: 'rejected', label: 'Rejected', tone: 'danger' },
-  ];
-  const selectedStatusClass = {
-    warning: 'bg-[#fffaeb]',
-    success: 'bg-[#ecfdf3]',
-    danger: 'bg-[#fef3f2]',
-  } as const;
-
   return (
     <div className="space-y-6">
       <SubmissionHeader
         onBack={() => navigate(-1)}
         title={formTitle}
         ticketId={formData.ticketId}
-        submittedAt={formatSubmittedDate(formData.createdAt)}
+        submittedAt={formatSubmittedDate(submittedDate(formData))}
         status={status || 'pending'}
+        claim={claimBlock}
         meta={
           <>
-            {claimBlock && (
-              <StatusPill tone="info">{`${STAGE_LABELS[claimBlock.stage]} · ${STEPS[claimBlock.step].label}`}</StatusPill>
-            )}
             <span className="text-[13px] text-[#8a7d7a]">Record {formData.id}</span>
           </>
         }
@@ -1185,21 +1112,7 @@ const FormViewer: React.FC = () => {
                 Move claim
               </HeaderButton>
             )}
-            {!isClaim && (
-              <div role="group" aria-label="Set status" className="flex flex-wrap gap-2">
-                {statusOptions.map((option) => (
-                  <HeaderButton
-                    key={option.value}
-                    tone={status === option.value ? option.tone : 'secondary'}
-                    aria-pressed={status === option.value}
-                    onClick={() => handleStatusUpdate(option.value)}
-                    className={status === option.value ? selectedStatusClass[option.tone] : undefined}
-                  >
-                    {option.label}
-                  </HeaderButton>
-                ))}
-              </div>
-            )}
+            {statusControls}
           </>
         }
       />
@@ -1248,28 +1161,6 @@ const FormViewer: React.FC = () => {
         </AnswerSection>
       ))}
 
-      <Dialog open={showStatusModal} onClose={() => setShowStatusModal(false)}>
-        <DialogTitle>Change status to “{pendingStatus}”?</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            The submission will show as {pendingStatus}.
-            {formData?.email && ' The customer will get an email about it.'}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setShowStatusModal(false);
-              setPendingStatus('');
-            }}
-          >
-            Cancel
-          </Button>
-          <Button onClick={confirmStatusUpdate} variant="contained">
-            Change status
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {isClaim && collection && id && (
         <ClaimTransitionDialog

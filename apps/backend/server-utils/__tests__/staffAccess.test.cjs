@@ -42,6 +42,10 @@ test('compliance sees KYC, CDD and NFIU but not claims; admins see everything; o
   assert.equal(staffCanAccessCollection(compliance, 'Individual-kyc-form'), true);
   assert.equal(staffCanAccessCollection(compliance, 'corporate-nfiu-form'), true);
   assert.equal(staffCanAccessCollection(compliance, 'motor-claims'), false);
+  // Older Agents and Partners CDD collections, which the agents/partners viewers still read.
+  assert.equal(staffCanAccessCollection(compliance, 'agents-kyc'), true);
+  assert.equal(staffCanAccessCollection(compliance, 'partners-kyc'), true);
+  assert.equal(staffCanAccessCollection({ uid: 'c', role: 'claims' }, 'agents-kyc'), false);
   for (const role of ['admin', 'super admin']) {
     assert.equal(staffCanAccessCollection({ role }, 'motor-claims'), true);
     assert.equal(staffCanAccessCollection({ role }, 'Individual-kyc-form'), true);

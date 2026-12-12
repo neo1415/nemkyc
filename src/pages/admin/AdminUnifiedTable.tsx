@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { 
   DataGrid, 
   GridColDef, 
@@ -47,8 +48,9 @@ import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { FORM_MAPPINGS } from '@/config/formMappings';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { StaffTablePage, SubmissionStatusPill, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, RecordStatusPill, ExportCsvButton } from '@/components/common/StaffTablePage';
 import { isSerialNumberField } from '@/utils/serialNumberField';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -214,51 +216,7 @@ const fetchForms = async () => {
       .replace(/\b\w/g, l => l.toUpperCase());
   };
 
-  const formatDate = (date: any): string => {
-    try {
-      let dateObj: Date;
-      
-      if (date && typeof date.toDate === 'function') {
-        // Firebase Timestamp
-        dateObj = date.toDate();
-      } else if (typeof date === 'string') {
-        // Check if already formatted as dd/mm/yyyy
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(date)) {
-          return date;
-        }
-        dateObj = new Date(date);
-      } else if (date instanceof Date) {
-        dateObj = date;
-      } else if (typeof date === 'number') {
-        // Handle timestamp
-        dateObj = new Date(date);
-      } else if (typeof date === 'object' && date && date.seconds) {
-        // Firestore Timestamp object
-        dateObj = new Date(date.seconds * 1000);
-      } else if (typeof date === 'object' && date && Object.keys(date).length === 0) {
-        // Empty object from Firestore
-        return 'N/A';
-      } else if (!date) {
-        return 'N/A';
-      } else {
-        return 'N/A';
-      }
-
-      // Check if date is valid
-      if (isNaN(dateObj.getTime())) {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      console.error('Error formatting date:', error);
-      return 'N/A';
-    }
-  };
+  const formatDate = (date: unknown): string => formatDisplayDate(date, 'N/A');
 
   const formatTime = (time: any): string => {
     if (!time) return 'N/A';
@@ -551,15 +509,13 @@ const fetchForms = async () => {
     
     priorityFields.forEach(field => {
       if (sampleData[field] !== undefined) {
-        if (field === 'status' && isClaim) {
+        if (field === 'status') {
+          // Claims with a lifecycle block show "Stage · Step"; other records show their status word.
           dynamicColumns.push({
             field: 'status',
             headerName: 'Status',
-            width: 120,
-            renderCell: (params) => {
-              const status = params.value || 'processing';
-              return <SubmissionStatusPill status={status} />;
-            },
+            width: isClaim ? 200 : 130,
+            renderCell: (params) => <RecordStatusPill record={params.row} fallback={isClaim ? 'processing' : 'pending'} />,
           });
         } else if (field === 'createdAt') {
           dynamicColumns.push({
@@ -932,7 +888,7 @@ const fetchForms = async () => {
       }
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredForms}
           columns={columns}
           loading={loading}

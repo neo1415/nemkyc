@@ -27,12 +27,24 @@ const COMPLIANCE_COLLECTIONS = new Set([
   'partnersCDD',
 ]);
 
+/**
+ * Older names some Agents and Partners CDD submissions still live under. Compliance may review
+ * them (firestore.rules allows it) but they are not counted on the dashboard, so they are kept
+ * apart from COMPLIANCE_COLLECTIONS.
+ */
+const LEGACY_COMPLIANCE_COLLECTIONS = new Set(['agents-kyc', 'partners-kyc']);
+
+/** Whether a collection holds KYC, CDD or NFIU forms (current or older name). */
+function isComplianceCollection(collection) {
+  return COMPLIANCE_COLLECTIONS.has(collection) || LEGACY_COMPLIANCE_COLLECTIONS.has(collection);
+}
+
 const CLAIM_COLLECTIONS = new Set(getAllClaimCollections());
 
 function staffCanAccessCollection(user, collection) {
   const role = user?.role;
   if (role === 'admin' || role === 'super admin') return true;
-  if (role === 'compliance') return COMPLIANCE_COLLECTIONS.has(collection);
+  if (role === 'compliance') return isComplianceCollection(collection);
   if (role === 'claims') {
     if (!CLAIM_COLLECTIONS.has(collection)) return false;
     const assigned = resolveAssignedClaimCollections({
@@ -61,4 +73,4 @@ function customerOwnsSubmission(user, data) {
   return Boolean(email) && String(data.submittedBy || '').trim().toLowerCase() === email;
 }
 
-module.exports = { staffCanAccessCollection, customerOwnsSubmission, COMPLIANCE_COLLECTIONS, CLAIM_COLLECTIONS };
+module.exports = { staffCanAccessCollection, customerOwnsSubmission, isComplianceCollection, COMPLIANCE_COLLECTIONS, CLAIM_COLLECTIONS };

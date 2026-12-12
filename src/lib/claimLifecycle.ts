@@ -247,13 +247,56 @@ export function resolveClaimBlock(doc: { claim?: Partial<ClaimBlock> | null; sta
   };
 }
 
+/**
+ * The lifecycle stage and step of a claim, e.g. "Accept · Offer queried", or null when the record
+ * has no lifecycle `claim` block (older claims, KYC/CDD/NFIU forms). Staff screens show this instead
+ * of the old `status` field, which only mirrors the stage roughly ("approved" for a queried offer).
+ */
+export function lifecycleStatus(doc: { claim?: Partial<ClaimBlock> | null } | null | undefined): { label: string; tone: 'success' | 'danger' | 'warning' | 'info' } | null {
+  const step = doc?.claim?.step;
+  if (!step || !isValidStep(step)) return null;
+  const { stage, waitingOn } = STEPS[step];
+  const label = stage === 'closed' || stage === 'declined' ? STEPS[step].label : `${STAGE_LABELS[stage]} · ${STEPS[step].label}`;
+  const tone = stage === 'closed' ? 'success' : stage === 'declined' ? 'danger' : (doc?.claim?.waitingOn || waitingOn) === 'customer' ? 'warning' : 'info';
+  return { label, tone };
+}
+
 export function openOffer(claim: ClaimBlock): ClaimOffer | null {
   const latest = claim.offers[claim.offers.length - 1];
   return latest && latest.status === 'offered' ? latest : null;
 }
 
+/**
+ * When the customer was last told about the step the claim is on now (epoch ms, 0 when unknown).
+ * `notifiedAt` is only set when the claim is registered, so it is the claim's age, not when an
+ * offer or a document request went out. Read the step's own record instead:
+ * - an offer step: the open offer's `issuedAt`;
+ * - a document request: the latest `requestedAt` on the requested documents;
+ * - otherwise (and as a fallback): the latest history entry for the current step, then the latest
+ *   customer-visible history entry, then `notifiedAt`.
+ */
+export function lastNotifiedAt(claim: ClaimBlock): number {
+  if (claim.step === 'offer_issued' || claim.step === 'offer_revised') {
+    const offer = openOffer(claim);
+    const issued = toMillisSafe(offer?.issuedAt);
+    if (issued) return issued;
+  }
+  if (claim.step === 'docs_requested') {
+    const requested = claim.outstandingDocuments.map(d => toMillisSafe(d.requestedAt));
+    const latest = Math.max(0, ...requested);
+    if (latest) return latest;
+  }
+  const history = claim.history || [];
+  const latestAt = (entries: ClaimHistoryEntry[]) => Math.max(0, ...entries.map(h => toMillisSafe(h.at)));
+  return latestAt(history.filter(h => h.step === claim.step))
+    || latestAt(history.filter(h => h.customerVisible !== false))
+    || claim.notifiedAt
+    || 0;
+}
+
 export function daysSinceNotification(claim: ClaimBlock, now = Date.now()): number | null {
-  if (!claim.notifiedAt) return null;
-  return Math.floor((now - claim.notifiedAt) / (24 * 60 * 60 * 1000));
+  const at = lastNotifiedAt(claim);
+  if (!at) return null;
+  return Math.floor((now - at) / (24 * 60 * 60 * 1000));
 }
 

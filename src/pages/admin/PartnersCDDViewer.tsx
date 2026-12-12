@@ -1,3 +1,4 @@
+import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
 import React, { useState, useEffect } from 'react';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
@@ -14,13 +15,13 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Edit2, Save, X, Download, FileText, ExternalLink, User, CreditCard, FileCheck } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
 import { Loader2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -140,15 +141,7 @@ const PartnersCDDViewer: React.FC = () => {
     return value;
   };
 
-  const formatDate = (value: any) => {
-    if (!value) return 'N/A';
-    try {
-      const date = value.toDate ? value.toDate() : new Date(value);
-      return format(date, 'PPP');
-    } catch {
-      return 'N/A';
-    }
-  };
+  const formatDate = (value: unknown): string => formatDisplayDate(value, 'N/A');
 
   // Helper function to extract directors/partners data (supports both legacy and new formats)
   const extractDirectorsData = (data: any) => {
@@ -427,18 +420,27 @@ const PartnersCDDViewer: React.FC = () => {
         backLabel="Back to dashboard"
         title={formType}
         ticketId={formData.ticketId}
-        submittedAt={formatSubmittedDate(formData.timestamp)}
+        submittedAt={formatSubmittedDate(formData.timestamp || formData.submittedAt || formData.createdAt)}
         status={formData.status}
         meta={<span className="text-[13px] text-[#8a7d7a]">Company: {formatValue(formData.companyName)}</span>}
         actions={
-          <HeaderButton
-            tone="primary"
-            onClick={handleDownloadPDF}
-            disabled={isGeneratingPDF}
-            icon={isGeneratingPDF ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
-          >
-            {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
-          </HeaderButton>
+          <>
+            <HeaderButton
+              tone="primary"
+              onClick={handleDownloadPDF}
+              disabled={isGeneratingPDF}
+              icon={isGeneratingPDF ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />}
+            >
+              {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
+            </HeaderButton>
+            <SubmissionStatusControls
+              collection={sourceCollection}
+              id={formData.id}
+              status={formData.status}
+              hasEmail={recordHasEmail(formData)}
+              onChange={(next) => setFormData((prev) => (prev ? { ...prev, status: next } : prev))}
+            />
+          </>
         }
       />
 
