@@ -14,7 +14,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: 22.22.0
+        value: 22.24.0
       - key: FRONTEND_URL
         value: https://nemforms.com
       - key: APP_URL
