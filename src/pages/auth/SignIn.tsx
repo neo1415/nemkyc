@@ -7,7 +7,6 @@ import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import { Label } from '../../components/ui/label';
 import { Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
 import { isAdminRole, rolesMatch } from '../../utils/roleNormalization';
 import EmailVerificationModal from '../../components/auth/EmailVerificationModal';
 import AuthLayout, { AuthError, GoogleMark } from '../../components/auth/AuthLayout';
@@ -204,9 +203,9 @@ const SignIn: React.FC = () => {
     const submissionErr = sessionStorage.getItem('submissionError');
     const message = submissionErr || authErr;
     if (message) {
+      // Shown once, in the form (not also as a toast).
       setError(message);
       setLoginError(true);
-      toast.error(message);
       sessionStorage.removeItem('authError');
       sessionStorage.removeItem('submissionError');
     }
@@ -260,12 +259,9 @@ const SignIn: React.FC = () => {
       console.error('Sign in error:', err);
       const friendlyError = getErrorMessage(err);
       console.log('Friendly error message:', friendlyError);
+      // Shown once, in the form. It used to be shown three times: here, as a toast, and again
+      // from sessionStorage when the page was remounted by the auth loading state.
       setError(friendlyError);
-      // Persist error so it survives redirects
-      sessionStorage.setItem('authError', friendlyError);
-      
-      // Show toast notification as well for better visibility
-      toast.error(friendlyError);
     }
   };
 
@@ -291,11 +287,6 @@ const SignIn: React.FC = () => {
       console.error('Google sign in error:', err);
       const friendlyError = getErrorMessage(err);
       setError(friendlyError);
-      // Persist error so it survives redirects
-      sessionStorage.setItem('authError', friendlyError);
-      
-      // Show toast notification as well
-      toast.error(friendlyError);
     }
   };
 

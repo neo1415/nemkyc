@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import Navbar from './Navbar';
@@ -24,11 +24,16 @@ const Page = () => (
 const Layout: React.FC = () => {
   const { user, isAdmin, loading } = useAuth();
   const location = useLocation();
+  // The full-page spinner is for the first check of who is signed in. `loading` also turns on
+  // while someone signs in; hiding the page then unmounted the sign-in form, losing what was typed
+  // and showing a wrong-password message again on remount.
+  const resolvedOnce = useRef(false);
+  if (!loading) resolvedOnce.current = true;
   
   // Check if current route is dashboard-related
   const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname === '/dashboard';
 
-  if (loading) {
+  if (loading && !resolvedOnce.current) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <LoadingSpinner size="lg" text="Loading..." />
