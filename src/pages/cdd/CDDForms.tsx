@@ -105,10 +105,10 @@ const CDDForms: React.FC = () => {
           <div>
             <dt className="font-semibold text-[#1f1a1a]">Contact the compliance team</dt>
             <dd className="mt-1">
-              <a href="mailto:compliance@neminsurance.com" className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">compliance@neminsurance.com</a>
+              <a href="mailto:compliance@nem-insurance.com" className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">compliance@nem-insurance.com</a>
             </dd>
             <dd>
-              <a href="tel:+23414489570" className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">+234 1 448 9570</a>
+              <a href="tel:+2342014489560" className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">0201 448 9560</a>
             </dd>
             <dd>Monday to Friday, 8:00 am to 5:00 pm</dd>
           </div>

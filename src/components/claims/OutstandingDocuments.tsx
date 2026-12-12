@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { ClaimBlock, OutstandingDocument } from '@/lib/claimLifecycle';
 import { uploadFile } from '@/services/fileService';
 import { markDocumentProvided } from '@/services/claimsApi';
+import { downloadClaimDocument } from '@/services/secureDocumentService';
 import { formatDate } from '@/utils/dateFormatter';
 
 interface OutstandingDocumentsProps {
@@ -101,14 +102,17 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
 
                 <div className="flex items-center gap-2">
                   {isReceived && document.url && (
-                    <a
-                      href={document.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-[#800020] hover:underline"
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadClaimDocument(collection, id, document.key, document.label).catch(() =>
+                          toast.error('The file didn’t download. Try again.'),
+                        )
+                      }
+                      className="inline-flex min-h-[32px] items-center gap-1 text-xs text-[#800020] hover:underline"
                     >
-                      View <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                    </a>
+                      Download <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </button>
                   )}
                   {!isReceived && document.required && (
                     <>

@@ -292,7 +292,7 @@ function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; tit
 function Contacts() {
   return (
     <ul className="mt-5 flex flex-col gap-2 text-[15px] text-[#2b2424]">
-      <li>Call <a className="font-medium text-primary underline-offset-2 hover:underline" href="tel:+2348077284631">+234 807 728 4631</a></li>
+      <li>Call <a className="font-medium text-primary underline-offset-2 hover:underline" href="tel:+2342014489560">0201 448 9560</a></li>
       <li>Email <a className="font-medium text-primary underline-offset-2 hover:underline" href="mailto:nemsupport@nem-insurance.com">nemsupport@nem-insurance.com</a></li>
     </ul>
   );

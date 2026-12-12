@@ -20,7 +20,7 @@ export interface DateFormatOptions {
   style?: DateFormatStyle;
   /** Whether to include time (default: false) */
   includeTime?: boolean;
-  /** Locale for formatting (default: 'en-US') */
+  /** Locale for formatting (default: 'en-GB', day first, as used in Nigeria) */
   locale?: string;
   /** Fallback string for invalid dates (default: 'Date unavailable') */
   fallback?: string;
@@ -37,7 +37,7 @@ export function formatDate(value: unknown, options: DateFormatOptions = {}): str
   const {
     style = 'medium',
     includeTime = false,
-    locale = 'en-US',
+    locale = 'en-GB',
     fallback = 'Date unavailable'
   } = options;
 

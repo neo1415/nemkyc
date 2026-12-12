@@ -152,7 +152,7 @@ Please note that failure to update these details may affect the continued admini
 We appreciate your understanding and continued support as we work to remain fully compliant with NAICOM regulations. Should you require any clarification or assistance, please do not hesitate to contact us via:
 
 Email: nemsupport@nem-insurance.com
-Telephone: 0201-4489570-2
+Telephone: 0201 448 9560
 
 Thank you for your cooperation.
 
@@ -699,7 +699,7 @@ describe('Integration Tests: Identity Collection System - New Features', () => {
       expect(emailContent).toContain('Know Your Customer (KYC)');
       expect(emailContent).toContain('data integrity');
       expect(emailContent).toContain('nemsupport@nem-insurance.com');
-      expect(emailContent).toContain('0201-4489570-2');
+      expect(emailContent).toContain('0201 448 9560');
     });
 
     it('should use Dear Client as greeting', async () => {

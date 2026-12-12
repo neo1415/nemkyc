@@ -109,7 +109,9 @@ test('rate limiters are registered before the routes they protect', () => {
 });
 
 test('document downloads proxy only files referenced by an authorized submission', () => {
-  assert.ok(source.includes('resolveManagedStorageObject(submissionData[field], bucket.name)'));
+  assert.ok(source.includes('return streamSubmissionObject(res, submissionData[field], staffAccess);'));
+  assert.ok(source.includes('resolveManagedStorageObject(storedValue, bucket.name)'));
+  assert.ok(source.includes('if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot))'));
   assert.ok(source.includes('const staffAccess = staffCanAccessCollection(req.user, collection);'));
   assert.ok(source.includes('if (!staffAccess) {'));
   assert.ok(source.includes("'Content-Disposition': `attachment; filename=\"${safeName}\"`"));

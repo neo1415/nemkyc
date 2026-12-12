@@ -473,7 +473,9 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
           onClick={handleSubmit}
           disabled={isTerminal || submitting || !targetStep}
         >
-          {submitting ? 'Moving…' : 'Move claim'}
+          {targetStep === 'declined'
+            ? (submitting ? 'Declining…' : 'Decline claim')
+            : (submitting ? 'Moving…' : 'Move claim')}
         </Button>
       </DialogActions>
     </Dialog>

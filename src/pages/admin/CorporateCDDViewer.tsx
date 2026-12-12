@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate, SubmissionSkeleton, SubmissionError, SubmissionNotFound, BackToListLink } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
@@ -56,6 +57,7 @@ const CorporateCDDViewer: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
   const [formData, setFormData] = useState<FormData | null>(null);
+  const openDocument = useSubmissionDocument('corporate-kyc', id, formData as Record<string, unknown> | null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
@@ -438,11 +440,11 @@ const CorporateCDDViewer: React.FC = () => {
             <div className="mt-6">
               <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
               <DocumentList>
-                <DocumentRow name="CAC Certificate" available={Boolean(formData.cac || formData.identificationDocument)} href={formData.cac || formData.identificationDocument} actionLabel="Open" />
+                <DocumentRow name="CAC Certificate" available={Boolean(formData.cac || formData.identificationDocument)} onDownload={() => openDocument(['cac', 'identificationDocument'], "CAC Certificate")} />
                 
-                <DocumentRow name="Identification Document" available={Boolean(formData.identification)} href={formData.identification} actionLabel="Open" />
+                <DocumentRow name="Identification Document" available={Boolean(formData.identification)} onDownload={() => openDocument(['identification'], "Identification Document")} />
 
-                <DocumentRow name="NAICOM License Certificate" available={Boolean(formData.cacForm || formData.naicomLicense || formData.naicomLicenseCertificate)} href={formData.cacForm || formData.naicomLicense || formData.naicomLicenseCertificate} actionLabel="Open" />
+                <DocumentRow name="NAICOM License Certificate" available={Boolean(formData.cacForm || formData.naicomLicense || formData.naicomLicenseCertificate)} onDownload={() => openDocument(['cacForm', 'naicomLicense', 'naicomLicenseCertificate'], "NAICOM License Certificate")} />
               </DocumentList>
             </div>
           </CardContent>

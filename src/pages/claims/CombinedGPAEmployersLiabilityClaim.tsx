@@ -1171,7 +1171,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               </div>
               <div className="bg-[#f3ece9] p-4 rounded-lg text-sm">
                 <p className="font-semibold mb-2">For claim status and inquiries:</p>
-                <p>Email: claims@neminsurance.com</p>
+                <p>Email: claims@nem-insurance.com</p>
                 <p>Phone: +234 1 280 0000</p>
                 <p>Address: 32 Adeola Odeku Street, Victoria Island, Lagos</p>
               </div>

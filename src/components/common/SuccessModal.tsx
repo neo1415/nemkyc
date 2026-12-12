@@ -55,7 +55,7 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
             <div className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
               <p className="font-semibold text-[#1f1a1a]">Questions about this?</p>
               <p className="mt-1">
-                Call <span className="font-semibold text-[#1f1a1a]">234-02-014489570</span>
+                Call <a href="tel:+2348117935563" className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">+234 811 793 5563</a>
                 {' '}or email{' '}
                 <a href="mailto:claims@nem-insurance.com" className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">claims@nem-insurance.com</a>
               </p>

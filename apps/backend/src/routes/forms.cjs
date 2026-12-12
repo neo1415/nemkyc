@@ -846,43 +846,81 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
       }
     }
 
-    const bucket = getStorage().bucket();
-    const objectName = resolveManagedStorageObject(submissionData[field], bucket.name);
-    if (!objectName || objectName.includes('\0')) {
-      return res.status(404).json({ error: 'Document not found' });
-    }
-    // formData is stored as the customer sent it, so a customer could plant any gs:// path in their
-    // own submission. Customers may only fetch objects under the customer upload folders.
-    const objectRoot = objectName.split('/')[0].trim().toLowerCase();
-    if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
-      return res.status(404).json({ error: 'Document not found' });
-    }
-
-    const storageFile = bucket.file(objectName);
-    const [exists] = await storageFile.exists();
-    if (!exists) {
-      return res.status(404).json({ error: 'Document not found' });
-    }
-
-    const [metadata] = await storageFile.getMetadata();
-    const safeName = (objectName.split('/').pop() || 'document')
-      .replace(/[\r\n"\\]/g, '_')
-      .slice(0, 180);
-    res.set({
-      'Content-Type': metadata.contentType || 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${safeName}"`,
-      'Cache-Control': 'private, no-store, max-age=0',
-      'X-Content-Type-Options': 'nosniff'
-    });
-    storageFile.createReadStream()
-      .on('error', (error) => {
-        console.error('Secure document stream failed:', error.message);
-        if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
-        else res.destroy(error);
-      })
-      .pipe(res);
+    return streamSubmissionObject(res, submissionData[field], staffAccess);
   } catch (error) {
     console.error('Secure document download failed:', error.message);
+    if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
+  }
+});
+
+// Streams one stored file to the browser. Customers may only fetch objects under the customer
+// upload folders, because formData is stored as the customer sent it and could name any path.
+async function streamSubmissionObject(res, storedValue, staffAccess) {
+  const bucket = getStorage().bucket();
+  const objectName = resolveManagedStorageObject(storedValue, bucket.name);
+  if (!objectName || objectName.includes('\0')) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+  const objectRoot = objectName.split('/')[0].trim().toLowerCase();
+  if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  const storageFile = bucket.file(objectName);
+  const [exists] = await storageFile.exists();
+  if (!exists) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  const [metadata] = await storageFile.getMetadata();
+  const safeName = (objectName.split('/').pop() || 'document')
+    .replace(/[\r\n"\\]/g, '_')
+    .slice(0, 180);
+  res.set({
+    'Content-Type': metadata.contentType || 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${safeName}"`,
+    'Cache-Control': 'private, no-store, max-age=0',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  storageFile.createReadStream()
+    .on('error', (error) => {
+      console.error('Secure document stream failed:', error.message);
+      if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
+      else res.destroy(error);
+    })
+    .pipe(res);
+}
+
+// A document the customer sent after staff asked for it (claim.outstandingDocuments[].url), or
+// the discharge voucher on an offer (claim.offers[].dvUrl, key "dv-<version>").
+app.get('/api/forms/:collection/:id/claim-documents/:key', requireAuth, async (req, res) => {
+  try {
+    const { collection, id, key } = req.params;
+    validateCollectionName(collection);
+    if (!/^[A-Za-z0-9_.-]{1,120}$/.test(key)) {
+      return res.status(400).json({ error: 'Invalid document key' });
+    }
+    const staffAccess = staffCanAccessCollection(req.user, collection);
+    const submission = await db.collection(collection).doc(id).get();
+    if (!submission.exists) {
+      return res.status(404).json({ error: 'Submission not found' });
+    }
+    const submissionData = submission.data();
+    if (!staffAccess && !customerOwnsSubmission(req.user, submissionData)) {
+      return res.status(403).json({ error: 'You do not have access to this document' });
+    }
+    const block = submissionData.claim || {};
+    let storedValue = null;
+    const dvMatch = /^dv-(\d+)$/.exec(key);
+    if (dvMatch) {
+      const offer = (block.offers || []).find((o) => String(o.version) === dvMatch[1]);
+      storedValue = offer?.dvUrl || null;
+    } else {
+      storedValue = (block.outstandingDocuments || []).find((d) => d.key === key)?.url || null;
+    }
+    return streamSubmissionObject(res, storedValue, staffAccess);
+  } catch (error) {
+    console.error('Secure claim document download failed:', error.message);
     if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
   }
 });

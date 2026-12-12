@@ -13,10 +13,10 @@ export function accountPath(isAdmin: boolean): string {
   return isAdmin ? '/admin' : '/dashboard';
 }
 
-/** Real NEM contact details, shown in the footer and on the landing page. */
+/** Real NEM contact details, as published on nem-insurance.com (checked 2026-12-12). */
 export const CONTACTS = {
   claimsPhone: { label: '+234 811 793 5563', href: 'tel:+2348117935563' },
-  underwritingPhone: { label: '+234 807 728 4631', href: 'tel:+2348077284631' },
+  frontDeskPhone: { label: '0201 448 9560', href: 'tel:+2342014489560' },
   email: { label: 'nemsupport@nem-insurance.com', href: 'mailto:nemsupport@nem-insurance.com' },
   address: '199 Ikorodu Road, Obanikoro, Lagos',
 } as const;

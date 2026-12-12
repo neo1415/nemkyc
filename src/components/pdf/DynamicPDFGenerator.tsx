@@ -47,8 +47,8 @@ export interface PDFBlueprint {
 const LETTERHEAD = {
   company: 'NEM Insurance Plc',
   address: '199, IKORODU ROAD, OBANIKORO, LAGOS',
-  contact: 'PO Box 654 Marina • Tel: 01-448956-09; 01 4489570',
-  phones: '+2348023509846 • +2348035629237',
+  contact: '199 Ikorodu Road, Obanikoro, Lagos • Tel: 0201 448 9560',
+  phones: 'Claims: +234 811 793 5563 • nemsupport@nem-insurance.com',
   emails: 'Email: nem@nem-insurance.com • claims@nem-insurance.com'
 };
 

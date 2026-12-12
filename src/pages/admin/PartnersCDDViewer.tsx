@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -26,12 +27,16 @@ interface FormData {
   [key: string]: any;
 }
 
+const SOURCE_COLLECTIONS = ['partnersCDD', 'partners-kyc'];
+
 const PartnersCDDViewer: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user, isAdmin } = useAuth();
   const [formData, setFormData] = useState<FormData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sourceCollection, setSourceCollection] = useState<string>(SOURCE_COLLECTIONS[0]);
+  const openDocument = useSubmissionDocument(sourceCollection, id, formData as Record<string, unknown> | null);
   const [loadError, setLoadError] = useState(false);
   const [editingField, setEditingField] = useState<string | null>(null);
   const [editValue, setEditValue] = useState<string>('');
@@ -48,19 +53,33 @@ const PartnersCDDViewer: React.FC = () => {
   }, [user, isAdmin, navigate, id]);
 
   const fetchFormData = async () => {
-    if (!id) return;
-    
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setLoadError(false);
-      const docRef = doc(db, 'partners-kyc', id);
-      const docSnap = await getDoc(docRef);
-      
-      if (docSnap.exists()) {
-        setFormData({ id: docSnap.id, ...docSnap.data() });
-      } else {
-        setFormData(null);
+      // New submissions are saved in 'partnersCDD'; older ones may still be in 'partners-kyc'.
+      let found = false;
+      for (const name of SOURCE_COLLECTIONS) {
+        let docSnap;
+        try {
+          docSnap = await getDoc(doc(db, name, id));
+        } catch (error) {
+          // The older collection may not be readable at all; only the current one must work.
+          if (name === SOURCE_COLLECTIONS[0]) throw error;
+          continue;
+        }
+        if (docSnap.exists()) {
+          setSourceCollection(name);
+          setFormData({ id: docSnap.id, ...docSnap.data() });
+          found = true;
+          break;
+        }
       }
+      if (!found) setFormData(null);
     } catch (error) {
       console.error('Error fetching form data:', error);
       setLoadError(true);
@@ -84,7 +103,7 @@ const PartnersCDDViewer: React.FC = () => {
     
     try {
       setIsUpdating(true);
-      const docRef = doc(db, 'partners-kyc', id);
+      const docRef = doc(db, sourceCollection, id);
       await updateDoc(docRef, {
         [fieldName]: editValue,
         updatedAt: new Date()
@@ -381,7 +400,7 @@ const PartnersCDDViewer: React.FC = () => {
     <DocumentRow
       name={label}
       available={Boolean(fileUrl)}
-      onDownload={() => id && downloadSubmissionDocument('partnersCDD', id, fieldKey, `${label}.pdf`)
+      onDownload={() => id && downloadSubmissionDocument(sourceCollection, id, fieldKey, `${label}.pdf`)
               .catch(() => toast({ title: 'Download Error', description: 'Failed to download file', variant: 'destructive' }))}
     />
   );
@@ -522,13 +541,13 @@ const PartnersCDDViewer: React.FC = () => {
             <div className="mt-4">
               <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
               <DocumentList>
-                <DocumentRow name="CAC Form" available={Boolean(formData.cacForm)} href={formData.cacForm} actionLabel="Open" />
-                <DocumentRow name="Incorporation Certificate" available={Boolean(formData.incorporationCertificate)} href={formData.incorporationCertificate} actionLabel="Open" />
-                <DocumentRow name="Memorandum of Association" available={Boolean(formData.memorandumOfAssociation)} href={formData.memorandumOfAssociation} actionLabel="Open" />
-                <DocumentRow name="Article of Association" available={Boolean(formData.articleOfAssociation)} href={formData.articleOfAssociation} actionLabel="Open" />
+                <DocumentRow name="CAC Form" available={Boolean(formData.cacForm)} onDownload={() => openDocument(['cacForm'], "CAC Form")} />
+                <DocumentRow name="Incorporation Certificate" available={Boolean(formData.incorporationCertificate)} onDownload={() => openDocument(['incorporationCertificate'], "Incorporation Certificate")} />
+                <DocumentRow name="Memorandum of Association" available={Boolean(formData.memorandumOfAssociation)} onDownload={() => openDocument(['memorandumOfAssociation'], "Memorandum of Association")} />
+                <DocumentRow name="Article of Association" available={Boolean(formData.articleOfAssociation)} onDownload={() => openDocument(['articleOfAssociation'], "Article of Association")} />
                 {/* NAICOM-specific documents */}
                 {isNaicomForm(formData) && (
-                  <DocumentRow name="NAICOM License Certificate" available={Boolean(formData.naicomLicenseCertificate)} href={formData.naicomLicenseCertificate} actionLabel="Open" />
+                  <DocumentRow name="NAICOM License Certificate" available={Boolean(formData.naicomLicenseCertificate)} onDownload={() => openDocument(['naicomLicenseCertificate'], "NAICOM License Certificate")} />
                 )}
               </DocumentList>
             </div>

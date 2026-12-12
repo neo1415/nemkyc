@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,9 +10,13 @@ import html2canvas from 'html2canvas';
 
 interface BrokersCDDViewerProps {
   data: any;
+  /** Where the submission is stored, so its documents can be downloaded securely. */
+  collection?: string;
+  submissionId?: string;
 }
 
-const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data }) => {
+const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, submissionId }) => {
+  const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
   // Helper functions for data extraction and formatting
@@ -326,10 +331,10 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data }) => {
           <div>
             <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
             <DocumentList>
-              <DocumentRow name="Certificate of Incorporation" available={Boolean(data.Incorporation)} href={data.Incorporation} actionLabel="Open" />
-              <DocumentRow name="Director 1 Identification" available={Boolean(data.identification)} href={data.identification} actionLabel="Open" />
-              <DocumentRow name="Director 2 Identification" available={Boolean(data.identification2)} href={data.identification2} actionLabel="Open" />
-              <DocumentRow name="NAICOM Form" available={Boolean(data.NAICOMForm)} href={data.NAICOMForm} actionLabel="Open" />
+              <DocumentRow name="Certificate of Incorporation" available={Boolean(data.Incorporation)} onDownload={() => openDocument(['Incorporation'], "Certificate of Incorporation")} />
+              <DocumentRow name="Director 1 Identification" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Director 1 Identification")} />
+              <DocumentRow name="Director 2 Identification" available={Boolean(data.identification2)} onDownload={() => openDocument(['identification2'], "Director 2 Identification")} />
+              <DocumentRow name="NAICOM Form" available={Boolean(data.NAICOMForm)} onDownload={() => openDocument(['NAICOMForm'], "NAICOM Form")} />
             </DocumentList>
           </div>
         </CardContent>

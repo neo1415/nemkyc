@@ -717,7 +717,7 @@ const RentAssuranceClaim = () => {
           
           <div className="bg-[#f3ece9] p-4 rounded-lg">
             <p className="text-sm font-medium text-[#1f1a1a]">
-              For claims status enquiries, call 01 448 9570
+              For claims status enquiries, call +234 811 793 5563
             </p>
           </div>
         </div>

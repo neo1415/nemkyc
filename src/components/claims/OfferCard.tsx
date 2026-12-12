@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BadgeCheck, ChevronDown, FileText, Loader2, MessageSquareWarning } from 'lucide-react';
 import { toast } from 'sonner';
+import { downloadClaimDocument } from '@/services/secureDocumentService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -62,7 +63,7 @@ const OFFER_STATUS_BADGE: Record<ClaimOffer['status'], { label: string; classNam
   superseded: { label: 'Superseded', className: 'bg-gray-100 text-gray-700 border-gray-300' },
 };
 
-const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean }> = ({ offer, muted }) => (
+const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVoucher?: () => void }> = ({ offer, muted, onDownloadVoucher }) => (
   <dl className={cn('grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm', muted && 'text-gray-600')}>
     <div>
       <dt className="text-xs uppercase tracking-wide text-gray-500">Settlement amount</dt>
@@ -109,15 +110,14 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean }> = ({ offer,
       <div>
         <dt className="text-xs uppercase tracking-wide text-gray-500">Discharge voucher</dt>
         <dd>
-          <a
-            href={offer.dvUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={onDownloadVoucher}
             className="inline-flex items-center gap-1 text-[#800020] hover:underline font-medium"
             data-testid="offer-dv-link"
           >
-            <FileText className="h-4 w-4" aria-hidden="true" /> View discharge voucher
-          </a>
+            <FileText className="h-4 w-4" aria-hidden="true" /> Download discharge voucher
+          </button>
         </dd>
       </div>
     )}
@@ -131,6 +131,10 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean }> = ({ offer,
 );
 
 const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated, className }) => {
+  const downloadVoucher = (version: number) =>
+    downloadClaimDocument(collection, id, `dv-${version}`, 'Discharge voucher').catch(() =>
+      toast.error('The discharge voucher didn’t download. Try again.'),
+    );
   const offer = openOffer(claim);
   const previous = (claim.offers || []).filter(item => item !== offer);
   const [acceptOpen, setAcceptOpen] = useState(false);
@@ -198,7 +202,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
       <CardContent className="space-y-5">
         {offer && (
           <>
-            <OfferDetails offer={offer} />
+            <OfferDetails offer={offer} onDownloadVoucher={() => downloadVoucher(offer.version)} />
             <div className="flex flex-col sm:flex-row gap-2">
               <Button
                 type="button"
@@ -247,7 +251,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
                         <p className="text-sm font-medium text-gray-800">Offer v{item.version}</p>
                         <Badge className={cn('border', badge.className)}>{badge.label}</Badge>
                       </div>
-                      <OfferDetails offer={item} muted />
+                      <OfferDetails offer={item} muted onDownloadVoucher={() => downloadVoucher(item.version)} />
                     </div>
                   );
                 })}

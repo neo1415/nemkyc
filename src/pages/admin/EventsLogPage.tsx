@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { DataGrid, GridColDef, GridActionsCellItem, GridRowId, GridRenderCellParams } from '@mui/x-data-grid';
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button as MuiButton, IconButton } from '@mui/material';
-import { Visibility, Delete, Close } from '@mui/icons-material';
+import { DataGrid, GridColDef, GridActionsCellItem, GridRenderCellParams } from '@mui/x-data-grid';
+import { Dialog, DialogTitle, DialogContent, DialogActions, Button as MuiButton, IconButton } from '@mui/material';
+import { Visibility, Close } from '@mui/icons-material';
 import { Download, Search, X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/firebase/app';
@@ -55,8 +55,6 @@ const EventsLogPage: React.FC = () => {
   const [endDate, setEndDate] = useState('');
   const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 25 });
   const [totalCount, setTotalCount] = useState(0);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [viewDialog, setViewDialog] = useState<{ open: boolean; event: EventLog | null }>({ open: false, event: null });
 
   // Real-time search effect
@@ -180,23 +178,6 @@ const EventsLogPage: React.FC = () => {
     setViewDialog({ open: true, event });
   };
 
-  const handleDeleteClick = (id: string) => {
-    setSelectedEventId(id);
-    setDeleteDialogOpen(true);
-  };
-
-  const handleDeleteConfirm = async () => {
-    try {
-      toast({ title: 'Event deleted' });
-      setSelectedEventId(null);
-      fetchEvents();
-    } catch (error) {
-      toast({ title: 'The event wasn’t deleted', description: 'Try again.', variant: 'destructive' });
-    } finally {
-      setDeleteDialogOpen(false);
-    }
-  };
-
   const handleExportCSV = () => {
     if (events.length === 0) {
       toast({ title: 'Nothing to export', description: 'There are no events on this page.', variant: 'destructive' });
@@ -292,10 +273,9 @@ const EventsLogPage: React.FC = () => {
       field: 'actions',
       type: 'actions',
       headerName: 'Actions',
-      width: 110,
-      getActions: ({ id, row }: { id: GridRowId; row: EventLog }) => [
+      width: 90,
+      getActions: ({ row }: { row: EventLog }) => [
         <GridActionsCellItem key="view" icon={<Visibility />} label="View details" onClick={() => openViewModal(row)} color="inherit" />,
-        <GridActionsCellItem key="delete" icon={<Delete />} label="Delete event" onClick={() => handleDeleteClick(id as string)} color="inherit" />,
       ],
     },
   ];
@@ -438,22 +418,6 @@ const EventsLogPage: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)} maxWidth="xs" fullWidth aria-labelledby="delete-event-title">
-        <DialogTitle id="delete-event-title" sx={{ pb: 0.5 }}>
-          Delete this event?
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText sx={{ fontSize: 14 }}>It is removed from the events log. This can’t be undone.</DialogContentText>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <MuiButton onClick={() => setDeleteDialogOpen(false)} variant="outlined">
-            Cancel
-          </MuiButton>
-          <MuiButton onClick={handleDeleteConfirm} color="error" variant="contained">
-            Delete event
-          </MuiButton>
-        </DialogActions>
-      </Dialog>
     </div>
   );
 };

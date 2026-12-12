@@ -2,16 +2,39 @@ import { auth } from '@/firebase/config';
 import { API_BASE_URL } from '@/config/constants';
 import { getCSRFToken } from '@/utils/csrfToken';
 
-export async function downloadSubmissionDocument(
+export function downloadSubmissionDocument(
   collection: string,
   submissionId: string,
   fieldKey: string,
   suggestedFileName: string,
 ): Promise<void> {
+  return downloadFrom(
+    `/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}/documents/${encodeURIComponent(fieldKey)}`,
+    suggestedFileName,
+  );
+}
+
+/**
+ * A claim document the customer sent after staff asked for it (`key` is the requested document's
+ * key), or an offer's discharge voucher (`key` is `dv-<offer version>`).
+ */
+export function downloadClaimDocument(
+  collection: string,
+  submissionId: string,
+  key: string,
+  suggestedFileName: string,
+): Promise<void> {
+  return downloadFrom(
+    `/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}/claim-documents/${encodeURIComponent(key)}`,
+    suggestedFileName,
+  );
+}
+
+async function downloadFrom(path: string, suggestedFileName: string): Promise<void> {
   const csrfToken = await getCSRFToken();
   const idToken = await auth.currentUser?.getIdToken();
   const response = await fetch(
-    `${API_BASE_URL}/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}/documents/${encodeURIComponent(fieldKey)}`,
+    `${API_BASE_URL}${path}`,
     {
       credentials: 'include',
       headers: {

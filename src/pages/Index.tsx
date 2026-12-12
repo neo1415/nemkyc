@@ -273,8 +273,8 @@ const Index = () => {
                 <dd className="mt-1"><a href="tel:+2348117935563" className="text-lg font-semibold hover:text-primary">+234 811 793 5563</a></dd>
               </div>
               <div>
-                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Underwriting</dt>
-                <dd className="mt-1"><a href="tel:+2348077284631" className="text-lg font-semibold hover:text-primary">+234 807 728 4631</a></dd>
+                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Head office</dt>
+                <dd className="mt-1"><a href="tel:+2342014489560" className="text-lg font-semibold hover:text-primary">0201 448 9560</a></dd>
               </div>
               <div className="sm:col-span-2">
                 <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Mail className="h-4 w-4" aria-hidden /> Email</dt>

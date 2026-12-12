@@ -7,7 +7,7 @@ import { hasAnyRole } from '../utils/roleNormalization';
  * (`apps/backend/src/middleware/roleSets.cjs`).
  */
 export const STAFF_ACCESS = {
-  /** Dashboard, profile, events log and the form editor: every staff role. */
+  /** Dashboard, profile and the form editor: every staff role. */
   staff: ['claims', 'compliance', 'admin', 'super admin'],
   /** Claim tables and the claims queue. */
   claims: ['claims', 'admin', 'super admin'],
@@ -21,6 +21,8 @@ export const STAFF_ACCESS = {
   support: ['admin', 'super admin'],
   /** Older submissions in `formSubmissions` (Firestore rule `isAdminOrSuperAdmin`). */
   legacySubmissions: ['admin', 'super admin'],
+  /** Events log: who signed in, from where, and what they changed (API `requireAdmin`). */
+  events: ['admin', 'super admin'],
   /** User management (API `requireSuperAdmin`). */
   users: ['super admin'],
 } as const satisfies Record<string, readonly string[]>;

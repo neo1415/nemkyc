@@ -33,6 +33,7 @@ export function resolveSidebarAccess(rawRole: string | undefined) {
   return {
     role,
     canViewUsers: canOpen(role, 'users'),
+    canViewEvents: canOpen(role, 'events'),
     canViewClaims: canOpen(role, 'claims'),
     canViewKYCCDD: canOpen(role, 'kycCdd'),
     canViewIdentityCollection: canOpen(role, 'identity'),
@@ -161,7 +162,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
 
   const hasSubmissions = access.canViewClaims || access.canViewKYCCDD;
   const hasCustomers = access.canViewIdentityCollection || access.canViewRemediation || access.canViewSupport;
-  const hasManage = access.canViewUsers || (cmsOn && hasSubmissions);
+  const hasManage = access.canViewUsers || access.canViewEvents || (cmsOn && hasSubmissions);
 
   return (
     <>
@@ -216,7 +217,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
           {hasManage && (
             <Section title="Manage">
               {access.canViewUsers && <SideLink item={{ name: 'Users', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
-              {access.canViewUsers && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
+              {access.canViewEvents && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
               {cmsOn && hasSubmissions && <SideLink item={{ name: 'Form CMS', href: '/admin/forms', icon: FileEdit }} onNavigate={onClose} />}
             </Section>
           )}

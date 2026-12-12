@@ -16,7 +16,8 @@ const ruleFor = (collection: string) => {
 
 describe('staff access table matches the backend', () => {
   it.each([
-    ['staff', 'claims'],          // events log, form editor (requireClaims, formCms STAFF)
+    ['staff', 'claims'],          // form editor (formCms STAFF)
+    ['events', 'admin'],
     ['identity', 'brokerOrAdmin'],
     ['remediation', 'admin'],
     ['support', 'admin'],

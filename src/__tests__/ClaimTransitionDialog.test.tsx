@@ -84,14 +84,14 @@ describe('ClaimTransitionDialog', () => {
     const { onUpdated } = renderDialog({ status: 'pending' });
 
     fireEvent.click(screen.getByRole('radio', { name: /Claim declined/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Move claim' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline claim' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A decline reason is required');
     expect(mocks.transitionClaim).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Decline reason/), { target: { value: 'Loss not covered by the policy' } });
     fireEvent.change(screen.getByLabelText(/^Note/), { target: { value: 'Reviewed with underwriting' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Move claim' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline claim' }));
 
     await waitFor(() => expect(mocks.transitionClaim).toHaveBeenCalledTimes(1));
     expect(mocks.transitionClaim).toHaveBeenCalledWith('motor-claims', 'claim-1', {
@@ -140,7 +140,7 @@ describe('ClaimTransitionDialog', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: /Claim declined/ }));
     fireEvent.change(screen.getByLabelText(/Decline reason/), { target: { value: 'Fraud indicators' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Move claim' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Decline claim' }));
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Transition not allowed');

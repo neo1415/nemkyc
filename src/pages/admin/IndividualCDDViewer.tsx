@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,10 +11,14 @@ import html2canvas from 'html2canvas';
 
 interface IndividualCDDViewerProps {
   data: any;
+  /** Where the submission is stored, so its documents can be downloaded securely. */
+  collection?: string;
+  submissionId?: string;
   onClose: () => void;
 }
 
-const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose }) => {
+const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose, collection, submissionId }) => {
+  const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
     if (!value || value === '') {
@@ -223,7 +228,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
             <div className="mt-4">
               <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
               <DocumentList>
-                <DocumentRow name="Valid Means of Identification" available={Boolean(data.identification)} href={data.identification} actionLabel="Open" />
+                <DocumentRow name="Valid Means of Identification" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Valid Means of Identification")} />
               </DocumentList>
             </div>
           </CardContent>

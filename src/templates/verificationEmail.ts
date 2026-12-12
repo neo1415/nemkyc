@@ -59,7 +59,7 @@ const BRAND_COLORS = {
  * - Dynamic content for NIN (Individual Clients) or CAC (Corporate Clients)
  * - Secure verification link with prominent CTA button
  * - Expiration date warning
- * - Contact information (nemsupport@nem-insurance.com, 0201-4489570-2)
+ * - Contact information (nemsupport@nem-insurance.com, 0201 448 9560)
  * 
  * @param data - The verification email data with verificationType
  * @returns The complete HTML email content
@@ -218,7 +218,7 @@ export function generateIdentityVerificationEmailHtml(data: IdentityVerification
                 📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: ${BRAND_COLORS.primary};">nemsupport@nem-insurance.com</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489570" style="color: ${BRAND_COLORS.primary};">0201-4489570-2</a>
+                📞 Telephone: <a href="tel:+2342014489560" style="color: ${BRAND_COLORS.primary};">0201 448 9560</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 16px; margin: 20px 0 10px 0;">
                 Thank you for your cooperation.
@@ -294,7 +294,7 @@ NEED HELP?
 Should you require any clarification or assistance, please do not hesitate to contact us via:
 
 Email: nemsupport@nem-insurance.com
-Telephone: 0201-4489570-2
+Telephone: 0201 448 9560
 
 Thank you for your cooperation.
 
@@ -463,7 +463,7 @@ ${escapeHtml(errorMessage)}
                 📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: ${BRAND_COLORS.primary};">nemsupport@nem-insurance.com</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489570" style="color: ${BRAND_COLORS.primary};">0201-4489570-2</a>
+                📞 Telephone: <a href="tel:+2342014489560" style="color: ${BRAND_COLORS.primary};">0201 448 9560</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 16px; margin: 20px 0 10px 0;">
                 Yours faithfully,<br>
@@ -526,7 +526,7 @@ NEED HELP?
 If you need immediate assistance, please contact us:
 
 Email: nemsupport@nem-insurance.com
-Telephone: 0201-4489570-2
+Telephone: 0201 448 9560
 
 Yours faithfully,
 NEM Insurance

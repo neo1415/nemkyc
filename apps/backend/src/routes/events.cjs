@@ -10,6 +10,7 @@ module.exports = function register(app, ctx) {
     handleValidationErrors,
     logAction,
     logSecurityEvent,
+    requireAdmin,
     requireAuth,
     requireClaims,
     requireSuperAdmin,
@@ -31,7 +32,7 @@ const mayViewSensitiveEventFields = (user) => user?.role === 'super admin';
 
 // Get event logs with filtering and pagination (Admin only)
 // ✅ PROTECTED: Requires claims, compliance, admin, or super admin role
-app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
+app.get('/api/events-logs', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('🔍 /api/events-logs endpoint called');
     console.log('👤 Requested by:', req.user.email, 'Role:', req.user.role);
@@ -249,7 +250,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
 
 // Get event details by ID (Admin only)
 // ✅ PROTECTED: Requires claims, compliance, admin, or super admin role
-app.get('/api/events-logs/:id', requireAuth, requireClaims, async (req, res) => {
+app.get('/api/events-logs/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     

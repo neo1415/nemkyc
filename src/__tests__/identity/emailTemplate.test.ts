@@ -9,6 +9,7 @@
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
+import { formatDateLong } from '../../utils/dateFormatter';
 import {
   generateIdentityVerificationEmail,
   generateIdentityVerificationEmailHtml,
@@ -66,10 +67,10 @@ describe('Dynamic Email Template', () => {
       const text = generateIdentityVerificationEmailText(baseData);
 
       expect(html).toContain('nemsupport@nem-insurance.com');
-      expect(html).toContain('0201-4489570-2');
+      expect(html).toContain('0201 448 9560');
 
       expect(text).toContain('nemsupport@nem-insurance.com');
-      expect(text).toContain('0201-4489570-2');
+      expect(text).toContain('0201 448 9560');
     });
 
     it('should include verification link', () => {
@@ -84,7 +85,7 @@ describe('Dynamic Email Template', () => {
       const html = generateIdentityVerificationEmailHtml(baseData);
       const text = generateIdentityVerificationEmailText(baseData);
 
-      const dateString = baseData.expiresAt.toLocaleDateString();
+      const dateString = formatDateLong(baseData.expiresAt);
       expect(html).toContain(dateString);
       expect(text).toContain(dateString);
     });
@@ -137,10 +138,10 @@ describe('Dynamic Email Template', () => {
       const text = generateIdentityVerificationEmailText(cacData);
 
       expect(html).toContain('nemsupport@nem-insurance.com');
-      expect(html).toContain('0201-4489570-2');
+      expect(html).toContain('0201 448 9560');
 
       expect(text).toContain('nemsupport@nem-insurance.com');
-      expect(text).toContain('0201-4489570-2');
+      expect(text).toContain('0201 448 9560');
     });
 
     it('should generate correct subject line for CAC', () => {
@@ -292,9 +293,9 @@ describe('Dynamic Email Template', () => {
 
             // Property: All emails must include contact information (Requirement 14.6)
             expect(html).toContain('nemsupport@nem-insurance.com');
-            expect(html).toContain('0201-4489570-2');
+            expect(html).toContain('0201 448 9560');
             expect(text).toContain('nemsupport@nem-insurance.com');
-            expect(text).toContain('0201-4489570-2');
+            expect(text).toContain('0201 448 9560');
 
             // Property: All emails must include the verification link
             // HTML version escapes special characters for security
@@ -304,7 +305,7 @@ describe('Dynamic Email Template', () => {
             expect(text).toContain(verificationLink);
 
             // Property: All emails must include the expiration date
-            const dateString = expiresAt.toLocaleDateString();
+            const dateString = formatDateLong(expiresAt);
             expect(html).toContain(dateString);
             expect(text).toContain(dateString);
           }
@@ -381,8 +382,8 @@ describe('Dynamic Email Template', () => {
             // Property: Both versions must have the same contact info
             expect(html).toContain('nemsupport@nem-insurance.com');
             expect(text).toContain('nemsupport@nem-insurance.com');
-            expect(html).toContain('0201-4489570-2');
-            expect(text).toContain('0201-4489570-2');
+            expect(html).toContain('0201 448 9560');
+            expect(text).toContain('0201 448 9560');
 
             // Property: Both versions must have the verification link (accounting for HTML escaping)
             // HTML version escapes special characters

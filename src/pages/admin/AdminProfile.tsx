@@ -4,7 +4,9 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { updatePassword, User as FirebaseUser } from 'firebase/auth';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { changePassword } from '../../services/userManagementService';
+import { validatePasswordStrength } from '../../utils/passwordValidation';
 import { toast } from 'sonner';
 import { PageHeader } from '../../components/common/States';
 import { SectionCard } from '../../components/common/StaffCards';
@@ -44,30 +46,39 @@ const AdminProfile: React.FC = () => {
     e.preventDefault();
     setFormError(null);
 
+    if (!passwordData.currentPassword) {
+      setFormError('Enter your current password.');
+      return;
+    }
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       setFormError('The new passwords don’t match. Type the same password in both boxes.');
       return;
     }
-
-    if (passwordData.newPassword.length < 6) {
-      setFormError('Use at least 6 characters for the new password.');
+    const strength = validatePasswordStrength(passwordData.newPassword);
+    if (!strength.valid) {
+      setFormError(`The new password needs: ${strength.errors.join('; ').toLowerCase()}.`);
+      return;
+    }
+    if (passwordData.newPassword === passwordData.currentPassword) {
+      setFormError('Choose a new password that is different from your current one.');
       return;
     }
 
     try {
       setIsChangingPassword(true);
-      if (user) {
-        await updatePassword(user as unknown as FirebaseUser, passwordData.newPassword);
-        toast.success('Password changed');
-        setPasswordData({
-          currentPassword: '',
-          newPassword: '',
-          confirmPassword: ''
-        });
+      // The backend checks the current password, applies the change and signs out other devices.
+      const response = await changePassword({
+        currentPassword: passwordData.currentPassword,
+        newPassword: passwordData.newPassword,
+      });
+      if (response?.success) {
+        toast.success('Password changed. Other devices have been signed out.');
+        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      } else {
+        setFormError(response?.error || 'Your password wasn’t changed. Try again.');
       }
-    } catch (error: any) {
-      console.error('Password update error:', error);
-      setFormError(error?.message || 'Your password wasn’t changed. Try again.');
+    } catch {
+      setFormError('Your password wasn’t changed. Check your connection and try again.');
     } finally {
       setIsChangingPassword(false);
     }
@@ -129,11 +140,11 @@ const AdminProfile: React.FC = () => {
           </dl>
         </SectionCard>
 
-        <SectionCard title="Change password" description="Use at least 6 characters.">
+        <SectionCard title="Change password" description="At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.">
           <form onSubmit={handlePasswordChange} className="space-y-4">
             {passwordField('currentPassword', 'Current password', 'current', 'current-password')}
-            {passwordField('newPassword', 'New password', 'new', 'new-password', 6)}
-            {passwordField('confirmPassword', 'Confirm new password', 'confirm', 'new-password', 6)}
+            {passwordField('newPassword', 'New password', 'new', 'new-password', 12)}
+            {passwordField('confirmPassword', 'Confirm new password', 'confirm', 'new-password', 12)}
 
             {formError && (
               <p role="alert" className="rounded-lg bg-[#fef3f2] p-3 text-sm text-[#b42318]">

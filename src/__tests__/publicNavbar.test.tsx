@@ -86,7 +86,7 @@ describe('footer', () => {
   it('shows the real contacts and the same section links', () => {
     renderAt('/', <Footer />);
     expect(screen.getByRole('link', { name: '+234 811 793 5563' })).toHaveAttribute('href', 'tel:+2348117935563');
-    expect(screen.getByRole('link', { name: '+234 807 728 4631' })).toHaveAttribute('href', 'tel:+2348077284631');
+    expect(screen.getByRole('link', { name: '0201 448 9560' })).toHaveAttribute('href', 'tel:+2342014489560');
     expect(screen.getByRole('link', { name: 'nemsupport@nem-insurance.com' })).toHaveAttribute('href', 'mailto:nemsupport@nem-insurance.com');
     expect(screen.getByText('199 Ikorodu Road, Obanikoro, Lagos')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Make a claim' })).toHaveAttribute('href', '/#claims');

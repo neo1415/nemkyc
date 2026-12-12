@@ -23,7 +23,7 @@ import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { otherAnswerKeys } from './otherAnswers';
 import { sendDecisionEmail } from '../../services/emailService';
-import { downloadSubmissionDocument } from '../../services/secureDocumentService';
+import { downloadClaimDocument, downloadSubmissionDocument } from '../../services/secureDocumentService';
 import CorporateKYCViewer from './CorporateKYCViewer';
 import CorporateNFIUViewer from './CorporateNFIUViewer';
 import IndividualKYCViewer from './IndividualKYCViewer';
@@ -59,6 +59,12 @@ const FormViewer: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const openClaimDocument = (key: string, label: string) => {
+    if (!collection || !id) return;
+    downloadClaimDocument(collection, id, key, label).catch(() =>
+      toast({ title: 'The document didn’t download', description: 'Try again. If it keeps failing, the file may be missing.', variant: 'destructive' }),
+    );
+  };
   const [formData, setFormData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [loadState, setLoadState] = useState<'ok' | 'not-found' | 'error' | 'no-access'>('ok');
@@ -973,7 +979,7 @@ const FormViewer: React.FC = () => {
                   {document.label}{document.required ? ' (required)' : ''} —{' '}
                   {document.receivedAt ? `received ${formatMillis(document.receivedAt)}` : 'awaiting customer'}
                   {document.url && (
-                    <> · <a href={document.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">open</a></>
+                    <> · <button type="button" onClick={() => openClaimDocument(document.key, document.label)} className="font-medium text-primary underline-offset-2 hover:underline">Download</button></>
                   )}
                 </li>
               ))}
@@ -1007,7 +1013,7 @@ const FormViewer: React.FC = () => {
                   )}
                   {offer.queryReason && <p className="text-[#b54708]">Customer query: {offer.queryReason}</p>}
                   {offer.dvUrl && (
-                    <p><a href={offer.dvUrl} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">Discharge voucher</a></p>
+                    <p><button type="button" onClick={() => openClaimDocument(`dv-${offer.version}`, 'Discharge voucher')} className="font-medium text-primary underline-offset-2 hover:underline">Download discharge voucher</button></p>
                   )}
                 </div>
               ))}
@@ -1085,6 +1091,8 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <IndividualNFIUViewer
           data={formData}
+          collection={collection}
+          submissionId={id}
           onClose={() => navigate(-1)}
         />
       </div>
@@ -1098,6 +1106,8 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <IndividualCDDViewer
           data={formData}
+          collection={collection}
+          submissionId={id}
           onClose={() => navigate(-1)}
         />
       </div>
@@ -1111,6 +1121,8 @@ const FormViewer: React.FC = () => {
         {reviewAlert}
         <BrokersCDDViewer
           data={formData}
+          collection={collection}
+          submissionId={id}
         />
       </div>
     );

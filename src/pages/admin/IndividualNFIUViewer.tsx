@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,10 +11,14 @@ import html2canvas from 'html2canvas';
 
 interface IndividualNFIUViewerProps {
   data: any;
+  /** Where the submission is stored, so its documents can be downloaded securely. */
+  collection?: string;
+  submissionId?: string;
   onClose: () => void;
 }
 
-const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClose }) => {
+const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClose, collection, submissionId }) => {
+  const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
     if (!value || value === '' || value === null || value === undefined) {
@@ -245,8 +250,8 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
           </CardHeader>
           <CardContent className="space-y-4">
             <DocumentList>
-              <DocumentRow name="NIN Document" available={Boolean(data.identityDocument)} href={data.identityDocument} actionLabel="Open" />
-              <DocumentRow name="Additional Identification Document" available={Boolean(data.identification)} href={data.identification} actionLabel="Open" />
+              <DocumentRow name="NIN Document" available={Boolean(data.identityDocument)} onDownload={() => openDocument(['identityDocument'], "NIN Document")} />
+              <DocumentRow name="Additional Identification Document" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Additional Identification Document")} />
             </DocumentList>
           </CardContent>
         </Card>

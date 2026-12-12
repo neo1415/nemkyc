@@ -28,8 +28,8 @@ const Footer = () => {
             <dd><a href={CONTACTS.claimsPhone.href} className={`${link} font-semibold`}>{CONTACTS.claimsPhone.label}</a></dd>
           </div>
           <div>
-            <dt className="text-white/60">Underwriting</dt>
-            <dd><a href={CONTACTS.underwritingPhone.href} className={`${link} font-semibold`}>{CONTACTS.underwritingPhone.label}</a></dd>
+            <dt className="text-white/60">Head office</dt>
+            <dd><a href={CONTACTS.frontDeskPhone.href} className={`${link} font-semibold`}>{CONTACTS.frontDeskPhone.label}</a></dd>
           </div>
           <div>
             <dt className="text-white/60">Email</dt>

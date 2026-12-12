@@ -629,7 +629,7 @@ function App() {
           } />
           
               <Route path="admin/events-log" element={
-                <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
+                <RoleProtectedRoute allowedRoles={rolesFor('events')}>
                   <EventsLogPage />
                 </RoleProtectedRoute>
               } />

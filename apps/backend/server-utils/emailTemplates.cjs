@@ -19,7 +19,7 @@ const { escapeHtml, formatWatDate, renderEmail } = require('./emailLayout.cjs');
 const SUPPORT_EMAIL = 'nemsupport@nem-insurance.com';
 const KYC_EMAIL = 'kyc@nem-insurance.com';
 const CLAIMS_LINE = '+234 811 793 5563';
-const SUPPORT_PHONE = '0201-4489570-2';
+const SUPPORT_PHONE = '0201 448 9560';
 
 const clean = (value) => String(value === null || value === undefined ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
 const firstOr = (value, fallback) => clean(value) || fallback;
