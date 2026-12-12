@@ -37,7 +37,8 @@ const companies = {
   entries: [{ id: 'e2', listId: 'L2', data: { 'Company Name': 'Delta Ltd', Email: 'd@example.com', 'RC Number': '123' }, email: 'd@example.com', status: 'pending', verificationType: 'CAC' }],
 };
 
-const serve = (body: typeof people) => vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+type ListFixture = { list: Record<string, unknown>; entries: Array<Record<string, unknown> & { id: string }> };
+const serve = (body: ListFixture) => vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
   ok: true, status: 200,
   json: async () => (String(url).includes('/entries') ? { entries: body.entries, total: body.entries.length } : { list: body.list }),
 })));
