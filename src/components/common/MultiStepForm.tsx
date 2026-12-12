@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { useFormDraftView } from '@/hooks/useFormDraft';
 import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
+import { plainErrorMessage, stepRendersField } from './multiStepFormHelpers';
 
 interface Step {
   id: string;
@@ -57,47 +58,82 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     headingRef.current?.scrollIntoView?.({ block: 'start' });
   }, [currentStep]);
 
-  const describeValidationErrors = (errors: Record<string, any>) => {
-    const messages: string[] = [];
+  /**
+   * Every error with its field path, e.g. ['directors.0.firstName', {message, type}].
+   */
+  const flattenErrors = (errors: Record<string, any>, prefix = ''): Array<[string, any]> => {
+    const out: Array<[string, any]> = [];
+    Object.entries(errors || {}).forEach(([key, value]) => {
+      if (!value || typeof value !== 'object' || key === 'ref') return;
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (typeof value.message === 'string') out.push([path, value]);
+      else out.push(...flattenErrors(value, path));
+    });
+    return out;
+  };
 
-    const visit = (value: any) => {
-      if (!value || messages.length >= 3) return;
-      if (typeof value.message === 'string') {
-        messages.push(value.message);
-        return;
+  /**
+   * Some schema rules have no message of their own, so yup writes one with the field's code name
+   * ("policeEscort must be one of the following values: yes, no"). Swap those for plain English,
+   * both in the toast and next to the field.
+   */
+  const tidyErrorMessages = (errors: Record<string, any>) => {
+    flattenErrors(errors).forEach(([path, error]) => {
+      const plain = plainErrorMessage(error.message, path);
+      if (plain !== error.message) {
+        formMethods.setError(path, { type: error.type || 'validate', message: plain });
       }
-      if (typeof value === 'object') Object.values(value).forEach(visit);
-    };
+    });
+  };
 
-    visit(errors);
+  const describeValidationErrors = (errors: Record<string, any>) => {
+    const messages = flattenErrors(errors)
+      .map(([path, error]) => plainErrorMessage(error.message, path))
+      .filter((message, index, all) => message && all.indexOf(message) === index)
+      .slice(0, 3);
     return messages.length > 0
       ? messages.join(' ')
       : 'Please complete the highlighted required fields before continuing.';
   };
 
   const showValidationErrors = (errors = formMethods.formState.errors) => {
+    tidyErrorMessages(errors);
     toast({
       title: 'Please review the form',
       description: describeValidationErrors(errors),
       variant: 'destructive'
     });
 
+    // Wait a frame so a step we just moved to has rendered its fields and their messages.
     window.setTimeout(() => {
       const firstInvalidField = document.querySelector<HTMLElement>(
         '[aria-invalid="true"], [data-invalid="true"], .text-destructive'
       );
-      firstInvalidField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      firstInvalidField?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       if ('focus' in (firstInvalidField || {})) firstInvalidField?.focus();
-    }, 0);
+    }, 50);
   };
 
-  /** The first step whose fields include one with an error, or -1 if the mappings do not say. */
+  /** The fields a step checks: mappings may be keyed by step number or by step id. */
+  const fieldsForStep = (index: number): string[] => {
+    if (!stepFieldMappings) return [];
+    const mappings = stepFieldMappings as Record<string, string[]>;
+    return mappings[String(index)] || mappings[steps[index]?.id ?? ''] || [];
+  };
+
+  /**
+   * The first step with an error: from the step field lists, or else the step whose questions
+   * render the field. -1 if neither says.
+   */
   const firstStepWithError = (errors: Record<string, unknown>) => {
-    if (!stepFieldMappings) return -1;
-    const mappings = stepFieldMappings as Record<number, string[]>;
-    return steps.findIndex((_, index) =>
-      (mappings[index] || []).some(field => field.split('.')[0] in errors)
+    const paths = flattenErrors(errors as Record<string, any>).map(([path]) => path);
+    const mapped = steps.findIndex((_, index) =>
+      fieldsForStep(index).some(field => paths.some(path =>
+        path === field || path.startsWith(`${field}.`) || field.startsWith(`${path}.`)
+      ))
     );
+    if (mapped >= 0) return mapped;
+    return steps.findIndex(step => paths.some(path => stepRendersField(step.component, path)));
   };
 
   const goToStep = (step: number) => {
@@ -106,8 +142,20 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   };
 
   const nextStep = async () => {
-    // Use custom validation function if provided
+    const currentStepFields = fieldsForStep(currentStep);
+
+    // The step's own fields first, against the form's schema, so a wrong answer is stopped on the
+    // step where it was given and not only at the final Submit.
+    if (currentStepFields.length > 0) {
+      const isValid = await formMethods.trigger(currentStepFields);
+      if (!isValid) {
+        showValidationErrors();
+        return;
+      }
+    }
+
     if (validateStep) {
+      // Then any extra check the form adds (uploads, live identity checks, and so on).
       const currentStepId = steps[currentStep]?.id;
       if (currentStepId) {
         const isValid = await validateStep(currentStepId);
@@ -116,19 +164,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
           return;
         }
       }
-    } else if (stepFieldMappings) {
-      // If step field mappings are provided, validate only current step fields
-      const currentStepFields = (stepFieldMappings as Record<number, string[]>)[currentStep] || [];
-
-      if (currentStepFields.length > 0) {
-        const isValid = await formMethods.trigger(currentStepFields);
-
-        if (!isValid) {
-          showValidationErrors();
-          return;
-        }
-      }
-    } else {
+    } else if (!stepFieldMappings) {
       // Fallback: validate all fields if no step mappings provided
       const isValid = await formMethods.trigger();
 

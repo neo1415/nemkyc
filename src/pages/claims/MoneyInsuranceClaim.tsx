@@ -25,7 +25,7 @@ import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
 
 // Money Insurance Claim Schema
-const moneyInsuranceSchema = yup.object().shape({
+export const moneyInsuranceSchema = yup.object().shape({
   // Policy Details
   policyNumber: yup.string().required('Policy number is required'),
   periodOfCoverFrom: createFromDateValidation(),
@@ -41,7 +41,7 @@ const moneyInsuranceSchema = yup.object().shape({
   lossDate: createFromDateValidation(),
   lossTime: yup.string().required('Loss time is required'),
   lossLocation: yup.string().required('Loss location is required'),
-  moneyLocation: yup.string().oneOf(['transit', 'safe']).required('Money location is required'),
+  moneyLocation: yup.string().oneOf(['transit', 'safe'], 'Money location is required').required('Money location is required'),
 
   // Discoverer Details
   discovererName: yup.string().required('Name of person who discovered loss is required'),
@@ -57,9 +57,13 @@ const moneyInsuranceSchema = yup.object().shape({
   }),
 
   // Transit Details (only required when moneyLocation is 'transit')
-  policeEscort: yup.string().oneOf(['yes', 'no']).when('moneyLocation', {
+  // Only asked (and only checked) when the money was in transit. The empty
+  // default must stay valid otherwise, so oneOf lives inside `then`.
+  policeEscort: yup.string().when('moneyLocation', {
     is: 'transit',
-    then: (schema) => schema.required('Police escort information is required'),
+    then: (schema) => schema
+      .required('Police escort information is required')
+      .oneOf(['yes', 'no'], 'Police escort information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
   amountAtStart: yup.number().min(0, 'Amount must be positive').when('moneyLocation', {
@@ -72,9 +76,11 @@ const moneyInsuranceSchema = yup.object().shape({
     then: (schema) => schema.required('Disbursements information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
-  doubtIntegrity: yup.string().oneOf(['yes', 'no']).when('moneyLocation', {
+  doubtIntegrity: yup.string().when('moneyLocation', {
     is: 'transit',
-    then: (schema) => schema.required('Integrity information is required'),
+    then: (schema) => schema
+      .required('Integrity information is required')
+      .oneOf(['yes', 'no'], 'Integrity information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
   integrityExplanation: yup.string().when(['doubtIntegrity', 'moneyLocation'], {
@@ -103,13 +109,13 @@ const moneyInsuranceSchema = yup.object().shape({
 
   // General Details
   howItHappened: yup.string().required('How it happened is required'),
-  policeNotified: yup.string().oneOf(['yes', 'no']).required('Police notification status is required'),
+  policeNotified: yup.string().oneOf(['yes', 'no'], 'Police notification status is required').required('Police notification status is required'),
   policeStation: yup.string().when('policeNotified', {
     is: 'yes',
     then: (schema) => schema.required('Police station details required'),
     otherwise: (schema) => schema.notRequired()
   }),
-  previousLoss: yup.string().oneOf(['yes', 'no']).required('Previous loss status is required'),
+  previousLoss: yup.string().oneOf(['yes', 'no'], 'Previous loss status is required').required('Previous loss status is required'),
   lossAmount: yup.number().min(0, 'Loss amount must be positive').required('Loss amount is required'),
   lossDescription: yup.string().required('Loss description is required'),
 
@@ -477,7 +483,7 @@ const MoneyInsuranceClaim: React.FC = () => {
   const stepFieldMappings: Record<number, string[]> = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'],
     1: ['companyName', 'address', 'phone', 'email'],
-    2: [], // Custom validation for merged section
+    2: ['lossDate', 'lossTime', 'lossLocation', 'moneyLocation', 'discovererName', 'discovererPosition', 'discovererSalary', 'policeEscort', 'amountAtStart', 'disbursements', 'doubtIntegrity', 'integrityExplanation', 'safeType', 'keyholders'], // Custom validation for merged section
     3: ['howItHappened', 'policeNotified', 'policeStation', 'previousLoss', 'lossAmount', 'lossDescription'],
     4: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };

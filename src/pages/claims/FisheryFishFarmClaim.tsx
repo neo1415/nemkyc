@@ -232,8 +232,8 @@ const FisheryFishFarmClaim: React.FC = () => {
   // Step field mappings for validation
   const stepFieldMappings = {
     0: ['policyNumber', 'nameOfInsured', 'farmNameAndAddress', 'phoneNumber', 'dateOfLoss'],
-    1: ['typeOfLoss'],
-    2: ['claimEstimate'],
+    1: ['typeOfLoss', 'dateAndPeriodLossOccurred', 'causeOfDeath', 'diseaseSpecification', 'otherCauseExplanation', 'vetOrFishExpertDetails'],
+    2: ['claimEstimate', 'previousLossParticulars', 'contactDetailsAtLossPremises'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

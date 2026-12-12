@@ -446,7 +446,7 @@ const BurglaryClaimForm: React.FC = () => {
   // Step field mappings for validation
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'],
-    1: ['nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
+    1: ['nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email', 'companyName'],
     2: ['premisesAddress', 'premisesTelephone', 'dateOfTheft', 'timeOfTheft', 'howEntryEffected', 'roomsEntered', 'premisesOccupied', 'lastOccupiedDate', 'suspicions', 'suspicionName', 'policeInformed', 'policeDate', 'policeStation', 'soleOwner', 'ownerDetails', 'otherInsurance', 'otherInsurerDetails', 'totalContentsValue', 'sumInsuredFirePolicy', 'fireInsurerName', 'fireInsurerAddress', 'previousLoss', 'previousLossDetails'],
     3: ['propertyItems'],
     4: ['agreeToDataPrivacy', 'declarationTrue', 'signature']

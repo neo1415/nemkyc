@@ -371,7 +371,7 @@ const GroupPersonalAccidentClaim: React.FC = () => {
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'companyName', 'address', 'phone', 'email'],
     1: ['accidentDate', 'accidentTime', 'accidentPlace', 'incidentDescription', 'particularsOfInjuries'],
-    2: ['witnesses', 'doctorName', 'doctorAddress', 'totalIncapacityFrom', 'totalIncapacityTo', 'partialIncapacityFrom', 'partialIncapacityTo', 'otherInsurerName', 'otherInsurerAddress', 'otherPolicyNumber', 'witnessName', 'witnessAddress'],
+    2: ['witnesses', 'doctorName', 'doctorAddress', 'totalIncapacityFrom', 'totalIncapacityTo', 'partialIncapacityFrom', 'partialIncapacityTo', 'otherInsurerName', 'otherInsurerAddress', 'otherPolicyNumber', 'witnessName', 'witnessAddress', 'isUsualDoctor'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

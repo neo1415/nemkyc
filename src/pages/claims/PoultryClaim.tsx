@@ -223,8 +223,8 @@ const PoultryClaim: React.FC = () => {
   // Step field mappings for validation
   const stepFieldMappings = {
     0: ['policyNumber', 'nameOfInsured', 'farmNameAndAddress', 'phoneNumber', 'lossDateFrom', 'lossDateTo'],
-    1: ['causeOfDeath'],
-    2: ['vetSurgeonDetails', 'numberOfBirdsDied', 'ageOfBirdsAtMortality', 'claimEstimate'],
+    1: ['causeOfDeath', 'diseaseSpecification', 'otherCauseExplanation'],
+    2: ['vetSurgeonDetails', 'numberOfBirdsDied', 'ageOfBirdsAtMortality', 'claimEstimate', 'previousLossParticulars', 'contactDetailsAtLossPremises'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 

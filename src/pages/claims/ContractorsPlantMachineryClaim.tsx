@@ -456,10 +456,10 @@ const ContractorsPlantMachineryClaim: React.FC = () => {
 
   // Step field mappings for validation
   const stepFieldMappings = {
-    0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
+    0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'nameOfInsured', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email', 'companyName'],
     1: ['plantMachineryItems'],
-    2: ['dateOfLoss', 'timeOfLoss', 'whereDidLossOccur', 'partsDamaged', 'whereCanBeInspected', 'fullAccountCircumstances'],
-    3: ['policeInformed', 'policeStation', 'isSoleOwner', 'ownershipDetails', 'hasOtherInsurance', 'otherInsuranceDetails', 'thirdPartyInvolved', 'thirdPartyName', 'thirdPartyAddress', 'thirdPartyInsurer'],
+    2: ['dateOfLoss', 'timeOfLoss', 'whereDidLossOccur', 'partsDamaged', 'whereCanBeInspected', 'fullAccountCircumstances', 'lastSeenIntact', 'suspicionInformation'],
+    3: ['policeInformed', 'policeStation', 'isSoleOwner', 'ownershipDetails', 'hasOtherInsurance', 'otherInsuranceDetails', 'thirdPartyInvolved', 'thirdPartyName', 'thirdPartyAddress', 'thirdPartyInsurer', 'otherRecoveryActions'],
     4: ['agreeToDataPrivacy', 'signature']
   };
 

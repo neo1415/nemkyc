@@ -282,7 +282,7 @@ const SmartGenerationZProtectionClaim: React.FC = () => {
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'], // Section 1: Policy Information
     1: ['nameOfInsured', 'address', 'phone', 'email'], // Section 2: Insured Details
-    2: ['accidentDate', 'accidentTime', 'accidentLocation', 'accidentDescription'], // Section 3: Details of Loss
+    2: ['accidentDate', 'accidentTime', 'accidentLocation', 'accidentDescription', 'injuryDescription', 'witnesses', 'doctorNameAddress', 'isUsualDoctor', 'totalIncapacityFrom', 'totalIncapacityTo', 'partialIncapacityFrom', 'partialIncapacityTo', 'otherInsurerName', 'otherInsurerAddress', 'otherInsurerPolicyNumber'], // Section 3: Details of Loss
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature'] // Section 4: Data Privacy Policy & Declaration
   };
 

@@ -463,7 +463,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
 
   // Step field mappings for validation - Reduced to 4 steps
   const stepFieldMappings = {
-    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'insuredName', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
+    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'insuredName', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email', 'companyName'],
     1: ['claimantName', 'claimantAddress', 'claimNature', 'firstAwareDate', 'claimMadeDate', 'intimationMode', 'oralDetails', 'amountClaimed'],
     2: ['retainerDetails', 'contractInWriting', 'contractDetails', 'workPerformedFrom', 'workPerformedTo', 'workPerformerName', 'workPerformerTitle', 'workPerformerDuties', 'workPerformerContact', 'responseComments', 'quantumComments', 'estimatedLiability', 'additionalInfo', 'additionalDetails', 'solicitorInstructed', 'solicitorName', 'solicitorAddress', 'solicitorCompany', 'solicitorRates'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']

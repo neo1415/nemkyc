@@ -520,7 +520,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
 
   // Step field mappings for validation (same approach as working Burglary form)
   const stepFieldMappings = {
-    0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'name', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
+    0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'name', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email', 'companyName'],
     1: ['premisesAddress', 'premisesPhone', 'dateOfOccurrence', 'timeOfOccurrence', 'incidentDescription', 'causeOfFire', 'premisesUsedAsPerPolicy', 'premisesUsageDetails', 'purposeOfPremises', 'unallowedRiskIntroduced', 'unallowedRiskDetails', 'measuresWhenFireDiscovered'],
     2: ['soleOwner', 'otherOwnersName', 'otherOwnersAddress', 'hasOtherInsurance', 'otherInsuranceName', 'otherInsuranceAddress', 'premisesContentsValue', 'hasPreviousClaim', 'previousClaimDate', 'previousClaimAmount', 'itemsLost'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']

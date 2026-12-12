@@ -394,32 +394,10 @@ const BrokersCDD: React.FC = () => {
 
   // Step field mappings for validation
   const stepFieldMappings = {
-    0: ['companyName', 'companyAddress', 'city', 'state', 'country', 'emailAddress', 'website', 'incorporationNumber', 'registrationNumber', 'incorporationState', 'companyLegalForm', 'dateOfIncorporationRegistration', 'natureOfBusiness', 'taxIdentificationNumber', 'telephoneNumber'],
-    1: fields.flatMap((_, index) => [
-      `directors.${index}.title`,
-      `directors.${index}.gender`,
-      `directors.${index}.firstName`,
-      `directors.${index}.middleName`,
-      `directors.${index}.lastName`,
-      `directors.${index}.dob`,
-      `directors.${index}.placeOfBirth`,
-      `directors.${index}.nationality`,
-      `directors.${index}.residenceCountry`,
-      `directors.${index}.occupation`,
-      `directors.${index}.email`,
-      `directors.${index}.phoneNumber`,
-      `directors.${index}.BVNNumber`,
-      `directors.${index}.NINNumber`,
-      `directors.${index}.employersName`,
-      `directors.${index}.address`,
-      `directors.${index}.idType`,
-      `directors.${index}.idNumber`,
-      `directors.${index}.issuedBy`,
-      `directors.${index}.issuedDate`,
-      `directors.${index}.expiryDate`,
-      `directors.${index}.sourceOfIncome`
-    ]),
-    2: ['localBankName', 'bankBranch', 'currentAccountNumber', 'accountOpeningDate', 'Incorporation', 'identification'],
+    0: ['companyName', 'companyAddress', 'city', 'state', 'country', 'emailAddress', 'website', 'incorporationNumber', 'registrationNumber', 'incorporationState', 'companyLegalForm', 'dateOfIncorporationRegistration', 'natureOfBusiness', 'taxIdentificationNumber', 'telephoneNumber', 'companyLegalFormOther'],
+    // The whole list, so every director's answers (and the list itself) are checked here.
+    1: ['directors'],
+    2: ['localBankName', 'bankBranch', 'currentAccountNumber', 'accountOpeningDate', 'Incorporation', 'identification', 'domAccountNumber2', 'foreignBankName2', 'bankBranchName2', 'currency', 'accountOpeningDate2', 'identification2', 'NAICOMForm'],
     3: ['agreeToDataPrivacy', 'signature']
   };
 
