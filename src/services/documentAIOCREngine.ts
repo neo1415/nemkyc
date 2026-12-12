@@ -37,14 +37,36 @@ interface DocumentAIResponse {
 }
 
 /** A Document AI failure that is worth retrying and, if it persists, never blocks a submission. */
-export class DocumentAITransientError extends Error {
+/**
+ * The document service itself could not answer (not configured, down, busy, refused us, timed
+ * out, or the network failed). Says nothing about the customer's document.
+ */
+export class DocumentAIServiceError extends Error {
   readonly status: number;
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'DocumentAITransientError';
+    this.name = 'DocumentAIServiceError';
     this.status = status;
   }
 }
+
+/** A service failure worth retrying: 5xx, timeouts and network failures. */
+export class DocumentAITransientError extends DocumentAIServiceError {
+  constructor(message: string, status: number) {
+    super(message, status);
+    this.name = 'DocumentAITransientError';
+  }
+}
+
+/** True when the failure was the service's, not the document's (the retry helper wraps errors in `details`). */
+export const isDocumentServiceFailure = (error: unknown): boolean => {
+  let current: unknown = error;
+  for (let depth = 0; current && depth < 4; depth++) {
+    if (current instanceof DocumentAIServiceError) return true;
+    current = (current as { details?: unknown }).details;
+  }
+  return false;
+};
 
 export class DocumentAIOCREngine {
   private rateLimiter: Map<string, number[]> = new Map();
@@ -115,7 +137,8 @@ export class DocumentAIOCREngine {
         success: false,
         data: undefined,
         confidence: 0,
-        error: geminiError.userMessage || geminiError.message || 'Document processing failed. Please contact support.'
+        error: geminiError.userMessage || geminiError.message || 'Document processing failed. Please contact support.',
+        serviceUnavailable: isDocumentServiceFailure(error)
       };
     }
   }
@@ -181,7 +204,8 @@ export class DocumentAIOCREngine {
         success: false,
         data: undefined,
         confidence: 0,
-        error: geminiError.userMessage || geminiError.message || 'Document processing failed. Please contact support.'
+        error: geminiError.userMessage || geminiError.message || 'Document processing failed. Please contact support.',
+        serviceUnavailable: isDocumentServiceFailure(error)
       };
     }
   }
@@ -205,7 +229,7 @@ export class DocumentAIOCREngine {
     } catch (error) {
       const geminiError = error instanceof Error ? GeminiErrorHandler.handleApiError(error) : error as any;
       GeminiErrorHandler.logError(geminiError, { documentId: document.id, fileName: document.metadata.fileName, processingTime: Date.now() - startTime });
-      return { success: false, data: undefined, confidence: 0, error: geminiError.userMessage || geminiError.message || 'NAICOM certificate verification failed.' };
+      return { success: false, data: undefined, confidence: 0, error: geminiError.userMessage || geminiError.message || 'NAICOM certificate verification failed.', serviceUnavailable: isDocumentServiceFailure(error) };
     }
   }
 
@@ -312,6 +336,9 @@ export class DocumentAIOCREngine {
         // A 429 is a limit, not a blip: retrying within the hour only spends more of it.
         if (response.status >= 500) {
           throw new DocumentAITransientError(errorMessage, response.status);
+        }
+        if ([401, 403, 429].includes(response.status)) {
+          throw new DocumentAIServiceError(errorMessage, response.status);
         }
         throw new Error(errorMessage);
       }

@@ -27,7 +27,7 @@ async function upload(error: Record<string, unknown>) {
   const input = container.querySelector('input[type="file"]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(['x'], 'cert.pdf', { type: 'application/pdf' })] } });
   await waitFor(() => expect(onStatusChange).toHaveBeenLastCalledWith(expect.stringMatching(/failed|inconclusive/)), { timeout: 5000 });
-  return { status: onStatusChange.mock.calls.at(-1)?.[0], kept: onFileSelect.mock.calls.length > 0 };
+  return { status: onStatusChange.mock.calls.at(-1)?.[0], kept: onFileSelect.mock.calls.length > 0, text: container.textContent || '' };
 }
 
 describe('a service refusal is not a rejected document', () => {
@@ -39,7 +39,20 @@ describe('a service refusal is not a rejected document', () => {
     ['an outage', { code: 'API_UNAVAILABLE', message: 'API error: 502', retryable: false }],
   ])('%s keeps the file and lets the customer continue', async (_name, error) => {
     const outcome = await upload(error);
-    expect(outcome).toEqual({ status: 'inconclusive', kept: true });
+    expect(outcome).toMatchObject({ status: 'inconclusive', kept: true });
+  });
+
+  it('an outage (503, service not configured) is described neutrally, never as an unreadable document', async () => {
+    const outcome = await upload({ code: 'API_UNAVAILABLE', message: 'Document verification is not configured.', retryable: true });
+    expect(outcome).toMatchObject({ status: 'inconclusive', kept: true });
+    expect(outcome.text).toContain("We couldn't check this document automatically right now. You can still continue; our team will check it.");
+    expect(outcome.text).not.toMatch(/clear and readable|Could not extract text/);
+  });
+
+  it('a document the service really could not read keeps the "clear and readable" advice', async () => {
+    const outcome = await upload({ code: 'OCR_FAILED', message: 'No text found', retryable: false });
+    expect(outcome.status).toBe('failed');
+    expect(outcome.text).toContain('Please ensure the document is clear and readable');
   });
 
   it('a document the service judged wrong still blocks', async () => {

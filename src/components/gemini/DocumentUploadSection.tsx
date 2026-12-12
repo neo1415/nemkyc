@@ -15,6 +15,13 @@ export type DocumentVerificationStatus = 'idle' | 'uploading' | 'processing' | '
 /** Thrown when the processor has definitively rejected the customer's document (their problem to fix). */
 class DefinitiveRejection extends Error {}
 
+/**
+ * Shown when the check could not run on our side (service down or not set up, busy, network):
+ * the customer is not told their document is unreadable, and may continue.
+ */
+export const DOCUMENT_CHECK_UNAVAILABLE_MESSAGE =
+  "We couldn't check this document automatically right now. You can still continue; our team will check it.";
+
 const DEFINITIVE_ERROR_CODES = new Set(['VERIFICATION_FAILED', 'UNSUPPORTED_FORMAT', 'FILE_TOO_LARGE', 'CORRUPTED_FILE', 'INVALID_DOCUMENT_TYPE']);
 // Problems on our side (limits, outages, timeouts, unknown failures). These never reject the
 // customer's document, even when the processor marks them not retryable: a 429 from the backend's
@@ -384,9 +391,14 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
         const errorCode: string | undefined = typeof rawError === 'object' && rawError ? rawError.code : undefined;
         const rawMessage: string = typeof rawError === 'string' ? rawError : rawError?.message || '';
         let errorMessage = rawMessage || 'Document processing failed';
-        const definitive = (errorCode ? DEFINITIVE_ERROR_CODES.has(errorCode) : false)
-          || (rawError?.retryable === false && Boolean(errorCode) && !SERVICE_ERROR_CODES.has(errorCode as string))
-          || isClientSideRejection(rawMessage);
+        const serviceProblem = Boolean(errorCode && SERVICE_ERROR_CODES.has(errorCode));
+        const definitive = !serviceProblem && (
+          (errorCode ? DEFINITIVE_ERROR_CODES.has(errorCode) : false)
+          || (rawError?.retryable === false && Boolean(errorCode))
+          || isClientSideRejection(rawMessage)
+        );
+        // An outage, a limit or an unknown failure on our side: never blame the document.
+        if (!definitive) throw new Error(DOCUMENT_CHECK_UNAVAILABLE_MESSAGE);
         
         // Provide user-friendly error messages
         if (result.error?.code === 'OCR_FAILED') {
@@ -443,12 +455,13 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
         onStatusChange?.('failed');
         return;
       }
-      // Anything else is our problem, not the customer's: keep the file and let them continue.
+      // Anything else is our problem, not the customer's (5xx, network, timeouts, limits): keep the
+      // file, let them continue, and say so in neutral words.
       setUploadState({
         status: 'inconclusive',
         file,
         progress: 100,
-        error: `${errorMessage} You can continue; our team will check this document manually.`
+        error: DOCUMENT_CHECK_UNAVAILABLE_MESSAGE
       });
       onStatusChange?.('inconclusive');
       onFileSelect?.(file);

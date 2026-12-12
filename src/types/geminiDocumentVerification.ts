@@ -180,6 +180,8 @@ export interface CACExtractionResult {
   data?: CACData;
   confidence: number;
   error?: string;
+  /** True when the document service could not answer (outage, not configured, network): not the document's fault. */
+  serviceUnavailable?: boolean;
 }
 
 export interface IndividualExtractionResult {
@@ -187,6 +189,8 @@ export interface IndividualExtractionResult {
   data?: IndividualData;
   confidence: number;
   error?: string;
+  /** True when the document service could not answer (outage, not configured, network): not the document's fault. */
+  serviceUnavailable?: boolean;
 }
 
 // Verification Results
