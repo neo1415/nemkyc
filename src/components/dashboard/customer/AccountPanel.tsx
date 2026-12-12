@@ -1,50 +1,68 @@
 import { useState, type FormEvent } from 'react';
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, type User as FirebaseUser } from 'firebase/auth';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { formatDate } from '@/formEngine';
+import { changePassword, type ChangePasswordResponse } from '@/services/userManagementService';
+import { validatePasswordStrength } from '@/utils/passwordValidation';
+import { PasswordRules } from '@/components/auth/AuthFields';
 
 type AccountUser = { name?: string; email: string; phone?: string | null; createdAt?: Date; notificationPreference?: string };
 
-const MIN_PASSWORD = 6;
+/** The same rule as sign-up and the server: 12+ characters, upper, lower, number and symbol. */
+const PASSWORD_RULE_TEXT = 'At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.';
 
 const field = 'mt-1.5 h-12 w-full rounded-xl border border-[#d9cfcb] bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20';
 
-function friendlyError(code: string | undefined): string {
-  switch (code) {
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-    case 'auth/invalid-login-credentials':
+function friendlyError(response: ChangePasswordResponse | undefined): string {
+  switch (response?.code) {
+    case 'CURRENT_PASSWORD_WRONG':
       return 'Your current password is not right. Please try again.';
-    case 'auth/too-many-requests':
+    case 'TOO_MANY_ATTEMPTS':
       return 'Too many attempts. Please wait a few minutes and try again.';
-    case 'auth/weak-password':
-      return `Choose a stronger password of at least ${MIN_PASSWORD} characters.`;
-    case 'auth/requires-recent-login':
-      return 'For your security, please sign out, sign in again, and then change your password.';
+    case 'WEAK_PASSWORD':
+      return `Choose a stronger password. ${PASSWORD_RULE_TEXT}`;
+    case 'PASSWORD_SAME_AS_CURRENT':
+      return 'Choose a new password that is different from your current one.';
     default:
-      return "We couldn't change your password. Please try again.";
+      return response?.error || "We couldn't change your password. Please try again.";
   }
 }
 
 /** Profile details and password change for a signed-in customer. */
-export default function AccountPanel({ user, firebaseUser }: { user: AccountUser; firebaseUser: FirebaseUser | null }) {
+export default function AccountPanel({ user }: { user: AccountUser; firebaseUser?: FirebaseUser | null }) {
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [state, setState] = useState<{ busy: boolean; error: string | null; done: boolean }>({ busy: false, error: null, done: false });
 
+  const strength = validatePasswordStrength(form.next);
   const mismatch = form.confirm.length > 0 && form.next !== form.confirm;
-  const tooShort = form.next.length > 0 && form.next.length < MIN_PASSWORD;
+  const tooWeak = form.next.length > 0 && !strength.valid;
+  const rules = [
+    { key: 'length', label: 'At least 12 characters', valid: strength.requirements.hasMinLength },
+    { key: 'upper', label: 'One upper-case letter (A-Z)', valid: strength.requirements.hasUppercase },
+    { key: 'lower', label: 'One lower-case letter (a-z)', valid: strength.requirements.hasLowercase },
+    { key: 'number', label: 'One number (0-9)', valid: strength.requirements.hasNumber },
+    { key: 'symbol', label: 'One symbol, such as ! @ # or ?', valid: strength.requirements.hasSpecialChar },
+  ];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!firebaseUser || mismatch || tooShort || !form.current || !form.next) return;
+    if (mismatch || tooWeak || !form.current || !form.next) return;
+    if (form.next === form.current) {
+      setState({ busy: false, error: 'Choose a new password that is different from your current one.', done: false });
+      return;
+    }
     setState({ busy: true, error: null, done: false });
     try {
-      // Firebase refuses a password change without a recent sign-in, so confirm the current one first.
-      await reauthenticateWithCredential(firebaseUser, EmailAuthProvider.credential(user.email, form.current));
-      await updatePassword(firebaseUser, form.next);
-      setForm({ current: '', next: '', confirm: '' });
-      setState({ busy: false, error: null, done: true });
-    } catch (err) {
-      setState({ busy: false, error: friendlyError((err as { code?: string }).code), done: false });
+      // The server checks the current password, applies the same strength rule as sign-up, and
+      // signs out the account's other devices.
+      const response = await changePassword({ currentPassword: form.current, newPassword: form.next });
+      if (response?.success) {
+        setForm({ current: '', next: '', confirm: '' });
+        setState({ busy: false, error: null, done: true });
+      } else {
+        setState({ busy: false, error: friendlyError(response), done: false });
+      }
+    } catch {
+      setState({ busy: false, error: "We couldn't change your password. Check your connection and try again.", done: false });
     }
   };
 
@@ -81,13 +99,14 @@ export default function AccountPanel({ user, firebaseUser }: { user: AccountUser
           </label>
           <label className="text-[15px] font-medium">
             New password
-            <input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD} value={form.next}
-              aria-invalid={tooShort || undefined} aria-describedby="new-password-hint"
+            <input type="password" autoComplete="new-password" required minLength={12} value={form.next}
+              aria-invalid={tooWeak || undefined} aria-describedby={tooWeak ? 'new-password-hint password-rules' : 'new-password-hint'}
               onChange={e => setForm(f => ({ ...f, next: e.target.value }))} className={field} />
-            <span id="new-password-hint" className={`mt-1.5 block text-sm font-normal ${tooShort ? 'text-destructive' : 'text-[#5b5150]'}`}>
-              At least {MIN_PASSWORD} characters. A short sentence is easy to remember and hard to guess.
+            <span id="new-password-hint" className="mt-1.5 block text-sm font-normal text-[#5b5150]">
+              {PASSWORD_RULE_TEXT}
             </span>
           </label>
+          {tooWeak && <div className="-mt-3"><PasswordRules rules={rules} /></div>}
           <label className="text-[15px] font-medium">
             Type the new password again
             <input type="password" autoComplete="new-password" required value={form.confirm}
@@ -96,8 +115,8 @@ export default function AccountPanel({ user, firebaseUser }: { user: AccountUser
             {mismatch && <span id="confirm-error" className="mt-1.5 block text-sm font-normal text-destructive">The two passwords don't match.</span>}
           </label>
           {state.error && <p role="alert" className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive">{state.error}</p>}
-          {state.done && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your password has been changed.</p>}
-          <button type="submit" disabled={state.busy || !form.current || !form.next || !form.confirm || mismatch || tooShort}
+          {state.done && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your password has been changed. Other devices have been signed out.</p>}
+          <button type="submit" disabled={state.busy || !form.current || !form.next || !form.confirm || mismatch || tooWeak}
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 font-semibold text-white transition-colors hover:bg-primary/90 disabled:opacity-50">
             {state.busy ? 'Changing password…' : 'Change password'}
           </button>

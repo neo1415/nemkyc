@@ -990,9 +990,12 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
  * 
  * Requirements: 11, 12, 22, 25
  */
+// Passwords are never trimmed: a leading or trailing space is a real character the customer typed,
+// and trimming would silently set a different password from the one they chose.
+const nonEmptyPassword = (value) => typeof value === 'string' && value.length > 0;
 app.post('/api/users/change-password', requireAuth, [
-  body('currentPassword').trim().notEmpty().withMessage('Current password is required'),
-  body('newPassword').trim().notEmpty().withMessage('New password is required')
+  body('currentPassword').custom(nonEmptyPassword).withMessage('Current password is required'),
+  body('newPassword').custom(nonEmptyPassword).withMessage('New password is required')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -1015,7 +1018,7 @@ app.post('/api/users/change-password', requireAuth, [
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: 'New password does not meet requirements',
+        error: 'Your new password needs at least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.',
         code: 'WEAK_PASSWORD',
         details: validation.errors
       });
