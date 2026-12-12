@@ -8,8 +8,9 @@ import type { GridColDef, GridValidRowModel } from '@mui/x-data-grid';
 
 const TICKET_FIELDS = ['ticketId', 'ticketNumber', 'claimNumber'];
 const NAME_FIELDS = [
-  'nameOfInsured', 'insuredName', 'policyHolderName', 'fullName', 'name', 'companyName',
-  'agentsName', 'brokerName', 'nameOfCompany', 'firstName', 'lastName', 'submittedBy', 'email',
+  'nameOfInsured', 'insuredName', 'insured', 'policyHolderName', 'fullName', 'name', 'companyName',
+  'insuredSurname', 'surname', 'agentsName', 'brokerName', 'nameOfCompany', 'claimantName',
+  'firstName', 'lastName', 'insuredFirstName', 'contactPerson', 'submittedBy', 'email',
 ];
 const DATE_FIELDS = ['createdAt', 'submittedAt', 'timestamp', 'dateSubmitted'];
 

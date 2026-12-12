@@ -49,7 +49,7 @@ import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateFormatter';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
 
 interface FormData {
   id: string;
@@ -109,11 +109,18 @@ const AdminIndividualCDDTable: React.FC = () => {
 
   const generateColumns = (data: FormData[]) => {
     const baseColumns: GridColDef[] = [
-            {
+      {
         field: 'timestamp',
-        headerName: 'createdAt',
+        headerName: 'Submitted',
         width: 180,
         renderCell: (params) => formatDisplayDateTime(params.value, 'N/A')
+      },
+      {
+        field: 'status',
+        headerName: 'Status',
+        width: 130,
+        // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+        renderCell: (params) => <RecordStatusPill record={params.row} />,
       },
       {
         field: 'actions',

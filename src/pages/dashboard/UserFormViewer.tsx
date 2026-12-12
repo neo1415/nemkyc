@@ -149,13 +149,13 @@ const UserFormViewer: React.FC = () => {
         setLoadState('not-found');
       }
     } catch (error) {
-      console.error('Error fetching form data:', error);
       // Firestore refuses a document the account may not read: say so rather than "error".
       // A missing id is refused the same way, so ask the server which it is.
       if ((error as { code?: string } | null)?.code === 'permission-denied') {
         setLoadState((await whyUnreadable(collection as string, id as string)) === 'missing' ? 'not-found' : 'no-access');
         return;
       }
+      console.error('Error fetching form data:', error);
       setLoadState('error');
       toast({
         title: 'Error',

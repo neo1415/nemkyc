@@ -42,7 +42,7 @@ import {
 import { db } from '@/firebase/config';
 // CSV export - no PDF library needed
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
@@ -292,6 +292,13 @@ const BrokersCDDTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // All form fields in exact order they appear in the form (using renderCell as per changelog)
     {

@@ -41,7 +41,7 @@ import {
 import { db } from '@/firebase/config';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
-import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 
 // CSV export - no PDF library needed
@@ -321,6 +321,13 @@ const CorporateKYCTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params: any) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // Company Information - in exact form order
     {

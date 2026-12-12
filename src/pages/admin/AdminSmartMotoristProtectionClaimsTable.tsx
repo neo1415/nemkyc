@@ -266,7 +266,7 @@ const AdminSmartMotoristProtectionClaimsTable: React.FC = () => {
       headerName: 'Status',
       width: 200,
       // Claims with a lifecycle block show "Stage · Step"; older claims show their status word.
-      renderCell: (params: any) => <RecordStatusPill record={params.row} />,
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // Policy Information
     {
