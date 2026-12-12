@@ -541,8 +541,16 @@ renderer was added.
 **The flag.** `VITE_FORM_ENGINE_FORMS` (read when Vite builds or starts) is a comma list of form
 ids, e.g. `smart-students-protection-claim,smart-artisan-protection-claim`. A route in `App.tsx`
 shows the engine page only for an id in the list; unset means the old pages. Turn forms on one at
-a time; to go back, remove the id and redeploy. The engine page reads the schema bundled with the
-app, not the Form CMS, so editing these forms in the CMS does not change what customers see yet.
+a time; to go back, remove the id and redeploy. **2026-12-12:** the engine page now draws the
+latest schema published in the Form CMS (`GET /api/form-cms/public/:formId`, `smartEngine/publishedSchema.ts`)
+and falls back to the bundled seed when nothing is published, the request fails or takes over 4 s,
+or the published schema fails lint or would change the stored answer keys. Publishing one of these
+five forms can change wording, order, required/optional and choices, never the answer keys
+(`liveForm.ts` `answerKeyChanges`, enforced on save and publish in `formCmsPolicy.cjs` against the
+bundled seed, copied to `apps/backend/src/lib/liveEngineForms.generated.json` by
+`scripts/build-form-engine-cjs.mjs`). `/api/submit-form` refuses a submission to these forms that
+leaves a question required by the published schema (or the seed) unanswered (presence only). The
+editor says plainly that publishing any other form does not change its customer page.
 
 **What stays the old pages' own.** The engine page uses the same submit hook
 (`useEnhancedFormSubmit`: guest "your details" window, sign-in detour, retry key, ticket), the

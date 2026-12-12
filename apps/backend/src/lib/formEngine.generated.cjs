@@ -7,7 +7,7 @@ function resolveRef(ref, answers, row, context) {
   if (ref in answers) return answers[ref];
   return context ? context[ref] : void 0;
 }
-const isEmpty = (v) => v === void 0 || v === null || v === "" || v === false || Array.isArray(v) && v.length === 0;
+const isEmpty$1 = (v) => v === void 0 || v === null || v === "" || v === false || Array.isArray(v) && v.length === 0;
 function looseEq(a, b) {
   if (a === b) return true;
   if (typeof a === "boolean" && typeof b === "string") return String(a) === b;
@@ -22,9 +22,9 @@ function evalLeaf(c, answers, row, context) {
     case "neq":
       return !looseEq(v, c.value);
     case "truthy":
-      return !isEmpty(v);
+      return !isEmpty$1(v);
     case "falsy":
-      return isEmpty(v);
+      return isEmpty$1(v);
     case "in": {
       const list = Array.isArray(c.value) ? c.value : [c.value];
       if (Array.isArray(v)) return v.some((x) => list.some((l) => looseEq(x, l)));
@@ -534,8 +534,53 @@ function fromStored(schema, doc) {
   }
   return out;
 }
+function answerKeyShape(schema) {
+  const out = {};
+  for (const { field, parent } of allFields(schema)) {
+    if (field.type === "static") continue;
+    out[parent ? `${parent.key}[].${field.key}` : field.key] = field.type;
+  }
+  return out;
+}
+function answerKeyChanges(baseline, next) {
+  const problems = [];
+  for (const prop of ["id", "collection"]) {
+    if (baseline[prop] !== next[prop]) problems.push({ path: prop, message: `The form's ${prop} can't change on a live form (was "${baseline[prop]}").` });
+  }
+  const before = answerKeyShape(baseline);
+  const after = answerKeyShape(next);
+  for (const [path, type] of Object.entries(before)) {
+    if (!(path in after)) problems.push({ path, message: `"${path}" is missing. Saved answers and staff screens use this key, so a live form can't remove or rename it.` });
+    else if (after[path] !== type) problems.push({ path, message: `"${path}" changed from ${type} to ${after[path]}. A live form can't change what kind of answer a question stores.` });
+  }
+  for (const path of Object.keys(after)) {
+    if (!(path in before)) problems.push({ path, message: `"${path}" is a new question. Staff screens and PDFs don't show it yet, so a live form can't add it.` });
+  }
+  return problems;
+}
+const isEmpty = (v) => v === void 0 || v === null || v === "" || v === false || Array.isArray(v) && v.length === 0;
+function missingRequired(schema, answers) {
+  const missing = [];
+  const walk = (fields, values, prefix, row) => {
+    for (const f of fields) {
+      if (f.type === "static") continue;
+      const value = values[f.key];
+      if (isFieldRequired(f, answers, row) && isEmpty(value)) missing.push({ path: prefix + f.key, label: f.label });
+      if (f.children && Array.isArray(value)) {
+        value.forEach((r, i) => {
+          const rowValues = r && typeof r === "object" ? r : {};
+          walk(f.children, rowValues, `${prefix}${f.key}[${i}].`, rowValues);
+        });
+      }
+    }
+  };
+  for (const s of schema.sections) if (isSectionVisible(s, answers)) walk(s.fields, answers, "");
+  return missing;
+}
 exports.LEGACY_PHONE_REGEX = LEGACY_PHONE_REGEX;
 exports.allFields = allFields;
+exports.answerKeyChanges = answerKeyChanges;
+exports.answerKeyShape = answerKeyShape;
 exports.answerSummary = answerSummary;
 exports.checkValue = checkValue;
 exports.conditionRefs = conditionRefs;
@@ -553,6 +598,7 @@ exports.isSectionVisible = isSectionVisible;
 exports.legacyParity = legacyParity;
 exports.lintSchema = lintSchema;
 exports.maskId = maskId;
+exports.missingRequired = missingRequired;
 exports.normaliseOptions = normaliseOptions;
 exports.pruneHidden = pruneHidden;
 exports.resolveDateToken = resolveDateToken;

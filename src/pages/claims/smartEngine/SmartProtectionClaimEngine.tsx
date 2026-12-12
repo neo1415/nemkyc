@@ -1,28 +1,50 @@
 /**
  * The Smart Protection claim forms, drawn by the form engine from their schema instead of five
  * hand-written pages. Shown only for forms listed in VITE_FORM_ENGINE_FORMS (see App.tsx).
+ * The schema is the one last published in the Form CMS, or the bundled one (publishedSchema.ts).
  *
  * Everything around the questions is the old pages' own: the same submit hook (guest details,
  * sign-in detour, ticket, error and success windows), the same draft storage under the same
  * name, and the same payload (legacyValues.ts).
  */
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ErrorModal } from '@/components/common/ErrorModal';
 import { DraftBanner, DraftSavedStatus } from '@/components/common/FormDraftNotice';
 import FormLoadingModal from '@/components/common/FormLoadingModal';
 import SuccessModal from '@/components/common/SuccessModal';
-import type { Answers } from '@/formEngine';
+import { LoadingState } from '@/components/common/States';
+import type { Answers, FormSchema } from '@/formEngine';
 import { FormRenderer } from '@/formEngine/react';
 import { useEnhancedFormSubmit } from '@/hooks/useEnhancedFormSubmit';
 import { useFormDraft, useFormDraftView } from '@/hooks/useFormDraft';
 import { fromDraftValues, toDraftValues, toLegacyFormData } from './legacyValues';
-import { SMART_CLAIM_FORMS, smartClaimSchema, type SmartClaimFormId } from './smartClaimForms';
+import { SMART_CLAIM_FORMS, type SmartClaimFormId } from './smartClaimForms';
+import { loadSmartClaimSchema } from './publishedSchema';
 
 export default function SmartProtectionClaimEngine({ formId }: { formId: SmartClaimFormId }) {
+  const [loaded, setLoaded] = useState<{ formId: SmartClaimFormId; schema: FormSchema } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void loadSmartClaimSchema(formId).then(result => {
+      if (!cancelled) setLoaded({ formId, schema: result.schema });
+    });
+    return () => { cancelled = true; };
+  }, [formId]);
+
+  if (!loaded || loaded.formId !== formId) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+        <LoadingState label="Loading the form…" />
+      </div>
+    );
+  }
+  return <SmartClaimForm key={formId} formId={formId} schema={loaded.schema} />;
+}
+
+function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: FormSchema }) {
   const { formType, draftKey } = SMART_CLAIM_FORMS[formId];
-  const schema = useMemo(() => smartClaimSchema(formId), [formId]);
   // "Smart Students Protection Claim" -> "Smart Students Protection", as the old success text has it.
   const product = formType.replace(/ Claim$/, '');
 

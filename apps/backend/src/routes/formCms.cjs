@@ -67,7 +67,9 @@ module.exports = function register(app, ctx) {
       const f = await load(req.params.formId);
       if (!f || !f.published) return res.status(404).json({ error: 'Form not found' });
       const schema = JSON.parse(JSON.stringify(f.published.schema, (k, v) => (k === 'sourceRef' ? undefined : v)));
-      res.set('Cache-Control', 'public, max-age=60');
+      // Revalidate every time: a publish must reach the next visitor, and the server checks a
+      // submission against the current published revision.
+      res.set('Cache-Control', 'no-cache');
       res.json({ formId: f.def.formId, revision: f.published.revision, schema });
     } catch (e) {
       res.status(500).json({ error: 'Could not load the form' });
@@ -88,8 +90,9 @@ module.exports = function register(app, ctx) {
     const history = (await revs(req.params.formId).orderBy('revision', 'desc').limit(50).get()).docs
       .map(d => { const r = d.data(); return { revision: r.revision, status: r.status, changeNote: r.changeNote, createdBy: r.createdBy, createdAt: r.createdAt, publishedBy: r.publishedBy, publishedAt: r.publishedAt, approvedBy: r.approvedBy }; });
     const changes = f.draft && f.published ? engine.diffSchemas(f.published.schema, f.draft.schema) : [];
-    const issues = f.draft ? engine.lintSchema(f.draft.schema) : [];
-    res.json({ ...f, history, changes, issues });
+    const issues = f.draft ? [...engine.lintSchema(f.draft.schema), ...policy.live.liveKeyIssues(req.params.formId, f.draft.schema)] : [];
+    // live: the customer page is drawn from the published schema, so publishing changes what customers see.
+    res.json({ ...f, history, changes, issues, live: policy.live.isLiveForm(req.params.formId) });
   });
 
   app.put('/api/form-cms/:formId/draft', requireAuth, requireRole(...STAFF), async (req, res) => {
@@ -137,7 +140,11 @@ module.exports = function register(app, ctx) {
       });
       if (result.status !== 200) return res.status(result.status).json(result.body);
       const pubs = await publishedSchemas(formId);
-      const issues = [...engine.lintSchema(schema), ...policy.lockedKeyViolations(pubs, schema)];
+      const issues = [
+        ...engine.lintSchema(schema),
+        ...policy.lockedKeyViolations(pubs, schema),
+        ...policy.live.liveKeyIssues(formId, schema),
+      ];
       const changes = pubs.length ? engine.diffSchemas(pubs[pubs.length - 1], schema) : [];
       audit(req, 'form-draft-saved', formId, { revision: result.body.revision, changes: changes.length });
       res.json({ ...result.body, issues, changes });
@@ -221,6 +228,18 @@ module.exports = function register(app, ctx) {
 
   // Exposed for the submission path once a form is switched to the CMS.
   ctx.formCms = {
+    /**
+     * Required answers missing from a submission to a live engine form, judged by the schema the
+     * customer page shows: the published revision, or the bundled one while nothing is published.
+     * Presence only (the pages send dates as text). Returns null for other forms.
+     */
+    async missingRequired(formType, formData) {
+      const formId = policy.live.formIdForType(formType);
+      if (!formId) return null;
+      const f = await load(formId);
+      const schema = (f && f.published && f.published.schema) || policy.live.baselineSchema(formId);
+      return { formId, revision: f && f.published ? f.published.revision : null, missing: engine.missingRequired(schema, formData || {}) };
+    },
     async validateSubmission(formId, answers) {
       const f = await load(formId);
       if (!f || !f.published) return null;

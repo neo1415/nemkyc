@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formCmsApi, type FormDefinition } from '@/services/formCmsApi';
 import { formatDate } from '@/formEngine';
+import { publishReach } from '@/config/formEngineForms';
 
 const TABS: { id: string; label: string; match: (c: string) => boolean }[] = [
   { id: 'claims', label: 'Claims', match: c => c === 'claims' },
@@ -10,11 +11,14 @@ const TABS: { id: string; label: string; match: (c: string) => boolean }[] = [
 ];
 
 function Status({ d }: { d: FormDefinition }) {
+  const reach = publishReach(d.formId);
+  const note = reach === 'not-on-engine' ? 'Not on the form engine yet' : reach === 'switched-off' ? 'Form engine switched off' : null;
   return (
     <span className="flex flex-wrap gap-1.5">
       {d.publishedRevision
-        ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Live v{d.publishedRevision}</span>
-        : <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Not live</span>}
+        ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Published v{d.publishedRevision}</span>
+        : <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Not published</span>}
+      {note && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{note}</span>}
       {d.draftRevision && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{d.publishedRevision ? 'Draft changes' : `Draft v${d.draftRevision}`}</span>}
     </span>
   );
@@ -43,7 +47,7 @@ export default function FormCmsList() {
       <div>
         <p className="text-xs font-semibold uppercase tracking-wider text-primary">Form CMS</p>
         <h1 className="text-2xl font-semibold sm:text-3xl">Forms</h1>
-        <p className="mt-1 text-muted-foreground">Edit the questions customers see. Changes go live only when an admin publishes them.</p>
+        <p className="mt-1 text-muted-foreground">Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-b border-border">

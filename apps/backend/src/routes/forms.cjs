@@ -331,6 +331,25 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       return res.status(400).json({ error: 'Missing formData or formType' });
     }
 
+    // Forms drawn from the Form CMS (the Smart claims): every question the customer page marks
+    // required must be answered, judged by the schema that page shows (formCms.cjs). Presence
+    // only; if the check itself can't run, the submission goes through as before.
+    if (ctx.formCms && typeof ctx.formCms.missingRequired === 'function') {
+      let check = null;
+      try {
+        check = await ctx.formCms.missingRequired(formType, formData);
+      } catch (e) {
+        console.warn('Form CMS required-answer check skipped:', e && e.message);
+      }
+      if (check && check.missing.length) {
+        return res.status(422).json({
+          error: 'Some required answers are missing',
+          message: `Please answer: ${check.missing.map(m => m.label).join(', ')}. If you can't see these questions, the form was updated while you were filling it in: reload the page and your answers will still be there.`,
+          missing: check.missing.map(m => m.path),
+        });
+      }
+    }
+
     // Get user details for logging if UID provided
     let userDetails = { displayName: null, email: null, role: null };
     if (userUid) {
