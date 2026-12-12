@@ -25,4 +25,14 @@ const StaffShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+/**
+ * Staff pages opened by someone without the staff panel (brokers on their customer lists): the
+ * site navbar stays, but the page gets the same theme and page margins as inside the panel.
+ */
+export const StaffPageFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <ThemeProvider theme={staffTheme}>
+    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 text-[#1f1a1a] sm:px-6 lg:px-8 lg:py-8">{children}</div>
+  </ThemeProvider>
+);
+
 export default StaffShell;

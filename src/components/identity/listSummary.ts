@@ -44,3 +44,31 @@ export function failedText(list: ListSummary): string | null {
 export function shouldAutoOpenUpload(askedToOpen: boolean, listCount: number): boolean {
   return askedToOpen && listCount === 0;
 }
+
+export type ResolvedListType = 'individual' | 'corporate' | 'flexible';
+
+const COMPANY_COLUMN = /company|business|\brc\b|rc number|registration|incorporat|\bcac\b|director/i;
+const PERSON_COLUMN = /first ?name|last ?name|surname|date of birth|\bdob\b|\bnin\b|gender/i;
+
+/**
+ * Whether a list holds people (NIN), companies (CAC) or both. Uses the stored type; older lists
+ * without one are judged by their column headings, then by their name.
+ */
+export function resolveListType(list: { listType?: string | null; columns?: string[]; name?: string } | null): ResolvedListType {
+  if (!list) return 'flexible';
+  if (list.listType === 'individual' || list.listType === 'corporate' || list.listType === 'flexible') return list.listType;
+  const columns = list.columns ?? [];
+  const company = columns.some((c) => COMPANY_COLUMN.test(c));
+  const person = columns.some((c) => PERSON_COLUMN.test(c));
+  if (company && !person) return 'corporate';
+  if (person && !company) return 'individual';
+  const name = (list.name ?? '').toLowerCase();
+  if (name.includes('individual')) return 'individual';
+  if (name.includes('corporate')) return 'corporate';
+  return 'flexible';
+}
+
+/** Which identity columns and buttons a list shows: NIN for people, CAC (and CAC documents) for companies. */
+export function identityColumnsFor(type: ResolvedListType): { nin: boolean; cac: boolean } {
+  return { nin: type !== 'corporate', cac: type !== 'individual' };
+}

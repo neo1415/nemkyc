@@ -650,6 +650,8 @@ app.get('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, async 
       name: listData.name,
       columns: listData.columns,
       emailColumn: listData.emailColumn,
+      // The page shows NIN or CAC columns and buttons by list type (the list overview already sends it).
+      listType: listData.listType || null,
       totalEntries: total,
       verifiedCount: verified,
       pendingCount: listData.pendingCount || 0,

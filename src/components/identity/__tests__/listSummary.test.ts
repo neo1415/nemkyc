@@ -41,3 +41,18 @@ describe('customer lists page wording', () => {
     expect(shouldAutoOpenUpload(false, 0)).toBe(false);
   });
 });
+
+describe('list type on the list page', () => {
+  it('uses the stored type, then the columns, then the name', async () => {
+    const { resolveListType, identityColumnsFor } = await import('../listSummary');
+    expect(resolveListType({ listType: 'corporate', columns: ['First Name'] })).toBe('corporate');
+    expect(resolveListType({ columns: ['First Name', 'Last Name', 'Email', 'Date of Birth'] })).toBe('individual');
+    expect(resolveListType({ columns: ['Company Name', 'Email', 'RC Number', 'Director Name'] })).toBe('corporate');
+    expect(resolveListType({ columns: ['Email', 'Phone'], name: 'Individual renewals' })).toBe('individual');
+    expect(resolveListType({ columns: ['Email', 'Phone'], name: 'Mixed' })).toBe('flexible');
+    expect(resolveListType(null)).toBe('flexible');
+    expect(identityColumnsFor('individual')).toEqual({ nin: true, cac: false });
+    expect(identityColumnsFor('corporate')).toEqual({ nin: false, cac: true });
+    expect(identityColumnsFor('flexible')).toEqual({ nin: true, cac: true });
+  });
+});
