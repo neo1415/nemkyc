@@ -7,7 +7,17 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+// The server only accepts audit entries from a signed-in caller (audit S-11).
+vi.mock('@/firebase/config', () => ({
+  auth: { currentUser: { getIdToken: vi.fn().mockResolvedValue('id-token') } },
+  db: {},
+  storage: {},
+}));
+
 import { auditService } from '../../services/auditService';
+import { getDeviceInfo } from '../../utils/deviceDetection';
+import * as deviceDetection from '../../utils/deviceDetection';
 
 describe('Audit Service Fix', () => {
   let fetchSpy: any;
@@ -19,6 +29,35 @@ describe('Audit Service Fix', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('No third-party location lookup', () => {
+    it("never sends the customer's IP to a geolocation service during an upload", async () => {
+      fetchSpy.mockResolvedValue({ ok: true, status: 200, statusText: 'OK' });
+
+      await auditService.logDocumentUpload({
+        userId: 'test-user',
+        formType: 'kyc',
+        documentType: 'cac',
+        fileName: 'test.pdf',
+        fileSize: 1024
+      });
+
+      const urls = fetchSpy.mock.calls.map((call: unknown[]) => String(call[0]));
+      expect(urls).toEqual(['http://localhost:3001/api/audit/document_upload']);
+      expect(urls.some((url: string) => /ipapi|ipinfo|geoip/i.test(url))).toBe(false);
+      const body = JSON.parse(fetchSpy.mock.calls[0][1].body);
+      expect(body.location).toBeUndefined();
+      expect(body.ipAddress).toBeUndefined();
+      expect(body.deviceInfo).toMatchObject({ userAgent: expect.any(String), deviceType: expect.any(String) });
+    });
+
+    it('offers no location lookup any more', () => {
+      expect('getLocationFromIP' in deviceDetection).toBe(false);
+      expect(Object.keys(getDeviceInfo()).sort()).toEqual(
+        ['browser', 'browserVersion', 'deviceType', 'os', 'screenResolution', 'userAgent']
+      );
+    });
   });
 
   describe('Port Configuration', () => {

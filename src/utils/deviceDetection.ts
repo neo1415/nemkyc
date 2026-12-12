@@ -2,6 +2,10 @@
  * Device Detection Utilities
  * 
  * Captures device information for audit logging.
+ *
+ * Location is deliberately not looked up here: the browser used to send the customer's IP to a
+ * third-party geolocation service (ipapi.co) on every upload. The backend records the request IP
+ * itself (req.ip in apps/backend/src/routes/auditReports.cjs), so nothing leaves for a third party.
  */
 
 export interface DeviceInfo {
@@ -11,14 +15,6 @@ export interface DeviceInfo {
   deviceType: 'mobile' | 'tablet' | 'desktop';
   screenResolution: string;
   userAgent: string;
-}
-
-export interface LocationInfo {
-  ip?: string;
-  country?: string;
-  city?: string;
-  region?: string;
-  timezone?: string;
 }
 
 /**
@@ -74,38 +70,4 @@ export function getDeviceInfo(): DeviceInfo {
     screenResolution,
     userAgent
   };
-}
-
-/**
- * Get location information from IP address
- * Uses a free IP geolocation API
- */
-export async function getLocationFromIP(): Promise<LocationInfo> {
-  try {
-    // Use ipapi.co free API (no key required, 1000 requests/day)
-    const response = await fetch('https://ipapi.co/json/', {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/json'
-      }
-    });
-    
-    if (!response.ok) {
-      throw new Error('Failed to fetch location');
-    }
-    
-    const data = await response.json();
-    
-    return {
-      ip: data.ip,
-      country: data.country_name,
-      city: data.city,
-      region: data.region,
-      timezone: data.timezone
-    };
-  } catch (error) {
-    console.error('[DeviceDetection] Failed to get location:', error);
-    // Return empty object on error - don't break the app
-    return {};
-  }
 }

@@ -5,7 +5,7 @@
  * Sends audit events to the server for centralized logging.
  */
 
-import { getDeviceInfo, getLocationFromIP } from '@/utils/deviceDetection';
+import { getDeviceInfo } from '@/utils/deviceDetection';
 import { auth } from '@/firebase/config';
 
 export interface AuditLogParams {
@@ -40,13 +40,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'form_view',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -70,13 +68,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'form_submission',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -100,13 +96,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'document_upload',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -133,13 +127,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'admin_action',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
