@@ -7,13 +7,16 @@ import { Badge } from '@/components/ui/badge';
 import { Download, FileText, Building2, Users, CreditCard, FileCheck } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface CorporateNFIUViewerProps {
+  /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
+  statusControls?: React.ReactNode;
   data: any;
   onClose: () => void;
 }
 
-const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose }) => {
+const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose, statusControls }) => {
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
     if (!value || value === '') {
@@ -23,39 +26,7 @@ const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose
   };
 
   // Helper function to format dates and timestamps
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      // Handle Firebase Timestamp objects
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        // If already formatted as DD/MM/YYYY, return as-is
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else if (timestamp.seconds) {
-        // Handle Firebase Timestamp-like objects with seconds property
-        dateObj = new Date(timestamp.seconds * 1000);
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   // Helper function to extract directors data (handles both legacy and new formats)
   const extractDirectorsData = (data: any) => {
@@ -235,6 +206,7 @@ const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose
               Download PDF
             </HeaderButton>
             <HeaderButton onClick={onClose}>Close</HeaderButton>
+            {statusControls}
           </>
         }
       />

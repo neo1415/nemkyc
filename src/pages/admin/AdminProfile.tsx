@@ -4,7 +4,8 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import type { User as FirebaseUser } from 'firebase/auth';
+import { auth } from '../../firebase/config';
+import { formatDisplayDate, formatDisplayDateTime } from '../../utils/dateFormatter';
 import { changePassword } from '../../services/userManagementService';
 import { validatePasswordStrength } from '../../utils/passwordValidation';
 import { toast } from 'sonner';
@@ -19,11 +20,7 @@ const roleLabels: Record<string, string> = {
   compliance: 'Compliance',
 };
 
-const formatDay = (value?: string) => {
-  if (!value) return 'Unknown';
-  const date = new Date(value);
-  return isNaN(date.getTime()) ? 'Unknown' : date.toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' });
-};
+const formatDay = (value?: string) => formatDisplayDate(value, 'Unknown');
 
 type PasswordField = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
@@ -88,7 +85,8 @@ const AdminProfile: React.FC = () => {
     setShowPasswords(prev => ({ ...prev, [field]: !prev[field] }));
   };
 
-  const firebaseUser = user as unknown as FirebaseUser | null;
+  // Sign-in dates live on the Firebase Auth user, not on the app's user profile.
+  const metadata = auth.currentUser?.metadata;
   const role = normalizeRole(user?.role || '');
 
   const passwordField = (id: PasswordField, label: string, visibility: keyof typeof showPasswords, autoComplete: string, minLength?: number) => (
@@ -129,8 +127,8 @@ const AdminProfile: React.FC = () => {
               { label: 'Name', value: user?.name || 'Not set' },
               { label: 'Email', value: user?.email || 'Unknown' },
               { label: 'Role', value: roleLabels[role] ?? (user?.role || 'Unknown') },
-              { label: 'Account created', value: formatDay(firebaseUser?.metadata?.creationTime) },
-              { label: 'Last sign-in', value: formatDay(firebaseUser?.metadata?.lastSignInTime) },
+              { label: 'Account created', value: formatDay(metadata?.creationTime) },
+              { label: 'Last sign-in', value: formatDisplayDateTime(metadata?.lastSignInTime, 'Unknown') },
             ].map((row) => (
               <div key={row.label} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
                 <dt className="text-sm text-[#5b5150]">{row.label}</dt>

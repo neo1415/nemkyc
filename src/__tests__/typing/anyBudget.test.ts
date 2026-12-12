@@ -23,7 +23,7 @@ const BUDGET: Record<string, number> = {
   'config': 5,
   'contexts': 10,
   'hooks': 45,
-  'pages/admin': 554,
+  'pages/admin': 529,
   'pages/auth': 12,
   'pages/cdd': 73,
   'pages/claims': 178,

@@ -25,8 +25,9 @@ const Layout: React.FC = () => {
   const { user, isAdmin, loading } = useAuth();
   const location = useLocation();
   
-  // Check if current route is dashboard-related
-  const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname === '/dashboard';
+  // Check if current route is dashboard-related. "No access" counts too, so staff who open a page
+  // their role cannot see stay in the staff panel instead of being dropped onto the public site.
+  const isDashboardRoute = location.pathname.startsWith('/admin') || location.pathname === '/dashboard' || location.pathname === '/unauthorized';
 
   if (loading) {
     return (

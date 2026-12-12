@@ -11,7 +11,7 @@
  * (S-07); claims move only through the lifecycle API in claims.cjs, which sends its own emails.
  */
 
-const { staffCanAccessCollection, COMPLIANCE_COLLECTIONS } = require('../lib/formAccess.cjs');
+const { staffCanAccessCollection, isComplianceCollection } = require('../lib/formAccess.cjs');
 const { DECISIONS, recipientOf, decisionEmail } = require('../../server-utils/decisionEmail.cjs');
 
 module.exports = function register(app, ctx) {
@@ -32,7 +32,7 @@ module.exports = function register(app, ctx) {
     if (typeof collection !== 'string' || typeof id !== 'string' || !id || !DECISIONS.has(status)) {
       return res.status(400).json({ error: 'Send collection, id and a status of approved or rejected' });
     }
-    if (!COMPLIANCE_COLLECTIONS.has(collection)) {
+    if (!isComplianceCollection(collection)) {
       return res.status(400).json({ error: 'Only KYC, CDD and NFIU forms are approved here; claims use the claim steps' });
     }
     if (!staffCanAccessCollection(req.user, collection)) {

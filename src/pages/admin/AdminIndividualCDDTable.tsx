@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { 
   DataGrid, 
   GridColDef, 
@@ -46,7 +47,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
-import { format } from 'date-fns';
+import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateFormatter';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
 
@@ -112,26 +113,7 @@ const AdminIndividualCDDTable: React.FC = () => {
         field: 'timestamp',
         headerName: 'createdAt',
         width: 180,
-        renderCell: (params) => {
-          if (!params.value) return 'N/A';
-          try {
-            let date;
-            if (typeof params.value === 'string') {
-              date = new Date(params.value);
-            } else if (params.value?.toDate) {
-              date = params.value.toDate();
-            } else if (params.value instanceof Date) {
-              date = params.value;
-            } else {
-              return 'N/A';
-            }
-            
-            if (isNaN(date.getTime())) return 'N/A';
-            return format(date, 'dd/MM/yyyy HH:mm');
-          } catch (error) {
-            return 'N/A';
-          }
-        }
+        renderCell: (params) => formatDisplayDateTime(params.value, 'N/A')
       },
       {
         field: 'actions',
@@ -196,26 +178,7 @@ const AdminIndividualCDDTable: React.FC = () => {
         field: 'dateOfBirth',
         headerName: 'Date of Birth',
         width: 130,
-        renderCell: (params) => {
-          if (!params.value) return 'N/A';
-          try {
-            let date;
-            if (typeof params.value === 'string') {
-              date = new Date(params.value);
-            } else if (params.value?.toDate) {
-              date = params.value.toDate();
-            } else if (params.value instanceof Date) {
-              date = params.value;
-            } else {
-              return 'N/A';
-            }
-            
-            if (isNaN(date.getTime())) return 'N/A';
-            return format(date, 'dd/MM/yyyy');
-          } catch (error) {
-            return 'N/A';
-          }
-        }
+        renderCell: (params) => formatDisplayDate(params.value, 'N/A')
       },
       {
         field: 'placeOfBirth',
@@ -334,51 +297,13 @@ const AdminIndividualCDDTable: React.FC = () => {
         field: 'issuedDate',
         headerName: 'Issued Date',
         width: 130,
-        renderCell: (params) => {
-          if (!params.value) return 'N/A';
-          try {
-            let date;
-            if (typeof params.value === 'string') {
-              date = new Date(params.value);
-            } else if (params.value?.toDate) {
-              date = params.value.toDate();
-            } else if (params.value instanceof Date) {
-              date = params.value;
-            } else {
-              return 'N/A';
-            }
-            
-            if (isNaN(date.getTime())) return 'N/A';
-            return format(date, 'dd/MM/yyyy');
-          } catch (error) {
-            return 'N/A';
-          }
-        }
+        renderCell: (params) => formatDisplayDate(params.value, 'N/A')
       },
       {
         field: 'expiryDate',
         headerName: 'Expiry Date',
         width: 130,
-        renderCell: (params) => {
-          if (!params.value) return 'N/A';
-          try {
-            let date;
-            if (typeof params.value === 'string') {
-              date = new Date(params.value);
-            } else if (params.value?.toDate) {
-              date = params.value.toDate();
-            } else if (params.value instanceof Date) {
-              date = params.value;
-            } else {
-              return 'N/A';
-            }
-            
-            if (isNaN(date.getTime())) return 'N/A';
-            return format(date, 'dd/MM/yyyy');
-          } catch (error) {
-            return 'N/A';
-          }
-        }
+        renderCell: (params) => formatDisplayDate(params.value, 'N/A')
       },
       {
         field: 'annualIncomeRange',
@@ -462,25 +387,7 @@ const AdminIndividualCDDTable: React.FC = () => {
           
           // Handle dates
           if (col.field.includes('Date') || col.field === 'timestamp') {
-            try {
-              let date;
-              if (typeof value === 'string') {
-                date = new Date(value);
-              } else if (value?.toDate) {
-                date = value.toDate();
-              } else if (value instanceof Date) {
-                date = value;
-              } else {
-                return 'N/A';
-              }
-              
-              if (isNaN(date.getTime())) return 'N/A';
-              return col.field === 'timestamp' 
-                ? format(date, 'dd/MM/yyyy HH:mm')
-                : format(date, 'dd/MM/yyyy');
-            } catch (error) {
-              return 'N/A';
-            }
+            return col.field === 'timestamp' ? formatDisplayDateTime(value, 'N/A') : formatDisplayDate(value, 'N/A');
           }
           
           // Handle conditional fields
@@ -546,7 +453,7 @@ const AdminIndividualCDDTable: React.FC = () => {
       }
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredForms}
           columns={columns}
           loading={loading}

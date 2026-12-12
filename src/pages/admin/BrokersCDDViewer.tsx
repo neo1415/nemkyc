@@ -7,15 +7,18 @@ import { Separator } from '@/components/ui/separator';
 import { Calendar, Download, FileText, User, Building, CreditCard } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface BrokersCDDViewerProps {
+  /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
+  statusControls?: React.ReactNode;
   data: any;
   /** Where the submission is stored, so its documents can be downloaded securely. */
   collection?: string;
   submissionId?: string;
 }
 
-const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, submissionId }) => {
+const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, submissionId, statusControls }) => {
   const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
 
@@ -68,16 +71,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
     return value;
   };
 
-  const formatDate = (date: any) => {
-    if (!date) return 'N/A';
-    try {
-      const dateObj = typeof date === 'string' ? new Date(date) : date;
-      if (isNaN(dateObj.getTime())) return 'N/A';
-      return dateObj.toLocaleDateString('en-GB');
-    } catch {
-      return 'N/A';
-    }
-  };
+  const formatDate = (date: unknown): string => formatDisplayDate(date, 'N/A');
 
   const directors = extractDirectorsData(data);
 
@@ -186,6 +180,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
             <HeaderButton tone="primary" onClick={generatePDF} disabled={isGeneratingPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
               {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
             </HeaderButton>
+            {statusControls}
           </>
         }
       />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +11,8 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 interface IndividualCDDViewerProps {
+  /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
+  statusControls?: React.ReactNode;
   data: any;
   /** Where the submission is stored, so its documents can be downloaded securely. */
   collection?: string;
@@ -17,7 +20,7 @@ interface IndividualCDDViewerProps {
   onClose: () => void;
 }
 
-const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose, collection, submissionId }) => {
+const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose, collection, submissionId, statusControls }) => {
   const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
@@ -27,19 +30,19 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
     
     // Handle Firebase Timestamp objects
     if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
-      return new Date(value.seconds * 1000).toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle regular Date objects
     if (value instanceof Date) {
-      return value.toLocaleDateString('en-GB');
+      return formatDisplayDate(value);
     }
     
     // Handle date strings
     if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString('en-GB');
+        return formatDisplayDate(date);
       }
     }
     
@@ -149,6 +152,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
               Download PDF
             </HeaderButton>
             <HeaderButton onClick={onClose}>Close</HeaderButton>
+            {statusControls}
           </>
         }
       />

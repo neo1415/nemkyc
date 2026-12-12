@@ -11,6 +11,8 @@ import {
   isUnanswered,
 } from '@/components/common/SubmissionView';
 import { StaffTablePage, countLabel, statusTone } from '@/components/common/StaffTablePage';
+import { Timestamp } from 'firebase/firestore';
+import { formatDate, formatDisplayDate, formatDisplayDateTime } from '@/utils/dateFormatter';
 
 afterEach(cleanup);
 
@@ -69,6 +71,32 @@ describe('submission view pieces', () => {
     expect(formatSubmittedDate({ seconds: Date.UTC(2026, 11, 8, 12) / 1000 })).toBe('8 Dec 2026');
     expect(formatSubmittedDate(null)).toBeNull();
     expect(formatSubmittedDate('not a date')).toBe('not a date');
+  });
+
+  it('reads the day-first dates older submissions stored, never month-first', () => {
+    expect(formatSubmittedDate('10/12/2026')).toBe('10 Dec 2026');
+    expect(formatSubmittedDate('25/09/2026')).toBe('25 Sep 2026');
+    expect(formatSubmittedDate('25/09/2026, 14:05')).toBe('25 Sep 2026');
+  });
+
+  it('reads ISO strings, Dates and Firestore Timestamps', () => {
+    expect(formatSubmittedDate('2026-12-10T09:15:00.000Z')).toBe('10 Dec 2026');
+    expect(formatSubmittedDate('2026-09-25')).toBe('25 Sep 2026');
+    expect(formatSubmittedDate(new Date(2026, 11, 10, 11, 28))).toBe('10 Dec 2026');
+    expect(formatSubmittedDate(Timestamp.fromDate(new Date(2026, 8, 25, 10)))).toBe('25 Sep 2026');
+    expect(formatSubmittedDate({ _seconds: new Date(2026, 11, 10, 12).getTime() / 1000, _nanoseconds: 0 })).toBe('10 Dec 2026');
+  });
+});
+
+describe('house date format', () => {
+  it('shows dates as "12 Dec 2026" and date-times as "12 Dec 2026, 11:28"', () => {
+    expect(formatDisplayDate('10/12/2026')).toBe('10 Dec 2026');
+    expect(formatDisplayDate(Timestamp.fromDate(new Date(2026, 11, 12, 11, 28)))).toBe('12 Dec 2026');
+    expect(formatDisplayDateTime(new Date(2026, 11, 12, 11, 28))).toBe('12 Dec 2026, 11:28');
+    expect(formatDisplayDateTime('25/09/2026, 09:05')).toBe('25 Sep 2026, 09:05');
+    expect(formatDisplayDate(undefined)).toBe('—');
+    expect(formatDisplayDateTime('nonsense', 'Unknown')).toBe('Unknown');
+    expect(formatDate(new Date(2026, 11, 12, 11, 28), { includeTime: true })).toBe('12 Dec 2026, 11:28');
   });
 });
 

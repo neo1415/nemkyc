@@ -61,3 +61,22 @@ async function downloadFrom(path: string, suggestedFileName: string): Promise<vo
     URL.revokeObjectURL(blobUrl);
   }
 }
+
+/**
+ * Why the browser could not read a submission. Firestore refuses a read of a document that does
+ * not exist the same way it refuses someone else's (the ownership rule has no record to check),
+ * so the server, which can tell the two apart, is asked: 404 means there is no such submission,
+ * 403 means it belongs to another account. Anything else is reported as 'denied', as before.
+ */
+export async function whyUnreadable(collection: string, submissionId: string): Promise<'missing' | 'denied'> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    const response = await fetch(
+      `${API_BASE_URL}/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}`,
+      { credentials: 'include', headers: idToken ? { Authorization: `Bearer ${idToken}` } : {} },
+    );
+    return response.status === 404 ? 'missing' : 'denied';
+  } catch {
+    return 'denied';
+  }
+}

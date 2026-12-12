@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { 
   DataGrid, 
   GridColDef, 
@@ -41,6 +42,7 @@ import { db } from '@/firebase/config';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
 import { StaffTablePage, ExportCsvButton } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 // CSV export - no PDF library needed
 
@@ -141,34 +143,7 @@ const CorporateKYCTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -887,7 +862,7 @@ const CorporateKYCTable: React.FC = () => {
       }
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredForms}
           columns={columns}
           loading={loading}

@@ -10,6 +10,7 @@ import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorState, PageHeader, StatusPill } from '@/components/common/States';
+import { formatDisplayDateTime } from '../../utils/dateFormatter';
 
 interface EventLog {
   id: string;
@@ -139,22 +140,7 @@ const EventsLogPage: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    try {
-      let date: Date;
-      if (timestamp?.toDate) {
-        date = timestamp.toDate();
-      } else if (timestamp?.seconds) {
-        date = new Date(timestamp.seconds * 1000);
-      } else {
-        date = new Date(timestamp);
-      }
-      if (isNaN(date.getTime())) return 'Unknown time';
-      return date.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-    } catch {
-      return 'Unknown time';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDateTime(timestamp, 'N/A');
 
   const formatTargetSummary = (event: EventLog): string => {
     const { targetType, targetId, details } = event;

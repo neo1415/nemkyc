@@ -26,6 +26,7 @@ import { TurnOffTwoStepButton } from '../../components/admin/TurnOffTwoStepButto
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
 import { toDateSafe } from '../../utils/toDateSafe';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from '../../components/common/States';
+import { formatDisplayDateTime } from '../../utils/dateFormatter';
 
 interface UserRole {
   id: string;
@@ -33,6 +34,8 @@ interface UserRole {
   email: string;
   role: string;
   dateCreated?: any;
+  /** Self sign-up (POST /api/register) writes `createdAt`; staff-created accounts write `dateCreated`. */
+  createdAt?: unknown;
   dateModified?: any;
   mfaEnrolled?: boolean | null;
   assignedClaimCollections?: string[] | null;
@@ -96,11 +99,7 @@ const AdminUsersTable: React.FC = () => {
     }
   };
 
-  const formatDateTime = (timestamp: any) => {
-    const date = toDateSafe(timestamp);
-    if (!date) return '—';
-    return date.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  };
+  const formatDateTime = (timestamp: unknown): string => formatDisplayDateTime(timestamp, '—');
 
   const handleRoleChange = async (userId: string, newRole: string) => {
     const target = users.find(u => u.id === userId);
@@ -259,7 +258,7 @@ const AdminUsersTable: React.FC = () => {
                       <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
                     )}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated || userRole.createdAt)}</TableCell>
                   <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">

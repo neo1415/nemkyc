@@ -6,6 +6,7 @@ import { Calendar, FileText, Hash } from 'lucide-react';
 import { SubmissionCard as SubmissionCardType } from '../../services/userSubmissionsService';
 import { isClaimCollection } from '../../lib/submissionFamilies';
 import ClaimProgress from '../claims/ClaimProgress';
+import { formatDisplayDateTime } from '../../utils/dateFormatter';
 
 interface SubmissionCardProps {
   submission: SubmissionCardType;
@@ -16,20 +17,7 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
   const isClaim = isClaimCollection(submission.collection);
 
   // Format the submission date
-  const formatDate = (date: Date): string => {
-    // Handle invalid dates
-    if (!date || isNaN(date.getTime())) {
-      return 'Invalid Date';
-    }
-
-    return new Intl.DateTimeFormat('en-GB', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    }).format(date);
-  };
+  const formatDate = (date: unknown): string => formatDisplayDateTime(date, '—');
 
   // Get status badge styling
   const getStatusBadge = (status: string) => {

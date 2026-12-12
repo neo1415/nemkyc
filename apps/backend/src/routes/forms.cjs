@@ -695,6 +695,7 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
 // Role and claim-assignment scope for staff (audit S-06): claims officers see only their assigned
 // claim collections, compliance only KYC/CDD/NFIU, admins everything.
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
+const { createPdfDownloadHandler } = require('../lib/pdfDownloadLog.cjs');
 const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
 
 // ============= DATA RETRIEVAL BACKEND ENDPOINTS =============
@@ -1291,50 +1292,7 @@ app.delete('/api/forms/:collectionName/:formId', requireAuth, requireAdmin, asyn
 // ✅ NEW: Update form status with EVENT LOGGING
 
 // ✅ NEW: Download PDF with EVENT LOGGING
-app.post('/api/pdf/download', requireAuth, requireClaims, async (req, res) => {
-  try {
-    const { formData, formType, fileName } = req.body;
-    const downloaderUid = req.user.uid;
-    
-    // Get downloader details for logging
-    const downloaderDetails = await getUserDetailsForLogging(downloaderUid);
-
-    // 📝 LOG THE PDF DOWNLOAD EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'download',
-      actorUid: downloaderUid,
-      actorDisplayName: downloaderDetails.displayName,
-      actorEmail: downloaderDetails.email,
-      actorRole: downloaderDetails.role,
-      targetType: 'pdf',
-      targetId: formData.id || 'unknown',
-      details: {
-        downloadType: 'pdf-form',
-        formType: formType,
-        fileName: fileName,
-        formSubmitterEmail: formData.email
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        formId: formData.id,
-        timestamp: new Date().toISOString(),
-        downloadContext: 'admin-panel'
-      }
-    });
-
-    // Return success - actual PDF generation will be handled by frontend
-    res.status(200).json({ 
-      message: 'PDF download logged successfully',
-      allowDownload: true 
-    });
-  } catch (error) {
-    console.error('Error logging PDF download:', error);
-    res.status(500).json({ error: 'Failed to log PDF download' });
-  }
-});
+// Staff downloads are logged as before; a customer may log a download of their own submission.
+// The downloader is req.user.uid, never a value from the body (see lib/pdfDownloadLog.cjs).
+app.post('/api/pdf/download', requireAuth, createPdfDownloadHandler({ db, logAction, getUserDetailsForLogging, getLocationFromIP, validateCollectionName }));
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDisplayDateTime } from '../../utils/dateFormatter';
 import { Link } from 'react-router-dom';
 import { Button } from '../../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -294,7 +295,7 @@ const AdminAnalyticsDashboard: React.FC = () => {
 
       {lastUpdated && (
         <p className="text-center text-[13px] text-[#8a7d7a]">
-          Last updated: {lastUpdated.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+          Last updated: {formatDisplayDateTime(lastUpdated)}
         </p>
       )}
     </div>

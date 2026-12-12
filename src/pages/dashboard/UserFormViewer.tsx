@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { submittedDate } from '../../utils/submissionStats';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { doc, getDoc } from 'firebase/firestore';
@@ -27,7 +28,7 @@ import { resolveClaimBlock, type ClaimBlock } from '../../lib/claimLifecycle';
 import { isClaimCollection } from '../../lib/submissionFamilies';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
-import { downloadSubmissionDocument } from '../../services/secureDocumentService';
+import { downloadSubmissionDocument, whyUnreadable } from '../../services/secureDocumentService';
 import { formatDate as formatDateUtil } from '../../utils/dateFormatter';
 import { toDateSafe } from '../../utils/toDateSafe';
 import { otherAnswerKeys } from '../admin/otherAnswers';
@@ -150,8 +151,9 @@ const UserFormViewer: React.FC = () => {
     } catch (error) {
       console.error('Error fetching form data:', error);
       // Firestore refuses a document the account may not read: say so rather than "error".
+      // A missing id is refused the same way, so ask the server which it is.
       if ((error as { code?: string } | null)?.code === 'permission-denied') {
-        setLoadState('no-access');
+        setLoadState((await whyUnreadable(collection as string, id as string)) === 'missing' ? 'not-found' : 'no-access');
         return;
       }
       setLoadState('error');
@@ -528,7 +530,7 @@ const UserFormViewer: React.FC = () => {
         backLabel="Back to your dashboard"
         title={formTitle}
         ticketId={formData.ticketId}
-        submittedAt={formatSubmittedDate(formData.createdAt)}
+        submittedAt={formatSubmittedDate(submittedDate(formData))}
         status={isClaim ? undefined : formData.status || 'pending'}
         actions={
           <HeaderButton

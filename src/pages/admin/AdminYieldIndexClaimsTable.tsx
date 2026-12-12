@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { 
   DataGrid, 
   GridColDef, 
@@ -39,7 +40,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { cellText } from '../../utils/cellText';
-import { StaffTablePage, ExportCsvButton, statusSelectSx } from '@/components/common/StaffTablePage';
+import { StaffTablePage, ExportCsvButton, statusSelectSx, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -155,34 +157,7 @@ const AdminYieldIndexClaimsTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getValue = (form: FormData, field: string): string => {
     return cellText(form[field]);
@@ -427,6 +402,8 @@ const AdminYieldIndexClaimsTable: React.FC = () => {
       headerName: 'Status',
       width: 150,
       renderCell: (params: any) => {
+        // A claim on the lifecycle moves only through its claim steps (open it to move it).
+        if (params.row.claim?.step) return <RecordStatusPill record={params.row} />;
         const status = params.row.status || 'pending';
         return (
           <FormControl size="small" fullWidth>
@@ -496,7 +473,7 @@ const AdminYieldIndexClaimsTable: React.FC = () => {
       }
     >
       <div style={{ height: 600, width: '100%' }}>
-        <DataGrid
+        <StaffDataGrid
           rows={filteredForms}
           columns={columns}
           loading={loading}

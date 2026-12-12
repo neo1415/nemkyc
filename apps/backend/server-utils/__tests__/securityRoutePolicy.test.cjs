@@ -53,7 +53,8 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('POST', '/api/forms/multiple', { roles: ['claims'] });
   assertPolicy('PUT', '/api/forms/:collection/:id/status', { roles: ['claims'] });
   assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['admin', 'super admin'] });
-  assertPolicy('POST', '/api/pdf/download', { roles: ['claims'] });
+  // Customers may log their own downloads; the handler checks ownership (pdfDownloadLog.test.cjs).
+  assertPolicy('POST', '/api/pdf/download');
   assertPolicy('POST', '/api/check-birthdays', { roles: ['super admin'] });
   assertPolicy('POST', '/api/test-birthday-email', { roles: ['super admin'] });
   assertPolicy('GET', '/api/auth/mfa-status/:uid');

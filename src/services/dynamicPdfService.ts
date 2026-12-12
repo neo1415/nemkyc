@@ -1,3 +1,4 @@
+import { auth } from '../firebase/config';
 import { DynamicPDFGenerator, PDFSubmissionData } from '../components/pdf/DynamicPDFGenerator';
 
 /**
@@ -20,13 +21,15 @@ export const downloadDynamicPDF = async (
   customFilename?: string
 ): Promise<void> => {
   try {
-    // Log the download action to backend first
+    // Record the download. Only the record's collection and id go to the server: it reads the
+    // record itself, checks a customer owns it, and logs the signed-in account (never a uid we send).
     try {
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
       const csrfResponse = await fetch(`${API_BASE_URL}/csrf-token`, {
         credentials: 'include',
       });
       const { csrfToken } = await csrfResponse.json();
+      const idToken = await auth.currentUser?.getIdToken();
 
       const timestamp = Date.now().toString();
       const nonce = `${timestamp}-${Math.random().toString(36).substring(2, 15)}`;
@@ -38,12 +41,13 @@ export const downloadDynamicPDF = async (
           'CSRF-Token': csrfToken,
           'x-timestamp': timestamp,
           'x-nonce': nonce,
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         },
         credentials: 'include',
         body: JSON.stringify({
-          formData: submissionData,
+          collection: submissionData.collection,
+          id: submissionData.id,
           formType: submissionData.formType || submissionData.collection || 'form',
-          downloaderUid: 'current-user', // Should be actual user UID from auth context
           fileName: customFilename
         })
       });

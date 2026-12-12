@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDisplayDateTime } from '../../utils/dateFormatter';
 import { Link, Navigate } from 'react-router-dom';
 import { BarChart, Bar, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { AlertTriangle, BarChart3, CheckCircle2, RefreshCw } from 'lucide-react';
@@ -379,7 +380,7 @@ const AdminDashboard: React.FC = () => {
                   <p className="truncate text-[15px] font-medium text-[#1f1a1a]">{submission.formType}</p>
                   <p className="truncate text-sm text-[#5b5150]">
                     {submission.submittedBy} ·{' '}
-                    {submission.timestamp.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                    {formatDisplayDateTime(submission.timestamp)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
