@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { uploadFile } from '../fileService';
 
 // The guest session is a separate request; these tests count upload calls only.
-vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 describe('shared customer document upload', () => {
   afterEach(() => {

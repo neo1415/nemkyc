@@ -54,6 +54,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: mockEncryptedData,
                 iv: mockIV,
@@ -64,6 +66,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
             // Mock decryption response - should return original data
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 decrypted: btoa(String.fromCharCode(...new Uint8Array(content)))
               })
@@ -105,6 +109,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: mockEncryptedData,
                 iv: mockIV,
@@ -114,6 +120,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 decrypted: btoa(String.fromCharCode(...new Uint8Array(content)))
               })
@@ -154,6 +162,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: mockEncryptedData,
                 iv: mockIV,
@@ -163,6 +173,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 decrypted: btoa(String.fromCharCode(...new Uint8Array(content)))
               })
@@ -201,6 +213,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted'),
                 iv: mockIV,
@@ -236,6 +250,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: mockEncryptedData,
                 iv: 'iv-tiny',
@@ -245,6 +261,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 decrypted: btoa(String.fromCharCode(...new Uint8Array(content)))
               })
@@ -282,6 +300,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: mockEncryptedData,
                 iv: 'iv-test',
@@ -291,6 +311,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 decrypted: btoa(String.fromCharCode(...new Uint8Array(content)))
               })
@@ -325,6 +347,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted'),
                 iv: 'test-iv',
@@ -363,6 +387,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
             // Mock two separate encryption calls
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted1'),
                 iv: 'iv-1',
@@ -372,6 +398,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted2'),
                 iv: 'iv-2',
@@ -407,6 +435,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted-data'),
                 iv: 'iv-test',
@@ -437,6 +467,8 @@ describe('Property-Based Tests: Encryption Round-Trip Consistency', () => {
 
             (global.fetch as any).mockResolvedValueOnce({
               ok: true,
+              headers: new Headers({ 'content-type': 'application/json' }),
+              async text() { return JSON.stringify(await this.json()); },
               json: async () => ({
                 encrypted: btoa('encrypted'),
                 iv: 'iv-' + Math.random(),

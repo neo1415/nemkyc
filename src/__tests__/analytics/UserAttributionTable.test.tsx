@@ -57,6 +57,22 @@ describe('UserAttributionTable', () => {
     });
   });
 
+  describe('Guests', () => {
+    it('shows the name a guest typed and says they have no account, never "anonymous"', () => {
+      const guests: BrokerUsage[] = [
+        { brokerId: 'guest:abc123', userName: 'Ada Obi', userEmail: 'ada@example.com', userRole: 'guest', totalCalls: 2, dataproCalls: 2, verifydataCalls: 0, totalCost: 200, successRate: 100, lastActivity: new Date('2024-01-15') },
+        { brokerId: 'unknown', userName: 'Guest (no details given)', userEmail: '', userRole: 'guest', totalCalls: 1, dataproCalls: 1, verifydataCalls: 0, totalCost: 0, successRate: 0, lastActivity: new Date('2024-01-16') },
+      ];
+      render(<UserAttributionTable data={guests} loading={false} />);
+      expect(screen.getByText('Ada Obi')).toBeInTheDocument();
+      expect(screen.getByText('Guest (no details given)')).toBeInTheDocument();
+      expect(screen.queryByText(/anonymous/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Show details for Ada Obi' }));
+      expect(screen.getByText('No account (guest)')).toBeInTheDocument();
+      expect(screen.getByText('ada@example.com')).toBeInTheDocument();
+    });
+  });
+
   describe('Data Display', () => {
     it('should display all broker names', () => {
       render(<UserAttributionTable data={mockData} />);

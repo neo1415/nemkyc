@@ -14,7 +14,7 @@ const {
   normalizeRCNumber,
   parseDate,
   matchCACFields
-} = require('../../../server-services/__mocks__/verifydataClient.cjs');
+} = require('../../../apps/backend/server-services/verifydataClient.cjs');
 
 describe('CAC Field Matching', () => {
   describe('Company Name Matching', () => {
@@ -353,7 +353,8 @@ describe('CAC Field Matching', () => {
       expect(result2.matched).toBe(true);
     });
 
-    test('should reject Inactive status', () => {
+    // Inactive is a real CAC status and is accepted (matchCACFields validStatuses).
+    test('should accept Inactive status', () => {
       const apiData = {
         name: 'ACME CORPORATION LIMITED',
         registrationNumber: 'RC123456',
@@ -368,9 +369,9 @@ describe('CAC Field Matching', () => {
       };
 
       const result = matchCACFields(apiData, excelData);
-      expect(result.matched).toBe(false);
-      expect(result.failedFields).toContain('Company Status');
-      expect(result.details.companyStatus.matched).toBe(false);
+      expect(result.matched).toBe(true);
+      expect(result.failedFields).not.toContain('Company Status');
+      expect(result.details.companyStatus.matched).toBe(true);
     });
 
     test('should reject Suspended status', () => {
@@ -417,7 +418,7 @@ describe('CAC Field Matching', () => {
       const apiData = {
         name: 'WRONG COMPANY LIMITED',
         registrationNumber: 'RC999999',
-        companyStatus: 'Inactive',
+        companyStatus: 'Suspended',
         registrationDate: '01/01/2020'
       };
 
@@ -440,7 +441,7 @@ describe('CAC Field Matching', () => {
       const apiData = {
         name: 'ACME CORPORATION LIMITED',
         registrationNumber: 'RC123456',
-        companyStatus: 'Inactive',
+        companyStatus: 'Suspended',
         registrationDate: '01/01/2020'
       };
 
@@ -510,7 +511,8 @@ describe('CAC Field Matching', () => {
       expect(result.failedFields).toContain('Company Name');
     });
 
-    test('should handle missing registration number in Excel data', () => {
+    // The customer types the RC number on the link, so a list without one is not a mismatch.
+    test('should skip the registration number check when the upload has none', () => {
       const apiData = {
         name: 'ACME CORPORATION LIMITED',
         registrationNumber: 'RC123456',
@@ -524,8 +526,9 @@ describe('CAC Field Matching', () => {
       };
 
       const result = matchCACFields(apiData, excelData);
-      expect(result.matched).toBe(false);
-      expect(result.failedFields).toContain('Registration Number');
+      expect(result.matched).toBe(true);
+      expect(result.failedFields).not.toContain('Registration Number');
+      expect(result.details.registrationNumber.skipped).toBe(true);
     });
 
     test('should handle missing registration date in Excel data', () => {

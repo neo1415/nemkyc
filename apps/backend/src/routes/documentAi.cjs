@@ -24,6 +24,29 @@ function documentAiClientOptions(keyFilename, location, env = process.env) {
   return options;
 }
 
+/** The processor every read goes to. Set all three in production (see the analytics report). */
+function processorName(env = process.env) {
+  const projectId = env.GOOGLE_CLOUD_PROJECT_ID || 'nem-salvage';
+  const location = env.DOCUMENT_AI_LOCATION || 'us';
+  const processorId = env.DOCUMENT_AI_PROCESSOR_ID || '5c39926b56cbb9f0';
+  return `projects/${projectId}/locations/${location}/processors/${processorId}`;
+}
+
+/**
+ * The Google Document AI client. Credentials come from GOOGLE_APPLICATION_CREDENTIALS (a file) or
+ * GOOGLE_CREDENTIALS_JSON (inline, raw or base64); resolving them throws a clear error when
+ * neither is set, before anything is sent to Google (so no usage row is written). Resolving first
+ * also keeps background authentication promises from becoming unhandled rejections.
+ */
+function createGoogleDocumentAiClient(env = process.env) {
+  const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
+  const { resolveGoogleCredentialsPath } = require('../../server-utils/googleCredentials.cjs');
+  const location = env.DOCUMENT_AI_LOCATION || 'us';
+  // A processor outside 'us' must be called on its regional host, and DOCUMENT_AI_API_ENDPOINT
+  // points the same client at the local fake in tests.
+  return new DocumentProcessorServiceClient(documentAiClientOptions(resolveGoogleCredentialsPath(), location, env));
+}
+
 /**
  * Per-call options for processDocument. The library's own policy retries RESOURCE_EXHAUSTED
  * (quota) as well as UNAVAILABLE, with delays of 1s, 9s, 81s, 90s... for up to 10 minutes, so on
@@ -430,6 +453,8 @@ module.exports = function register(app, ctx) {
     guestProtection,
     optionalAuth,
   } = ctx;
+  // Tests pass a stand-in client; production builds the Google one per request.
+  const createClient = ctx.createDocumentAiClient || createGoogleDocumentAiClient;
 
 // The Gemini proxy that used to live here was removed: verification runs on Document AI only.
 
@@ -467,24 +492,8 @@ app.post('/api/document-ai/process',
       });
     }
 
-    // Import Document AI client
-    const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
-    
-    // Resolve credentials before constructing the Google client. This prevents
-    // background authentication promises from becoming unhandled rejections.
-    const { resolveGoogleCredentialsPath } = require('../../server-utils/googleCredentials.cjs');
-    const googleCredentialsPath = resolveGoogleCredentialsPath();
-
-    const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID || 'nem-salvage';
-    const location = process.env.DOCUMENT_AI_LOCATION || 'us';
-    const processorId = process.env.DOCUMENT_AI_PROCESSOR_ID || '5c39926b56cbb9f0';
-
-    // Initialize client with credentials. A processor outside 'us' must be called on its regional
-    // host, and DOCUMENT_AI_API_ENDPOINT points the same client at the local fake in tests.
-    const client = new DocumentProcessorServiceClient(documentAiClientOptions(googleCredentialsPath, location));
-
-    // Construct processor name
-    const name = `projects/${projectId}/locations/${location}/processors/${processorId}`;
+    const client = createClient();
+    const name = processorName();
 
     console.log('📄 Processing document with Document AI:', {
       processor: name,
@@ -493,9 +502,18 @@ app.post('/api/document-ai/process',
       contentLength: document.content.length
     });
 
-    // Process document. The call is paid, so every one that reaches Google is recorded (AN-30).
-    const record = (pages, success) => trackDocumentAiCall(ctx.db, {
-      documentType, mimeType: document.mimeType, pages, success, userId: req.user?.uid,
+    // Process document. The call is paid, so every one that reaches Google is recorded (AN-30):
+    // one row per processDocument call, credited like identity lookups (usageAttribution.cjs).
+    const record = (pages, success, errorCode = null) => trackDocumentAiCall(ctx.db, {
+      documentType,
+      mimeType: document.mimeType,
+      pages,
+      success,
+      errorCode,
+      userId: req.user?.uid,
+      userEmail: req.user?.email,
+      userName: req.user?.name,
+      guestSessionId: guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null,
     });
     let result;
     try {
@@ -507,7 +525,7 @@ app.post('/api/document-ai/process',
         },
       }, documentAiCallOptions());
     } catch (processError) {
-      await record(0, false);
+      await record(0, false, String(processError.code || processError.status || 'PROCESS_ERROR'));
       throw processError;
     }
 
@@ -575,4 +593,4 @@ app.post('/api/document-ai/process',
 // ============= END DOCUMENT AI API ENDPOINT =============
 };
 
-Object.assign(module.exports, { documentAiClientOptions, documentAiCallOptions, classifyDocumentAiError, extractIndividualData, extractCACData, calculateConfidence });
+Object.assign(module.exports, { processorName, documentAiClientOptions, documentAiCallOptions, classifyDocumentAiError, extractIndividualData, extractCACData, calculateConfidence });

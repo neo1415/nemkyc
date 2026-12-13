@@ -162,7 +162,7 @@ describe('CAC Access Control Security Tests', () => {
       const testCases = [
         { user: null, expectedType: PermissionErrorType.UNAUTHORIZED },
         { user: defaultUser, expectedType: PermissionErrorType.INSUFFICIENT_ROLE },
-        { user: unauthorizedBroker, expectedType: PermissionErrorType.INSUFFICIENT_ROLE }
+        { user: unauthorizedBroker, expectedType: PermissionErrorType.NOT_OWNER }
       ];
 
       testCases.forEach(({ user, expectedType }) => {

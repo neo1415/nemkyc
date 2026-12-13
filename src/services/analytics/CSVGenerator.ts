@@ -202,8 +202,9 @@ export class CSVGenerator {
   private escapeCSVField(field: string): string {
     if (!field) return '';
     
-    // Check if field contains special characters that require quoting
-    const needsQuoting = /[",\n\r]/.test(field);
+    // Quote fields with special characters, and fields starting with '#': this file uses '#' lines
+    // for its headings, so an unquoted value starting with '#' would read as a comment line.
+    const needsQuoting = /[",\n\r]/.test(field) || field.startsWith('#');
     
     if (needsQuoting) {
       // Escape double quotes by doubling them

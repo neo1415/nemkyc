@@ -165,7 +165,7 @@ describe('Property 10: Data Display Correctness', () => {
           fc.tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
             .map(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`),
           // ISO date strings
-          fc.date().filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
+          fc.date({ noInvalidDate: true }).filter(d => !isNaN(d.getTime())).map(d => d.toISOString()),
           // Timestamps
           fc.integer({ min: 946684800000, max: 2524608000000 }) // 2000-2050
         ),
@@ -190,9 +190,9 @@ describe('Property 10: Data Display Correctness', () => {
       fc.property(
         fc.oneof(
           // Date objects
-          fc.date({ min: new Date('2000-01-01'), max: new Date('2050-12-31') }),
+          fc.date({ noInvalidDate: true, min: new Date('2000-01-01'), max: new Date('2050-12-31') }),
           // ISO strings
-          fc.date({ min: new Date('2000-01-01'), max: new Date('2050-12-31') }).map(d => d.toISOString()),
+          fc.date({ noInvalidDate: true, min: new Date('2000-01-01'), max: new Date('2050-12-31') }).map(d => d.toISOString()),
           // Timestamps
           fc.integer({ min: 946684800000, max: 2524608000000 }),
           // Already formatted dates
@@ -225,7 +225,7 @@ describe('Property 10: Data Display Correctness', () => {
   it('should handle Firebase Timestamp objects correctly', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2000-01-01'), max: new Date('2050-12-31') }).filter(d => !isNaN(d.getTime())), // Filter out invalid dates
+        fc.date({ noInvalidDate: true, min: new Date('2000-01-01'), max: new Date('2050-12-31') }).filter(d => !isNaN(d.getTime())), // Filter out invalid dates
         (date) => {
           // Mock Firebase Timestamp
           const mockTimestamp = {

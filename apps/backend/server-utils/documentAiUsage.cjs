@@ -21,11 +21,13 @@ const tokenCount = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
 
 /**
  * The row for one processor call, without its time fields. Pure.
+ * Google bills pages it read, so a failed call reads 0 pages and costs 0; it is still recorded so
+ * outages show. Who asked: the signed-in account, else the guest session (usageAttribution.cjs).
  * Form reader (LLM) calls from the Form CMS import share this store with `provider` set
  * ('gemini' or 'mock'), the model and token counts; they read no pages, so they never carry a
  * per-page cost (cost is null: the Gemini price is on the Google bill, not in the code).
  */
-function buildDocumentAiRow({ documentType, mimeType, pages, success, userId, provider, model, inputTokens, outputTokens }, env = process.env) {
+function buildDocumentAiRow({ documentType, mimeType, pages, success, errorCode, userId, userEmail, userName, guestSessionId, provider, model, inputTokens, outputTokens }, env = process.env) {
   const pageCount = Number.isInteger(pages) && pages > 0 ? pages : 0;
   const price = costPerPage(env);
   const row = {
@@ -33,7 +35,12 @@ function buildDocumentAiRow({ documentType, mimeType, pages, success, userId, pr
     mimeType: mimeType || 'unknown',
     pages: pageCount,
     success: success === true,
+    errorCode: errorCode || null,
     userId: userId || null,
+    userEmail: userEmail || null,
+    userName: userName || null,
+    actorType: userId ? 'user' : 'guest',
+    guestSessionId: guestSessionId || null,
     cost: price === null ? null : pageCount * price,
   };
   if (provider) {

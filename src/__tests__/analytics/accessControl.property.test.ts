@@ -70,7 +70,7 @@ describe('Access Control Properties', () => {
             fc.constant('broker'),
             fc.constant('default')
           ),
-          timestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') })
+          timestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') })
         }),
         (accessAttempt) => {
           // Filter out invalid dates

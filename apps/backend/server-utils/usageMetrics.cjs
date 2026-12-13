@@ -18,7 +18,8 @@
  *   counted on that day, not the day before.
  */
 
-const LEGACY_TARIFF = { datapro: 100, verifydata: 100 };
+const { LEGACY_TARIFF } = require('./costCalculator.cjs');
+const { attributionKey } = require('./usageAttribution.cjs');
 const LAGOS_OFFSET_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -155,13 +156,14 @@ function summariseByDay(rows, startKey, endKey) {
 }
 
 /**
- * Rows grouped by the user stored on each row ('unknown' when none: customer links and guests who
- * are not signed in), so every call is credited to exactly one user (AN-14).
+ * Rows grouped by who each call is credited to (usageAttribution.attributionKey): the account,
+ * else the guest session, else the email the guest typed, else 'unknown'. Every call is credited
+ * to exactly one group (AN-14).
  */
 function groupByUser(rows) {
   const byUser = new Map();
   for (const row of rows) {
-    const userId = row.userId || 'unknown';
+    const userId = attributionKey(row);
     if (!byUser.has(userId)) byUser.set(userId, []);
     byUser.get(userId).push(row);
   }

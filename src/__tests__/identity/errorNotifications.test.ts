@@ -350,7 +350,7 @@ describe('Property 24: Error Notification Completeness', () => {
           fc.record({
             statusCode: fc.integer({ min: 400, max: 599 }),
             errorMessage: fc.string({ minLength: 1, maxLength: 100 }),
-            timestamp: fc.date().map(d => d.toISOString()),
+            timestamp: fc.date({ noInvalidDate: true }).map(d => d.toISOString()),
           }),
           (errorType, technicalDetails) => {
             const staffMessage = generateStaffMessage(

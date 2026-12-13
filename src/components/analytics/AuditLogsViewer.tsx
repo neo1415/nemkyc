@@ -109,8 +109,8 @@ export function AuditLogsViewer({ filters, data: externalData, loading: external
   }
 
   const filteredData = data.filter((log) => {
-    // Filter out duplicate "System" or "Unknown User" entries (duplicate logging bug)
-    if (log.userName === 'System' || log.userName === 'Unknown User') {
+    // Old duplicate 'api_call' rows were written as "System"; each lookup also has its own row.
+    if (log.userName === 'System') {
       return false;
     }
 

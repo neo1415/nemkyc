@@ -21,7 +21,7 @@ const {
   decryptIdentityFields,
   isEncrypted,
   generateEncryptionKey
-} = require('../../../server-utils/encryption.cjs');
+} = require('../../../apps/backend/server-utils/encryption.cjs');
 
 describe('Encryption Utility', () => {
   // Ensure encryption key is set for all tests

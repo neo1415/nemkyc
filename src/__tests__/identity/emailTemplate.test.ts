@@ -253,7 +253,7 @@ describe('Dynamic Email Template', () => {
           // Generate arbitrary verification link
           fc.webUrl(),
           // Generate arbitrary future date
-          fc.date({ min: new Date() }),
+          fc.date({ noInvalidDate: true, min: new Date() }),
           (verificationType, customerName, policyNumber, verificationLink, expiresAt) => {
             const emailData: IdentityVerificationEmailData = {
               verificationType,
@@ -319,7 +319,7 @@ describe('Dynamic Email Template', () => {
         fc.property(
           fc.constantFrom<VerificationType>('NIN', 'CAC'),
           fc.webUrl(),
-          fc.date({ min: new Date() }),
+          fc.date({ noInvalidDate: true, min: new Date() }),
           (verificationType, verificationLink, expiresAt) => {
             const emailData: IdentityVerificationEmailData = {
               verificationType,
@@ -354,7 +354,7 @@ describe('Dynamic Email Template', () => {
           fc.option(fc.string({ minLength: 1, maxLength: 100 }), { nil: undefined }),
           fc.option(fc.string({ minLength: 1, maxLength: 50 }), { nil: undefined }),
           fc.webUrl(),
-          fc.date({ min: new Date() }),
+          fc.date({ noInvalidDate: true, min: new Date() }),
           (verificationType, customerName, policyNumber, verificationLink, expiresAt) => {
             const emailData: IdentityVerificationEmailData = {
               verificationType,
@@ -404,7 +404,7 @@ describe('Dynamic Email Template', () => {
           fc.option(fc.string({ minLength: 1, maxLength: 100 }), { nil: undefined }),
           fc.option(fc.string({ minLength: 1, maxLength: 50 }), { nil: undefined }),
           fc.webUrl(),
-          fc.date({ min: new Date() }),
+          fc.date({ noInvalidDate: true, min: new Date() }),
           (verificationType, customerName, policyNumber, verificationLink, expiresAt) => {
             const emailData: IdentityVerificationEmailData = {
               verificationType,
