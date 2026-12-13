@@ -9,7 +9,8 @@
  *   GET  /api/staff/settings/system          super admin only: what is switched on, as yes/no
  *
  * `twoStep` in the settings says whether the emailed sign-in code is on for this person; "Forget
- * remembered devices" is POST /api/staff/settings/two-step/forget-devices (routes/secondStep.cjs).
+ * remembered devices" is POST /api/staff/settings/two-step/forget-devices and the on/off switch is
+ * PUT /api/staff/settings/two-step (routes/secondStep.cjs).
  *
  * Password changes reuse POST /api/users/change-password. The system view never returns a key,
  * password, address or id: only whether something is set (`systemSettingsSummary`).
@@ -80,7 +81,8 @@ function register(app, ctx) {
     const profile = roleSnap.exists ? roleSnap.data() : {};
     const role = roleOf(req);
     const stored = settingsSnap.exists ? settingsSnap.data().notifications : {};
-    const turnedOffByAdmin = settingsSnap.exists && settingsSnap.data().twoStep?.emailOff === true;
+    const storedTwoStep = settingsSnap.exists ? settingsSnap.data().twoStep || {} : {};
+    const turnedOff = storedTwoStep.emailOff === true;
     const switchedOn = Boolean(staffEmailTwoStep?.enabled);
     const all = prefs.withDefaults(stored);
     const keys = prefs.notificationKeysFor(role);
@@ -94,10 +96,10 @@ function register(app, ctx) {
       notifications: Object.fromEntries(keys.map((key) => [key, all[key]])),
       notificationOptions: keys.map((key) => ({ key, label: prefs.NOTIFICATIONS[key].label })),
       twoStep: {
-        on: switchedOn && !turnedOffByAdmin,
+        on: switchedOn && !turnedOff,
         method: 'email',
-        // Off for everyone (STAFF_EMAIL_2FA=off) or for this person (a super admin's choice).
-        offReason: !switchedOn ? 'switched-off' : turnedOffByAdmin ? 'turned-off-by-admin' : null,
+        // Off for everyone (STAFF_EMAIL_2FA=off), or for this person by themselves or a super admin.
+        offReason: !switchedOn ? 'switched-off' : turnedOff ? (storedTwoStep.changedBySelf === true ? 'turned-off-by-user' : 'turned-off-by-admin') : null,
         rememberedDevices: staffEmailTwoStep ? await staffEmailTwoStep.countDevices(req.user.uid).catch(() => 0) : 0,
       },
     };

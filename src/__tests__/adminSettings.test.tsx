@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   saveNotificationSettings: vi.fn(),
   getSystemSettings: vi.fn(),
   forgetRememberedDevices: vi.fn(),
+  saveTwoStep: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user, updateProfileName: mocks.updateProfileName }) }));
@@ -25,6 +26,7 @@ vi.mock('../services/staffSettingsApi', async (importOriginal) => {
     saveNotificationSettings: mocks.saveNotificationSettings,
     getSystemSettings: mocks.getSystemSettings,
     forgetRememberedDevices: mocks.forgetRememberedDevices,
+    saveTwoStep: mocks.saveTwoStep,
   };
 });
 
@@ -63,10 +65,9 @@ describe('staff settings page', () => {
     mocks.forgetRememberedDevices.mockResolvedValue({ success: true, forgotten: 2 });
     renderPage();
     expect(await screen.findByText('Two-step sign-in')).toBeInTheDocument();
-    expect(screen.getByText('On, by email')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Email me a code when I sign in' })).toBeChecked();
     expect(screen.getByText(/we email a 6-digit code to ngozi@example.com/)).toBeInTheDocument();
     expect(screen.getByText(/2 devices skip the code/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /turn off/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Forget remembered devices' }));
     await waitFor(() => expect(mocks.forgetRememberedDevices).toHaveBeenCalled());
     expect(await screen.findByText(/Every device will ask for a code/)).toBeInTheDocument();
@@ -74,11 +75,39 @@ describe('staff settings page', () => {
     expect(screen.getByRole('button', { name: 'Forget remembered devices' })).toBeDisabled();
   });
 
-  it('says why two-step sign-in is off when a super admin turned it off', async () => {
+  it('says why two-step sign-in is off when a super admin turned it off, and lets the person turn it back on', async () => {
     mocks.getStaffSettings.mockResolvedValue({ ...claimsSettings, twoStep: { on: false, method: 'email', offReason: 'turned-off-by-admin', rememberedDevices: 0 } });
+    mocks.saveTwoStep.mockResolvedValue({ success: true, emailTwoStepOff: false });
     renderPage();
-    expect(await screen.findByText('Off')).toBeInTheDocument();
+    const toggle = await screen.findByRole('switch', { name: 'Email me a code when I sign in' });
+    expect(toggle).not.toBeChecked();
     expect(screen.getByText(/A super admin turned it off for your account/)).toBeInTheDocument();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(mocks.saveTwoStep).toHaveBeenCalledWith(true));
+    expect(await screen.findByText(/Turned on. We will email you a code/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Email me a code when I sign in' })).toBeChecked();
+  });
+
+  it('staff can turn it off for themselves after confirming', async () => {
+    mocks.getStaffSettings.mockResolvedValue({ ...claimsSettings, twoStep: { on: true, method: 'email', offReason: null, rememberedDevices: 1 } });
+    mocks.saveTwoStep.mockResolvedValue({ success: true, emailTwoStepOff: true });
+    renderPage();
+    fireEvent.click(await screen.findByRole('switch', { name: 'Email me a code when I sign in' }));
+    expect(mocks.saveTwoStep).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it on' }));
+    expect(screen.getByRole('switch', { name: 'Email me a code when I sign in' })).toBeChecked();
+    fireEvent.click(screen.getByRole('switch', { name: 'Email me a code when I sign in' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(mocks.saveTwoStep).toHaveBeenCalledWith(false));
+    expect(await screen.findByText(/You will sign in with your password only/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Email me a code when I sign in' })).not.toBeChecked();
+  });
+
+  it('the switch cannot be used while two-step sign-in is switched off on the server', async () => {
+    mocks.getStaffSettings.mockResolvedValue({ ...claimsSettings, twoStep: { on: false, method: 'email', offReason: 'switched-off', rememberedDevices: 0 } });
+    renderPage();
+    expect(await screen.findByRole('switch', { name: 'Email me a code when I sign in' })).toBeDisabled();
+    expect(screen.getByText(/switched off for everyone on the server/)).toBeInTheDocument();
   });
 
   it('turning an email off saves straight away and says so', async () => {

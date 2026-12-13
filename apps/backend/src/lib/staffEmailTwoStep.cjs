@@ -15,7 +15,8 @@
  *   staff-second-step-codes/{uid}      the one live code: HMAC only, expiry, tries, recent sends
  *   staff-second-step-passes/{uid_t}   sign-ins that passed the second step (expire after 12 hours)
  *   staff-remembered-devices/{sha256}  "remember this device" records, revocable
- *   staff-settings/{uid}.twoStep       { emailOff, changedBy, changedAt }: a super admin's choice
+ *   staff-settings/{uid}.twoStep       { emailOff, changedBy, changedBySelf, changedAt }: the person's
+ *                                      own choice (settings page) or a super admin's (users table)
  *
  * STAFF_EMAIL_2FA=off (emergency kill switch) turns all of this off: staff sign in with their
  * password only (TOTP via MFA_REQUIRED_ROLES still applies if set).
@@ -347,13 +348,22 @@ function createStaffEmailTwoStep({
     return snap.size;
   }
 
-  /** A super admin's choice for one staff user. Turning it off also forgets their devices. */
+  /**
+   * Turns the emailed code on or off for one staff user: by themselves (settings page) or by a
+   * super admin (users table). Turning it off also forgets their devices. Audit-logged with who,
+   * for whom and when.
+   */
   async function setEmailTwoStep(uid, on, { by, byEmail, targetEmail } = {}) {
-    await db.collection(COLLECTIONS.settings).doc(uid).set({ twoStep: { emailOff: !on, changedBy: by || null, changedAt: now() } }, { merge: true });
+    const self = by === uid;
+    await db.collection(COLLECTIONS.settings).doc(uid).set({
+      twoStep: { emailOff: !on, changedBy: by || null, changedBySelf: self, changedAt: now() },
+    }, { merge: true });
     exemptCache.delete(uid);
     if (!on) await forgetDevices(uid, { reason: 'two-step turned off', by });
-    await audit(on ? 'STAFF_2FA_TURNED_ON_BY_ADMIN' : 'STAFF_2FA_TURNED_OFF_BY_ADMIN', on ? 'info' : 'high',
-      `Email two-step sign-in turned ${on ? 'on' : 'off'} for ${targetEmail || uid}`, uid, { performedBy: by, performedByEmail: byEmail, targetUserEmail: targetEmail });
+    const who = self ? 'USER' : 'ADMIN';
+    await audit(on ? `STAFF_2FA_TURNED_ON_BY_${who}` : `STAFF_2FA_TURNED_OFF_BY_${who}`, on ? 'info' : 'high',
+      `Email two-step sign-in turned ${on ? 'on' : 'off'} for ${targetEmail || uid} by ${self ? 'themselves' : byEmail || by}`, uid,
+      { performedBy: by, performedByEmail: byEmail, targetUserEmail: targetEmail, changedAt: new Date(now()).toISOString(), self });
   }
 
   const sweep = setInterval(() => {

@@ -11,6 +11,7 @@ import {
   SettingsApiError,
   forgetRememberedDevices,
   getStaffSettings,
+  saveTwoStep,
   getSystemSettings,
   saveNotificationSettings,
   saveStaffProfile,
@@ -161,16 +162,40 @@ const NotificationsCard: React.FC<{ settings: StaffSettings; onSaved: (next: Sta
   );
 };
 
-/** Two-step sign-in: on by email for every staff account. Only a super admin can turn it off for someone. */
+/**
+ * Two-step sign-in: a code by email after the password, on by default. Each person can turn it
+ * off and on for themselves here; a super admin can also do it from the users table. Every change
+ * is recorded in the audit and events logs on the server.
+ */
 const TwoStepCard: React.FC<{ settings: StaffSettings; onSaved: (next: StaffSettings) => void }> = ({ settings, onSaved }) => {
   const twoStep = settings.twoStep;
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'switch' | 'forget' | null>(null);
+  const [confirmOff, setConfirmOff] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   if (!twoStep) return null;
   const devices = twoStep.rememberedDevices;
+  const serverOff = twoStep.offReason === 'switched-off';
+
+  const change = async (enabled: boolean) => {
+    setBusy('switch');
+    setMessage(null);
+    setConfirmOff(false);
+    try {
+      await saveTwoStep(enabled);
+      onSaved({
+        ...settings,
+        twoStep: { ...twoStep, on: enabled, offReason: enabled ? null : 'turned-off-by-user', rememberedDevices: enabled ? devices : 0 },
+      });
+      setMessage({ tone: 'ok', text: enabled ? 'Turned on. We will email you a code when you sign in.' : 'Turned off. You will sign in with your password only.' });
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'Two-step sign-in was not changed. Try again.' });
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const forget = async () => {
-    setBusy(true);
+    setBusy('forget');
     setMessage(null);
     try {
       const result = await forgetRememberedDevices();
@@ -179,42 +204,70 @@ const TwoStepCard: React.FC<{ settings: StaffSettings; onSaved: (next: StaffSett
     } catch (err) {
       setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'Your remembered devices were not forgotten. Try again.' });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
-  const status = twoStep.on
-    ? <StatusPill tone="success">On, by email</StatusPill>
-    : <StatusPill tone="warning">Off</StatusPill>;
-  const explanation = twoStep.on
-    ? `After your password, we email a 6-digit code to ${settings.profile.email || 'your work email'}.`
-    : twoStep.offReason === 'turned-off-by-admin'
-      ? 'A super admin turned it off for your account. Ask them to turn it back on.'
-      : 'It is switched off for everyone on the server at the moment. IT will turn it back on.';
+  const explanation = serverOff
+    ? 'It is switched off for everyone on the server at the moment. IT will turn it back on.'
+    : twoStep.on
+      ? `After your password, we email a 6-digit code to ${settings.profile.email || 'your work email'}.`
+      : twoStep.offReason === 'turned-off-by-admin'
+        ? 'A super admin turned it off for your account. You can turn it back on here.'
+        : 'Off. Anyone who learns your password can sign in as you. We recommend turning it back on.';
 
   return (
     <SectionCard title="Two-step sign-in" description="A code we email you after your password, so a stolen password is not enough to get in.">
       <div className="space-y-4" data-testid="two-step-settings">
-        <div className="flex min-h-[44px] items-center justify-between gap-4 border-b border-[#ece3df] pb-3">
-          <span className="text-sm text-[#5b5150]">Status</span>
-          {status}
-        </div>
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-4 border-b border-[#ece3df] pb-3">
+          <span className="text-[15px] font-medium text-[#1f1a1a]">Email me a code when I sign in</span>
+          <span className="flex items-center gap-3">
+            <StatusPill tone={twoStep.on ? 'success' : 'warning'}>{twoStep.on ? 'On' : 'Off'}</StatusPill>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={twoStep.on}
+              aria-label="Email me a code when I sign in"
+              className="h-5 w-5 shrink-0 accent-[#9e3234]"
+              checked={twoStep.on}
+              disabled={busy !== null || serverOff}
+              onChange={(e) => (e.target.checked ? change(true) : setConfirmOff(true))}
+              data-testid="two-step-switch"
+            />
+          </span>
+        </label>
         <p className="text-[15px] text-[#1f1a1a]">{explanation}</p>
-        <div className="rounded-xl bg-[#fbf8f6] p-3 text-sm text-[#5b5150]">
-          {devices === 0
-            ? 'No devices are remembered. Tick "Remember this device" when you enter a code to skip it for 30 days on that browser.'
-            : `${devices} ${devices === 1 ? 'device skips' : 'devices skip'} the code for up to 30 days. Forget them if you used a shared or lost computer.`}
-        </div>
+        {confirmOff && (
+          <div role="group" aria-label="Turn off two-step sign-in?" className="space-y-3 rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
+            <p className="text-sm text-[#1f1a1a]">
+              Turn off two-step sign-in? You will sign in with your password only, and your remembered devices are
+              forgotten. The change is recorded.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" className="h-10" onClick={() => setConfirmOff(false)}>Keep it on</Button>
+              <Button type="button" className="h-10 bg-[#b42318] text-white hover:bg-[#912018]" onClick={() => change(false)}>Turn off</Button>
+            </div>
+          </div>
+        )}
+        {twoStep.on && (
+          <div className="rounded-xl bg-[#fbf8f6] p-3 text-sm text-[#5b5150]">
+            {devices === 0
+              ? 'No devices are remembered. Tick "Remember this device" when you enter a code to skip it for 30 days on that browser.'
+              : `${devices} ${devices === 1 ? 'device skips' : 'devices skip'} the code for up to 30 days. Forget them if you used a shared or lost computer.`}
+          </div>
+        )}
         {message && (
           <p role={message.tone === 'error' ? 'alert' : 'status'} className={message.tone === 'error' ? 'rounded-lg bg-[#fef3f2] p-3 text-sm text-[#b42318]' : 'text-sm text-[#067647]'}>
             {message.text}
           </p>
         )}
-        <div className="flex justify-end">
-          <Button type="button" variant="outline" className="h-11" disabled={busy || devices === 0} onClick={forget}>
-            {busy ? 'Forgetting…' : 'Forget remembered devices'}
-          </Button>
-        </div>
+        {twoStep.on && (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" className="h-11" disabled={busy !== null || devices === 0} onClick={forget}>
+              {busy === 'forget' ? 'Forgetting…' : 'Forget remembered devices'}
+            </Button>
+          </div>
+        )}
       </div>
     </SectionCard>
   );

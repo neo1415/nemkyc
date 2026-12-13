@@ -12,7 +12,10 @@
  * SECOND_STEP_REQUIRED until the code is right. POST /api/logout needs no authentication.
  *
  *   POST /api/staff/settings/two-step/forget-devices   forget this person's remembered devices
+ *   PUT  /api/staff/settings/two-step                   { enabled }: staff turn it off/on for themselves
  *   PUT  /api/users/:userId/email-two-step              super admin: { enabled } for another staff user
+ *
+ * Every change is written to the audit log and the events log: who changed it, for whom, when.
  */
 const { maskEmail, STAFF_ROLES } = require('../lib/staffEmailTwoStep.cjs');
 
@@ -87,6 +90,37 @@ module.exports = function register(app, ctx) {
   } = ctx;
   const { beginSecondStep, ipOf } = helpers(ctx);
 
+  /** Events log entry for a change (the audit entry is written by setEmailTwoStep). */
+  async function recordChange(req, { targetUid, targetEmail, targetName, enabled }) {
+    const self = targetUid === req.user.uid;
+    await Promise.resolve(ctx.logAction?.({
+      action: enabled ? 'staff-two-step-on' : 'staff-two-step-off',
+      severity: enabled ? 'info' : 'warning',
+      actorUid: req.user.uid,
+      actorDisplayName: req.user.name || req.user.email,
+      actorEmail: req.user.email,
+      actorRole: req.user.role,
+      targetType: 'user',
+      targetId: targetUid,
+      targetName: targetName || targetEmail,
+      details: { setting: 'Two-step sign-in (email code)', enabled, changedBy: self ? 'self' : 'super admin', targetEmail },
+      ipMasked: req.ipData?.masked,
+      ipHash: req.ipData?.hash,
+      rawIP: req.ipData?.raw,
+      userAgent: req.headers['user-agent'] || 'Unknown',
+      meta: { changedAt: new Date().toISOString() },
+    })).catch(() => {});
+  }
+
+  const parseEnabled = (req, res) => {
+    const enabled = req.body?.enabled;
+    if (typeof enabled !== 'boolean') {
+      res.status(400).json({ success: false, error: 'Say whether two-step sign-in should be on or off.', code: 'VALIDATION_ERROR' });
+      return null;
+    }
+    return enabled;
+  };
+
   function answer(res, outcome) {
     if (outcome.passed) return res.json({ success: true, required: false, via: outcome.via });
     if (outcome.reason) {
@@ -151,16 +185,31 @@ module.exports = function register(app, ctx) {
     }
   });
 
+  /** Staff turn the emailed code off or back on for their own account (settings page). */
+  app.put('/api/staff/settings/two-step', requireAuth, requireClaims, sensitiveOperationLimiter, async (req, res) => {
+    const enabled = parseEnabled(req, res);
+    if (enabled === null) return;
+    try {
+      await twoStep.setEmailTwoStep(req.user.uid, enabled, { by: req.user.uid, byEmail: req.user.email, targetEmail: req.user.email });
+      await recordChange(req, { targetUid: req.user.uid, targetEmail: req.user.email, targetName: req.user.name, enabled });
+      if (!enabled) res.clearCookie(twoStep.deviceCookieName, { ...twoStep.deviceCookieOptions(), maxAge: undefined });
+      res.json({ success: true, emailTwoStepOff: !enabled });
+    } catch (error) {
+      console.error('[staff-2fa] changing own two-step sign-in failed:', error.message);
+      res.status(500).json({ success: false, error: 'Two-step sign-in was not changed. Try again.' });
+    }
+  });
+
   /**
-   * A super admin turns email two-step sign-in off (or back on) for another staff user, e.g. while
-   * their mailbox is broken. Not for themselves, mirroring "Turn off two-step" (audit S-04).
+   * A super admin turns email two-step sign-in off (or back on) for another staff user from the
+   * users table. Their own is changed on their settings page like everyone else's.
    */
   app.put('/api/users/:userId/email-two-step', requireAuth, requireSuperAdmin, async (req, res) => {
     const { userId } = req.params;
-    const enabled = req.body?.enabled;
-    if (typeof enabled !== 'boolean') return res.status(400).json({ success: false, error: 'Say whether two-step sign-in should be on or off.', code: 'VALIDATION_ERROR' });
+    const enabled = parseEnabled(req, res);
+    if (enabled === null) return;
     if (userId === req.user.uid) {
-      return res.status(400).json({ success: false, code: 'CANNOT_CHANGE_OWN_TWO_STEP', error: 'You cannot turn off your own two-step sign-in. Ask another super admin.' });
+      return res.status(400).json({ success: false, code: 'USE_SETTINGS_PAGE', error: 'Change your own two-step sign-in on your Settings page.' });
     }
     try {
       const snap = await db.collection('userroles').doc(userId).get();
@@ -170,6 +219,7 @@ module.exports = function register(app, ctx) {
         return res.status(400).json({ success: false, code: 'NOT_STAFF', error: 'Two-step sign-in by email is only for staff accounts.' });
       }
       await twoStep.setEmailTwoStep(userId, enabled, { by: req.user.uid, byEmail: req.user.email, targetEmail: target.email });
+      await recordChange(req, { targetUid: userId, targetEmail: target.email, targetName: target.name, enabled });
       res.json({ success: true, emailTwoStepOff: !enabled });
     } catch (error) {
       console.error('[staff-2fa] changing a user\'s two-step sign-in failed:', error.message);

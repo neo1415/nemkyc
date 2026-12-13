@@ -233,6 +233,7 @@ async function stack({ env = ENV, role = 'claims', decoded = {}, session = undef
   await db.collection('userroles').doc('staff1').set({ role, email: who.email, name: 'Jane', lastActivity: Date.now(), ...profile });
   const sent = [];
   const audit = [];
+  const events = [];
   const admin = {
     auth: () => ({
       verifyIdToken: async (token) => {
@@ -269,6 +270,7 @@ async function stack({ env = ENV, role = 'claims', decoded = {}, session = undef
     isMfaMissingFor: auth.isMfaMissingFor,
     logAction: async () => {},
     logAuditSecurityEvent: async (e) => { audit.push(e); },
+    logAction: async (e) => { events.push(e); },
     logger: { error() {} },
     markSecondStepPassed: async (id) => { passedSessions.push(id); },
     normalizeRole: auth.normalizeRole,
@@ -301,7 +303,7 @@ async function stack({ env = ENV, role = 'claims', decoded = {}, session = undef
     const res = await fetch(url + path, { method, headers, body: json === undefined ? undefined : JSON.stringify(json) });
     return { status: res.status, body: await res.json().catch(() => ({})), setCookie: res.headers.get('set-cookie') || '' };
   };
-  return { call, db, sent, audit, sessionsMade, passedSessions, twoStep: auth.staffEmailTwoStep, close: () => new Promise((r) => server.close(r)) };
+  return { call, db, sent, audit, events, sessionsMade, passedSessions, twoStep: auth.staffEmailTwoStep, close: () => new Promise((r) => server.close(r)) };
 }
 
 const SAMPLE = [
@@ -468,7 +470,49 @@ test('forget remembered devices revokes them and clears the cookie', async () =>
   } finally { await s.close(); }
 });
 
-test('a super admin can turn email two-step off for another staff user, never for themselves', async () => {
+test('staff turn the emailed code off and on for themselves; each change is in the audit and events logs', async () => {
+  const s = await stack({ role: 'compliance' });
+  try {
+    await s.twoStep.grantPass('staff1', AUTH_TIME, 'email');
+    const cookie = await s.twoStep.rememberDevice({ uid: 'staff1' });
+    assert.equal((await s.call('PUT', '/api/staff/settings/two-step', { json: { enabled: 'no' } })).status, 400);
+    const off = await s.call('PUT', '/api/staff/settings/two-step', { json: { enabled: false } });
+    assert.equal(off.status, 200);
+    assert.equal(off.body.emailTwoStepOff, true);
+    assert.equal(await s.twoStep.isExempt('staff1'), true);
+    assert.equal(await s.twoStep.checkDevice(cookie, 'staff1'), false, 'turning off forgets devices');
+    const auditOff = s.audit.find((e) => e.eventType === 'STAFF_2FA_TURNED_OFF_BY_USER');
+    assert.ok(auditOff && auditOff.userId === 'staff1' && auditOff.metadata.performedBy === 'staff1' && auditOff.metadata.changedAt);
+    assert.equal(s.db.rows('staff-settings')[0].twoStep.changedBySelf, true);
+    assert.deepEqual(
+      { action: s.events[0].action, actor: s.events[0].actorUid, target: s.events[0].targetId, changedBy: s.events[0].details.changedBy },
+      { action: 'staff-two-step-off', actor: 'staff1', target: 'staff1', changedBy: 'self' },
+    );
+    assert.ok(s.events[0].meta.changedAt);
+    const on = await s.call('PUT', '/api/staff/settings/two-step', { json: { enabled: true } });
+    assert.equal(on.status, 200);
+    assert.equal(await s.twoStep.isExempt('staff1'), false);
+    assert.ok(s.audit.some((e) => e.eventType === 'STAFF_2FA_TURNED_ON_BY_USER'));
+    assert.equal(s.events[1].action, 'staff-two-step-on');
+  } finally { await s.close(); }
+
+  const customer = await stack({ role: 'default' });
+  try {
+    assert.equal((await customer.call('PUT', '/api/staff/settings/two-step', { json: { enabled: false } })).status, 403, 'staff only');
+  } finally { await customer.close(); }
+});
+
+test('a pending sign-in cannot turn its own code off', async () => {
+  const s = await stack();
+  try {
+    const res = await s.call('PUT', '/api/staff/settings/two-step', { json: { enabled: false } });
+    assert.equal(res.status, 403);
+    assert.equal(res.body.code, 'SECOND_STEP_REQUIRED');
+    assert.equal(await s.twoStep.isExempt('staff1'), false);
+  } finally { await s.close(); }
+});
+
+test('a super admin can turn email two-step off for another staff user from the users table', async () => {
   const s = await stack({ role: 'super admin' });
   try {
     await s.twoStep.grantPass('staff1', AUTH_TIME, 'email');
@@ -476,13 +520,17 @@ test('a super admin can turn email two-step off for another staff user, never fo
     await s.db.collection('userroles').doc('cust1').set({ role: 'default', email: 'cust@example.com' });
     const self = await s.call('PUT', '/api/users/staff1/email-two-step', { json: { enabled: false } });
     assert.equal(self.status, 400);
-    assert.equal(self.body.code, 'CANNOT_CHANGE_OWN_TWO_STEP');
+    assert.equal(self.body.code, 'USE_SETTINGS_PAGE');
     assert.equal((await s.call('PUT', '/api/users/cust1/email-two-step', { json: { enabled: false } })).body.code, 'NOT_STAFF');
     assert.equal((await s.call('PUT', '/api/users/nobody/email-two-step', { json: { enabled: false } })).status, 404);
     const off = await s.call('PUT', '/api/users/claims1/email-two-step', { json: { enabled: false } });
     assert.equal(off.status, 200);
     assert.equal(await s.twoStep.isExempt('claims1'), true);
     assert.ok(s.audit.some((e) => e.eventType === 'STAFF_2FA_TURNED_OFF_BY_ADMIN' && e.userId === 'claims1' && e.metadata.performedBy === 'staff1'));
+    const event = s.events.find((e) => e.targetId === 'claims1');
+    assert.equal(event.action, 'staff-two-step-off');
+    assert.equal(event.actorUid, 'staff1');
+    assert.equal(event.details.changedBy, 'super admin');
   } finally { await s.close(); }
 });
 
@@ -499,7 +547,7 @@ test('only the four sign-in code routes let a pending sign-in through; staff rou
   ]);
   for (const [method, path] of [['GET', '/api/users'], ['GET', '/api/staff/settings'], ['PUT', '/api/forms/:collection/:id/status'],
     ['POST', '/api/users/change-password'], ['POST', '/api/claims/:collection/:id/transition'], ['PUT', '/api/users/:userId/email-two-step'],
-    ['POST', '/api/staff/settings/two-step/forget-devices']]) {
+    ['POST', '/api/staff/settings/two-step/forget-devices'], ['PUT', '/api/staff/settings/two-step']]) {
     const route = find(method, path);
     assert.ok(route, `${method} ${path}`);
     assert.ok(route.names.includes('requireAuth'), `${method} ${path}: ${route.names.join(', ')}`);

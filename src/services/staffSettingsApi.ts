@@ -8,11 +8,11 @@ export interface StaffSettings {
   profile: { name: string; phone: string; email: string; role: string };
   notifications: Record<string, boolean>;
   notificationOptions: { key: string; label: string }[];
-  /** The emailed sign-in code. Turned off only by a super admin or by the server's switch. */
+  /** The emailed sign-in code: on by default; the person or a super admin can turn it off. */
   twoStep?: {
     on: boolean;
     method: 'email';
-    offReason: 'switched-off' | 'turned-off-by-admin' | null;
+    offReason: 'switched-off' | 'turned-off-by-admin' | 'turned-off-by-user' | null;
     rememberedDevices: number;
   };
 }
@@ -66,3 +66,5 @@ export const saveNotificationSettings = (changes: Record<string, boolean>) => ca
 export const getSystemSettings = () => call<SystemSettings>('/api/staff/settings/system', 'GET');
 /** Forgets every browser where this person ticked "Remember this device". */
 export const forgetRememberedDevices = () => call<{ success: boolean; forgotten: number }>('/api/staff/settings/two-step/forget-devices', 'POST', {});
+/** Turns the emailed sign-in code on or off for your own account. */
+export const saveTwoStep = (enabled: boolean) => call<{ success: boolean; emailTwoStepOff: boolean }>('/api/staff/settings/two-step', 'PUT', { enabled });
