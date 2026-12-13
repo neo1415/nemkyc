@@ -96,7 +96,8 @@ async function createAuditLog(
  * Converts Firestore Timestamp to Date
  */
 function timestampToDate(timestamp: any): Date {
-  if (timestamp instanceof Timestamp) {
+  // Duck-typed: a Timestamp from another copy of the SDK (or a test double) is not `instanceof`.
+  if (timestamp && typeof timestamp.toDate === 'function') {
     return timestamp.toDate();
   }
   if (timestamp instanceof Date) {
