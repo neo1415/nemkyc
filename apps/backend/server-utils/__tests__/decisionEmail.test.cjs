@@ -32,3 +32,13 @@ test('a rejection is not worded as a claim and says what to do', () => {
   assert.ok(!/claim/i.test(html));
   assert.ok(html.includes('could not approve'));
 });
+
+test('a CDD form kept in a "kyc" collection is called CDD in the email, and the label is escaped', () => {
+  const ok = decisionEmail({ collection: 'corporate-kyc', decision: 'approved', name: 'Ada', formType: 'Corporate CDD' });
+  assert.equal(ok.subject, 'Your Corporate CDD has been approved');
+  const rejected = decisionEmail({ collection: 'brokers-kyc', decision: 'rejected', name: 'Ada', formType: 'Brokers CDD' });
+  assert.equal(rejected.subject, 'Update on your Brokers CDD');
+  assert.equal(decisionEmail({ collection: 'corporate-kyc', decision: 'approved', name: 'Ada' }).subject, 'Your Corporate KYC has been approved');
+  const hostile = decisionEmail({ collection: 'corporate-kyc', decision: 'approved', name: 'Ada', formType: '<img src=x onerror=alert(1)>' });
+  assert.ok(!hostile.html.includes('<img src=x'));
+});

@@ -58,6 +58,46 @@ your copy of `backend.env`: those scripts read them from there.
 a sink inside the script, so the emails are really sent and parsed without leaving the machine. It
 needs `openssl` for the sink's throwaway certificate.
 
+## full-sweep.cjs: every form, the staff screens, PDFs, emails
+
+One data-driven script. It opens each of the 36 customer forms (21 hand-coded claims, 5 Smart claims,
+7 CDD, 2 KYC, 2 NFIU), fills every visible control with Nigerian dummy data, walks the yes/no
+branches (`--branches=yes,no`: "yes" answers every yes/no with Yes and picks the first option of
+every list, "no" does the opposite), attaches a tiny PDF or JPG to every upload, submits, checks the
+success window shows a reference, then reads the stored record from the Firestore emulator and
+reports any typed answer it cannot find. Guests run on every form; customers and brokers on a
+sample (every third form). First-step and success screenshots go to `<out>/forms/` at 1280px and
+390px (the "yes" run uses one width, the "no" run the other).
+
+It needs its own backend, so the guest-submit limits and the mail never touch the shared one:
+
+```
+# 1. a backend on 3011 whose mail goes to a local SMTP sink, written to MAIL_DIR as .eml files
+NODE_PATH=$(npm root -g) PORT_UNDER_TEST=3011 MAIL_DIR=/tmp/sweep/mail \
+  node --env-file=<backend.env> redesign/tools/e2e/sweep-backend.cjs
+# 2. Vite on 5181 pointed at it (emulator env, VITE_API_BASE_URL=http://localhost:3011)
+# 3. the sweep
+NODE_PATH=$(npm root -g) SWEEP_OUT=/tmp/sweep SWEEP_MAIL=/tmp/sweep/mail \
+  SEED_OUTPUT=redesign/tools/.seed-output.json \
+  node --env-file=<backend.env> redesign/tools/e2e/full-sweep.cjs \
+  --phase=forms,staff,users,dashboard,identity,emails --as=guest,customer,broker
+```
+
+Phases: `forms` (the above; `--forms=motor-claim,...` to pick some, `--resume` to redo only what
+has not passed), `staff` (who can open which admin screens, every record's PDF downloaded and page 1
+rendered with `pdftoppm`, then compliance and claims decisions on QA records), `users` (super admin
+creates a user and changes the role; plain admin is refused; analytics), `dashboard` (the customer
+dashboard lists the customer's submissions), `identity` (light: the verification link and autofill
+screens work with `MOCK_IDENTITY_PROVIDERS=true`), `emails` (turns every captured message into
+`.eml`, `.html` and `.png` under `<out>/emails/`).
+
+Every browser context sends its own `X-Forwarded-For`, so the per-IP limits see each run as a
+different visitor. All mail goes to `qa.tester502@gmail.com`-style addresses and only reaches the
+local sink. The identity forms use the mock provider's fixed record (first name Test, last name
+Customer, born 01/01/1990, company "Test Company Ltd") so the "details do not match" window does not
+appear. Output files: `forms-results.json`, `staff-results.json`, `users-results.json`,
+`dashboard-results.json`, `identity-results.json`, plus the screenshot, PDF and email folders.
+
 `MOCK_IDENTITY_PROVIDERS=true` (used by `identity-trust.cjs` and quick demos) replaces the NIN/CAC
 client functions with a canned answer, so it never runs the code that talks to Datapro or
 VerifyData. `live-path.cjs` does: it is the check to run before going live. Its fakes answer by the

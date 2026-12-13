@@ -182,6 +182,7 @@ const AgentsCDDViewer: React.FC = () => {
       pdf.setFontSize(16);
       pdf.setTextColor(0, 0, 0);
       pdf.text('AGENTS CDD FORM', 20, 65);
+      if (formData.ticketId) pdf.text(`Ticket ${formData.ticketId}`, 190, 65, { align: 'right' });
       pdf.text(`Agent: ${formatValue(formData.agentsName)}`, 20, 75);
       
       // Add the form content

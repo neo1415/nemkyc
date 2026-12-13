@@ -229,7 +229,9 @@ export function useAutoFill(config: UseAutoFillConfig): UseAutoFillReturn {
           setState(prev => ({
             ...prev,
             status: 'error',
-            error: {
+            // Keep the server's own reason (for example "enter your first and last name first") when
+            // onVerificationError already reported one; the generic text is only the fallback.
+            error: prev.status === 'error' && prev.error ? prev.error : {
               code: 'VERIFICATION_FAILED',
               message: `We could not verify this ${identifierType === IdentifierType.NIN ? 'NIN' : 'CAC/RC number'}. Check the number and try again, or contact support if it is correct.`
             }

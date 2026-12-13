@@ -262,6 +262,7 @@ const PartnersCDDViewer: React.FC = () => {
       pdf.setTextColor(0, 0, 0);
       const formType = isNaicomForm(formData) ? 'NAICOM Partners CDD' : 'Partners CDD';
       pdf.text(`${formType} Form`, 20, 65);
+      if (formData.ticketId) pdf.text(`Ticket ${formData.ticketId}`, 190, 65, { align: 'right' });
       
       // Add the form content
       const imgWidth = 170;

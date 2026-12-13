@@ -117,7 +117,7 @@ const CorporateCDDViewer: React.FC = () => {
     }
     
     // Handle date strings
-    if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
+    if (typeof value === 'string' && value.match(/^(\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} \d{4} )/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
         return formatDisplayDate(date);
