@@ -651,7 +651,7 @@ const MotorClaim: React.FC = () => {
             <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">Submit your motor insurance claim quickly and easily</p>
           </div>
 
-          <MultiStepForm 
+          <MultiStepForm claimEvidence 
             steps={steps}
             onSubmit={onFinalSubmit}
             stepFieldMappings={stepFieldMappings}

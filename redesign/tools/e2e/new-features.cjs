@@ -351,10 +351,20 @@ async function drafts(browser) {
     }
     await desk.getByRole('button', { name: 'Continue' }).click();
   }
+  // The engine page offers photos and videos on "Check your answers" too.
+  const jpegPath = path.join(OUT, 'fixtures', 'engine-photo.jpg');
+  fs.mkdirSync(path.dirname(jpegPath), { recursive: true });
+  fs.writeFileSync(jpegPath, await desk.screenshot({ type: 'jpeg', quality: 60 }));
+  await desk.getByTestId('evidence-input').setInputFiles([jpegPath]);
+  await desk.getByTestId('evidence-item').first().waitFor({ timeout: 30000 });
+  await shot(desk, 'evidence-5-engine-review');
   const response = desk.waitForResponse((res) => res.url().endsWith('/api/submit-form') && res.request().method() === 'POST', { timeout: 90000 });
   await desk.getByRole('button', { name: 'Submit Claim' }).click();
   const res = await response;
   check('the claim is sent', res.status() === 201 || res.status() === 200, String(res.status()));
+  const engineBody = await res.json().catch(() => ({}));
+  const engineDoc = (await db.collection(DRAFT_FORM.collection).doc(engineBody.documentId).get()).data();
+  check('the engine page sends its photo with the claim', engineDoc?.evidenceFiles?.length === 1 && engineDoc.evidenceFiles[0].contentType === 'image/jpeg', JSON.stringify(engineDoc?.evidenceFiles?.map((f) => f.name)));
   await desk.getByText('Claim Submitted Successfully!').waitFor({ timeout: 30000 });
   const gone = await waitFor(async () => !(await draftDoc(ada.uid).get()).exists);
   check('a successful submit deletes the draft from the account', Boolean(gone));
@@ -390,7 +400,243 @@ async function drafts(browser) {
 }
 
 // ---------------------------------------------------------------------------------------------
-const SECTION_RUNNERS = { decisions, settings, drafts };
+/** A real JPEG (a screenshot) and a real WebM video (recorded in the browser), made on the fly. */
+async function makeFixtures(browser) {
+  const page = await newPage(browser, { viewport: { width: 640, height: 480 } });
+  await page.setContent('<body style="margin:0;background:linear-gradient(135deg,#9e3234,#f3d7c9);font:48px sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh">Bumper damage (TEST)</body>');
+  const jpeg = await page.screenshot({ type: 'jpeg', quality: 80 });
+  const webmB64 = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320; canvas.height = 240;
+    const ctx = canvas.getContext('2d');
+    const stream = canvas.captureStream(25);
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const chunks = [];
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const done = new Promise((r) => { recorder.onstop = r; });
+    recorder.start(100);
+    const t0 = performance.now();
+    await new Promise((resolve) => {
+      const draw = () => {
+        const t = performance.now() - t0;
+        ctx.fillStyle = '#1f1a1a'; ctx.fillRect(0, 0, 320, 240);
+        ctx.fillStyle = '#9e3234'; ctx.fillRect((t / 5) % 320, 90, 60, 60);
+        if (t < 1500) requestAnimationFrame(draw); else resolve();
+      };
+      draw();
+    });
+    recorder.stop();
+    await done;
+    const buf = await new Blob(chunks, { type: 'video/webm' }).arrayBuffer();
+    let bin = '';
+    new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  });
+  await page.context().close();
+  const dir = path.join(OUT, 'fixtures');
+  fs.mkdirSync(dir, { recursive: true });
+  const files = {
+    jpeg: path.join(dir, 'bumper-damage.jpg'),
+    webm: path.join(dir, 'walkround.webm'),
+    pdfAsJpg: path.join(dir, 'not-a-photo.jpg'),
+    big: path.join(dir, 'too-long.mp4'),
+  };
+  fs.writeFileSync(files.jpeg, jpeg);
+  fs.writeFileSync(files.webm, Buffer.from(webmB64, 'base64'));
+  fs.writeFileSync(files.pdfAsJpg, Buffer.from('%PDF-1.7\n1 0 obj << >> endobj\n'));
+  // 50 MB and a bit, starting like an MP4 so only the size is wrong.
+  const big = Buffer.alloc(50 * 1024 * 1024 + 1024);
+  Buffer.from([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]).copy(big);
+  fs.writeFileSync(files.big, big);
+  return files;
+}
+
+async function uploadEvidenceFile(filePath, type) {
+  const form = new FormData();
+  form.append('file', new Blob([fs.readFileSync(filePath)], { type }), path.basename(filePath));
+  return api('POST', '/api/public/evidence-upload', null, form);
+}
+
+/** Fills every empty question on each step of a hand-written claim page and stops on the last. */
+async function fillLegacySteps(page, email) {
+  for (let guard = 0; guard < 8; guard++) {
+    const fields = page.locator('form input[name]:visible, form textarea[name]:visible');
+    for (let i = 0; i < await fields.count(); i++) {
+      const field = fields.nth(i);
+      const name = (await field.getAttribute('name')) || '';
+      const type = (await field.getAttribute('type')) || 'text';
+      if (['checkbox', 'radio', 'file', 'hidden'].includes(type) || (await field.inputValue())) continue;
+      const value = /date/i.test(name) ? '01/03/2026' : /phone/i.test(name) ? '+2348030000001' : /email/i.test(name) ? email
+        : type === 'number' || /estimate|amount|number(Of)?Birds|age/i.test(name) ? '5' : /time/i.test(name) ? '14:30' : 'Test answer (TEST)';
+      await field.fill(value);
+      if (/date/i.test(name)) await field.blur();
+    }
+    const combos = page.locator('form [role="combobox"]:visible');
+    for (let i = 0; i < await combos.count(); i++) {
+      const combo = combos.nth(i);
+      if (!/select|choose/i.test(await combo.innerText())) continue;
+      await combo.click();
+      await page.getByRole('option').first().click();
+    }
+    const groups = page.locator('form [role="radiogroup"]:visible');
+    for (let i = 0; i < await groups.count(); i++) {
+      const group = groups.nth(i);
+      if (!(await group.locator('[role="radio"][data-state="checked"]').count())) await group.locator('[role="radio"]').first().click();
+    }
+    const boxes = page.locator('form [role="checkbox"][data-state="unchecked"]:visible');
+    for (let i = await boxes.count() - 1; i >= 0; i--) await boxes.nth(i).click();
+    if (await page.getByTestId('claim-evidence').isVisible()) return;
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForTimeout(400);
+  }
+  await shot(page, 'evidence-debug-stuck');
+  throw new Error(`Never reached the last step: ${(await page.locator('[role="alert"], .text-destructive').allInnerTexts()).join(' | ').slice(0, 300)}`);
+}
+
+async function evidenceSection(browser) {
+  console.log('\n# Claim photos and videos');
+  const files = await makeFixtures(browser);
+  const pass = 'New-Features-Pass-1!';
+  const owner = await makeCustomer(`nf.evidence.${TAG}@example.com`, 'Chinedu Eze (TEST)');
+  const stranger = await makeCustomer(`nf.stranger.${TAG}@example.com`, 'Bola Ade (TEST)');
+
+  // The upload route: real photos and videos only, 50 MB at most.
+  let r = await uploadEvidenceFile(files.jpeg, 'image/jpeg');
+  check('a real photo is accepted', r.status === 201 && r.body.contentType === 'image/jpeg' && /^gs:\/\/[^/]+\/claim-evidence\//.test(r.body.url), JSON.stringify(r.body).slice(0, 120));
+  const photo = r.body;
+  r = await uploadEvidenceFile(files.webm, 'video/webm');
+  check('a real video is accepted', r.status === 201 && r.body.contentType === 'video/webm', JSON.stringify(r.body).slice(0, 120));
+  const video = r.body;
+  r = await uploadEvidenceFile(files.pdfAsJpg, 'image/jpeg');
+  check('a PDF named .jpg is refused from its bytes', r.status === 400 && /does not look like a photo or video/.test(r.body.message), String(r.status));
+  r = await uploadEvidenceFile(files.big, 'video/mp4');
+  check('a file over 50 MB is refused with a plain reason', r.status === 413 && /larger than 50 MB/.test(r.body.message), String(r.status));
+  const html = new FormData();
+  html.append('file', new Blob(['<script>alert(1)</script>'], { type: 'text/html' }), 'x.html');
+  r = await api('POST', '/api/public/evidence-upload', null, html);
+  check('a web page is refused before it is stored', r.status === 400, String(r.status));
+
+  // Submitting: the server rebuilds the list from storage.
+  const docUpload = new FormData();
+  docUpload.append('file', new Blob([fs.readFileSync(files.jpeg)], { type: 'image/jpeg' }), 'doc.jpg');
+  docUpload.append('path', 'motor-claims/evidence-test');
+  const otherFolder = (await api('POST', '/api/public/upload', null, docUpload)).body.url;
+  r = await api('POST', '/api/submit-form', null, { formType: 'Motor Claim', formData: { policyNumber: `POL-EV-${TAG}`, insuredSurname: 'Evidence', insuredFirstName: 'Guest', email: `nf.ev.guest.${TAG}@example.com`, evidenceFiles: [{ url: otherFolder, name: 'x.jpg' }] }, guest: { name: 'Guest Evidence', email: `nf.ev.guest.${TAG}@example.com` } });
+  check('a claim cannot list a file from another folder as evidence', r.status === 400, String(r.status));
+  r = await api('POST', '/api/submit-form', null, { formType: 'Motor Claim', formData: { policyNumber: `POL-EV-${TAG}`, email: `nf.ev.guest.${TAG}@example.com`, evidenceFiles: Array.from({ length: 11 }, () => ({ url: photo.url, name: 'a.jpg' })) }, guest: { name: 'Guest Evidence', email: `nf.ev.guest.${TAG}@example.com` } });
+  check('more than 10 with the claim is refused', r.status === 400 && /up to 10 photos and videos at a time/.test(r.body.message), String(r.status));
+
+  const ownerAuth = await signIn(owner.email, pass);
+  r = await api('POST', '/api/submit-form', ownerAuth.token, { formType: 'Motor Claim', formData: { policyNumber: `POL-EV-${TAG}`, insuredSurname: 'Eze', insuredFirstName: 'Chinedu', email: owner.email, evidenceFiles: [{ ...photo, contentType: 'video/mp4', size: 1 }, video] } });
+  check('a signed-in customer can send a claim with photos and videos', r.status === 201, String(r.status));
+  const claimId = r.body.documentId;
+  const claimRef = db.collection('motor-claims').doc(claimId);
+  let stored = (await claimRef.get()).data().evidenceFiles || [];
+  check('the stored list takes the type and size from storage, not the browser', stored.length === 2 && stored[0].contentType === 'image/jpeg' && stored[0].size === photo.size && /^ev-[0-9a-f]{8}$/.test(stored[0].key), JSON.stringify(stored.map((f) => [f.key, f.contentType, f.size])));
+  r = await api('POST', '/api/submit-form', ownerAuth.token, { formType: 'Motor Claim', formData: { policyNumber: `POL-NOEV-${TAG}`, email: owner.email } });
+  check('a claim without photos is stored without an evidence list (as before)', r.status === 201 && !('evidenceFiles' in (await db.collection('motor-claims').doc(r.body.documentId).get()).data()));
+
+  // Downloads: owner and the unit's staff only.
+  const strangerAuth = await signIn(stranger.email, pass);
+  const motorOfficer = await signIn(USERS['claims-motor']);
+  const download = (token, key) => fetch(`${API}/api/forms/motor-claims/${claimId}/claim-documents/${key}`, { headers: { Authorization: `Bearer ${token}`, Origin: SITE } });
+  check('the owner can download their photo', (await download(ownerAuth.token, stored[0].key)).status === 200);
+  check('another customer cannot', (await download(strangerAuth.token, stored[0].key)).status === 403);
+  const staffRes = await download(motorOfficer.token, stored[1].key);
+  check('a motor claims officer can, with the stored type', staffRes.status === 200 && staffRes.headers.get('content-type') === 'video/webm', `${staffRes.status} ${staffRes.headers.get('content-type')}`);
+  const fireClaim = await api('POST', '/api/submit-form', ownerAuth.token, { formType: 'Fire Special Perils Claim', formData: { policyNumber: `POL-FIRE-${TAG}`, email: owner.email, evidenceFiles: [photo] } });
+  const fireKey = (await db.collection(fireClaim.body.collectionName).doc(fireClaim.body.documentId).get()).data().evidenceFiles?.[0]?.key;
+  const fireRes = await fetch(`${API}/api/forms/${fireClaim.body.collectionName}/${fireClaim.body.documentId}/claim-documents/${fireKey}`, { headers: { Authorization: `Bearer ${motorOfficer.token}`, Origin: SITE } });
+  check('a motor officer cannot open photos on a fire claim', fireRes.status === 403, String(fireRes.status));
+
+  // Adding later: owner or staff; the browser never writes the list itself.
+  const more = (await uploadEvidenceFile(files.jpeg, 'image/jpeg')).body;
+  r = await api('POST', `/api/claims/motor-claims/${claimId}/evidence`, strangerAuth.token, { files: [more] });
+  check('another customer cannot add to the claim', r.status === 403, String(r.status));
+  r = await api('POST', `/api/claims/motor-claims/${claimId}/evidence`, ownerAuth.token, { files: [more] });
+  check('the owner can add more later', r.status === 200 && r.body.evidenceFiles.length === 3, String(r.status));
+  check('the browser cannot write the list directly (rules)', await (async () => {
+    try { await firestoreClient.updateDoc(firestoreClient.doc(motorOfficer.store, 'motor-claims', claimId), { evidenceFiles: [] }); return false; } catch (e) { return /permission/i.test(String(e.code)); }
+  })());
+  const extra = [];
+  for (let i = 0; i < 10; i++) extra.push((await uploadEvidenceFile(files.jpeg, 'image/jpeg')).body);
+  r = await api('POST', `/api/claims/motor-claims/${claimId}/evidence`, ownerAuth.token, { files: extra });
+  check('up to 10 at a time', r.status === 200 && r.body.evidenceFiles.length === 13, `${r.status} ${r.body.evidenceFiles?.length}`);
+  const tooMany = [];
+  for (let i = 0; i < 8; i++) tooMany.push((await uploadEvidenceFile(files.jpeg, 'image/jpeg')).body);
+  r = await api('POST', `/api/claims/motor-claims/${claimId}/evidence`, ownerAuth.token, { files: tooMany });
+  check('a claim holds at most 20', r.status === 400, `${r.status} ${r.body.message}`);
+  await claimRef.update({ evidenceFiles: (await claimRef.get()).data().evidenceFiles.slice(0, 3) });
+
+  // In the browser: a hand-written claim page (Livestock), with progress and removal.
+  const page = await newPage(browser);
+  await signInAs(page, owner.email, pass);
+  await page.goto(`${SITE}/claims/livestock`);
+  await page.locator('input[name="policyNumber"]').waitFor({ timeout: 60000 });
+  await fillLegacySteps(page, owner.email);
+  await page.getByTestId('evidence-input').setInputFiles([files.jpeg, files.webm, files.pdfAsJpg]);
+  await page.getByTestId('evidence-pending').first().waitFor({ timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelectorAll('[data-testid="evidence-item"]').length >= 2, null, { timeout: 30000 });
+  await page.getByText(/not-a-photo\.jpg|does not look like a photo/).first().waitFor({ timeout: 15000 });
+  check('the bad file is shown with the reason, the good ones as added', (await page.getByTestId('evidence-item').count()) === 2);
+  await shot(page, 'evidence-1-claim-form');
+  await page.getByRole('button', { name: 'Remove not-a-photo.jpg' }).click();
+  await page.getByRole('button', { name: 'Remove walkround.webm' }).click();
+  check('a file can be removed before submitting', (await page.getByTestId('evidence-item').count()) === 1);
+  const sent = page.waitForResponse((res) => res.url().endsWith('/api/submit-form') && res.request().method() === 'POST', { timeout: 90000 });
+  await page.getByRole('button', { name: /Submit/ }).last().click();
+  const dialogSubmit = page.getByRole('dialog').getByRole('button', { name: /^Submit/ });
+  if (await dialogSubmit.isVisible({ timeout: 5000 }).catch(() => false)) await dialogSubmit.click();
+  const sentRes = await sent;
+  const sentBody = await sentRes.json().catch(() => ({}));
+  check('the hand-written page sends the claim with its photo', sentRes.status() === 201, String(sentRes.status()));
+  const livestock = (await db.collection(sentBody.collectionName).doc(sentBody.documentId).get()).data();
+  check('the stored claim lists the one photo kept', livestock?.evidenceFiles?.length === 1 && livestock.evidenceFiles[0].name === 'bumper-damage.jpg', JSON.stringify(livestock?.evidenceFiles?.map((f) => f.name)));
+  await page.context().close();
+
+  // Staff preview.
+  const staff = await newPage(browser);
+  await browserSignIn(staff, USERS['claims-motor']);
+  await staff.goto(`${SITE}/admin/form/motor-claims/${claimId}`);
+  await staff.getByTestId('claim-evidence-gallery').waitFor({ timeout: 30000 });
+  await staff.getByTestId('evidence-image').first().waitFor({ timeout: 20000 });
+  check('staff see the photos as previews', await staff.getByTestId('evidence-image').first().evaluate((img) => img.complete && img.naturalWidth > 0));
+  await staff.getByRole('button', { name: /^Play / }).first().click();
+  await staff.getByTestId('evidence-video').waitFor({ timeout: 20000 });
+  const playable = await staff.getByTestId('evidence-video').evaluate((v) => new Promise((resolve) => {
+    if (v.readyState >= 1) return resolve(true);
+    v.onloadedmetadata = () => resolve(true);
+    v.onerror = () => resolve(false);
+    setTimeout(() => resolve(false), 10000);
+  }));
+  check('staff can play the video', playable);
+  await staff.getByTestId('claim-evidence-gallery').scrollIntoViewIfNeeded();
+  await shot(staff, 'evidence-2-staff-preview');
+  await staff.context().close();
+
+  // The customer's claim page: add more later.
+  for (const [label, options] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+    const customer = await newPage(browser, options);
+    await signInAs(customer, owner.email, pass);
+    await customer.goto(`${SITE}/submission/motor-claims/${claimId}`);
+    await customer.getByTestId('claim-evidence-gallery').waitFor({ timeout: 30000 });
+    if (label === 'desktop') {
+      await customer.getByTestId('claim-evidence-gallery').getByTestId('evidence-input').setInputFiles([files.jpeg]);
+      await customer.getByTestId('evidence-send').waitFor({ timeout: 20000 });
+      await shot(customer, 'evidence-3-customer-add');
+      await customer.getByTestId('evidence-send').click();
+      await customer.getByText(/added to your claim/).waitFor({ timeout: 20000 });
+      check('the customer can add a photo later from their claim page', (await claimRef.get()).data().evidenceFiles.length === 4);
+    }
+    check(`no sideways scroll on the customer's claim page (${label})`, await noSidewaysScroll(customer));
+    await customer.getByTestId('claim-evidence-gallery').scrollIntoViewIfNeeded();
+    await shot(customer, `evidence-4-customer-${label}`);
+    await customer.context().close();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+const SECTION_RUNNERS = { decisions, settings, evidence: evidenceSection, drafts };
 
 (async () => {
   const browser = await chromium.launch();

@@ -17,6 +17,7 @@ const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
+const claimEvidence = require('../../server-utils/claimEvidence.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -387,7 +388,22 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       findRegistryRecord: async (kind, number) => (await identityCache.find(kind, number))?.verificationData || null,
     });
     // `claim` is the staff workflow block; only the server writes it (claim forms, below).
-    const { claim: _clientClaim, ...answers } = withServerIdentityDecision(formData, identityCheck);
+    // `evidenceFiles` (claim photos and videos) is rebuilt from the uploaded objects themselves.
+    const { claim: _clientClaim, evidenceFiles: clientEvidence, ...answers } = withServerIdentityDecision(formData, identityCheck);
+    const isClaimSubmission = isClaimFormType(formType, collectionName);
+    let evidenceFiles = [];
+    if (isClaimSubmission && clientEvidence !== undefined && clientEvidence !== null) {
+      try {
+        evidenceFiles = await claimEvidence.resolveEvidenceList(clientEvidence, {
+          bucket: bucket,
+          max: claimEvidence.EVIDENCE_MAX_PER_SUBMISSION,
+          addedBy: 'customer',
+        });
+      } catch (error) {
+        if (!error.userMessage) throw error;
+        return res.status(400).json({ error: 'Photos and videos not accepted', message: error.userMessage });
+      }
+    }
 
     // Add metadata to form data
     const submissionData = {
@@ -405,7 +421,8 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       // Date" was always empty (L-14). The day it was signed is the day it was submitted.
       ...(answers.signature && !answers.signatureDate ? { signatureDate: admin.firestore.FieldValue.serverTimestamp() } : {}),
       ...(guestOwner || {}),
-      ...(isClaimFormType(formType, collectionName) ? { claim: claimLifecycle.initialClaimBlock() } : {})
+      ...(isClaimSubmission ? { claim: claimLifecycle.initialClaimBlock() } : {}),
+      ...(evidenceFiles.length ? { evidenceFiles: evidenceFiles.map((f) => ({ ...f, byUid: userUid })) } : {})
     };
 
     // Submit atomically with an idempotency record so retries cannot create duplicates.
@@ -813,7 +830,8 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
   }
 });
 
-const ALLOWED_PUBLIC_UPLOAD_ROOTS = customerUploadRoots(getAllClaimCollections);
+// Downloads may also come from the claim photos and videos folder (uploaded through its own route).
+const ALLOWED_PUBLIC_UPLOAD_ROOTS = new Set([...customerUploadRoots(getAllClaimCollections), claimEvidence.EVIDENCE_ROOT]);
 
 const resolveManagedStorageObject = (storedValue, expectedBucketName) => {
   const rawValue = typeof storedValue === 'string' ? storedValue : storedValue?.url;
@@ -940,6 +958,10 @@ app.get('/api/forms/:collection/:id/claim-documents/:key', requireAuth, async (r
     if (dvMatch) {
       const offer = (block.offers || []).find((o) => String(o.version) === dvMatch[1]);
       storedValue = offer?.dvUrl || null;
+    } else if (claimEvidence.EVIDENCE_KEY.test(key)) {
+      // A claim photo or video: the list is written by the server alone (claimEvidence.cjs).
+      const list = Array.isArray(submissionData.evidenceFiles) ? submissionData.evidenceFiles : [];
+      storedValue = list.find((f) => f.key === key)?.url || null;
     } else {
       storedValue = (block.outstandingDocuments || []).find((d) => d.key === key)?.url || null;
     }

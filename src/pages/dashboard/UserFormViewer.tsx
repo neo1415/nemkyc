@@ -24,6 +24,8 @@ import ClaimProgress from '../../components/claims/ClaimProgress';
 import ClaimTimeline from '../../components/claims/ClaimTimeline';
 import OfferCard from '../../components/claims/OfferCard';
 import OutstandingDocuments from '../../components/claims/OutstandingDocuments';
+import ClaimEvidenceGallery from '../../components/claims/ClaimEvidenceGallery';
+import { evidenceFilesOf } from '@/config/evidencePolicy';
 import { resolveClaimBlock, type ClaimBlock } from '../../lib/claimLifecycle';
 import { isClaimCollection } from '../../lib/submissionFamilies';
 import { currentRejectionReason } from '../../lib/decisionReason';
@@ -573,6 +575,15 @@ const UserFormViewer: React.FC = () => {
             <>
               <OfferCard collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
               <OutstandingDocuments collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
+              <section className="rounded-2xl border border-[#ece3df] bg-white px-5 py-5 sm:px-6">
+                <ClaimEvidenceGallery
+                  collection={collection}
+                  id={id}
+                  files={evidenceFilesOf(formData)}
+                  allowAdd
+                  onAdded={files => setFormData((prev: any) => (prev ? { ...prev, evidenceFiles: files } : prev))}
+                />
+              </section>
             </>
           )}
 

@@ -468,7 +468,7 @@ const PoultryClaim: React.FC = () => {
             </p>
           </CardHeader>
           <CardContent className="p-0">
-            <MultiStepForm
+            <MultiStepForm claimEvidence
               steps={steps}
               onSubmit={formMethods.handleSubmit(onFinalSubmit)}
               formMethods={formMethods}

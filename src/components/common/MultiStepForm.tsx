@@ -6,6 +6,8 @@ import { toast } from '@/hooks/use-toast';
 import { useFormDraftView } from '@/hooks/useFormDraft';
 import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
 import { plainErrorMessage, stepRendersField } from './multiStepFormHelpers';
+import ClaimEvidenceUpload from '../claims/ClaimEvidenceUpload';
+import { evidenceUploadsOf, type EvidenceUpload } from '@/config/evidencePolicy';
 
 interface Step {
   id: string;
@@ -24,6 +26,11 @@ interface MultiStepFormProps {
   validateStep?: (stepId: string) => Promise<boolean>; // Custom validation function
   initialStep?: number; // Initial step to start from
   onStepChange?: (step: number) => void; // Callback when step changes
+  /**
+   * Claim forms: offer optional photos and videos on the last step. They are kept in the form as
+   * `evidenceFiles` (references to uploaded files, so a saved draft keeps them) and sent with it.
+   */
+  claimEvidence?: boolean;
 }
 
 /**
@@ -40,10 +47,16 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   stepFieldMappings,
   validateStep,
   initialStep = 0,
-  onStepChange
+  onStepChange,
+  claimEvidence = false,
 }) => {
   const [currentStep, setCurrentStep] = useState(initialStep);
   const [isValidating, setIsValidating] = useState(false);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const evidence = claimEvidence ? evidenceUploadsOf(formMethods.watch?.('evidenceFiles')) : [];
+  // Only set when there is something, so a claim without photos is sent exactly as before.
+  const setEvidence = (next: EvidenceUpload[]) =>
+    formMethods.setValue('evidenceFiles', next.length ? next : undefined, { shouldDirty: true });
   const draft = useFormDraftView(formMethods);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Set when the customer presses Back or Continue, so the new step's title gets focus and the
@@ -208,6 +221,8 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   // Files cannot be kept in a saved draft; remember that one was chosen so the draft can say so.
   const noteFileChosen = (event: React.SyntheticEvent) => {
     const target = event.target as HTMLInputElement;
+    // Photos and videos are uploaded at once and kept in the draft, unlike other files.
+    if (target?.closest?.('[data-testid="claim-evidence"]')) return;
     const chosen = event.type === 'drop'
       ? (event as React.DragEvent).dataTransfer?.files?.length
       : target?.type === 'file' && target.files?.length;
@@ -257,6 +272,10 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
           >
             {steps[currentStep]?.component}
           </div>
+
+          {claimEvidence && isLastStep && (
+            <ClaimEvidenceUpload value={evidence} onChange={setEvidence} onBusyChange={setEvidenceBusy} />
+          )}
 
           {/* Back and Continue: pinned to the bottom of a phone screen, under the card on wider screens. */}
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-[#ece3df] bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
@@ -309,7 +328,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                       });
                     }
                   }}
-                  disabled={!canProceed || isSubmitting || isValidating}
+                  disabled={!canProceed || isSubmitting || isValidating || evidenceBusy}
                   aria-busy={isSubmitting || isValidating || undefined}
                   className="ml-auto sm:ml-0"
                 >

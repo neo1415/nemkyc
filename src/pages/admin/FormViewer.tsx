@@ -10,6 +10,8 @@ import { Button, TextField } from '@mui/material';
 import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
 import SubmissionStatusControls, { recordHasEmail } from '../../components/admin/SubmissionStatusControls';
+import ClaimEvidenceGallery from '../../components/claims/ClaimEvidenceGallery';
+import { evidenceFilesOf } from '@/config/evidencePolicy';
 import DecisionHistory from '../../components/admin/DecisionHistory';
 import {
   ClaimBlock,
@@ -855,6 +857,13 @@ const FormViewer: React.FC = () => {
     : '';
   const offerTone = (offerStatus: string) =>
     offerStatus === 'accepted' ? 'success' : offerStatus === 'queried' ? 'warning' : offerStatus === 'offered' ? 'info' : 'neutral';
+  // Optional photos and videos the customer (or staff) added to the claim, with previews.
+  const evidencePanel = isClaim && collection && id && evidenceFilesOf(formData).length > 0 ? (
+    <div className="rounded-2xl border border-[#ece3df] bg-white px-5 py-5 sm:px-6">
+      <ClaimEvidenceGallery collection={collection} id={id} files={evidenceFilesOf(formData)} />
+    </div>
+  ) : null;
+
   const claimPanel = claimBlock ? (
     <AnswerSection title="Claim progress" className="scroll-mt-4" id="claim-progress">
       <div data-testid="claim-lifecycle-panel" className="space-y-5">
@@ -1133,6 +1142,8 @@ const FormViewer: React.FC = () => {
       {decisionHistory}
 
       {claimPanel}
+
+      {evidencePanel}
 
       {Object.keys(organizedFields).length === 0 && (
         <AnswerSection title="Answers">

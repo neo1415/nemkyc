@@ -75,7 +75,8 @@ const postedFormData = () => JSON.parse((fetchMock.mock.calls[0][1] as { body: s
 
 const renderEngine = () => render(<MemoryRouter><SmartProtectionClaimEngine formId={FORM_ID} /></MemoryRouter>);
 const renderLegacy = () => render(<MemoryRouter><SmartStudentsProtectionClaim /></MemoryRouter>);
-const draftSaved = () => waitFor(() => expect(screen.getByText(/Saved on this device/)).toBeInTheDocument(), { timeout: 5000 });
+// Signed in, the draft is kept in the account too (services/cloudDrafts.ts), and the line says so.
+const draftSaved = () => waitFor(() => expect(screen.getByText(/Saved (on this device|to your account)/)).toBeInTheDocument(), { timeout: 5000 });
 const engineValue = (key: string) => (document.querySelector(`[data-field="${key}"] input, [data-field="${key}"] textarea`) as HTMLInputElement).value;
 
 beforeEach(() => {

@@ -972,7 +972,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
               </p>
             </div>
 
-            <MultiStepForm
+            <MultiStepForm claimEvidence
               steps={steps}
               onSubmit={onFinalSubmit}
               formMethods={formMethods}
