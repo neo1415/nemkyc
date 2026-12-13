@@ -97,7 +97,7 @@ describe('Feature: kyc-autofill-security, Property 3: Format validation correctn
       fc.assert(
         fc.property(
           fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 11, maxLength: 11 }),
-          fc.string({ maxLength: 5 }).filter(s => /^\s*$/.test(s)),
+          fc.stringMatching(/^\s*$/),
           (digits, whitespace) => {
             const validNIN = digits.join('');
             const ninWithWhitespace = whitespace + validNIN + whitespace;
@@ -193,7 +193,7 @@ describe('Feature: kyc-autofill-security, Property 3: Format validation correctn
         fc.property(
           fc.constantFrom('RC', 'rc', 'Rc', 'rC'),
           fc.array(fc.integer({ min: 0, max: 9 }), { minLength: 1, maxLength: 10 }),
-          fc.string({ maxLength: 5 }).filter(s => /^\s*$/.test(s)),
+          fc.stringMatching(/^\s*$/),
           (prefix, digits, whitespace) => {
             const validCAC = prefix + digits.join('');
             const cacWithWhitespace = whitespace + validCAC + whitespace;
@@ -241,7 +241,7 @@ describe('Feature: kyc-autofill-security, Property 3: Format validation correctn
     it('should return valid=false for whitespace-only strings', () => {
       fc.assert(
         fc.property(
-          fc.string({ minLength: 1, maxLength: 10 }).filter(s => /^\s+$/.test(s)),
+          fc.stringMatching(/^\s+$/),
           (whitespace) => {
             expect(validateNINFormat(whitespace).valid).toBe(false);
             expect(validateCACFormat(whitespace).valid).toBe(false);

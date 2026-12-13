@@ -190,7 +190,7 @@ describe('Property 5: Save Triggers State Update and Validation', () => {
     fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 10 }).filter((s) => s.trim().length > 0), // Invalid NIN (not whitespace)
-        fc.string({ minLength: 11, maxLength: 11 }).filter((s) => /^\d{11}$/.test(s)), // Valid NIN (11 digits)
+        fc.stringMatching(/^\d{11}$/), // Valid NIN (11 digits)
         (invalidNIN, validNIN) => {
           const originalRow = {
             Name: 'John Doe',
