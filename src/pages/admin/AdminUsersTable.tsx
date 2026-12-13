@@ -194,14 +194,14 @@ const AdminUsersTable: React.FC = () => {
       <EmptyState title={emptyTitle} description={emptyText} />
     ) : (
       <div className="overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
-        <Table className="min-w-[980px]">
+        <Table className="min-w-[820px]">
           <TableHeader className="bg-[#fbf8f6]">
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
               <TableHead>Claim access</TableHead>
               <TableHead>Created</TableHead>
-              <TableHead>Last changed</TableHead>
+              <TableHead className="hidden xl:table-cell">Last changed</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -259,7 +259,7 @@ const AdminUsersTable: React.FC = () => {
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated || userRole.createdAt)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateModified)}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap text-[#5b5150] xl:table-cell">{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">
                       {userRole.mfaEnrolled && userRole.id !== user?.uid && (

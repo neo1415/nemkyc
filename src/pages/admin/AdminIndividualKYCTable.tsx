@@ -5,6 +5,7 @@ import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, Dial
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { hasAnyRole } from '../../utils/roleNormalization';
 import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
@@ -16,6 +17,8 @@ import { formatDisplayDate } from '../../utils/dateFormatter';
 
 const AdminIndividualKYCTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Firestore only lets admins delete these records, so only they see the button.
+  const canDelete = hasAnyRole(user?.role, ['admin', 'super admin']);
   const navigate = useNavigate();
   const { toast } = useToast();
   const [kycForms, setKycForms] = useState<any[]>([]);
@@ -179,12 +182,14 @@ const AdminIndividualKYCTable: React.FC = () => {
           label="View"
           onClick={() => navigate(`/admin/form/Individual-kyc-form/${params.row.id}`)}
         />,
-        <GridActionsCellItem
-          key="delete"
-          icon={<Delete />}
-          label="Delete"
-          onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
-        />,
+        ...(canDelete ? [
+          <GridActionsCellItem
+            key="delete"
+            icon={<Delete />}
+            label="Delete"
+            onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
+          />,
+        ] : []),
       ],
     },
     // Created At column second (as per changelog)
