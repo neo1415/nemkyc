@@ -70,6 +70,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
 }));
 
 vi.mock('@/hooks/useFormDraft', () => ({
+  useFormDraftView: vi.fn(() => null),
   useFormDraft: vi.fn(() => ({
     saveDraft: vi.fn(),
     clearDraft: vi.fn(),
@@ -224,7 +225,7 @@ describe('IndividualKYC Form Regression Tests', () => {
       });
 
       // Fill in NIN field
-      const ninInput = screen.getByPlaceholderText(/Enter 11-digit NIN/i);
+      const ninInput = screen.getByLabelText(/NIN \(National Identification Number\)/i);
       await user.type(ninInput, '12345678901');
 
       // Verify form can be interacted with
@@ -333,8 +334,8 @@ describe('IndividualKYC Form Regression Tests', () => {
       );
 
       await waitFor(() => {
-        // Check for anonymous user message
-        expect(screen.getByText(/Your NIN will be verified when you submit/i)).toBeInTheDocument();
+        // Guests see the same hint: the NIN fills the form and is checked again on submit
+        expect(screen.getByText(/It will be checked again when you submit/i)).toBeInTheDocument();
       });
     });
 
@@ -465,12 +466,12 @@ describe('IndividualKYC Form Regression Tests', () => {
       );
 
       await waitFor(() => {
-        const ninInput = screen.getByPlaceholderText(/Enter 11-digit NIN/i);
+        const ninInput = screen.getByLabelText(/NIN \(National Identification Number\)/i);
         expect(ninInput).toBeInTheDocument();
       });
 
       // Type invalid NIN
-      const ninInput = screen.getByPlaceholderText(/Enter 11-digit NIN/i);
+      const ninInput = screen.getByLabelText(/NIN \(National Identification Number\)/i);
       await user.type(ninInput, '123');
 
       // Format validation should show error for invalid NIN
@@ -603,7 +604,7 @@ describe('CorporateKYC Form Regression Tests', () => {
       });
 
       // Fill in CAC field
-      const cacInput = screen.getByPlaceholderText(/Enter CAC\/RC number/i);
+      const cacInput = screen.getByLabelText(/CAC\/RC Number/i);
       await user.type(cacInput, 'RC123456');
 
       // Verify form can be interacted with
@@ -710,7 +711,9 @@ describe('CorporateKYC Form Regression Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText(/8 fields auto-filled/i)).toBeInTheDocument();
+        // A successful company lookup shows a tick inside the CAC field
+        const cacInput = screen.getByLabelText(/CAC\/RC Number/i);
+        expect(cacInput.parentElement?.querySelector('svg.lucide-check')).not.toBeNull();
       });
     });
   });

@@ -67,22 +67,15 @@ describe('Firestore Security Rules Configuration - Task 9.8', () => {
     });
   });
 
-  describe('formType Validation', () => {
-    it('should validate formType in NFIU collections', () => {
-      // Check that NFIU collections validate formType == 'nfiu'
-      expect(rulesContent).toMatch(/formType\s*==\s*['"]nfiu['"]/);
-    });
-
-    it('should validate formType values (kyc, nfiu, legacy) in KYC collections', () => {
-      // Check that KYC collections allow kyc or legacy
-      expect(rulesContent).toMatch(/formType\s*==\s*['"]kyc['"]/);
-      expect(rulesContent).toMatch(/formType\s*==\s*['"]legacy['"]/);
-    });
-
-    it('should validate formVariant in NFIU collections', () => {
-      // Check that NFIU collections validate formVariant
-      expect(rulesContent).toMatch(/formVariant\s*==\s*['"]individual['"]/);
-      expect(rulesContent).toMatch(/formVariant\s*==\s*['"]corporate['"]/);
+  describe('Submissions go through the server', () => {
+    // formType/formVariant used to be checked in the rules; browsers can no longer create
+    // KYC or NFIU documents at all, the backend writes them (and sets formType) instead.
+    it('should refuse browser creates on KYC and NFIU collections', () => {
+      for (const collection of ['individual-nfiu-form', 'corporate-nfiu-form', 'Individual-kyc-form', 'corporate-kyc-form']) {
+        const section = rulesContent.match(new RegExp(`match\\s+\\/${collection}\\/\\{[^}]+\\}[\\s\\S]*?(?=match\\s+\\/|$)`));
+        expect(section, collection).toBeTruthy();
+        expect(section![0], collection).toMatch(/allow create:\s*if false;/);
+      }
     });
   });
 
@@ -162,24 +155,6 @@ describe('Firestore Security Rules Configuration - Task 9.8', () => {
       for (const collection of collections) {
         const collectionMatch = rulesContent.match(new RegExp(`match\\s+\\/${collection}\\/\\{[^}]+\\}`));
         expect(collectionMatch).toBeTruthy();
-      }
-    });
-
-    it('should enforce formType validation on NFIU collections', () => {
-      const nfiuIndividualSection = rulesContent.match(/match\s+\/individual-nfiu-form\/\{[^}]+\}[\s\S]*?(?=match\s+\/|$)/);
-      expect(nfiuIndividualSection).toBeTruthy();
-      if (nfiuIndividualSection) {
-        // Should validate formType == 'nfiu' in create rules
-        expect(nfiuIndividualSection[0]).toMatch(/formType\s*==\s*['"]nfiu['"]/);
-      }
-    });
-
-    it('should enforce formVariant validation on NFIU collections', () => {
-      const nfiuIndividualSection = rulesContent.match(/match\s+\/individual-nfiu-form\/\{[^}]+\}[\s\S]*?(?=match\s+\/|$)/);
-      expect(nfiuIndividualSection).toBeTruthy();
-      if (nfiuIndividualSection) {
-        // Should validate formVariant == 'individual' in create rules
-        expect(nfiuIndividualSection[0]).toMatch(/formVariant\s*==\s*['"]individual['"]/);
       }
     });
   });
