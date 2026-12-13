@@ -454,11 +454,13 @@ function normalizeCompanyName(name) {
   let normalized = name.toString().toLowerCase().trim().replace(/\s+/g, ' ');
   
   // Normalize common company suffixes
+  // Multi-word forms first: replacing "limited" first turned "public limited company" into
+  // "public ltd company", so it never matched "PLC".
   normalized = normalized
-    .replace(/\blimited\b/g, 'ltd')
     .replace(/\bpublic limited company\b/g, 'plc')
     .replace(/\bprivate limited company\b/g, 'ltd')
     .replace(/\blimited liability company\b/g, 'llc')
+    .replace(/\blimited\b/g, 'ltd')
     .replace(/\bincorporated\b/g, 'inc');
   
   // Remove trailing punctuation

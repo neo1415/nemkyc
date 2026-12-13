@@ -18,12 +18,12 @@ process.env.ENCRYPTION_KEY = crypto.randomBytes(32).toString('hex');
 const {
   encryptData,
   decryptData
-} = require('../../../server-utils/encryption.cjs');
+} = require('../../../apps/backend/server-utils/encryption.cjs');
 
 const {
   normalizeString,
   parseDate
-} = require('../../../server-services/__mocks__/dataproClient.cjs');
+} = require('../../../apps/backend/server-services/dataproClient.cjs');
 
 describe('Property-Based Tests', () => {
   describe('Property 29: Encryption Reversibility', () => {
