@@ -1,0 +1,453 @@
+{
+  "formId": "group-personal-accident-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "group-personal-accident-claim",
+    "title": "Group Personal Accident Claim Form",
+    "category": "claims",
+    "audience": "corporate",
+    "route": "/claims/group-personal-accident",
+    "collection": "group-personal-accident-claims",
+    "storageFolder": "group-personal-accident-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Details",
+        "description": "Two boxed sub-groups: 'Policy Details' and 'Insured Details'.",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "helpText": "Tooltip: Enter your group personal accident insurance policy number",
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:437"
+          },
+          {
+            "key": "periodOfCoverFrom",
+            "label": "Period of Cover From",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:447"
+          },
+          {
+            "key": "periodOfCoverTo",
+            "label": "Period of Cover To",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'. No To>=From check."
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:452"
+          },
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "helpText": "Tooltip: Enter the insured company name",
+            "validation": {
+              "message": "Company name is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:469"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "address",
+            "required": true,
+            "placeholder": "Enter full address",
+            "helpText": "Tooltip: Enter the complete address. Textarea with N/2500 counter (not enforced).",
+            "validation": {
+              "message": "Address is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:480"
+          },
+          {
+            "key": "phone",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "helpText": "Tooltip: Enter contact phone number. Keypress filter [0-9+-() space].",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:492"
+          },
+          {
+            "key": "email",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "helpText": "Tooltip: Enter email address for correspondence",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "createEmailValidation()"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:515"
+          }
+        ]
+      },
+      {
+        "id": "accident",
+        "title": "Details of Loss",
+        "fields": [
+          {
+            "key": "accidentDate",
+            "label": "Accident Date",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:537"
+          },
+          {
+            "key": "accidentTime",
+            "label": "Time *",
+            "type": "time",
+            "required": true,
+            "validation": {
+              "message": "Accident time is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:543"
+          },
+          {
+            "key": "accidentPlace",
+            "label": "Place *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Where did the accident occur?",
+            "validation": {
+              "message": "Accident place is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:558"
+          },
+          {
+            "key": "incidentDescription",
+            "label": "Please describe incident *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe how the incident occurred",
+            "validation": {
+              "message": "Incident description is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:572"
+          },
+          {
+            "key": "particularsOfInjuries",
+            "label": "Particulars of Injuries *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Describe the injuries sustained",
+            "validation": {
+              "message": "Particulars of injuries is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:586"
+          }
+        ]
+      },
+      {
+        "id": "medical-other",
+        "title": "Medical & Other Information",
+        "description": "Boxed sub-groups in order: 'Witnesses', 'Doctor Information', 'Incapacity Details', 'Please provide name, address and policy number of any insurers concerned with this accident', 'Name and Address of Witnesses'.",
+        "fields": [
+          {
+            "key": "witnesses",
+            "label": "Witnesses",
+            "type": "repeater",
+            "required": false,
+            "minItems": 0,
+            "defaultValue": [],
+            "helpText": "Button 'Add Witness'; cards 'Witness {n}' with delete button; empty state 'No witnesses added yet. Click \"Add Witness\" to add witness information.' No maximum.",
+            "children": [
+              {
+                "key": "name",
+                "label": "Witness Name",
+                "type": "text",
+                "required": true,
+                "placeholder": "Enter witness name",
+                "helpText": "Tooltip: Enter the full name of the witness",
+                "validation": {
+                  "message": "Witness name is required"
+                },
+                "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:645"
+              },
+              {
+                "key": "address",
+                "label": "Witness Address",
+                "type": "textarea",
+                "required": true,
+                "placeholder": "Enter witness address",
+                "helpText": "Tooltip: Enter the complete address of the witness",
+                "validation": {
+                  "message": "Witness address is required"
+                },
+                "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:656"
+              }
+            ],
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:610"
+          },
+          {
+            "key": "doctorName",
+            "label": "Name of Doctor In Attendance *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter doctor's name",
+            "validation": {
+              "message": "Doctor name is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:681"
+          },
+          {
+            "key": "doctorAddress",
+            "label": "Address of Doctor In Attendance *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Enter doctor's address",
+            "validation": {
+              "message": "Doctor address is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:695"
+          },
+          {
+            "key": "isUsualDoctor",
+            "label": "Is this your usual doctor?",
+            "type": "checkbox",
+            "required": false,
+            "defaultValue": false,
+            "helpText": "Single checkbox; unticked = false (No).",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:710"
+          },
+          {
+            "key": "totalIncapacityFrom",
+            "label": "From",
+            "type": "date",
+            "required": false,
+            "requiredWhen": {
+              "all": [
+                {
+                  "field": "totalIncapacityTo",
+                  "op": "falsy"
+                },
+                {
+                  "field": "partialIncapacityFrom",
+                  "op": "falsy"
+                },
+                {
+                  "field": "partialIncapacityTo",
+                  "op": "falsy"
+                }
+              ]
+            },
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Under question 'How long have you been totally incapacitated from attending to your job?'. No asterisk.",
+            "validation": {
+              "message": "At least one incapacity period must be provided"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:737"
+          },
+          {
+            "key": "totalIncapacityTo",
+            "label": "To",
+            "type": "date",
+            "required": false,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Under 'How long have you been totally incapacitated from attending to your job?'",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:742"
+          },
+          {
+            "key": "partialIncapacityFrom",
+            "label": "From",
+            "type": "date",
+            "required": false,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Under 'How long have you been partially incapacitated in the sense of being necessarily prevented from attending to a substantial and essential part of your occupation?'",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:752"
+          },
+          {
+            "key": "partialIncapacityTo",
+            "label": "To",
+            "type": "date",
+            "required": false,
+            "placeholder": "DD/MM/YYYY",
+            "helpText": "Under the partial incapacity question.",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:757"
+          },
+          {
+            "key": "otherInsurerName",
+            "label": "Name *",
+            "type": "text",
+            "required": true,
+            "placeholder": "Enter other insurer name",
+            "validation": {
+              "message": "Other insurer name is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:770"
+          },
+          {
+            "key": "otherInsurerAddress",
+            "label": "Address *",
+            "type": "textarea",
+            "required": true,
+            "placeholder": "Enter other insurer address",
+            "validation": {
+              "message": "Other insurer address is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:784"
+          },
+          {
+            "key": "otherPolicyNumber",
+            "label": "Policy Number",
+            "type": "text",
+            "required": false,
+            "placeholder": "Enter policy number",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:798"
+          },
+          {
+            "key": "witnessName",
+            "label": "Name of Witness",
+            "type": "text",
+            "required": false,
+            "placeholder": "Enter witness name",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:818"
+          },
+          {
+            "key": "witnessAddress",
+            "label": "Address of Witness",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Enter witness address",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:832"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:857"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:866"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I declare that the above statements are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must confirm the declaration is true"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:897"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature *",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:919"
+          },
+          {
+            "key": "_displayOnly_signatureDate",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input with today's UTC date (YYYY-MM-DD); not saved.",
+            "sourceRef": "src/pages/claims/GroupPersonalAccidentClaim.tsx:933"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I declare that the above statements are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Submit button 'Submit Group Personal Accident Claim' -> full yup validation -> 'Confirm Your Submission' dialog (Important Notice + CompleteFormReview) -> 'Submit Claim' -> useAuthRequiredSubmit (guest name+email with backend account provisioning, or sign-in resume). POST /api/submit-form formType 'Group Personal Accident Claim' -> group-personal-accident-claims; backend adds ticketId (GPA), timestamps, submittedBy, userUid, status 'pending', claim block. Customer confirmation email; staff email to genaccidentclaims@nem-insurance.com + assigned staff. Success modal 'Group Personal Accident Claim Submitted Successfully!' / 'Your group personal accident claim has been received and is being processed. You will receive updates via email and SMS.' Draft key 'groupPersonalAccidentClaim'. No PDF on submit; admin FormViewer PDF from formMappings 'group-personal-accident-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "group-personal-accident-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/GroupPersonalAccidentClaim.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/ui/form.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/CompleteFormReview.tsx",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminGroupPersonalAccidentClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/AdminClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "Other insurer Name and Address are REQUIRED (yup + asterisk) under 'Please provide name, address and policy number of any insurers concerned with this accident' - claimants with no other insurer must type something (e.g. 'None'). No 'Is there another insurer?' toggle.",
+      "Witnesses are captured twice: a 'Witnesses' repeater (witnesses[].name/address, each required when a row exists) AND legacy single optional fields witnessName/witnessAddress under 'Name and Address of Witnesses'.",
+      "Incapacity dates: only rule is that at least one of the four must be filled (error is attached to totalIncapacityFrom only, which has no asterisk). No From<=To check, no future-date check; plain yup.string() on Date objects.",
+      "Labels rendered with shadcn FormLabel embed a literal ' *' in the label text (e.g. 'Time *', 'Place *', 'Name *', 'Digital Signature *') rather than the required-asterisk span; labels recorded verbatim.",
+      "The confirm button submits watchedValues (raw values), not yup-cast data; dates saved as Date objects.",
+      "No file uploads exist although uploadFile/uploadedFiles code is present (dead); storageFolder unused. Unused imports of Firestore addDoc/serverTimestamp and an unused DatePickerField component (dead code).",
+      "Date shown on declaration step is display-only and not saved; admin mapping lists signatureDate which is always N/A.",
+      "Client sends status 'processing'; backend overwrites with 'pending'.",
+      "Success modal mentions SMS updates; no SMS is sent.",
+      "Admin mapping 'group-personal-accident-claims' does not include the 'Witnesses' repeater separately from legacy fields - it lists witnesses (array) plus witnessName/witnessAddress (OK). Labels differ ('Accident Time' vs 'Time *', 'Place of Accident' vs 'Place *', 'Incident Description' vs 'Please describe incident *'). isUsualDoctor shown as boolean.",
+      "Legacy /admin/claims/group-personal-accident uses AdminClaimsTable (ignores formType; claimant from nameOfInsured/insuredName/companyName - companyName works).",
+      "audience recorded as corporate (Company Name required, 'group' policy); UNSURE whether individuals file it."
+    ]
+  }
+}

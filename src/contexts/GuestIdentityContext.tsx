@@ -4,8 +4,6 @@ import { GuestIdentityDialog, type GuestIdentity, type GuestIdentityResult } fro
 
 export interface RequestGuestIdentityOptions {
   formLabel?: string;
-  /** The backend refused a guest submission because this email already has an account. */
-  accountExists?: boolean;
   initialIdentity?: Partial<GuestIdentity>;
 }
 
@@ -16,6 +14,12 @@ interface GuestIdentityContextValue {
    * Mounted once in App so form pages and hooks never render the dialog themselves.
    */
   requestGuestIdentity: (options?: RequestGuestIdentityOptions) => Promise<GuestIdentityResult | null>;
+  /**
+   * The guest whose form was just sent, or null. The "form sent" screen reads it to offer an
+   * optional account; the submit hooks set it after every submission.
+   */
+  lastGuest: GuestIdentity | null;
+  setLastGuest: (guest: GuestIdentity | null) => void;
 }
 
 const GuestIdentityContext = createContext<GuestIdentityContextValue>({
@@ -23,12 +27,15 @@ const GuestIdentityContext = createContext<GuestIdentityContextValue>({
     console.warn('GuestIdentityProvider is not mounted; guest submissions are unavailable.');
     return null;
   },
+  lastGuest: null,
+  setLastGuest: () => {},
 });
 
 export function GuestIdentityProvider({ children }: { children: React.ReactNode }) {
-  const { signIn } = useAuth();
+  const { signIn, user } = useAuth();
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<RequestGuestIdentityOptions>({});
+  const [lastGuest, setLastGuest] = useState<GuestIdentity | null>(null);
   const resolverRef = useRef<((result: GuestIdentityResult | null) => void) | null>(null);
 
   const requestGuestIdentity = useCallback((next: RequestGuestIdentityOptions = {}) => {
@@ -48,7 +55,12 @@ export function GuestIdentityProvider({ children }: { children: React.ReactNode 
     resolve?.(result);
   }, []);
 
-  const value = useMemo(() => ({ requestGuestIdentity }), [requestGuestIdentity]);
+  // Someone who has signed in is no longer a guest, whatever they sent earlier.
+  const currentGuest = user ? null : lastGuest;
+  const value = useMemo(
+    () => ({ requestGuestIdentity, lastGuest: currentGuest, setLastGuest }),
+    [requestGuestIdentity, currentGuest],
+  );
 
   return (
     <GuestIdentityContext.Provider value={value}>
@@ -57,7 +69,6 @@ export function GuestIdentityProvider({ children }: { children: React.ReactNode 
         open={open}
         onClose={handleClose}
         signIn={signIn}
-        accountExists={options.accountExists}
         initialIdentity={options.initialIdentity}
         formLabel={options.formLabel}
       />

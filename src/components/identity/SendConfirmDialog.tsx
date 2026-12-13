@@ -50,7 +50,7 @@ export function SendConfirmDialog({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>
+      <DialogTitle>
         Send Verification Links
       </DialogTitle>
       <DialogContent>

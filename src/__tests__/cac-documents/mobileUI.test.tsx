@@ -74,7 +74,8 @@ function createMockDocument(overrides?: Partial<CACDocumentMetadata>): CACDocume
     encryptionMetadata: {
       algorithm: 'aes-256-gcm',
       keyVersion: 'v1',
-      iv: 'test-iv'
+      iv: 'test-iv',
+      authTag: 'test-auth-tag'
     },
     status: DocumentStatus.UPLOADED,
     version: 1,

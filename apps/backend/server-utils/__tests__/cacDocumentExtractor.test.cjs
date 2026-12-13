@@ -26,3 +26,14 @@ test('extracts CAC certificate fields without treating the document header as co
   assert.equal(extractCACRegistrationDate(certificateText), '01/04/1970');
 });
 
+
+test('older "I hereby certify that" certificates give the company, not the "limited by shares" heading', () => {
+  const older = `CERTIFICATE OF INCORPORATION
+OF A PRIVATE COMPANY LIMITED BY SHARES
+RC 1234567
+I hereby certify that
+TEST COMPANY LTD
+is this day incorporated under the Companies and Allied Matters Act 2020`;
+  assert.equal(extractCACCompanyName(older), 'TEST COMPANY LTD');
+  assert.equal(extractCACCompanyName('PRIVATE COMPANY LIMITED BY SHARES\nACME LIMITED'), 'ACME LIMITED');
+});

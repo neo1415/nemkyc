@@ -1,0 +1,851 @@
+{
+  "formId": "brokers-cdd",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "brokers-cdd",
+    "title": "Brokers Customer Due Diligence (CDD)",
+    "category": "cdd",
+    "audience": "broker",
+    "route": "/cdd/brokers",
+    "collection": "brokers-kyc",
+    "storageFolder": "brokers-cdd",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "company",
+        "title": "Company Information",
+        "description": "Card header 'Brokers Customer Due Diligence (CDD)' / 'Please provide accurate information for all required fields'.",
+        "fields": [
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Company name is required"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.companyName",
+            "helpText": "Submit CAC check: similarity < 0.5 = mismatch (blocked), < 0.8 = warning.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:509-513"
+          },
+          {
+            "key": "companyAddress",
+            "label": "Company Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "message": "Company address is required"
+            },
+            "verification": "cac",
+            "helpText": "Textarea. Submit: address similarity < 0.3 = warning only.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:515-519"
+          },
+          {
+            "key": "city",
+            "label": "City",
+            "type": "city",
+            "required": true,
+            "validation": {
+              "message": "City is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:522-525"
+          },
+          {
+            "key": "state",
+            "label": "State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "message": "State is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:527-530"
+          },
+          {
+            "key": "country",
+            "label": "Country",
+            "type": "country",
+            "required": true,
+            "validation": {
+              "message": "Country is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:532-535"
+          },
+          {
+            "key": "incorporationNumber",
+            "label": "Incorporation/RC Number",
+            "type": "cac",
+            "required": true,
+            "validation": {
+              "message": "Incorporation number is required"
+            },
+            "verification": "cac",
+            "helpText": "VerifiedIdentifierField (CAC, formType 'Brokers CDD'): 'Enter the CAC/RC number; verification starts when you leave this field.' Signed-in autofill; guests' blur lookup refused. This is the identifier used at final-submit CAC check (cacNumber absent, incorporationNumber wins over registrationNumber).",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:539"
+          },
+          {
+            "key": "registrationNumber",
+            "label": "Registration Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Registration number is required"
+            },
+            "verification": null,
+            "autofillFrom": "cac.registrationNumber",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:540-544"
+          },
+          {
+            "key": "incorporationState",
+            "label": "Incorporation State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "message": "Incorporation state is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:545-549"
+          },
+          {
+            "key": "companyLegalForm",
+            "label": "Company Type",
+            "type": "select",
+            "required": true,
+            "placeholder": "Choose Company Type",
+            "options": [
+              {
+                "value": "sole-proprietor",
+                "label": "Sole Proprietor"
+              },
+              {
+                "value": "unlimited-liability",
+                "label": "Unlimited Liability Company"
+              },
+              {
+                "value": "limited-liability",
+                "label": "Limited Liability Company"
+              },
+              {
+                "value": "public-limited",
+                "label": "Public Limited Company"
+              },
+              {
+                "value": "joint-venture",
+                "label": "Joint Venture"
+              },
+              {
+                "value": "other",
+                "label": "Other(please specify)"
+              }
+            ],
+            "otherSpecifyField": "companyLegalFormOther",
+            "validation": {
+              "message": "Company legal form is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:552-565"
+          },
+          {
+            "key": "companyLegalFormOther",
+            "label": "Please specify company type",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "other"
+            },
+            "showWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "other"
+            },
+            "validation": {
+              "message": "Please specify company type"
+            },
+            "verification": null,
+            "helpText": "Not in step-1 field mapping; enforced only at final Submit.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:567-573"
+          },
+          {
+            "key": "dateOfIncorporationRegistration",
+            "label": "Date Of Incorporation/Registration",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Date of incorporation/registration is required / Date cannot be in the future"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.registrationDate",
+            "helpText": "Submit: different calendar day = mismatch (blocked).",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:575-579"
+          },
+          {
+            "key": "emailAddress",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:582-587"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Website is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:588-592"
+          },
+          {
+            "key": "natureOfBusiness",
+            "label": "Business Type/Occupation",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Nature of business is required"
+            },
+            "verification": null,
+            "autofillFrom": "cac.typeOfEntity",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:595-600"
+          },
+          {
+            "key": "taxIdentificationNumber",
+            "label": "Tax Number",
+            "type": "tin",
+            "required": true,
+            "validation": {
+              "message": "Tax identification number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:602-606"
+          },
+          {
+            "key": "telephoneNumber",
+            "label": "Telephone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Telephone number is required / Invalid phone number format / cannot exceed 15 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:607-612"
+          }
+        ]
+      },
+      {
+        "id": "directors",
+        "title": "Directors Information",
+        "description": "Heading 'Directors' + 'Add Director'; cards 'Director N'. Next validates every director field explicitly (listed per index), except sourceOfIncomeOther, taxIDNumber, intPassNo, passIssuedCountry.",
+        "fields": [
+          {
+            "key": "directors",
+            "label": "Director",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one director is required"
+            },
+            "verification": null,
+            "helpText": "No maximum. Director NIN/BVN format-only.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:70-145,618-870",
+            "children": [
+              {
+                "key": "title",
+                "label": "Title",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select title",
+                "options": [
+                  {
+                    "value": "Mr",
+                    "label": "Mr"
+                  },
+                  {
+                    "value": "Mrs",
+                    "label": "Mrs"
+                  },
+                  {
+                    "value": "Chief",
+                    "label": "Chief"
+                  },
+                  {
+                    "value": "Dr",
+                    "label": "Dr"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "validation": {
+                  "message": "Title is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:678-689"
+              },
+              {
+                "key": "gender",
+                "label": "Gender",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select gender",
+                "options": [
+                  {
+                    "value": "male",
+                    "label": "Male"
+                  },
+                  {
+                    "value": "female",
+                    "label": "Female"
+                  }
+                ],
+                "validation": {
+                  "message": "Gender is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:692-700"
+              },
+              {
+                "key": "firstName",
+                "label": "First Name",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:705-708"
+              },
+              {
+                "key": "middleName",
+                "label": "Middle Name",
+                "type": "text",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:710-712"
+              },
+              {
+                "key": "lastName",
+                "label": "Last Name",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:714-717"
+              },
+              {
+                "key": "dob",
+                "label": "Date of Birth",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "message": "Date of birth is required / Must be at least 18 years old"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:722-725"
+              },
+              {
+                "key": "placeOfBirth",
+                "label": "Place of Birth",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:727-730"
+              },
+              {
+                "key": "nationality",
+                "label": "Nationality",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:735-738"
+              },
+              {
+                "key": "residenceCountry",
+                "label": "Residence Country",
+                "type": "country",
+                "required": true,
+                "validation": {
+                  "message": "Residence country is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:740-743"
+              },
+              {
+                "key": "occupation",
+                "label": "Occupation",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:748-751"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:753-757"
+              },
+              {
+                "key": "phoneNumber",
+                "label": "Phone Number",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]+$",
+                  "maxLength": 15
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:762-766"
+              },
+              {
+                "key": "BVNNumber",
+                "label": "BVN",
+                "type": "bvn",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:768-772"
+              },
+              {
+                "key": "NINNumber",
+                "label": "NIN (National Identification Number)",
+                "type": "nin",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:777-781"
+              },
+              {
+                "key": "employersName",
+                "label": "Employer's Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Employer's name is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:783-786"
+              },
+              {
+                "key": "taxIDNumber",
+                "label": "Tax ID Number",
+                "type": "tin",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:791-793"
+              },
+              {
+                "key": "intPassNo",
+                "label": "International Passport Number",
+                "type": "text",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:795-797"
+              },
+              {
+                "key": "passIssuedCountry",
+                "label": "Passport Issued Country",
+                "type": "country",
+                "required": false,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:801-803"
+              },
+              {
+                "key": "address",
+                "label": "Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Address is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:806-809"
+              },
+              {
+                "key": "idType",
+                "label": "ID Type",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose Identification Type",
+                "options": [
+                  {
+                    "value": "passport",
+                    "label": "International passport"
+                  },
+                  {
+                    "value": "nimc",
+                    "label": "NIMC"
+                  },
+                  {
+                    "value": "driversLicense",
+                    "label": "Drivers licence"
+                  },
+                  {
+                    "value": "votersCard",
+                    "label": "Voters Card"
+                  }
+                ],
+                "validation": {
+                  "message": "ID type is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:812-822"
+              },
+              {
+                "key": "idNumber",
+                "label": "Identification Number",
+                "type": "text",
+                "required": true,
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:826-829"
+              },
+              {
+                "key": "issuedBy",
+                "label": "Issued By (Issuing Country)",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Issued by is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:831-834"
+              },
+              {
+                "key": "issuedDate",
+                "label": "Issued Date",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:836-839"
+              },
+              {
+                "key": "expiryDate",
+                "label": "Expiry Date",
+                "type": "date",
+                "required": false,
+                "validation": {
+                  "minDate": "tomorrow"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:843-845"
+              },
+              {
+                "key": "sourceOfIncome",
+                "label": "Source of Income",
+                "type": "select",
+                "required": true,
+                "placeholder": "Choose Income Source",
+                "options": [
+                  {
+                    "value": "salary",
+                    "label": "Salary Or Business Income"
+                  },
+                  {
+                    "value": "investments",
+                    "label": "Investments Or Dividends"
+                  },
+                  {
+                    "value": "other",
+                    "label": "Other(please specify)"
+                  }
+                ],
+                "otherSpecifyField": "sourceOfIncomeOther",
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:848-857"
+              },
+              {
+                "key": "sourceOfIncomeOther",
+                "label": "Please specify income source",
+                "type": "text",
+                "required": false,
+                "requiredWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "other"
+                },
+                "showWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "other"
+                },
+                "validation": {
+                  "message": "Please specify income source"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/BrokersCDD.tsx:859-864"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "account",
+        "title": "Account Details & Files",
+        "description": "Sub-headings 'Local Account Details' and 'Domicilliary Account Details', then document uploads.",
+        "fields": [
+          {
+            "key": "localBankName",
+            "label": "Local Bank Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Local bank name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:881-884"
+          },
+          {
+            "key": "bankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Bank branch is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:886-889"
+          },
+          {
+            "key": "currentAccountNumber",
+            "label": "Current Account Number",
+            "type": "accountNumber",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "maxLength": 10,
+              "message": "Current account number is required / Account number must contain only numbers / Account number cannot exceed 10 digits"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:891-895"
+          },
+          {
+            "key": "accountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:899-902"
+          },
+          {
+            "key": "domAccountNumber2",
+            "label": "Domicilliary Account Number",
+            "type": "accountNumber",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:910-912"
+          },
+          {
+            "key": "foreignBankName2",
+            "label": "Foreign Bank Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:914-916"
+          },
+          {
+            "key": "bankBranchName2",
+            "label": "Bank Branch Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:918-920"
+          },
+          {
+            "key": "currency",
+            "label": "Currency",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:922-924"
+          },
+          {
+            "key": "accountOpeningDate2",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:929-931"
+          },
+          {
+            "key": "Incorporation",
+            "label": "Certificate of Incorporation",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Certificate of incorporation is required"
+            },
+            "verification": null,
+            "helpText": "Verified (cac) vs companyName, rcNumber (incorporationNumber || registrationNumber), dateOfIncorporationRegistration, companyAddress. Submit gate ('certificate of incorporation').",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:936-945"
+          },
+          {
+            "key": "identification",
+            "label": "Identification Means for Director 1",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Director 1 identification is required"
+            },
+            "verification": null,
+            "helpText": "Verified vs director 1 names. Submit gate.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:947-956"
+          },
+          {
+            "key": "identification2",
+            "label": "Identification Means for Director 2 (Optional)",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5
+            },
+            "verification": null,
+            "helpText": "If uploaded: verified vs director 2 names and gated.",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:958-968"
+          },
+          {
+            "key": "NAICOMForm",
+            "label": "NAICOM License Certificate",
+            "type": "file",
+            "required": false,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5
+            },
+            "verification": null,
+            "helpText": "Optional (no asterisk). If uploaded: documentType 'naicom' vs companyName, gated ('NAICOM licence certificate').",
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:970-980"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Data Privacy & Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:1007-1027"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/BrokersCDD.tsx:1028-1033"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Button 'Submit Brokers CDD'. Files to brokers-cdd/<uuid>/<ts>_<name>, saved under Incorporation / identification / identification2 / NAICOMForm. Document gate. CAC check ALWAYS on incorporationNumber with companyName / dateOfIncorporationRegistration / companyAddress (via officeAddress||registeredCompanyAddress||registeredAddress||companyAddress). POST /api/submit-form formType 'Brokers CDD' -> collection brokers-kyc, ticket prefix BCD, status 'pending'. Emails: confirmation + compliance. Success modal 'Brokers CDD Submitted Successfully!' / 'Your Brokers Customer Due Diligence form has been submitted successfully.' Admin: /admin/cdd/brokers -> BrokersCDDTable -> /admin/form/brokers-kyc/:id -> BrokersCDDViewer. Draft key formDraft_brokers-cdd."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/cdd/BrokersCDD.tsx",
+      "src/components/common/VerifiedIdentifierField.tsx",
+      "src/components/common/VerifiedDocumentUpload.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminBrokersCDDTable.tsx",
+      "src/pages/admin/BrokersCDDTable.tsx",
+      "src/pages/admin/BrokersCDDViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "NO MISMATCH MODAL: VerificationMismatchModal is not rendered; a submit-time CAC mismatch silently aborts with no message.",
+      "Two company numbers: 'Incorporation/RC Number' (verified) and 'Registration Number' (required, never verified).",
+      "companyLegalFormOther (required when 'other') and directors' sourceOfIncomeOther are missing from stepFieldMappings, so Next does not check them; they only fail at final Submit.",
+      "Typos verbatim: 'Domicilliary Account Details' / 'Domicilliary Account Number'; 'Other(please specify)'; 'Date Of Incorporation/Registration'; option casing 'International passport', 'Drivers licence'.",
+      "Director employer's name is REQUIRED here (optional on all other forms).",
+      "'Business Type/Occupation' label for natureOfBusiness; 'Tax Number' label for taxIdentificationNumber.",
+      "NAICOM licence is optional for brokers (only gated if uploaded), although brokers are NAICOM-regulated; CDD chooser lists 'Brokerage license', 'Professional indemnity', 'Financial statements' - no professional-indemnity or financial-statement upload exists.",
+      "BrokersCDDTable has columns director1/2EmployersPhone that the form never collects, shows only directors 1-2, and lacks companyLegalFormOther, sourceOfIncomeOther, documents, signature and verification flags.",
+      "CAC autofill (signed-in) writes a stray 'companyStatus' key; the registry RC number is written into 'registrationNumber' (exact-name match) if that field is empty.",
+      "Declaration text refers to a 'claim'."
+    ]
+  }
+}

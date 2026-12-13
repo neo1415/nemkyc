@@ -1,5 +1,5 @@
-import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import React, { useEffect, lazy, Suspense, type ReactElement } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { GuestIdentityProvider } from './contexts/GuestIdentityContext';
 import { Toaster } from './components/ui/toaster';
@@ -7,25 +7,19 @@ import { Toaster as SonnerToaster } from './components/ui/sonner';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/layout/Layout';
 import Index from './pages/Index';
-import SignIn from './pages/auth/SignIn';
-import SignUp from './pages/auth/SignUp';
-import BrokerSignUp from './pages/auth/BrokerSignUp';
-import ResetPassword from './pages/auth/ResetPassword';
-import ResetPasswordConfirm from './pages/auth/ResetPasswordConfirm';
-import UserDashboard from './pages/dashboard/UserDashboard';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 
 // ============= CRITICAL PATH COMPONENTS (Eager Loaded) =============
 // These load immediately for best-time user experience
-import NotFound from './pages/NotFound';
-import Unauthorized from './pages/Unauthorized';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import RoleProtectedRoute from './components/auth/RoleProtectedRoute';
 import SuperAdminRoute from './components/auth/SuperAdminRoute';
-import MFAEnrollment from './components/auth/MFAEnrollment';
-import MFAVerification from './components/auth/MFAVerification';
-import PasswordResetPage from './pages/auth/PasswordResetPage';
+import TwoStepGate from './components/auth/TwoStepGate';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
+import { rolesFor } from './config/staffAccess';
+import { CMS_SUBMISSION_AREAS, cmsListPath, isCmsSubmissionCollection } from './config/cmsSubmissions';
+import { usesFormEngine } from './config/formEngineForms';
+import type { SmartClaimFormId } from './pages/claims/smartEngine/smartClaimForms';
 
 // Component to handle inactivity timeout (must be inside AuthProvider)
 const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -36,18 +30,39 @@ const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }
 // ============= LAZY LOADED COMPONENTS =============
 // These load on-demand for better performance
 
+// Sign-in, sign-up and the customer dashboard: not needed by the landing page or a form link,
+// so they load on demand (audit P-01).
+const SignIn = lazy(() => import('./pages/auth/SignIn'));
+const SignUp = lazy(() => import('./pages/auth/SignUp'));
+const BrokerSignUp = lazy(() => import('./pages/auth/BrokerSignUp'));
+const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
+const ResetPasswordConfirm = lazy(() => import('./pages/auth/ResetPasswordConfirm'));
+const UserDashboard = lazy(() => import('./pages/dashboard/UserDashboard'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Unauthorized = lazy(() => import('./pages/Unauthorized'));
+const PasswordResetPage = lazy(() => import('./pages/auth/PasswordResetPage'));
+const AccountConfirm = lazy(() => import('./pages/auth/AccountConfirm'));
+
 // Admin Dashboard & Pages
 const AdminDashboard = lazy(() => import('./pages/dashboard/AdminDashboard'));
+const FormPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/FormPreview')) : null;
+// Form CMS: on in development; in production only when VITE_FEATURE_FORM_CMS=true.
+const FORM_CMS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
+const FormCmsList = lazy(() => import('./pages/admin/cms/FormCmsList'));
+const FormCmsEditor = lazy(() => import('./pages/admin/cms/FormCmsEditor'));
+const CmsPublicForm = lazy(() => import('./pages/public/CmsPublicForm'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
 const UserFormViewer = lazy(() => import('./pages/dashboard/UserFormViewer'));
+const CmsSubmissionViewer = lazy(() => import('./pages/admin/cms/CmsSubmissionViewer'));
+const CmsSubmissionsTable = lazy(() => import('./pages/admin/cms/CmsSubmissionsTable'));
 const EventsLogPage = lazy(() => import('./pages/admin/EventsLogPage'));
 const CorporateCDDViewer = lazy(() => import('./pages/admin/CorporateCDDViewer'));
 const PartnersCDDViewer = lazy(() => import('./pages/admin/PartnersCDDViewer'));
 
 // Admin Tables - KYC
-const AdminKYCTable = lazy(() => import('./pages/admin/AdminKYCTable'));
 const AdminIndividualKYCTable = lazy(() => import('./pages/admin/AdminIndividualKYCTable'));
 const AdminCorporateKYCTable = lazy(() => import('./pages/admin/AdminCorporateKYCTable'));
 
@@ -56,7 +71,6 @@ const AdminIndividualNFIUTable = lazy(() => import('./pages/admin/AdminIndividua
 const AdminCorporateNFIUTable = lazy(() => import('./pages/admin/AdminCorporateNFIUTable'));
 
 // Admin Tables - CDD
-const AdminCDDTable = lazy(() => import('./pages/admin/AdminCDDTable'));
 const AdminIndividualCDDTable = lazy(() => import('./pages/admin/AdminIndividualCDDTable'));
 const AdminCorporateCDDTable = lazy(() => import('./pages/admin/AdminCorporateCDDTable'));
 const AdminAgentsCDDTable = lazy(() => import('./pages/admin/AdminAgentsCDDTable'));
@@ -64,7 +78,6 @@ const AdminPartnersCDDTable = lazy(() => import('./pages/admin/AdminPartnersCDDT
 const AdminBrokersCDDTable = lazy(() => import('./pages/admin/AdminBrokersCDDTable'));
 
 // Admin Tables - Claims
-const AdminClaimsTable = lazy(() => import('./pages/admin/AdminClaimsTable'));
 const AdminMotorClaimsTable = lazy(() => import('./pages/admin/AdminMotorClaimsTable'));
 const AdminRentAssuranceClaimsTable = lazy(() => import('./pages/admin/AdminRentAssuranceClaimsTable'));
 const AdminMoneyInsuranceClaimsTable = lazy(() => import('./pages/admin/AdminMoneyInsuranceClaimsTable'));
@@ -141,6 +154,10 @@ const SmartStudentsProtectionClaim = lazy(() => import('./pages/claims/SmartStud
 const SmartTravellerProtectionClaim = lazy(() => import('./pages/claims/SmartTravellerProtectionClaim'));
 const SmartArtisanProtectionClaim = lazy(() => import('./pages/claims/SmartArtisanProtectionClaim'));
 const SmartGenerationZProtectionClaim = lazy(() => import('./pages/claims/SmartGenerationZProtectionClaim'));
+// The same five forms drawn by the form engine, for the ones listed in VITE_FORM_ENGINE_FORMS.
+const SmartProtectionClaimEngine = lazy(() => import('./pages/claims/smartEngine/SmartProtectionClaimEngine'));
+const smartClaim = (formId: SmartClaimFormId, legacyPage: ReactElement) =>
+  usesFormEngine(formId) ? <SmartProtectionClaimEngine formId={formId} /> : legacyPage;
 const NEMHomeProtectionClaim = lazy(() => import('./pages/claims/NEMHomeProtectionClaim'));
 
 // NEM Agricultural Claims - Batch 1
@@ -150,11 +167,6 @@ const PoultryClaim = lazy(() => import('./pages/claims/PoultryClaim'));
 const FisheryFishFarmClaim = lazy(() => import('./pages/claims/FisheryFishFarmClaim'));
 const YieldIndexInsuranceClaim = lazy(() => import('./pages/claims/YieldIndexInsuranceClaim'));
 const MultiPerilsCropClaim = lazy(() => import('./pages/claims/MultiPerilsCropClaim'));
-
-// Demo Pages - Identity Verification
-const DemoConfig = lazy(() => import('./pages/demo/DemoConfig'));
-const NINVerification = lazy(() => import('./pages/demo/NINVerification'));
-const CACVerification = lazy(() => import('./pages/demo/CACVerification'));
 
 // Remediation Pages
 const AdminRemediationBatches = lazy(() => import('./pages/admin/AdminRemediationBatches'));
@@ -167,6 +179,12 @@ const IdentityListDetail = lazy(() => import('./pages/admin/IdentityListDetail')
 
 // Analytics Dashboard
 const AdminAnalyticsDashboard = lazy(() => import('./pages/admin/AdminAnalyticsDashboard'));
+
+// Support tickets: the public report form, a customer's own request, and the staff screens
+const ReportProblem = lazy(() => import('./pages/support/ReportProblem'));
+const SupportRequest = lazy(() => import('./pages/support/SupportRequest'));
+const AdminSupportTickets = lazy(() => import('./pages/admin/AdminSupportTickets'));
+const AdminSupportTicket = lazy(() => import('./pages/admin/AdminSupportTicket'));
 
 // Public Verification Page (no auth required)
 const CustomerVerificationPage = lazy(() => import('./pages/public/CustomerVerificationPage'));
@@ -181,6 +199,23 @@ const PageLoader = () => (
   </div>
 );
 
+
+/** `/admin/claims/<type>` (old links) -> `/admin/<collection>`, e.g. motor -> motor-claims. */
+const LEGACY_CLAIM_PATHS: Record<string, string> = { 'combined-gpa-employers': 'combined-gpa-employers-liability-claims' };
+const LegacyClaimsRedirect = () => {
+  const { type = '' } = useParams();
+  return <Navigate to={`/admin/${LEGACY_CLAIM_PATHS[type] || `${type}-claims`}`} replace />;
+};
+
+// Answers to forms made in the Form CMS have their own viewer (questions come from the form's schema).
+const StaffSubmissionRoute = () => {
+  const { collection } = useParams();
+  return isCmsSubmissionCollection(collection) ? <CmsSubmissionViewer mode="staff" /> : <FormViewer />;
+};
+const CustomerSubmissionRoute = () => {
+  const { collection } = useParams();
+  return isCmsSubmissionCollection(collection) ? <CmsSubmissionViewer mode="customer" /> : <UserFormViewer />;
+};
 
 function App() {
   useEffect(() => {
@@ -215,7 +250,11 @@ function App() {
         <InactivityHandler>
           <Router>
             <Suspense fallback={<PageLoader />}>
+              <TwoStepGate>
               <Routes>
+            {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
+                minimal header so the customer sees only the task. */}
+            <Route path="verify/:token" element={<CustomerVerificationPage />} />
             <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
               <Route path="signin" element={<SignIn />} />
@@ -229,14 +268,16 @@ function App() {
               
               {/* Password reset confirmation from email link */}
               <Route path="resetpassword" element={<ResetPasswordConfirm />} />
-              
-              {/* MFA Routes */}
-              <Route path="auth/mfa/enroll" element={<MFAEnrollment />} />
-              <Route path="auth/mfa/verify" element={<MFAVerification />} />
+
+              {/* "Create your account" link a guest asked for after sending a form */}
+              <Route path="account/confirm" element={<AccountConfirm />} />
               
               {/* Password Reset Route - Task 17: Authentication Flow Integration */}
               <Route path="auth/password-reset" element={<PasswordResetPage />} />
              
+             {/* Stand-alone Form CMS forms (made in the CMS, e.g. from a paper form) */}
+             {FORM_CMS_ENABLED && <Route path="/forms/:formId" element={<CmsPublicForm />} />}
+
              {/* Claims Routes */}
              <Route path="/claims" element={<ClaimsForms />} />
              <Route path="/claims/motor" element={<MotorClaim />} />
@@ -255,11 +296,11 @@ function App() {
              <Route path="/claims/fidelity-guarantee" element={<FidelityGuaranteeClaim />} />
              
              {/* NEM Smart Protection Claims Routes */}
-             <Route path="/claims/smart-motorist-protection" element={<SmartMotoristProtectionClaim />} />
-             <Route path="/claims/smart-students-protection" element={<SmartStudentsProtectionClaim />} />
-             <Route path="/claims/smart-traveller-protection" element={<SmartTravellerProtectionClaim />} />
-             <Route path="/claims/smart-artisan-protection" element={<SmartArtisanProtectionClaim />} />
-             <Route path="/claims/smart-generation-z-protection" element={<SmartGenerationZProtectionClaim />} />
+             <Route path="/claims/smart-motorist-protection" element={smartClaim('smart-motorist-protection-claim', <SmartMotoristProtectionClaim />)} />
+             <Route path="/claims/smart-students-protection" element={smartClaim('smart-students-protection-claim', <SmartStudentsProtectionClaim />)} />
+             <Route path="/claims/smart-traveller-protection" element={smartClaim('smart-traveller-protection-claim', <SmartTravellerProtectionClaim />)} />
+             <Route path="/claims/smart-artisan-protection" element={smartClaim('smart-artisan-protection-claim', <SmartArtisanProtectionClaim />)} />
+             <Route path="/claims/smart-generation-z-protection" element={smartClaim('smart-generation-z-protection-claim', <SmartGenerationZProtectionClaim />)} />
              <Route path="/claims/nem-home-protection" element={<NEMHomeProtectionClaim />} />
              
              {/* NEM Agricultural Claims Routes - Batch 1 */}
@@ -290,13 +331,7 @@ function App() {
              <Route path="cdd/agents" element={<AgentsCDD />} />
              <Route path="cdd/brokers" element={<BrokersCDD />} />
 
-             {/* Demo Routes - Identity Verification Demo (No Auth Required) */}
-             <Route path="demo/config" element={<DemoConfig />} />
-             <Route path="demo/verify/nin" element={<NINVerification />} />
-             <Route path="demo/verify/cac" element={<CACVerification />} />
              
-             {/* Public Verification Route - Customer Identity Remediation (No Auth Required) */}
-             <Route path="verify/:token" element={<CustomerVerificationPage />} />
              
              {/* Salvage Presentation - Use standalone HTML at /salvage-presentation.html */}
              
@@ -313,27 +348,43 @@ function App() {
              <Route path="submission/:collection/:id" element={
                <PasswordResetGuard>
                  <ProtectedRoute>
-                   <UserFormViewer />
+                   <CustomerSubmissionRoute />
                  </ProtectedRoute>
                </PasswordResetGuard>
              } />
              
               <Route path="admin" element={
                 <PasswordResetGuard>
-                  <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+                  <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                     <AdminDashboard />
                   </RoleProtectedRoute>
                 </PasswordResetGuard>
               } />
 
            <Route path="admin/profile" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <AdminProfile />
              </RoleProtectedRoute>
            } />
+           <Route path="admin/settings" element={
+             <RoleProtectedRoute allowedRoles={rolesFor('settings')}>
+               <AdminSettings />
+             </RoleProtectedRoute>
+           } />
+
+           {FORM_CMS_ENABLED && <Route path="admin/forms" element={
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
+               <FormCmsList />
+             </RoleProtectedRoute>
+           } />}
+           {FORM_CMS_ENABLED && <Route path="admin/forms/:formId" element={
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
+               <FormCmsEditor />
+             </RoleProtectedRoute>
+           } />}
 
            <Route path="admin/claims-queue" element={
-             <RoleProtectedRoute allowedRoles={['admin', 'claims', 'super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
                <ClaimsQueue />
              </RoleProtectedRoute>
            } />
@@ -342,388 +393,306 @@ function App() {
           
           {/* New Enhanced Admin Tables */}
           <Route path="admin/motor-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMotorClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           
           <Route path="admin/agents-cdd" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminAgentsCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/individual-cdd" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/rent-assurance-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminRentAssuranceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/money-insurance-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMoneyInsuranceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/burglary-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminBurglaryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/contractors-plant-machinery-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminContractorsPlantMachineryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/fidelity-guarantee-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFidelityGuaranteeClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/fire-special-perils-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFireSpecialPerilsClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/employers-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminEmployersLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/all-risk-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminAllRiskClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/professional-indemnity-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminProfessionalIndemnityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/public-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminPublicLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/combined-gpa-employers-liability-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminCombinedGPAEmployersLiabilityClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/group-personal-accident-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminGroupPersonalAccidentClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/goods-in-transit-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminGoodsInTransitClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NEM Smart Protection Claims Routes */}
           <Route path="admin/smart-motorist-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartMotoristProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-students-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartStudentsProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-traveller-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartTravellerProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-artisan-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartArtisanProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/smart-generation-z-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminSmartGenerationZProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/nem-home-protection-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminNEMHomeProtectionClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NEM Agricultural Claims Routes */}
           <Route path="admin/farm-property-produce-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFarmPropertyProduceClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/livestock-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminLivestockClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/poultry-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminPoultryClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/fishery-fish-farm-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminFisheryFishFarmClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/yield-index-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminYieldIndexClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/multi-perils-crop-claims" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('claims')}>
               <AdminMultiPerilsCropClaimsTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/kyc/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualKYCTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/kyc/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateKYCTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           {/* Admin NFIU Tables */}
           <Route path="admin/nfiu/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualNFIUTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
           <Route path="admin/nfiu/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateNFIUTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
 
-          {/* Individual Claims Admin Tables */}
-          <Route path="admin/claims/motor" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="motor" />
-            </ProtectedRoute>
-          } />
+          {/* Old per-type claim links: the legacy table crashed on string dates and read the wrong
+              collections (audit F2/U-02), so they open the working per-type table instead. */}
+          <Route path="admin/claims/:type" element={<LegacyClaimsRedirect />} />
           
-          <Route path="admin/claims/professional-indemnity" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="professional-indemnity" />
-            </ProtectedRoute>
-          } />
           
-          <Route path="admin/claims/public-liability" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="public-liability" />
-            </ProtectedRoute>
-          } />
           
-          <Route path="admin/claims/employers-liability" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="employers-liability" />
-            </ProtectedRoute>
-          } />
           
-          <Route path="admin/claims/combined-gpa-employers" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="combined-gpa-employers" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/burglary" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="burglary" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/group-personal-accident" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="group-personal-accident" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/fire-special-perils" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="fire-special-perils" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/rent-assurance" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="rent-assurance" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/money-insurance" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="money-insurance" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/goods-in-transit" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="goods-in-transit" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/contractors-plant-machinery" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="contractors-plant-machinery" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/all-risk" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="all-risk" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/claims/fidelity-guarantee" element={
-            <ProtectedRoute>
-              <AdminClaimsTable formType="fidelity-guarantee" />
-            </ProtectedRoute>
-          } />
-          
-          {/* Individual KYC Admin Tables */}
-          <Route path="admin/kyc/individual" element={
-            <ProtectedRoute>
-              <AdminKYCTable formType="individual" />
-            </ProtectedRoute>
-          } />
-          
-          <Route path="admin/kyc/corporate" element={
-            <ProtectedRoute>
-              <AdminKYCTable formType="corporate" />
-            </ProtectedRoute>
-          } />
           
           {/* Individual CDD Admin Tables */}
           <Route path="admin/cdd/individual" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminIndividualCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/corporate" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminCorporateCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/partners" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminPartnersCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/agents" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminAgentsCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/cdd/brokers" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <AdminBrokersCDDTable />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
            <Route path="admin/users" element={
-             <RoleProtectedRoute allowedRoles={['super admin']}>
+             <RoleProtectedRoute allowedRoles={rolesFor('users')}>
                <AdminUsersTable />
              </RoleProtectedRoute>
            } />
           
           <Route path="admin/form/:collection/:id" element={
-            <ProtectedRoute>
-              <FormViewer />
-            </ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
+              <StaffSubmissionRoute />
+            </RoleProtectedRoute>
           } />
+
+          {CMS_SUBMISSION_AREAS.map(({ area, staffArea }) => (
+            <Route key={area} path={cmsListPath(area).slice(1)} element={
+              <RoleProtectedRoute allowedRoles={rolesFor(staffArea)}>
+                <CmsSubmissionsTable area={area} />
+              </RoleProtectedRoute>
+            } />
+          ))}
           
           <Route path="admin/corporate-cdd/:id" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <CorporateCDDViewer />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
           <Route path="admin/form/partners-kyc/:id" element={
-            <ProtectedRoute>
+            <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>
               <PartnersCDDViewer />
-            </ProtectedRoute>
+            </RoleProtectedRoute>
           } />
           
               <Route path="admin/events-log" element={
-                <RoleProtectedRoute allowedRoles={['admin', 'claims', 'compliance', 'super admin']}>
+                <RoleProtectedRoute allowedRoles={rolesFor('events')}>
                   <EventsLogPage />
                 </RoleProtectedRoute>
               } />
 
           {/* Identity Remediation Routes */}
           <Route path="admin/remediation" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <AdminRemediationBatches />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/remediation/audit-logs" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <RemediationAuditLogs />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/remediation/:batchId" element={
-            <RoleProtectedRoute allowedRoles={['admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('remediation')}>
               <AdminRemediationRecords />
             </RoleProtectedRoute>
           } />
 
           {/* Identity Collection Routes (New flexible system) */}
           <Route path="admin/identity" element={
-            <RoleProtectedRoute allowedRoles={['broker', 'admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('identity')}>
               <IdentityListsDashboard />
             </RoleProtectedRoute>
           } />
           
           <Route path="admin/identity/:listId" element={
-            <RoleProtectedRoute allowedRoles={['broker', 'admin', 'compliance', 'super admin']}>
+            <RoleProtectedRoute allowedRoles={rolesFor('identity')}>
               <IdentityListDetail />
             </RoleProtectedRoute>
           } />
@@ -735,10 +704,31 @@ function App() {
             </SuperAdminRoute>
           } />
              
+             {FormPreview && <Route path="dev/forms" element={<FormPreview />} />}
+             {FormPreview && <Route path="dev/forms/:formId" element={<FormPreview />} />}
+             {/* Support tickets: anyone can report a problem; a signed-in person sees their own requests */}
+             <Route path="support" element={<ReportProblem />} />
+             <Route path="support/requests/:ref" element={
+               <ProtectedRoute>
+                 <SupportRequest />
+               </ProtectedRoute>
+             } />
+             <Route path="admin/support" element={
+               <RoleProtectedRoute allowedRoles={rolesFor('support')}>
+                 <AdminSupportTickets />
+               </RoleProtectedRoute>
+             } />
+             <Route path="admin/support/:ref" element={
+               <RoleProtectedRoute allowedRoles={rolesFor('support')}>
+                 <AdminSupportTicket />
+               </RoleProtectedRoute>
+             } />
+
              <Route path="unauthorized" element={<Unauthorized />} />
              <Route path="*" element={<NotFound />} />
             </Route>
             </Routes>
+              </TwoStepGate>
           </Suspense>
           <Toaster />
           <SonnerToaster richColors closeButton />

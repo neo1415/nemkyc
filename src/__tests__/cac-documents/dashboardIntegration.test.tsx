@@ -121,7 +121,7 @@ const createDocumentStatusSummary = (
   certStatus: DocumentStatus = DocumentStatus.MISSING,
   directorsStatus: DocumentStatus = DocumentStatus.MISSING,
   sharesStatus: DocumentStatus = DocumentStatus.MISSING,
-  timestamps: Record<CACDocumentType, Date> = {}
+  timestamps: Partial<Record<CACDocumentType, Date>> = {}
 ): DocumentStatusSummary => ({
   identityRecordId: listId,
   certificateOfIncorporation: certStatus,
@@ -140,7 +140,8 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     // Mock fetch for lists
     (global.fetch as any).mockResolvedValue({
       ok: true,
-      json: async () => ({ lists: [mockCorporateList, mockIndividualList] })
+      // The list endpoint and the single-list endpoint (read before a preview opens) share this mock.
+      json: async () => ({ lists: [mockCorporateList, mockIndividualList], list: { ...mockCorporateList, createdBy: 'test-user' } })
     });
 
     // Default mock for document preview
@@ -158,7 +159,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
   it('should update document status after upload', async () => {
     // Start with no documents uploaded
     const initialStatus = createDocumentStatusSummary(mockCorporateList.id);
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(initialStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(initialStatus);
 
     const { rerender } = render(
       <BrowserRouter>
@@ -169,7 +170,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for initial status to load (all missing)
@@ -193,10 +194,10 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(uploadedStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(uploadedStatus);
 
     // Switch tabs to trigger refresh
-    const individualTab = screen.getByRole('tab', { name: /individual lists/i });
+    const individualTab = screen.getByRole('tab', { name: /people \(nin\)/i });
     fireEvent.click(individualTab);
     await waitFor(() => {
       expect(screen.getByText('Individual List 1')).toBeInTheDocument();
@@ -228,7 +229,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(initialStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(initialStatus);
 
     render(
       <BrowserRouter>
@@ -239,7 +240,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for initial status
@@ -265,10 +266,10 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(replacedStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(replacedStatus);
 
     // Trigger refresh by switching tabs
-    const individualTab = screen.getByRole('tab', { name: /individual lists/i });
+    const individualTab = screen.getByRole('tab', { name: /people \(nin\)/i });
     fireEvent.click(individualTab);
     await waitFor(() => {
       expect(screen.getByText('Individual List 1')).toBeInTheDocument();
@@ -278,7 +279,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
 
     // Wait for updated status with new timestamp
     await waitFor(() => {
-      expect(cacMetadataService.getDocumentStatusSummary).toHaveBeenCalledTimes(2);
+      expect(cacMetadataService.getListDocumentStatusSummary).toHaveBeenCalledTimes(2);
     }, { timeout: 3000 });
   });
 
@@ -298,7 +299,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date('2024-01-12')
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(uploadedStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(uploadedStatus);
 
     const mockDocument = createMockDocument(
       CACDocumentType.CERTIFICATE_OF_INCORPORATION,
@@ -315,7 +316,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -347,7 +348,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
    */
   it('should not open preview when clicking on missing document status', async () => {
     const missingStatus = createDocumentStatusSummary(mockCorporateList.id);
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(missingStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(missingStatus);
 
     const getDocumentsByTypeSpy = vi.mocked(cacMetadataService.getDocumentsByType);
 
@@ -360,7 +361,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -388,7 +389,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
   it('should handle complete lifecycle for all three document types', async () => {
     // Start with no documents
     const noDocsStatus = createDocumentStatusSummary(mockCorporateList.id);
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(noDocsStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(noDocsStatus);
 
     const { rerender } = render(
       <BrowserRouter>
@@ -399,7 +400,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     await waitFor(() => {
@@ -418,10 +419,10 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(oneDocStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(oneDocStatus);
 
     // Trigger refresh
-    const individualTab = screen.getByRole('tab', { name: /individual lists/i });
+    const individualTab = screen.getByRole('tab', { name: /people \(nin\)/i });
     fireEvent.click(individualTab);
     await waitFor(() => {
       expect(screen.getByText('Individual List 1')).toBeInTheDocument();
@@ -445,7 +446,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(twoDocsStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(twoDocsStatus);
 
     fireEvent.click(individualTab);
     await waitFor(() => {
@@ -470,7 +471,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date('2024-01-12')
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(allDocsStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(allDocsStatus);
 
     fireEvent.click(individualTab);
     await waitFor(() => {
@@ -485,7 +486,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
 
     // Verify all three documents can be previewed
     vi.mocked(cacMetadataService.getDocumentsByType).mockImplementation(async (type, listId) => {
-      return [createMockDocument(type, listId)];
+      return [createMockDocument(type, listId!)];
     });
 
     // Click on each document status
@@ -528,7 +529,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(uploadedStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(uploadedStatus);
 
     const certDoc = createMockDocument(
       CACDocumentType.CERTIFICATE_OF_INCORPORATION,
@@ -560,7 +561,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     await waitFor(() => {
@@ -614,7 +615,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date()
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(uploadedStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(uploadedStatus);
     vi.mocked(cacMetadataService.getDocumentsByType).mockRejectedValue(
       new Error('Failed to load document')
     );
@@ -628,7 +629,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     await waitFor(() => {
@@ -690,7 +691,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
       }
     );
 
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockImplementation(async (listId) => {
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockImplementation(async (listId) => {
       if (listId === mockCorporateList.id) {
         return list1Status;
       } else if (listId === mockCorporateList2.id) {
@@ -708,7 +709,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     await waitFor(() => {
@@ -733,7 +734,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
    * Requirement: 7.6, 7.7 - Real-time status updates
    */
   it('should fetch fresh document status when switching to corporate tab', async () => {
-    const getDocumentStatusSummarySpy = vi.mocked(cacMetadataService.getDocumentStatusSummary);
+    const getDocumentStatusSummarySpy = vi.mocked(cacMetadataService.getListDocumentStatusSummary);
     getDocumentStatusSummarySpy.mockResolvedValue(
       createDocumentStatusSummary(mockCorporateList.id)
     );
@@ -755,7 +756,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     expect(getDocumentStatusSummarySpy).not.toHaveBeenCalled();
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Verify document status is fetched
@@ -766,7 +767,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     const firstCallCount = getDocumentStatusSummarySpy.mock.calls.length;
 
     // Switch back to individual tab
-    const individualTab = screen.getByRole('tab', { name: /individual lists/i });
+    const individualTab = screen.getByRole('tab', { name: /people \(nin\)/i });
     fireEvent.click(individualTab);
 
     await waitFor(() => {
@@ -793,7 +794,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
       resolvePromise = resolve;
     });
 
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockReturnValue(promise as any);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockReturnValue(promise as any);
 
     render(
       <BrowserRouter>
@@ -804,7 +805,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for list to load
@@ -846,8 +847,8 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     // Verify CAC Documents section is not shown
     expect(screen.queryByText(/CAC Documents/i)).not.toBeInTheDocument();
 
-    // Verify getDocumentStatusSummary was not called
-    expect(cacMetadataService.getDocumentStatusSummary).not.toHaveBeenCalled();
+    // Verify getListDocumentStatusSummary was not called
+    expect(cacMetadataService.getListDocumentStatusSummary).not.toHaveBeenCalled();
   });
 
   /**
@@ -866,7 +867,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
         [CACDocumentType.SHARE_ALLOTMENT]: new Date('2024-01-12')
       }
     );
-    vi.mocked(cacMetadataService.getDocumentStatusSummary).mockResolvedValue(partialStatus);
+    vi.mocked(cacMetadataService.getListDocumentStatusSummary).mockResolvedValue(partialStatus);
 
     render(
       <BrowserRouter>
@@ -877,7 +878,7 @@ describe('Dashboard Integration Tests: Document Lifecycle', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     await waitFor(() => {

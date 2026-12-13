@@ -1,6 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
 import { AlertTriangle } from 'lucide-react';
 
 interface Props {
@@ -65,45 +64,41 @@ class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <div className="flex items-center gap-2 text-red-600">
-                <AlertTriangle className="h-6 w-6" />
-                <CardTitle>Something went wrong</CardTitle>
+        <div role="alert" className="flex min-h-[60vh] items-center justify-center bg-[#fbf8f6] px-4 py-12 text-[#1f1a1a]">
+          <div className="w-full max-w-md rounded-2xl border border-[#ece3df] bg-white p-6 sm:p-8">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
+              <AlertTriangle className="h-5 w-5 text-[#b42318]" />
+            </div>
+            <h2 className="mt-4 text-xl font-semibold tracking-tight">Something went wrong</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#5b5150]">
+              This part of the page stopped working. Try again, or reload the page.
+            </p>
+            {process.env.NODE_ENV === 'development' && this.state.error && (
+              <div className="mt-4 rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
+                <p className="break-all font-mono text-sm text-[#b42318]">
+                  {this.state.error.toString()}
+                </p>
+                {this.state.errorInfo && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs text-[#b42318]">
+                      Stack trace
+                    </summary>
+                    <pre className="mt-2 max-h-40 overflow-auto text-xs">
+                      {this.state.errorInfo.componentStack}
+                    </pre>
+                  </details>
+                )}
               </div>
-              <CardDescription>
-                We're sorry, but something unexpected happened. Please try refreshing the page.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {process.env.NODE_ENV === 'development' && this.state.error && (
-                <div className="bg-red-50 border border-red-200 rounded p-3">
-                  <p className="text-sm font-mono text-red-800 break-all">
-                    {this.state.error.toString()}
-                  </p>
-                  {this.state.errorInfo && (
-                    <details className="mt-2">
-                      <summary className="text-xs text-red-600 cursor-pointer">
-                        Stack trace
-                      </summary>
-                      <pre className="text-xs mt-2 overflow-auto max-h-40">
-                        {this.state.errorInfo.componentStack}
-                      </pre>
-                    </details>
-                  )}
-                </div>
-              )}
-              <div className="flex gap-2">
-                <Button onClick={() => window.location.reload()} className="flex-1">
-                  Refresh Page
-                </Button>
-                <Button onClick={this.handleReset} variant="outline" className="flex-1">
-                  Try Again
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+            )}
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <Button onClick={this.handleReset} size="lg" className="flex-1">
+                Try again
+              </Button>
+              <Button onClick={() => window.location.reload()} variant="outline" size="lg" className="flex-1">
+                Reload page
+              </Button>
+            </div>
+          </div>
         </div>
       );
     }

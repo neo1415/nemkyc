@@ -95,7 +95,7 @@ export function EditableCell({
     if (hasError) return 'error.lighter';
     if (isEdited) return 'success.lighter';
     if (isEmailColumn) return 'success.light';
-    if (isNameColumn) return '#f5f9ff';
+    if (isNameColumn) return '#fbf8f6';
     return 'inherit';
   };
 

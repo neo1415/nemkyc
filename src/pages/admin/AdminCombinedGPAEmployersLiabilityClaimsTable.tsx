@@ -7,7 +7,7 @@ const AdminCombinedGPAEmployersLiabilityClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="combined-gpa-employers-liability-claims"
-      title="Combined GPA Employers Liability Claims Management"
+      title="Combined GPA Employers Liability claims"
       isClaim={true}
     />
   );

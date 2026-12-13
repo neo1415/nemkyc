@@ -19,7 +19,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // Mock the audit logger
 const mockLogAPICall = vi.fn();
-vi.mock('../../../server-utils/auditLogger.cjs', () => ({
+vi.mock('../../../apps/backend/server-utils/auditLogger.cjs', () => ({
   logAPICall: mockLogAPICall,
   logVerificationAttempt: vi.fn(),
   logBulkOperation: vi.fn(),

@@ -7,7 +7,7 @@ export interface User {
   name: string;
   role: UserRole;
   notificationPreference: 'email' | 'sms';
-  phone?: string;
+  phone?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
   mustChangePassword?: boolean;          // Flag to force password reset on next login

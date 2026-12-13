@@ -9,6 +9,8 @@
  * only adds authorization, persistence, audit and notification.
  */
 const lifecycle = require('../lib/claimLifecycle.cjs');
+const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
+const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -17,10 +19,8 @@ module.exports = function register(app, ctx) {
     requireAuth,
     requireClaims,
     normalizeRole,
-    isClaimsOrAdminOrCompliance,
     validateCollectionName,
     isClaimFormType,
-    resolveAssignedClaimCollections,
     resolveClaimFormConfig,
     normalizeNotificationEmails,
     getClaimStaffEmails,
@@ -61,27 +61,14 @@ module.exports = function register(app, ctx) {
     return { ref, data: snapshot.data(), collection, id: String(id) };
   }
 
-  function isOwner(user, data) {
-    const ownerIds = [data.userUid, data.submittedByUid, data.userId, data.uid].filter(Boolean);
-    const ownerEmails = [data.submittedBy, data.userEmail, data.email, data.emailAddress]
-      .filter(Boolean)
-      .map((value) => String(value).trim().toLowerCase());
-    return ownerIds.includes(user.uid) || (user.email && ownerEmails.includes(String(user.email).toLowerCase()));
-  }
+  const isOwner = customerOwnsSubmission;
 
-  /** Claims officers only see the claim units they are assigned to; admins and compliance see all. */
+  /**
+   * Claims officers only move claims of the units they are assigned to; admins move any claim;
+   * compliance works on KYC/CDD/NFIU, not claims (audit S-06). See src/lib/formAccess.cjs.
+   */
   async function assertStaffScope(req, res, collection) {
-    const role = normalizeRole(req.user.role);
-    if (role !== 'claims') return true;
-    const profile = await db.collection('userroles').doc(req.user.uid).get();
-    const profileData = profile.exists ? profile.data() : {};
-    const allowed = resolveAssignedClaimCollections({
-      email: req.user.email,
-      role,
-      assignedClaimCollections: profileData.assignedClaimCollections,
-      claimAccessAll: profileData.claimAccessAll,
-    });
-    if (allowed === null || (Array.isArray(allowed) && allowed.includes(collection))) return true;
+    if (staffCanAccessCollection(req.user, collection)) return true;
     res.status(403).json({ error: 'Forbidden', message: 'This claim belongs to a unit you are not assigned to' });
     return false;
   }
@@ -127,7 +114,7 @@ module.exports = function register(app, ctx) {
 
   async function notifyCustomer(claimDoc, outcome, input) {
     const data = claimDoc.data;
-    const to = data.submittedBy || data.userEmail || data.email || data.emailAddress;
+    const to = data.submittedBy || data.guestEmail || data.userEmail || data.email || data.emailAddress;
     if (!to) return;
     const step = lifecycle.STEPS[input.step];
     const latestOffer = outcome.claim.offers[outcome.claim.offers.length - 1] || null;
@@ -211,12 +198,19 @@ module.exports = function register(app, ctx) {
       if (lifecycle.STEPS[step].actor === 'customer') {
         return res.status(403).json({ error: 'Forbidden', message: 'Only the customer can perform this step' });
       }
+      // A decline carries a written reason the customer sees (decisionReason.cjs).
+      let declineReason;
+      if (step === 'declined') {
+        const checked = checkDecisionReason(req.body?.reason);
+        if (!checked.ok) return badRequest(res, checked.error, { code: 'MISSING_PAYLOAD' });
+        declineReason = checked.reason;
+      }
       const input = {
         step,
         note: typeof req.body.note === 'string' ? req.body.note : '',
         outstandingDocuments: Array.isArray(req.body.outstandingDocuments) ? req.body.outstandingDocuments.filter((d) => d && d.label) : undefined,
         offer: req.body.offer && typeof req.body.offer === 'object' && Number.isFinite(Number(req.body.offer.amount)) ? req.body.offer : undefined,
-        reason: typeof req.body.reason === 'string' && req.body.reason.trim() ? req.body.reason.trim() : undefined,
+        reason: declineReason,
         payment: req.body.payment && typeof req.body.payment === 'object' && req.body.payment.reference ? req.body.payment : undefined,
       };
       const details = await getUserDetailsForLogging(req.user.uid).catch(() => ({}));
@@ -268,8 +262,7 @@ module.exports = function register(app, ctx) {
     try {
       const claimDoc = await loadClaim(req, res);
       if (!claimDoc) return;
-      const staff = isClaimsOrAdminOrCompliance(normalizeRole(req.user.role));
-      if (!staff && !isOwner(req.user, claimDoc.data)) {
+      if (!staffCanAccessCollection(req.user, claimDoc.collection) && !isOwner(req.user, claimDoc.data)) {
         return res.status(403).json({ error: 'Forbidden', message: 'This claim is not yours' });
       }
       const url = String(req.body?.url || '');

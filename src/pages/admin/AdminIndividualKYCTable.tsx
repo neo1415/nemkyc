@@ -1,36 +1,29 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { hasAnyRole } from '../../utils/roleNormalization';
 import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
-// CSV export - no PDF library needed
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+// CSV export - no PDF library needed
 
 const AdminIndividualKYCTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Firestore only lets admins delete these records, so only they see the button.
+  const canDelete = hasAnyRole(user?.role, ['admin', 'super admin']);
   const navigate = useNavigate();
   const { toast } = useToast();
   const [kycForms, setKycForms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   useEffect(() => {
@@ -43,6 +36,7 @@ const AdminIndividualKYCTable: React.FC = () => {
 
   const fetchKYCForms = async () => {
     try {
+      setLoadError(false);
       // Sort by timestamp descending (latest first)
       const q = query(collection(db, 'Individual-kyc-form'), orderBy('timestamp', 'desc'));
       const querySnapshot = await getDocs(q);
@@ -60,6 +54,7 @@ const AdminIndividualKYCTable: React.FC = () => {
 
       setKycForms(forms.map(form => maskSensitiveRecord(form)));
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching Individual KYC forms:', error);
       toast({
         title: 'Error',
@@ -93,34 +88,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const exportToCSV = () => {
     // CSV headers - all fields in exact form order
@@ -138,7 +106,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     // CSV rows - all data
     const rows = kycForms.map(form => [
       form.id || 'N/A',
-      form.createdAt?.toLocaleDateString() || formatDate(form.createdAt || form.timestamp || form.submittedAt),
+      formatDate(form.createdAt || form.timestamp || form.submittedAt),
       form.officeLocation || 'N/A',
       form.title || 'N/A',
       form.firstName || 'N/A',
@@ -214,12 +182,14 @@ const AdminIndividualKYCTable: React.FC = () => {
           label="View"
           onClick={() => navigate(`/admin/form/Individual-kyc-form/${params.row.id}`)}
         />,
-        <GridActionsCellItem
-          key="delete"
-          icon={<Delete />}
-          label="Delete"
-          onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
-        />,
+        ...(canDelete ? [
+          <GridActionsCellItem
+            key="delete"
+            icon={<Delete />}
+            label="Delete"
+            onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
+          />,
+        ] : []),
       ],
     },
     // Created At column second (as per changelog)
@@ -228,6 +198,13 @@ const AdminIndividualKYCTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // All form fields in exact order they appear in the form (using renderCell as per changelog)
     {
@@ -478,60 +455,55 @@ const AdminIndividualKYCTable: React.FC = () => {
   }
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-              Individual KYC Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-        </div>
-        
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={kycForms}
-            columns={columns}
-            loading={loading}
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 500 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-            }}
-            checkboxSelection
-            disableRowSelectionOnClick
-          />
-        </div>
-
-        <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete this Individual KYC form? This action cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
-            <Button onClick={handleDelete} color="error">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+    <StaffTablePage
+      title="Individual KYC"
+      count={kycForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchKYCForms}
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={kycForms.length === 0} />}
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid
+          rows={kycForms}
+          columns={columns}
+          loading={loading}
+          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+          showToolbar
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              quickFilterProps: { debounceMs: 500 },
+              // The page has its own Export CSV button.
+              csvOptions: { disableToolbarButton: true },
+              printOptions: { disableToolbarButton: true },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+          }}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this Individual KYC form? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
+          <Button onClick={handleDelete} color="error">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

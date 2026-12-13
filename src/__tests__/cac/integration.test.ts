@@ -17,6 +17,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 describe('VerifyData Integration - Complete Workflow', () => {
   // Mock data for testing
   const testRCNumber = 'RC123456';
+  // Entry as it evolves through the workflow (extra fields are added by later steps).
+  type WorkflowEntry = typeof testEntry & {
+    linkSentAt?: Date;
+    verifiedAt?: Date;
+    verificationDetails?: { matched: boolean; failedFields: string[] };
+  };
+
   const testEntry = {
     id: 'test-entry-1',
     listId: 'test-list-1',
@@ -342,7 +349,7 @@ describe('VerifyData Integration - Complete Workflow', () => {
   describe('Workflow State Transitions', () => {
     it('should follow correct status progression: pending → link_sent → verified', () => {
       // Initial state
-      let entry = { ...testEntry, status: 'pending' };
+      let entry: WorkflowEntry = { ...testEntry, status: 'pending' };
       expect(entry.status).toBe('pending');
 
       // After sending verification link
@@ -359,11 +366,11 @@ describe('VerifyData Integration - Complete Workflow', () => {
       };
       expect(entry.status).toBe('verified');
       expect(entry.verifiedAt).toBeDefined();
-      expect(entry.verificationDetails.matched).toBe(true);
+      expect(entry.verificationDetails!.matched).toBe(true);
     });
 
     it('should handle failed verification status correctly', () => {
-      let entry = { ...testEntry, status: 'link_sent' };
+      let entry: WorkflowEntry = { ...testEntry, status: 'link_sent' };
 
       // After failed verification
       entry = {
@@ -376,8 +383,8 @@ describe('VerifyData Integration - Complete Workflow', () => {
       };
 
       expect(entry.status).toBe('verification_failed');
-      expect(entry.verificationDetails.matched).toBe(false);
-      expect(entry.verificationDetails.failedFields.length).toBeGreaterThan(0);
+      expect(entry.verificationDetails!.matched).toBe(false);
+      expect(entry.verificationDetails!.failedFields.length).toBeGreaterThan(0);
     });
   });
 

@@ -7,6 +7,7 @@ const testState = vi.hoisted(() => ({
   firebaseUser: null as null | { getIdToken: ReturnType<typeof vi.fn> },
   navigate: vi.fn(),
   requestGuestIdentity: vi.fn(),
+  setLastGuest: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
@@ -14,7 +15,7 @@ vi.mock('../contexts/AuthContext', () => ({
 }));
 
 vi.mock('../contexts/GuestIdentityContext', () => ({
-  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity }),
+  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity, setLastGuest: testState.setLastGuest }),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -125,7 +126,7 @@ describe('account-bound customer submission flow', () => {
   );
 
   it('submits as a guest with the captured identity and no bearer token', async () => {
-    const fetchMock = vi.fn(async (url: string) => (
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => (
       String(url).includes('/csrf-token')
         ? successResponse({ csrfToken: 'csrf-token' })
         : successResponse({ success: true, ticketId: 'CDD-1' })
@@ -152,29 +153,30 @@ describe('account-bound customer submission flow', () => {
     const submitCalls = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'));
     expect(submitCalls).toHaveLength(1);
     const [, init] = submitCalls[0];
-    expect(init.headers.Authorization).toBeUndefined();
-    const body = JSON.parse(init.body);
+    expect((init!.headers as Record<string, string>).Authorization).toBeUndefined();
+    const body = JSON.parse(init!.body as string);
     expect(body.guest).toEqual({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(body.userEmail).toBe('ada@example.com');
     expect(body.userUid).toBeUndefined();
     expect(result.current.showSuccess).toBe(true);
+    // The "form sent" screen offers this guest an optional account.
+    expect(testState.setLastGuest).toHaveBeenCalledWith({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
   });
 
-  it('asks for the password when the guest email already has an account, then defers to the resume flow', async () => {
-    const conflict = {
-      ok: false,
-      status: 409,
-      clone() { return this; },
-      json: async () => ({ code: 'ACCOUNT_EXISTS' }),
-    };
-    const fetchMock = vi.fn(async (url: string) => (
-      String(url).includes('/csrf-token') ? successResponse({ csrfToken: 'csrf-token' }) : conflict
+  // Audit L-01: the registration wall. The same email can submit as a guest again and again;
+  // nothing asks for a password, and the dialog is shown once per submission.
+  it('lets the same guest email submit a second time without signing in', async () => {
+    const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => (
+      String(url).includes('/csrf-token')
+        ? successResponse({ csrfToken: 'csrf-token' })
+        : successResponse({ success: true, ticketId: 'CDD-2' })
     ));
     vi.stubGlobal('fetch', fetchMock);
-    testState.requestGuestIdentity
-      .mockResolvedValueOnce({ kind: 'guest', identity: { name: 'Ada Obi', email: 'ada@example.com' } })
-      .mockResolvedValueOnce({ kind: 'signed-in', email: 'ada@example.com' });
+    testState.requestGuestIdentity.mockResolvedValue({
+      kind: 'guest',
+      identity: { name: 'Ada Obi', email: 'ada@example.com' },
+    });
     const formType = 'Individual CDD';
     const submittedData = {
       emailAddress: 'ada@example.com',
@@ -182,21 +184,22 @@ describe('account-bound customer submission flow', () => {
       ...verifiedDocumentState(CDD_VERIFIED_DOCUMENT_FIELDS[formType]),
     };
 
-    const { result } = renderHook(() => useEnhancedFormSubmit({
-      formType,
-      verificationData: { isVerified: true },
-    }));
-    await act(async () => { await result.current.handleSubmit(submittedData); });
-    await act(async () => { await result.current.confirmSubmit(); });
+    for (const attempt of [1, 2]) {
+      const { result, unmount } = renderHook(() => useEnhancedFormSubmit({
+        formType,
+        verificationData: { isVerified: true },
+      }));
+      await act(async () => { await result.current.handleSubmit(submittedData); });
+      await act(async () => { await result.current.confirmSubmit(); });
 
-    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'))).toHaveLength(1);
-    expect(testState.requestGuestIdentity).toHaveBeenLastCalledWith(expect.objectContaining({
-      accountExists: true,
-      initialIdentity: { name: 'Ada Obi', email: 'ada@example.com' },
-    }));
-    expect(result.current.showSuccess).toBe(false);
-    expect(result.current.showError).toBe(false);
-    expect(JSON.parse(sessionStorage.getItem('pendingSubmission')!)).toMatchObject({ formType });
+      expect(result.current.showSuccess).toBe(true);
+      expect(result.current.showError).toBe(false);
+      expect(testState.requestGuestIdentity).toHaveBeenCalledTimes(attempt);
+      expect(testState.requestGuestIdentity).toHaveBeenLastCalledWith({ formLabel: formType });
+      unmount();
+    }
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/submit-form'))).toHaveLength(2);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('account-status'))).toBe(false);
   });
 
   it('automatically resumes a pending submission after authentication', async () => {
@@ -220,6 +223,7 @@ describe('account-bound customer submission flow', () => {
     const { result } = renderHook(() => useEnhancedFormSubmit({ formType: 'Corporate CDD' }));
 
     await waitFor(() => expect(result.current.showSuccess).toBe(true), { timeout: 5000 });
+    expect(result.current.ticketId).toBe('CDD-123');
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const submittedBody = JSON.parse(fetchMock.mock.calls[1][1].body);
@@ -250,6 +254,8 @@ describe('account-bound customer submission flow', () => {
       expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer fresh-firebase-token');
       expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({ formType });
       expect(result.current.showSuccess).toBe(true);
+      // The success window shows the reference the server gave the submission.
+      expect(result.current.ticketId).toBe('CLM-123');
     },
   );
 
@@ -381,8 +387,31 @@ describe('account-bound customer submission flow', () => {
     const checkBody = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(checkBody.match).toEqual({ firstName: 'Ada', lastName: 'Okafor', dateOfBirth: '1990-05-15', gender: 'Female' });
     const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
-    expect(submitted.verified).toBe(true);
+    // Audit S-08: the browser claims nothing about verification; the server decides and records it.
+    expect(submitted.verified).toBeUndefined();
     expect(submitted.verificationData).toBeUndefined();
+    expect(result.current.showSuccess).toBe(true);
+  });
+
+  it('submits for manual review when a detail could not be compared (nothing for the customer to fix)', async () => {
+    authenticate();
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(successResponse({
+        status: true,
+        match: { matches: false, mismatches: [], warnings: [], fields: [], inconclusive: ['The NIN record has no readable date of birth.'] },
+      }))
+      .mockResolvedValueOnce(successResponse({ csrfToken: 'csrf-token' }))
+      .mockResolvedValueOnce(successResponse({ success: true, ticketId: 'ICD-3' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useEnhancedFormSubmit({ formType: 'Individual CDD' }));
+    await act(async () => { await result.current.handleSubmit({ ...individualCdd }); });
+    await act(async () => { await result.current.confirmSubmit(); });
+
+    const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
+    expect(submitted.reviewRequired).toBe(true);
+    expect(submitted.verified).toBeUndefined();
+    expect(result.current.showVerificationMismatch).toBe(false);
     expect(result.current.showSuccess).toBe(true);
   });
 
@@ -421,7 +450,7 @@ describe('account-bound customer submission flow', () => {
     expect(fetchMock.mock.calls[2][0]).toContain('/api/submit-form');
     const submitted = JSON.parse(fetchMock.mock.calls[2][1].body).formData;
     expect(submitted.reviewRequired).toBe(true);
-    expect(submitted.verified).toBe(false);
+    expect(submitted.verified).toBeUndefined();
     expect(submitted.reviewReasons.join(' ')).toMatch(/NIN check not completed/);
     expect(result.current.showError).toBe(false);
     expect(result.current.showSuccess).toBe(true);

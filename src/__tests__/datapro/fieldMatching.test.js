@@ -15,7 +15,7 @@ const {
   parseDate,
   normalizePhone,
   matchFields
-} = require('../../../server-services/__mocks__/dataproClient.cjs');
+} = require('../../../apps/backend/server-services/dataproClient.cjs');
 
 describe('Field Matching Logic', () => {
   describe('Name matching (case-insensitive, whitespace)', () => {

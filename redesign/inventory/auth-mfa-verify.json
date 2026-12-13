@@ -1,0 +1,57 @@
+{
+  "id": "auth-mfa-verify",
+  "title": "Verify Your Identity",
+  "category": "auth",
+  "audience": "staff",
+  "route": "/auth/mfa/verify",
+  "collection": "(none)",
+  "storageFolder": null,
+  "authRequired": true,
+  "sections": [
+    {
+      "id": "code",
+      "title": "Verify Your Identity",
+      "description": "Description 'Enter the verification code sent to your registered phone number'. After 3 failures: 'Warning: {n} failed attempts. Account may be temporarily locked after 5 failed attempts.'; after 5: 'Too many failed attempts. Please wait 15 minutes before trying again or contact support.' and inputs disabled (client-side counter only, resets on reload). 'Resend Code' button + 'Didn't receive a code? Check your spam folder or try resending.' Footer 'Having trouble? Contact support for assistance'.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "verificationCode",
+          "label": "Verification Code",
+          "type": "text",
+          "required": true,
+          "placeholder": "123456",
+          "validation": {
+            "pattern": "^\\d{6}$",
+            "minLength": 6,
+            "maxLength": 6,
+            "message": "Firebase/AuthContext error text prefixed 'Failed to verify MFA: '"
+          },
+          "verification": "phone-otp",
+          "helpText": "Digits only, max 6; 'Verify Code' enabled only at 6 digits. Hint 'Enter the 6-digit code from your authenticator app or SMS'. Input cleared after each error.",
+          "sourceRef": "src/components/auth/MFAVerification.tsx:19-39,99-125"
+        }
+      ]
+    }
+  ],
+  "declaration": null,
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "Toast 'MFA verification successful!'; no navigation from the page itself (the resolver path in AuthContext reloads the window)."
+  },
+  "sourceFiles": [
+    "src/components/auth/MFAVerification.tsx",
+    "src/contexts/AuthContext.tsx",
+    "src/App.tsx"
+  ],
+  "discrepancies": [
+    "Effectively dead: mfaResolver is never set (only cleared), so the sign-in MFA resolver path never runs; MFA checks in signIn are commented out.",
+    "For a signed-in user with no resolver, the first 'Verify Code' sends an SMS and shows the error 'Failed to verify MFA: Verification code sent. Please enter the code.'; the second submit calls multiFactor().enroll(), i.e. enrolls a factor instead of verifying one (requires a phone on userroles).",
+    "For a signed-out visitor (no resolver, no firebaseUser) any 6 digits 'succeed': AuthContext.verifyMFA skips both branches and toasts success.",
+    "'Resend Code' always errors ('Please re-enter your phone number to resend code' or 'Please try signing in again to resend MFA code').",
+    "Copy mentions an 'authenticator app', but only SMS (phone) factors exist.",
+    "Lockout warnings are client-side counters only.",
+    "Route is not wrapped in ProtectedRoute; authRequired reflects what the page needs to do anything, not a route guard."
+  ]
+}

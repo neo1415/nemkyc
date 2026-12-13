@@ -750,7 +750,7 @@ describe('Property-Based Preservation Tests', () => {
 
       await fc.assert(
         fc.asyncProperty(
-          fc.date({ min: new Date('2000-01-01'), max: new Date('2025-01-01') }), // Past dates only
+          fc.date({ noInvalidDate: true, min: new Date('2000-01-01'), max: new Date('2025-01-01') }), // Past dates only
           async (testDate) => {
             // Test NFIU Corporate
             const nfiuCorporateData = {

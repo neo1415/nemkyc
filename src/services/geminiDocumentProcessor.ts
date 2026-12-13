@@ -37,6 +37,17 @@ interface ProcessingJob {
   error?: GeminiError;
 }
 
+
+/**
+ * An OCR result that failed: an outage of the document service is reported as API_UNAVAILABLE
+ * (not the customer's fault, worth trying again), anything else as OCR_FAILED (the document
+ * could not be read).
+ */
+const ocrFailure = (ocrResult: { error?: string; serviceUnavailable?: boolean }, fallback: string) =>
+  ocrResult.serviceUnavailable
+    ? GeminiErrorHandler.createError(ErrorCode.API_UNAVAILABLE, ocrResult.error || 'Document service unavailable', undefined, true)
+    : GeminiErrorHandler.createError(ErrorCode.OCR_FAILED, ocrResult.error || fallback);
+
 export class DocumentProcessorService {
   private processingJobs: Map<string, ProcessingJob> = new Map();
   private activeProcessingCount: number = 0;
@@ -275,10 +286,7 @@ export class DocumentProcessorService {
         });
         
         if (!ocrResult.success) {
-          throw GeminiErrorHandler.createError(
-            ErrorCode.OCR_FAILED,
-            ocrResult.error || 'OCR extraction failed'
-          );
+          throw ocrFailure(ocrResult, 'OCR extraction failed');
         }
         
         extractedData = ocrResult.data!;
@@ -308,10 +316,7 @@ export class DocumentProcessorService {
         });
         
         if (!ocrResult.success) {
-          throw GeminiErrorHandler.createError(
-            ErrorCode.OCR_FAILED,
-            ocrResult.error || 'OCR extraction failed'
-          );
+          throw ocrFailure(ocrResult, 'OCR extraction failed');
         }
         
         extractedData = ocrResult.data!;
@@ -331,7 +336,7 @@ export class DocumentProcessorService {
       } else {
         const ocrResult = await documentAIOCREngine.extractNAICOMData(document);
         if (!ocrResult.success) {
-          throw GeminiErrorHandler.createError(ErrorCode.OCR_FAILED, ocrResult.error || 'NAICOM certificate extraction failed');
+          throw ocrFailure(ocrResult, 'NAICOM certificate extraction failed');
         }
         extractedData = ocrResult.data!;
       }

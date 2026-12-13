@@ -161,7 +161,7 @@ export interface UseRealtimeVerificationValidationReturn {
   
   // Functions
   /** Attach blur listener to identifier field */
-  attachToIdentifierField: (inputElement: HTMLInputElement) => void;
+  attachToIdentifierField: (inputElement: HTMLInputElement) => (() => void) | undefined;
   
   /** Get validation props for a specific field */
   getFieldValidationProps: (fieldName: string) => FieldValidationProps;

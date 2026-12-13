@@ -8,9 +8,11 @@ module.exports = function register(app, ctx) {
     getHealthHistory,
     getHealthStatus,
     getUnacknowledgedAlerts,
+    performHealthCheck,
     requireAdmin,
     requireAuth,
     requireSuperAdmin,
+    summariseHealth,
   } = ctx;
 
 // ============= HEALTH MONITORING API =============
@@ -31,7 +33,8 @@ app.get('/api/health/status', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log(`🏥 Admin ${req.user.email} checking API health status`);
     
-    const status = await getHealthStatus();
+    // One status for the dashboard: the worst of Datapro and VerifyData, each in `services`.
+    const status = summariseHealth(await getHealthStatus());
     
     if (!status) {
       return res.status(200).json({
@@ -48,8 +51,23 @@ app.get('/api/health/status', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting health status:', error);
     res.status(500).json({
       error: 'Failed to get health status',
-      message: error.message
     });
+  }
+});
+
+/**
+ * Run the identity-provider check now instead of waiting for the 5-minute timer. No paid lookup:
+ * a credential-free reachability probe plus the outcome of our latest real lookup.
+ *
+ * POST /api/health/check
+ */
+app.post('/api/health/check', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const results = await performHealthCheck();
+    res.status(200).json(summariseHealth(results) || { status: 'unknown', message: 'Health monitoring is not running' });
+  } catch (error) {
+    console.error('❌ Error running health check:', error);
+    res.status(500).json({ error: 'Failed to run health check' });
   }
 });
 
@@ -80,7 +98,6 @@ app.get('/api/health/history', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting health history:', error);
     res.status(500).json({
       error: 'Failed to get health history',
-      message: error.message
     });
   }
 });
@@ -116,7 +133,6 @@ app.get('/api/health/error-rate', requireAuth, requireAdmin, async (req, res) =>
     console.error('❌ Error calculating error rate:', error);
     res.status(500).json({
       error: 'Failed to calculate error rate',
-      message: error.message
     });
   }
 });
@@ -142,14 +158,8 @@ app.get('/api/health/usage', requireAuth, requireSuperAdmin, async (req, res) =>
     const logsSnapshot = await db.collection('api-usage-logs')
       .get();
     
-    let totalCalls = 0;
-    let totalCost = 0;
-    
-    logsSnapshot.forEach(doc => {
-      const data = doc.data();
-      totalCalls++;
-      totalCost += data.cost || 0;
-    });
+    const { totalCalls, totalCost } = require('../../server-utils/usageMetrics.cjs')
+      .summariseUsage(logsSnapshot.docs.map(doc => doc.data()));
     
     res.status(200).json({
       calls: totalCalls,
@@ -161,7 +171,6 @@ app.get('/api/health/usage', requireAuth, requireSuperAdmin, async (req, res) =>
     console.error('❌ Error getting API usage:', error);
     res.status(500).json({
       error: 'Failed to get API usage',
-      message: error.message
     });
   }
 });
@@ -188,7 +197,6 @@ app.get('/api/health/alerts', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting alerts:', error);
     res.status(500).json({
       error: 'Failed to get alerts',
-      message: error.message
     });
   }
 });
@@ -217,7 +225,6 @@ app.post('/api/health/alerts/:alertId/acknowledge', requireAuth, requireAdmin, a
     console.error('❌ Error acknowledging alert:', error);
     res.status(500).json({
       error: 'Failed to acknowledge alert',
-      message: error.message
     });
   }
 });

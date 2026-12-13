@@ -8,8 +8,8 @@ describe('UserAttributionTable', () => {
   const mockData: BrokerUsage[] = [
     {
       brokerId: 'broker-1',
-      brokerName: 'John Doe',
-      brokerEmail: 'john@example.com',
+      userName: 'John Doe',
+      userEmail: 'john@example.com',
       totalCalls: 500,
       dataproCalls: 300,
       verifydataCalls: 200,
@@ -19,8 +19,8 @@ describe('UserAttributionTable', () => {
     },
     {
       brokerId: 'broker-2',
-      brokerName: 'Jane Smith',
-      brokerEmail: 'jane@example.com',
+      userName: 'Jane Smith',
+      userEmail: 'jane@example.com',
       totalCalls: 300,
       dataproCalls: 150,
       verifydataCalls: 150,
@@ -30,8 +30,8 @@ describe('UserAttributionTable', () => {
     },
     {
       brokerId: 'broker-3',
-      brokerName: 'Bob Johnson',
-      brokerEmail: 'bob@example.com',
+      userName: 'Bob Johnson',
+      userEmail: 'bob@example.com',
       totalCalls: 1000, // Anomaly: 2x average
       dataproCalls: 600,
       verifydataCalls: 400,
@@ -45,7 +45,7 @@ describe('UserAttributionTable', () => {
     it('should render loading skeleton when loading is true', () => {
       render(<UserAttributionTable data={[]} loading={true} />);
       
-      expect(screen.getByText('Broker Attribution')).toBeInTheDocument();
+      expect(screen.getByText('Usage by user')).toBeInTheDocument();
     });
   });
 
@@ -53,7 +53,23 @@ describe('UserAttributionTable', () => {
     it('should render empty state when data is empty', () => {
       render(<UserAttributionTable data={[]} loading={false} />);
       
-      expect(screen.getByText('No broker data available')).toBeInTheDocument();
+      expect(screen.getByText('No usage in this period. Nobody made a verification call between these dates.')).toBeInTheDocument();
+    });
+  });
+
+  describe('Guests', () => {
+    it('shows the name a guest typed and says they have no account, never "anonymous"', () => {
+      const guests: BrokerUsage[] = [
+        { brokerId: 'guest:abc123', userName: 'Ada Obi', userEmail: 'ada@example.com', userRole: 'guest', totalCalls: 2, dataproCalls: 2, verifydataCalls: 0, totalCost: 200, successRate: 100, lastActivity: new Date('2024-01-15') },
+        { brokerId: 'unknown', userName: 'Guest (no details given)', userEmail: '', userRole: 'guest', totalCalls: 1, dataproCalls: 1, verifydataCalls: 0, totalCost: 0, successRate: 0, lastActivity: new Date('2024-01-16') },
+      ];
+      render(<UserAttributionTable data={guests} loading={false} />);
+      expect(screen.getByText('Ada Obi')).toBeInTheDocument();
+      expect(screen.getByText('Guest (no details given)')).toBeInTheDocument();
+      expect(screen.queryByText(/anonymous/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Show details for Ada Obi' }));
+      expect(screen.getByText('No account (guest)')).toBeInTheDocument();
+      expect(screen.getByText('ada@example.com')).toBeInTheDocument();
     });
   });
 
@@ -104,7 +120,7 @@ describe('UserAttributionTable', () => {
     it('should toggle sort direction on repeated clicks', () => {
       render(<UserAttributionTable data={mockData} />);
       
-      const callsHeader = screen.getByText(/Total Calls/);
+      const callsHeader = screen.getByText(/Total calls/);
       
       // Component starts descending, click to toggle to ascending
       fireEvent.click(callsHeader);
@@ -155,8 +171,8 @@ describe('UserAttributionTable', () => {
       if (firstExpandButton) {
         fireEvent.click(firstExpandButton);
         
-        expect(screen.getByText(/Datapro Calls:/)).toBeInTheDocument();
-        expect(screen.getByText(/VerifyData Calls:/)).toBeInTheDocument();
+        expect(screen.getByText(/Datapro calls:/)).toBeInTheDocument();
+        expect(screen.getByText(/VerifyData calls:/)).toBeInTheDocument();
       }
     });
   });
@@ -164,8 +180,8 @@ describe('UserAttributionTable', () => {
   describe('Pagination', () => {
     const largeMockData: BrokerUsage[] = Array.from({ length: 25 }, (_, i) => ({
       brokerId: `broker-${i}`,
-      brokerName: `Broker ${i}`,
-      brokerEmail: `broker${i}@example.com`,
+      userName: `Broker ${i}`,
+      userEmail: `broker${i}@example.com`,
       totalCalls: 100 + i,
       dataproCalls: 50 + i,
       verifydataCalls: 50,
@@ -184,7 +200,7 @@ describe('UserAttributionTable', () => {
     it('should show correct page information', () => {
       render(<UserAttributionTable data={largeMockData} />);
       
-      expect(screen.getByText(/Showing 1 to 10 of 25 brokers/)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 1 to 10 of 25 users/)).toBeInTheDocument();
     });
 
     it('should navigate to next page', () => {
@@ -193,7 +209,7 @@ describe('UserAttributionTable', () => {
       const nextButton = screen.getByText('Next');
       fireEvent.click(nextButton);
       
-      expect(screen.getByText(/Showing 11 to 20 of 25 brokers/)).toBeInTheDocument();
+      expect(screen.getByText(/Showing 11 to 20 of 25 users/)).toBeInTheDocument();
     });
 
     it('should disable Previous button on first page', () => {
@@ -223,8 +239,8 @@ describe('UserAttributionTable', () => {
       const anomalyData: BrokerUsage[] = [
         {
           brokerId: 'broker-1',
-          brokerName: 'Normal Broker',
-          brokerEmail: 'normal@example.com',
+          userName: 'Normal Broker',
+          userEmail: 'normal@example.com',
           totalCalls: 100,
           dataproCalls: 50,
           verifydataCalls: 50,
@@ -234,8 +250,8 @@ describe('UserAttributionTable', () => {
         },
         {
           brokerId: 'broker-2',
-          brokerName: 'Anomaly Broker',
-          brokerEmail: 'anomaly@example.com',
+          userName: 'Anomaly Broker',
+          userEmail: 'anomaly@example.com',
           totalCalls: 1000, // 10x the other broker
           dataproCalls: 500,
           verifydataCalls: 500,

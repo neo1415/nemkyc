@@ -26,7 +26,6 @@ import FileUpload from '@/components/common/FileUpload';
 import { uploadFile } from '@/services/fileService';
 import { db } from '@/firebase/config';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { sendEmail } from '@/services/emailService';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import AuthRequiredSubmit from '@/components/common/AuthRequiredSubmit';
@@ -376,7 +375,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
     isSubmitting: authSubmitting,
     proceedToSignup,
     dismissAuthDialog,
-    formType
+    formType,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -464,7 +464,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
 
   // Step field mappings for validation - Reduced to 4 steps
   const stepFieldMappings = {
-    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'insuredName', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email'],
+    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'insuredName', 'title', 'dateOfBirth', 'gender', 'address', 'phone', 'email', 'companyName'],
     1: ['claimantName', 'claimantAddress', 'claimNature', 'firstAwareDate', 'claimMadeDate', 'intimationMode', 'oralDetails', 'amountClaimed'],
     2: ['retainerDetails', 'contractInWriting', 'contractDetails', 'workPerformedFrom', 'workPerformedTo', 'workPerformerName', 'workPerformerTitle', 'workPerformerDuties', 'workPerformerContact', 'responseComments', 'quantumComments', 'estimatedLiability', 'additionalInfo', 'additionalDetails', 'solicitorInstructed', 'solicitorName', 'solicitorAddress', 'solicitorCompany', 'solicitorRates'],
     3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
@@ -478,7 +478,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <FormProvider {...formMethods}>
           <div className="space-y-6">
             {/* Policy Details Section */}
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-4">Policy Information</h3>
               <div className="space-y-4">
                 <FormField
@@ -646,7 +646,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
                 
                 {watchedValues.intimationMode === 'written' && (
                   <FileUpload
-                    label="Written Intimation Document (PDF, max 3MB)"
+                    label="Written Intimation Document (PDF)"
                     onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, writtenIntimation: file }))}
                     currentFile={uploadedFiles.writtenIntimation}
                     accept=".pdf"
@@ -705,7 +705,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
                 
                 {watchedValues.contractInWriting === 'yes' && (
                   <FileUpload
-                    label="Contract Document (PDF, max 3MB)"
+                    label="Contract Document (PDF)"
                     onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, contractDocument: file }))}
                     currentFile={uploadedFiles.contractDocument}
                     accept=".pdf"
@@ -962,20 +962,17 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <FileText className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Professional Indemnity Claim Form</h1>
-              <p className="text-muted-foreground">
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Professional Indemnity Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your professional indemnity insurance claim with all required details
               </p>
             </div>
 
-            <MultiStepForm
+            <MultiStepForm claimEvidence
               steps={steps}
               onSubmit={onFinalSubmit}
               formMethods={formMethods}
@@ -987,8 +984,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
               <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
              <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>
@@ -1025,6 +1022,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
             
             {/* Success Modal */}
             <SuccessModal
+              ticketId={submissionTicketId}
               isOpen={showSuccess || authShowSuccess || authSubmitting}
               onClose={() => {
                 setShowSuccess(false);

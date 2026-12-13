@@ -267,7 +267,7 @@ describe('Error Handling Unit Tests', () => {
       });
 
       // Create new monitor instance for this test
-      const monitor = new (class extends connectionMonitor.constructor {})();
+      const monitor = new (class extends (connectionMonitor.constructor as new () => object) {})();
       
       render(<ConnectionStatus />);
 

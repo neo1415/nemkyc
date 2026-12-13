@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navigation and information architecture</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 56px 64px; box-sizing: border-box">
+  <div style="max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+    <div class="col" style="gap: 8px">
+      <span class="eyebrow">Information architecture</span>
+      <h1>Organised by what people came to do, not by regulator acronyms</h1>
+      <p class="muted" style="max-width: 900px">The public menu today is "KYC · CDD · NFIU · Claims", so a customer must know regulatory jargon to find a form. The new menu leads with tasks. The acronyms stay as labels on the forms themselves, because brokers and compliance staff search by them.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-brand plain">Public header</span>
+        <div class="col small" style="gap: 8px">
+          <div class="row"><b style="width: 150px">Make a claim</b><span class="muted">26 claim types, searchable</span></div>
+          <div class="row"><b style="width: 150px">Verify identity</b><span class="muted">KYC · CDD · NFIU, one chooser</span></div>
+          <div class="row"><b style="width: 150px">Track a claim</b><span class="muted">reference + email code, no account</span></div>
+          <div class="row"><b style="width: 150px">Help</b><span class="muted">FAQ, contact, raise a ticket</span></div>
+          <div class="row"><b style="width: 150px">Sign in</b><span class="muted">one button; no "Get started" twin</span></div>
+        </div>
+        <span class="xs muted">Mobile: logo + "Make a claim" + menu. Menu is a full-height sheet with large rows.</span>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-gold plain">Customer &amp; broker</span>
+        <div class="col small" style="gap: 8px">
+          <div class="row"><b style="width: 150px">Home</b><span class="muted">next steps, open claims, drafts</span></div>
+          <div class="row"><b style="width: 150px">My claims</b><span class="muted">tracker per claim</span></div>
+          <div class="row"><b style="width: 150px">My forms</b><span class="muted">KYC/CDD submissions, PDFs</span></div>
+          <div class="row"><b style="width: 150px">Help</b><span class="muted">my tickets</span></div>
+          <div class="row"><b style="width: 150px">Account</b><span class="muted">profile, sign-in, notifications</span></div>
+        </div>
+        <span class="xs muted">Mobile: bottom tab bar (Home · Claims · New · Help · Account). Brokers also get "Clients".</span>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-neutral plain">Staff sidebar</span>
+        <div class="col small" style="gap: 6px">
+          <span class="xs muted strong">WORK</span><span>My queue · Claims queue · Tickets</span>
+          <span class="xs muted strong">RECORDS</span><span>Submissions (all forms, filter by type) · Identity collection</span>
+          <span class="xs muted strong">INSIGHTS</span><span>Analytics · Verification usage &amp; cost</span>
+          <span class="xs muted strong">BUILD</span><span>Form CMS (Claims · Compliance tabs)</span>
+          <span class="xs muted strong">ADMIN</span><span>Users &amp; roles · Audit log · Settings</span>
+        </div>
+        <span class="xs muted">Replaces 45 separate table/viewer routes with one table + one detail view. ⌘K jumps to any record by reference, name or NIN (last 4).</span>
+      </div>
+    </div>
+
+    <section class="col" style="gap: 14px">
+      <h2>Who sees what</h2>
+      <div class="card tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Area</th><th>Customer</th><th>Broker</th><th>Claims</th><th>Compliance</th><th>Admin</th><th>Super admin</th></tr></thead>
+          <tbody>
+            <tr><td>Own submissions, drafts, tickets</td><td>✓</td><td>✓ + clients'</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Claims records</td><td>—</td><td>—</td><td>✓ assigned / team</td><td>—</td><td>✓</td><td>✓</td></tr>
+            <tr><td>KYC / CDD / NFIU records (NIN, BVN)</td><td>—</td><td>—</td><td>— <span class="badge b-bad plain">today: ✓</span></td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Identity collection lists</td><td>—</td><td>—</td><td>—</td><td>✓</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Analytics</td><td>—</td><td>—</td><td>claims only</td><td>compliance only</td><td>✓</td><td>✓</td></tr>
+            <tr><td>Form CMS</td><td>—</td><td>—</td><td>edit Claims drafts</td><td>edit Compliance drafts</td><td>publish</td><td>publish</td></tr>
+            <tr><td>Tickets</td><td>own</td><td>own</td><td>assigned</td><td>assigned</td><td>all</td><td>all + email alerts</td></tr>
+            <tr><td>Users &amp; roles, Settings</td><td>—</td><td>—</td><td>—</td><td>—</td><td>users only</td><td>✓</td></tr>
+            <tr><td>Audit log</td><td>—</td><td>—</td><td>—</td><td>—</td><td>read</td><td>read + export</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <span class="small muted">Enforced on the server and in Firestore rules, not only by hiding menu items. Today the claims role can read all KYC/CDD/NFIU personal data (audit A-10), and roles can be self-assigned at sign-up (A-01).</span>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <div class="card" style="overflow: hidden; display: flex; min-height: 360px">
+        <div class="side" style="width: 220px; padding: 14px 10px">
+          <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+          <span class="navgrp">Work</span>
+          <a class="nav on" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+          <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+          <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+          <span class="navgrp">Records</span>
+          <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+          <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+        </div>
+        <div class="grow col" style="padding: 20px; gap: 10px">
+          <span class="strong">Desktop: dark burgundy sidebar</span>
+          <span class="small muted">Collapses to icons under 1200 px. Counts show work waiting, not totals. Active item uses gold text on burgundy (8.9:1).</span>
+        </div>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="strong">⌘K command bar (staff)</span>
+        <div class="pop" style="padding: 8px">
+          <div class="search" style="width: 100%; background: #fff; border-color: #9e3234"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span style="color: #1d1516">okafor</span></div>
+          <div class="col small" style="gap: 2px; padding-top: 8px">
+            <div class="row" style="padding: 8px 10px; border-radius: 8px; background: #fcf4f4"><span class="badge b-info plain">Claim</span><span>NEM-MOT-2026-004812 · Adaeze Okafor</span></div>
+            <div class="row" style="padding: 8px 10px"><span class="badge b-neutral plain">KYC</span><span>Individual KYC · Adaeze Okafor · NIN ••••8901</span></div>
+            <div class="row" style="padding: 8px 10px"><span class="badge b-gold plain">Ticket</span><span>#T-0193 "Can't upload police report"</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1350}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

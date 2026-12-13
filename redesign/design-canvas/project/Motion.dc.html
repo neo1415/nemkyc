@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <style>
+    .m-reveal{display:grid;transition:grid-template-rows 220ms cubic-bezier(.2,.8,.2,1),opacity 180ms ease}
+    .m-reveal>div{overflow:hidden}
+    .m-step{transition:transform 260ms cubic-bezier(.2,.8,.2,1),opacity 200ms ease}
+    .m-toast{transition:transform 240ms cubic-bezier(.2,.8,.2,1),opacity 200ms ease}
+    .m-save{transition:opacity 160ms ease}
+    @media (prefers-reduced-motion: reduce){.m-reveal,.m-step,.m-toast,.m-save{transition:none}}
+  </style>
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">Motion</span><h1>Small, quick, and only to explain a change</h1><p class="muted">Click the controls to play each one. All motion is 160–260 ms, eases out, and is switched off for people who turn on "reduce motion".</p></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+      <div class="card card-pad col" style="gap: 14px">
+        <div class="row between"><b>1 · Follow-up question appears</b><span class="xs muted">220 ms · height + fade</span></div>
+        <fieldset class="field" style="border: 0; padding: 0; margin: 0"><legend class="label" style="margin-bottom: 8px">Was anyone injured?</legend>
+          <div class="seg"><label class="{{ yesCls }}" onClick="{{ setYes }}">Yes</label><label class="{{ noCls }}" onClick="{{ setNo }}">No</label></div></fieldset>
+        <div class="m-reveal" style="{{ revealStyle }}"><div><div class="panel-tint col" style="gap: 8px"><label class="label" for="mo1">Describe the injuries</label><textarea class="textarea" id="mo1" style="min-height: 60px"></textarea></div></div></div>
+        <span class="xs muted">Focus stays on the answer; screen readers hear "1 new question".</span>
+      </div>
+      <div class="card card-pad col" style="gap: 14px; overflow: hidden">
+        <div class="row between"><b>2 · Next step</b><span class="xs muted">260 ms · slide 24 px + fade</span></div>
+        <div class="m-step col" style="{{ stepStyle }}"><span class="eyebrow">Step {{ stepNum }} of 5</span><h3>{{ stepTitle }}</h3><div class="skeleton" style="height: 40px"></div><div class="skeleton" style="height: 40px; width: 70%"></div></div>
+        <div class="row" style="gap: 8px"><button class="btn btn-secondary btn-sm" type="button" onClick="{{ prevStep }}">Back</button><button class="btn btn-primary btn-sm" type="button" onClick="{{ nextStep }}">Continue</button></div>
+      </div>
+      <div class="card card-pad col" style="gap: 14px">
+        <div class="row between"><b>3 · Saved</b><span class="xs muted">160 ms fade · no movement</span></div>
+        <div class="field"><label class="label" for="mo2">Where did it happen?</label><input class="input" id="mo2" placeholder="Type, then click Save"></div>
+        <div class="row" style="gap: 12px"><button class="btn btn-secondary btn-sm" type="button" onClick="{{ save }}">Save</button><span class="savechip m-save" style="{{ saveStyle }}"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved just now</span></div>
+      </div>
+      <div class="card card-pad col" style="gap: 14px; overflow: hidden; min-height: 200px">
+        <div class="row between"><b>4 · Confirmation with undo</b><span class="xs muted">240 ms · rises 16 px</span></div>
+        <button class="btn btn-secondary btn-sm" type="button" style="align-self: flex-start" onClick="{{ showToast }}">Approve claim</button>
+        <div class="m-toast toast" role="status" style="{{ toastStyle }}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #7fd1a6"><path d="M20 6 9 17l-5-5"/></svg>Approved. Customer emailed.<button class="link-btn" type="button" style="color: #ffd23f" onClick="{{ hideToast }}">Undo</button></div>
+        <span class="xs muted">Stays 8 seconds (long enough to undo), pauses on hover or focus.</span>
+      </div>
+    </div>
+    <div class="note"><b>Not used:</b> page-load animations, parallax, bouncing, spinners longer than 1 s without text. Loading uses skeletons; long waits say what is happening ("Checking your NIN with NIMC… usually 2 seconds").</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { injured: false, step: 2, saved: false, toast: false }; }
+  renderVals() {
+    const s = this.state;
+    const titles = ['Policy & you', 'The accident', 'Your vehicle', 'Documents', 'Review'];
+    return {
+      yesCls: s.injured ? 'on' : '', noCls: s.injured ? '' : 'on',
+      setYes: () => this.setState({ injured: true }), setNo: () => this.setState({ injured: false }),
+      revealStyle: s.injured ? 'grid-template-rows: 1fr; opacity: 1' : 'grid-template-rows: 0fr; opacity: 0',
+      stepNum: s.step, stepTitle: titles[s.step - 1],
+      stepStyle: s.anim ? 'transform: translateX(24px); opacity: 0; gap: 10px' : 'transform: none; opacity: 1; gap: 10px',
+      nextStep: () => this.go(Math.min(5, s.step + 1)), prevStep: () => this.go(Math.max(1, s.step - 1)),
+      saveStyle: s.saved ? 'opacity: 1' : 'opacity: 0',
+      save: () => { this.setState({ saved: true }); clearTimeout(this.st); this.st = setTimeout(() => this.setState({ saved: false }), 2500); },
+      toastStyle: s.toast ? 'transform: none; opacity: 1' : 'transform: translateY(16px); opacity: 0',
+      showToast: () => { this.setState({ toast: true }); clearTimeout(this.tt); this.tt = setTimeout(() => this.setState({ toast: false }), 8000); },
+      hideToast: () => this.setState({ toast: false }),
+    };
+  }
+  go(n) { this.setState({ anim: true }); setTimeout(() => this.setState({ step: n, anim: false }), 120); }
+  componentWillUnmount() { clearTimeout(this.st); clearTimeout(this.tt); }
+}
+</script>
+</body>
+</html>

@@ -339,7 +339,8 @@ export async function downloadDocument(
     const { decryptedData } = await decryptDocument(
       encryptedData,
       encryptionMetadata,
-      mimeType
+      mimeType,
+      storagePath
     );
     
     // Trigger download with original filename
@@ -407,7 +408,8 @@ export async function getDocumentForPreview(
     const { decryptedData } = await decryptDocument(
       encryptedData,
       encryptionMetadata,
-      mimeType
+      mimeType,
+      storagePath
     );
     
     console.log('✅ [Preview] Document decrypted successfully', {

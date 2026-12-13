@@ -117,7 +117,7 @@ describe('Feature: motor-claims-ux-improvements, Property 9: Witness Array Forma
         { nil: undefined }
       ),
       address: fc.option(fc.string({ minLength: 5, maxLength: 100 }), { nil: undefined }),
-    }).filter(w => w.name || w.phone || w.address); // At least one field must be present
+    }).filter(w => Boolean(w.name || w.phone || w.address)); // At least one field must be present
     
     fc.assert(
       fc.property(

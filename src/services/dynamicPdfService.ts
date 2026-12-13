@@ -1,12 +1,13 @@
-import { DynamicPDFGenerator, PDFSubmissionData } from '../components/pdf/DynamicPDFGenerator';
+import { auth } from '../firebase/config';
+import { DynamicPDFGenerator, PDFSubmissionData, type PDFBlueprint } from '../components/pdf/DynamicPDFGenerator';
 
 /**
  * Generate PDF from submission data
  * @param submissionData - The form submission data object
  * @returns Promise<Blob> - The generated PDF as a blob
  */
-export const generateDynamicPDF = async (submissionData: PDFSubmissionData): Promise<Blob> => {
-  const generator = new DynamicPDFGenerator(submissionData);
+export const generateDynamicPDF = async (submissionData: PDFSubmissionData, blueprint?: PDFBlueprint): Promise<Blob> => {
+  const generator = new DynamicPDFGenerator(submissionData, blueprint);
   return await generator.generatePDF();
 };
 
@@ -14,19 +15,23 @@ export const generateDynamicPDF = async (submissionData: PDFSubmissionData): Pro
  * Generate and download PDF from submission data with backend logging
  * @param submissionData - The form submission data object
  * @param customFilename - Optional custom filename
+ * @param blueprint - Optional layout (Form CMS records pass the one built from their schema)
  */
 export const downloadDynamicPDF = async (
   submissionData: PDFSubmissionData, 
-  customFilename?: string
+  customFilename?: string,
+  blueprint?: PDFBlueprint
 ): Promise<void> => {
   try {
-    // Log the download action to backend first
+    // Record the download. Only the record's collection and id go to the server: it reads the
+    // record itself, checks a customer owns it, and logs the signed-in account (never a uid we send).
     try {
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
       const csrfResponse = await fetch(`${API_BASE_URL}/csrf-token`, {
         credentials: 'include',
       });
       const { csrfToken } = await csrfResponse.json();
+      const idToken = await auth.currentUser?.getIdToken();
 
       const timestamp = Date.now().toString();
       const nonce = `${timestamp}-${Math.random().toString(36).substring(2, 15)}`;
@@ -38,12 +43,13 @@ export const downloadDynamicPDF = async (
           'CSRF-Token': csrfToken,
           'x-timestamp': timestamp,
           'x-nonce': nonce,
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
         },
         credentials: 'include',
         body: JSON.stringify({
-          formData: submissionData,
+          collection: submissionData.collection,
+          id: submissionData.id,
           formType: submissionData.formType || submissionData.collection || 'form',
-          downloaderUid: 'current-user', // Should be actual user UID from auth context
           fileName: customFilename
         })
       });
@@ -52,7 +58,7 @@ export const downloadDynamicPDF = async (
       // Continue with download even if logging fails
     }
 
-    const pdfBlob = await generateDynamicPDF(submissionData);
+    const pdfBlob = await generateDynamicPDF(submissionData, blueprint);
     
     // Generate filename if not provided - include form type
     let filename = customFilename;

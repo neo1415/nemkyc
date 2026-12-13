@@ -61,11 +61,14 @@ export function ClaimAccessSelector({
         }
         label="Full access to all claim types"
       />
+      <Typography variant="body2" sx={{ mt: -1.5, ml: 4, color: '#5b5150' }}>
+        Turn this off to choose which claim tables they can open.
+      </Typography>
 
       {!claimAccessAll && (
-        <Box sx={{ border: '1px solid #e5e7eb', borderRadius: 1, p: 2, maxHeight: 320, overflowY: 'auto' }}>
-          <Typography variant="subtitle2" sx={{ mb: 1, color: '#800020', fontWeight: 700 }}>
-            Assign specific claim types
+        <Box role="group" aria-label="Claim types" sx={{ border: '1px solid #ece3df', borderRadius: 3, p: 2, maxHeight: 320, overflowY: 'auto' }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: '#1f1a1a', fontWeight: 600 }}>
+            Claim types they can open
           </Typography>
 
           {CLAIM_UNIT_GROUPS.map((group, index) => {
@@ -106,7 +109,7 @@ export function ClaimAccessSelector({
                   ))}
                 </FormGroup>
 
-                {index < CLAIM_UNIT_GROUPS.length - 1 && <Divider sx={{ mt: 2 }} />}
+                {index < CLAIM_UNIT_GROUPS.length - 1 && <Divider sx={{ mt: 2, borderColor: '#ece3df' }} />}
               </Box>
             );
           })}
@@ -114,7 +117,7 @@ export function ClaimAccessSelector({
       )}
 
       {error && (
-        <Typography variant="body2" color="error">
+        <Typography variant="body2" color="error" role="alert">
           {error}
         </Typography>
       )}

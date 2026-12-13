@@ -7,7 +7,7 @@ const AdminGroupPersonalAccidentClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="group-personal-accident-claims"
-      title="Group Personal Accident Claims Management"
+      title="Group Personal Accident claims"
       isClaim={true}
     />
   );

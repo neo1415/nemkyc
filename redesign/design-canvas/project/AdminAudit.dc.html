@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audit log</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1000px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav on" href="AdminAudit.dc.html" aria-current="page">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Audit log</h1><p class="muted">Written by the server only. Staff can read; nobody can edit or delete.</p></div><div class="row" style="gap: 8px"><button class="btn btn-secondary" type="button">Export (super admin)</button></div></div>
+      <div class="card" style="overflow: hidden">
+        <div class="row wrap" style="gap: 8px; padding: 16px 20px; border-bottom: 1px solid #eee6e4"><div class="search" style="width: 280px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search person, record or action</div><select class="select" aria-label="Action" style="width: 200px"><option>All actions</option></select><select class="select" aria-label="Range" style="width: 190px"><option>Last 7 days</option></select></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>When (WAT)</th><th>Who</th><th>Action</th><th>Record</th><th>Detail</th></tr></thead><tbody>
+<tr><td>01 Apr 09:12</td><td>Chinedu A.</td><td><span class="badge b-warn">Revealed NIN</span></td><td><span class="mono">MOT-004812</span></td><td>Reason: checking a mismatch with NIMC</td></tr>
+<tr><td>01 Apr 08:58</td><td>Chinedu A.</td><td>Requested information</td><td><span class="mono">MOT-004812</span></td><td>Repair estimate</td></tr>
+<tr><td>31 Mar 17:40</td><td>Daniel O.</td><td><span class="badge b-brand">Published form</span></td><td>Motor claim v4</td><td>2 fields added, 1 made optional</td></tr>
+<tr><td>31 Mar 16:02</td><td>Bisi A.</td><td><span class="badge b-bad">Deleted</span></td><td><span class="mono">BUR-000071</span></td><td>Duplicate submission · restorable until 30 Apr</td></tr>
+<tr><td>31 Mar 11:20</td><td>system</td><td>NIN check</td><td><span class="mono">IDL-0412</span></td><td>VerifyData · matched · 1.4 s · ₦200</td></tr>
+<tr><td>30 Mar 10:05</td><td>Daniel O.</td><td>Changed role</td><td>Tunde Olawale</td><td>Claims officer → Claims officer · Property</td></tr>
+</tbody></table></div>
+      </div>
+      <div class="note"><b>Fix:</b> today any signed-in user can write audit entries from the browser (audit A-12), so entries can be forged and cannot be relied on. Entries are now created only by the backend, with request id and IP, and kept 7 years.</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,12 @@
  *   NIN  -> Test / Customer, born 01-01-1990, Male
  *   CAC  -> "Test Company Ltd", registered 01-01-2010
  * Numbers ending in 99 simulate a provider outage; numbers ending in 98 simulate "not found".
+ *
+ * For demos only. This replaces the whole client function, so the request, credentials, parsing
+ * and error mapping never run, and the record above is not in Datapro's real formats (the real one
+ * has upper-case names and DateOfBirth "01-Jan-1990"). The real proof is
+ * redesign/tools/e2e/live-path.cjs: the production clients against local fakes in each provider's
+ * wire format (redesign/tools/fake-providers).
  */
 
 const ENV_VAR = 'MOCK_IDENTITY_PROVIDERS';
@@ -19,6 +25,7 @@ const MOCK_NIN_RECORD = Object.freeze({
   middleName: '',
   lastName: 'Customer',
   birthdate: '01-01-1990',
+  dateOfBirth: '01-01-1990', // the real Datapro client returns both names
   gender: 'Male',
 });
 
@@ -45,17 +52,22 @@ function simulated(number) {
   return null;
 }
 
+// A mock lookup stands in for one provider call: it is recorded as one usage row, tagged
+// `mock: true` and costing nothing (apiUsageTracker), so testers see their lookups counted.
+const STAND_IN = { mock: true, httpCalls: 0, reachedProvider: true };
+
 async function mockVerifyNIN(nin) {
-  return simulated(nin) || { success: true, cost: 0, data: { ...MOCK_NIN_RECORD }, mock: true };
+  const result = simulated(nin) || { success: true, cost: 0, data: { ...MOCK_NIN_RECORD } };
+  return { ...result, ...STAND_IN };
 }
 
 async function mockVerifyCAC(rcNumber) {
-  return simulated(rcNumber) || {
+  const result = simulated(rcNumber) || {
     success: true,
     cost: 0,
     data: { ...MOCK_CAC_RECORD, registrationNumber: String(rcNumber || '') },
-    mock: true,
   };
+  return { ...result, ...STAND_IN };
 }
 
 /** Returns the real provider functions, or the mocks when the env var is set. */

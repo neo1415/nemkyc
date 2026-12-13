@@ -101,7 +101,7 @@ export default function BulkVerifyConfirmDialog({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatsIcon sx={{ color: '#800020' }} />
+          <StatsIcon sx={{ color: '#9e3234' }} />
           <Typography variant="h6" component="span">
             Confirm Bulk Verification
           </Typography>
@@ -120,7 +120,7 @@ export default function BulkVerifyConfirmDialog({
               <Typography variant="subtitle2" color="textSecondary" gutterBottom>
                 Total Entries
               </Typography>
-              <Typography variant="h4" sx={{ color: '#800020', fontWeight: 'bold' }}>
+              <Typography variant="h4" sx={{ color: '#9e3234', fontWeight: 'bold' }}>
                 {analysis.totalEntries}
               </Typography>
             </Box>
@@ -130,7 +130,7 @@ export default function BulkVerifyConfirmDialog({
             {/* Entries to Verify */}
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <VerifyIcon sx={{ color: '#2e7d32' }} />
+                <VerifyIcon sx={{ color: '#067647' }} />
                 <Typography variant="subtitle1" fontWeight="medium">
                   To Verify: {analysis.toVerify} entries
                 </Typography>
@@ -169,7 +169,7 @@ export default function BulkVerifyConfirmDialog({
             {analysis.toSkip > 0 && (
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <SkipIcon sx={{ color: '#B8860B' }} />
+                  <SkipIcon sx={{ color: '#9e3234' }} />
                   <Typography variant="subtitle1" fontWeight="medium">
                     To Skip: {analysis.toSkip} entries
                   </Typography>
@@ -222,9 +222,9 @@ export default function BulkVerifyConfirmDialog({
           variant="contained"
           disabled={loading || !analysis || analysis.toVerify === 0}
           sx={{
-            bgcolor: '#800020',
+            bgcolor: '#9e3234',
             '&:hover': {
-              bgcolor: '#600018',
+              bgcolor: '#7f2729',
             },
           }}
         >

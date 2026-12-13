@@ -34,7 +34,7 @@ describe('Property 7: Rate Limit Reset Authorization', () => {
           };
 
           // Check authorization
-          const isSuperAdmin = role === 'super admin';
+          const isSuperAdmin = (role as string) === 'super admin';
           
           if (isSuperAdmin) {
             // Super admin should be allowed
@@ -83,7 +83,7 @@ describe('Property 7: Rate Limit Reset Authorization', () => {
           expect(role).not.toBe('super admin');
 
           // Check authorization
-          const isSuperAdmin = role === 'super admin';
+          const isSuperAdmin = (role as string) === 'super admin';
           const response = {
             status: isSuperAdmin ? 200 : 403,
             error: isSuperAdmin ? null : 'Insufficient permissions'
@@ -157,7 +157,7 @@ describe('Property 7: Rate Limit Reset Authorization', () => {
           };
 
           // Super admin should be authorized for any service
-          const isSuperAdmin = request.user.role === 'super admin';
+          const isSuperAdmin = (request.user.role as string) === 'super admin';
           expect(isSuperAdmin).toBe(true);
 
           const response = {
@@ -197,7 +197,7 @@ describe('Property 7: Rate Limit Reset Authorization', () => {
           };
 
           // Non-super-admin should be rejected regardless of service
-          const isSuperAdmin = role === 'super admin';
+          const isSuperAdmin = (role as string) === 'super admin';
           expect(isSuperAdmin).toBe(false);
 
           const response = {
@@ -272,7 +272,7 @@ describe('Property 7: Rate Limit Reset Authorization', () => {
             }
           };
 
-          const isSuperAdmin = role === 'super admin';
+          const isSuperAdmin = (role as string) === 'super admin';
 
           if (isSuperAdmin) {
             // For successful resets, log should include reset metadata

@@ -99,7 +99,9 @@ export async function encryptDocument(file: File): Promise<EncryptionResult> {
 export async function decryptDocument(
   encryptedData: ArrayBuffer,
   metadata: EncryptionMetadata,
-  mimeType: string
+  mimeType: string,
+  /** Storage path of the file. The server checks access to it and decrypts its own copy (audit S-03). */
+  storagePath: string
 ): Promise<DecryptionResult> {
   try {
     // Validate metadata
@@ -113,7 +115,8 @@ export async function decryptDocument(
     // Call backend decryption service
     const decryptedBase64 = await callBackendDecryption(
       base64Encrypted,
-      metadata.iv
+      metadata.iv,
+      storagePath
     );
     
     // Convert decrypted base64 back to ArrayBuffer
@@ -211,7 +214,8 @@ async function callBackendEncryption(data: string): Promise<{
  */
 async function callBackendDecryption(
   encryptedData: string,
-  iv: string
+  iv: string,
+  storagePath: string
 ): Promise<string> {
   try {
     console.log('🔓 [Decryption] Starting backend decryption call', {
@@ -228,7 +232,7 @@ async function callBackendDecryption(
       headers: {
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ encryptedData, iv }),
+      body: JSON.stringify({ storagePath, iv }),
       credentials: 'include' // Include cookies for authentication
     });
     
@@ -269,10 +273,9 @@ async function callBackendDecryption(
       });
       
       // Try fallback URL patterns for production
-      const fallbackUrls = [
-        `${baseUrl}/api/cac-documents/decrypt`,
-        `/api/cac-documents/decrypt`
-      ].filter(url => url !== apiUrl); // Remove the URL we already tried
+      // Same-origin path, in case API_BASE_URL points at the wrong host. (This used to reference an
+      // undefined `baseUrl` and threw a ReferenceError instead of retrying.)
+      const fallbackUrls = [`/api/cac-documents/decrypt`].filter(url => url !== apiUrl);
       
       console.log('🔄 [Decryption] Trying fallback URLs due to HTML response...');
       
@@ -287,7 +290,7 @@ async function callBackendDecryption(
             headers: {
               'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ encryptedData, iv }),
+            body: JSON.stringify({ storagePath, iv }),
             credentials: 'include'
           });
           

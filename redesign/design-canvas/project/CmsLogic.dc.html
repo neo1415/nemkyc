@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Form logic and checks</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1250px; display: flex; flex-direction: column">
+  <header class="topbar" style="gap: 12px"><a class="icon-btn" href="CmsList.dc.html" aria-label="Back to forms"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><div class="col" style="gap: 0"><b>Motor claim</b><span class="xs muted">Claims · draft of v5 · live version v4</span></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Draft saved</span><div class="grow"></div><div class="seg"><label class="on">Desktop</label><label>Phone</label></div><button class="btn btn-secondary" type="button">Try it</button><a class="btn btn-primary" href="CmsPublish.dc.html">Review &amp; publish</a></header><nav class="tabs" style="padding: 0 28px; background: #fff" aria-label="Editor"><a class="tab" href="CmsEditor.dc.html">Build</a><a class="tab on" href="CmsLogic.dc.html" aria-current="page">Logic &amp; checks</a><a class="tab" href="CmsPublish.dc.html">Publish</a></nav>
+
+  <div style="max-width: 1180px; margin: 0 auto; padding: 32px 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; width: 100%; box-sizing: border-box">
+    <section style="grid-column: span 7; display: flex; flex-direction: column; gap: 16px">
+      <h2>Conditions</h2>
+      <div class="card card-pad col" style="gap: 12px">
+        <div class="row between"><b>Describe the injuries</b><span class="badge b-brand plain">Show</span></div>
+        <div class="row wrap" style="gap: 8px"><span class="small">Show when</span><select class="select" aria-label="Question" style="width: 220px"><option>Was anyone injured?</option></select><select class="select" aria-label="Operator" style="width: 120px"><option>is</option><option>is not</option><option>contains</option><option>is answered</option><option>is before</option><option>is more than</option></select><select class="select" aria-label="Value" style="width: 120px"><option>Yes</option></select></div>
+        <div class="row wrap" style="gap: 8px"><span class="small">Answer needed</span><select class="select" aria-label="Required" style="width: 220px"><option>Always, when shown</option></select></div>
+        <button class="link-btn" type="button" style="align-self: flex-start">+ And another condition</button>
+      </div>
+      <div class="card card-pad col" style="gap: 12px">
+        <div class="row between"><b>Third-party insurer</b><span class="badge b-brand plain">Show</span></div>
+        <div class="row wrap" style="gap: 8px"><span class="small">Show when</span><select class="select" aria-label="Question" style="width: 220px"><option>What was involved?</option></select><select class="select" aria-label="Operator" style="width: 120px"><option>contains</option></select><select class="select" aria-label="Value" style="width: 160px"><option>Another vehicle</option></select></div>
+        <span class="xs muted">"contains" is new: the old code could only test one value of a multi-choice answer.</span>
+      </div>
+      <h2>Verification</h2>
+      <div class="card card-pad col" style="gap: 12px">
+        <div class="row between"><b>NIN</b><span class="badge b-ok plain">Same as old form</span></div>
+        <div class="row wrap small" style="gap: 8px">Check with <select class="select" aria-label="Provider" style="width: 160px"><option>VerifyData</option></select> and match <span class="filter on">First name</span><span class="filter on">Surname</span><span class="filter on">Date of birth</span></div>
+        <span class="xs muted">If the check fails: let them continue and flag for staff (claims) · block until fixed (KYC). Date of birth is compared as a date; today it is compared as a long text string, so the match never happens.</span>
+      </div>
+    </section>
+    <aside style="grid-column: span 5; display: flex; flex-direction: column; gap: 16px">
+      <h2>Checks</h2>
+      <div class="alert alert-bad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v4M12 17h.01"/></svg><div class="col small" style="gap: 6px"><b>Could block customers</b><span>"Date of last service" is required but hidden when "Vehicle under 1 year old" is Yes. A hidden field can't be filled, so Submit would fail.</span><button class="link-btn" type="button" style="align-self: flex-start">Make it required only when shown</button></div></div>
+      <div class="alert alert-warn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v4M12 17h.01"/></svg><div class="col small" style="gap: 6px"><b>Rule points at a deleted field</b><span>"Towing company" depends on "Was it towed?", which you removed.</span></div></div>
+      <div class="alert alert-ok"><span class="small"><b>No loops</b> · every field has a unique saved name · every upload has a size limit</span></div>
+      <div class="card card-pad-sm col" style="gap: 8px"><b>Same rules everywhere</b><span class="small muted">One schema drives the customer page, server validation, staff record and PDF, so they cannot disagree. Today the frontend and backend each have their own copy of every form's rules.</span></div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

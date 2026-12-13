@@ -33,6 +33,16 @@ export interface AutoFillState {
 /**
  * Hook configuration
  */
+/** True when `values` has the dotted path `name` (e.g. "directors.0.dob"), even if its value is empty. */
+export function hasFormPath(values: unknown, name: string): boolean {
+  let node: unknown = values;
+  for (const part of name.split('.')) {
+    if (node === null || typeof node !== 'object' || !(part in (node as Record<string, unknown>))) return false;
+    node = (node as Record<string, unknown>)[part];
+  }
+  return true;
+}
+
 export interface UseAutoFillConfig {
   formElement: HTMLFormElement | null;
   identifierType: IdentifierType;
@@ -41,6 +51,8 @@ export interface UseAutoFillConfig {
   userName?: string;
   userEmail?: string;
   reactHookFormSetValue?: (name: string, value: any) => void;
+  /** react-hook-form's getValues: autofill fills only fields the form has (audit L-09). */
+  reactHookFormGetValues?: () => Record<string, unknown>;
   requireAuth?: boolean; // New: Whether to require authentication for auto-fill
   fieldPrefix?: string; // Optional prefix for nested fields (e.g., "directors.0.")
 }
@@ -62,7 +74,7 @@ export interface UseAutoFillReturn {
  * Manages auto-fill state and provides functions for form integration
  */
 export function useAutoFill(config: UseAutoFillConfig): UseAutoFillReturn {
-  const { formElement, identifierType, userId, formId, userName, userEmail, reactHookFormSetValue, requireAuth = true, fieldPrefix } = config;
+  const { formElement, identifierType, userId, formId, userName, userEmail, reactHookFormSetValue, reactHookFormGetValues, requireAuth = true, fieldPrefix } = config;
   
   // Get authentication status
   const { user } = useAuth();
@@ -95,6 +107,7 @@ export function useAutoFill(config: UseAutoFillConfig): UseAutoFillReturn {
       userName,
       userEmail,
       reactHookFormSetValue,
+      isFormField: reactHookFormGetValues ? (name: string) => hasFormPath(reactHookFormGetValues(), name) : undefined,
       fieldPrefix, // Pass the field prefix to the engine
       onSuccess: (populatedFieldCount: number) => {
         setState(prev => ({
@@ -126,7 +139,7 @@ export function useAutoFill(config: UseAutoFillConfig): UseAutoFillReturn {
         engineRef.current = null;
       }
     };
-  }, [formElement, userId, formId, userName, userEmail, reactHookFormSetValue, fieldPrefix]);
+  }, [formElement, userId, formId, userName, userEmail, reactHookFormSetValue, reactHookFormGetValues, fieldPrefix]);
 
   /**
    * Attach auto-fill trigger to an input field
@@ -216,7 +229,9 @@ export function useAutoFill(config: UseAutoFillConfig): UseAutoFillReturn {
           setState(prev => ({
             ...prev,
             status: 'error',
-            error: {
+            // Keep the server's own reason (for example "enter your first and last name first") when
+            // onVerificationError already reported one; the generic text is only the fallback.
+            error: prev.status === 'error' && prev.error ? prev.error : {
               code: 'VERIFICATION_FAILED',
               message: `We could not verify this ${identifierType === IdentifierType.NIN ? 'NIN' : 'CAC/RC number'}. Check the number and try again, or contact support if it is correct.`
             }

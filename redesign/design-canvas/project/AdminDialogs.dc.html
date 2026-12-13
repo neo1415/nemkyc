@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff dialogs</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+
+    <div class="col" style="gap: 8px"><span class="eyebrow">Staff dialogs</span><h1>Decide, request, delete, reveal</h1><p class="muted">Today a claims officer can delete any submission with one click and no reason, and approvals send the customer an email with no record of who decided.</p></div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+      <div class="scrim" style="border-radius: 20px; min-height: 520px"><div class="modal" role="dialog" aria-labelledby="d1">
+        <div class="modal-h"><div class="col" style="gap: 4px"><h3 id="d1">Decide on MOT-004812</h3><span class="small muted">Adaeze Okafor · Motor</span></div></div>
+        <div class="modal-b">
+          <div class="seg" role="radiogroup" aria-label="Decision"><label class="on"><input type="radio" name="dec" checked>Approve</label><label><input type="radio" name="dec">Decline</label><label><input type="radio" name="dec">Refer</label></div>
+          <div class="field"><label class="label" for="amt">Amount approved</label><div class="affix"><span>₦</span><input class="input" id="amt" value="1,240,000"></div><span class="hint">Policy excess ₦50,000 already deducted</span></div>
+          <div class="field"><label class="label" for="cm">Message to customer</label><textarea class="textarea" id="cm">Your claim is approved. Payment will reach your account within 5 working days.</textarea></div>
+          <label class="row small" style="gap: 8px"><input type="checkbox" checked> Email the customer and their broker</label>
+        </div>
+        <div class="modal-f"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Approve and notify</button></div>
+      </div></div>
+      <div class="scrim" style="border-radius: 20px; min-height: 520px"><div class="modal" role="dialog" aria-labelledby="d2">
+        <div class="modal-h"><div class="col" style="gap: 4px"><h3 id="d2">Ask Adaeze for more information</h3><span class="small muted">The claim pauses until she replies</span></div></div>
+        <div class="modal-b">
+          <fieldset class="col" style="border: 0; padding: 0; margin: 0; gap: 8px"><legend class="label" style="margin-bottom: 8px">What do you need?</legend>
+            <label class="row small" style="gap: 8px"><input type="checkbox" checked> Repair estimate</label>
+            <label class="row small" style="gap: 8px"><input type="checkbox"> More photos of the damage</label>
+            <label class="row small" style="gap: 8px"><input type="checkbox"> Driver's licence</label>
+            <label class="row small" style="gap: 8px"><input type="checkbox"> Something else…</label></fieldset>
+          <div class="field"><label class="label" for="rm">Note for the customer</label><textarea class="textarea" id="rm">Please upload a written estimate from a garage, including parts and labour.</textarea></div>
+          <span class="xs muted">She gets an email and SMS with a link straight to the upload. Reminder after 5 days.</span>
+        </div>
+        <div class="modal-f"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Send request</button></div>
+      </div></div>
+      <div class="scrim" style="border-radius: 20px; min-height: 440px"><div class="modal" role="alertdialog" aria-labelledby="d3">
+        <div class="modal-h"><div class="col" style="gap: 4px"><h3 id="d3">Delete BUR-000077?</h3><span class="small muted">Super admins only</span></div></div>
+        <div class="modal-b">
+          <div class="alert alert-bad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v4M12 17h.01"/></svg><span class="small">The record moves to <b>Deleted</b> for 30 days, then is removed for good. Files are kept for the NAICOM retention period unless legal approves.</span></div>
+          <div class="field"><label class="label" for="dr">Reason (saved in the audit log)</label><select class="select" id="dr"><option>Duplicate submission</option></select></div>
+          <div class="field"><label class="label" for="dc">Type the reference to confirm</label><input class="input mono" id="dc" value="BUR-000077"></div>
+        </div>
+        <div class="modal-f"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-danger" type="button">Delete</button></div>
+      </div></div>
+      <div class="scrim" style="border-radius: 20px; min-height: 440px"><div class="modal" role="dialog" aria-labelledby="d4">
+        <div class="modal-h"><div class="col" style="gap: 4px"><h3 id="d4">Reveal full NIN</h3><span class="small muted">Sensitive personal data</span></div></div>
+        <div class="modal-b">
+          <div class="field"><label class="label" for="rr">Why do you need it?</label><select class="select" id="rr"><option>Checking a mismatch with NIMC</option><option>Customer asked on the phone</option><option>Regulator request</option></select></div>
+          <span class="small muted">Shown for 60 seconds. Your name, time and reason go to the audit log, and the record owner's compliance lead sees a weekly summary.</span>
+        </div>
+        <div class="modal-f"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Reveal</button></div>
+      </div></div>
+    </div>
+    <div class="row" style="gap: 16px">
+      <div class="toast" role="status"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #7fd1a6"><path d="M20 6 9 17l-5-5"/></svg>Approved. Adaeze and Chukwu Brokers were emailed.<button class="link-btn" type="button" style="color: #ffd23f">Undo</button></div>
+      <div class="toast" role="status">Request sent. MOT-004812 is now Waiting on customer.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

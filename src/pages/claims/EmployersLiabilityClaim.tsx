@@ -440,12 +440,13 @@ const EmployersLiabilityClaim: React.FC = () => {
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPostAuthLoading, setShowPostAuthLoading] = useState(false);
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const { 
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess,
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -700,7 +701,8 @@ const EmployersLiabilityClaim: React.FC = () => {
                     <SelectItem value="false">No</SelectItem>
                   </FormSelect>
                   
-                  {watchedValues.isInDirectEmployment === true && (
+                  {/* The select stores the string 'true'; the schema casts it to a boolean (audit L-03). */}
+                  {String(watchedValues.isInDirectEmployment) === 'true' && (
                     <DatePicker name="dateOfEmployment" label="Date of Employment" required />
                   )}
                   
@@ -959,31 +961,31 @@ const EmployersLiabilityClaim: React.FC = () => {
               <h3 className="font-semibold mb-4">Statement of Earnings (Past 12 Months)</h3>
               <div className="space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse border border-gray-300">
+                  <table className="w-full border-collapse border border-[#d9cfcb]">
                     <thead>
                       <tr>
-                        <th className="border border-gray-300 p-2">Month Ending</th>
-                        <th className="border border-gray-300 p-2">Wages & Bonus</th>
-                        <th className="border border-gray-300 p-2">Plus Monthly Allowances</th>
+                        <th className="border border-[#d9cfcb] p-2">Month Ending</th>
+                        <th className="border border-[#d9cfcb] p-2">Wages & Bonus</th>
+                        <th className="border border-[#d9cfcb] p-2">Plus Monthly Allowances</th>
                       </tr>
                     </thead>
                     <tbody>
                       {Array.from({ length: 12 }, (_, index) => (
                         <tr key={index}>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               {...formMethods.register(`earnings.${index}.monthEnding`)}
                               placeholder="MM/YYYY"
                             />
                           </td>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.wagesAndBonus`)}
                               placeholder="0"
                             />
                           </td>
-                          <td className="border border-gray-300 p-2">
+                          <td className="border border-[#d9cfcb] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.monthlyAllowances`)}
@@ -1120,9 +1122,9 @@ const EmployersLiabilityClaim: React.FC = () => {
             <div>
               <Label>Date</Label>
               <Input
-                value={new Date().toLocaleDateString()}
+                value={new Date().toLocaleDateString('en-GB')}
                 disabled
-                className="bg-gray-100"
+                className="bg-[#f3ece9]"
               />
             </div>
             
@@ -1131,7 +1133,7 @@ const EmployersLiabilityClaim: React.FC = () => {
               <FileUpload
                 onFileSelect={(file) => setUploadedFiles(prev => ({ ...prev, supportingDocuments: file }))}
                 onFileRemove={() => setUploadedFiles(prev => ({ ...prev, supportingDocuments: undefined }))}
-                currentFile={uploadedFiles.supportingDocuments}
+                currentFile={uploadedFiles.supportingDocuments ?? undefined}
                 accept=".jpg,.jpeg,.png,.pdf"
                 label="Upload Supporting Documents"
               />
@@ -1144,12 +1146,12 @@ const EmployersLiabilityClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -1158,22 +1160,19 @@ const EmployersLiabilityClaim: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <HardHat className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Employers Liability Claim Form</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Employers Liability Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your employers liability insurance claim with all required details
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
 
-              <CardContent>
-                <MultiStepForm
+              <CardContent className="p-0">
+                <MultiStepForm claimEvidence
                   steps={steps}
                   onSubmit={onFinalSubmit}
                   formMethods={formMethods}
@@ -1190,8 +1189,8 @@ const EmployersLiabilityClaim: React.FC = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
              <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>
@@ -1222,10 +1221,11 @@ const EmployersLiabilityClaim: React.FC = () => {
 
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Employers Liability Claim Submitted Successfully!"
-          message="Your employers liability claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your employers liability claim has been received and is being processed. You will receive updates by email."
           formType="Employers Liability Claim"
         />
       </div>

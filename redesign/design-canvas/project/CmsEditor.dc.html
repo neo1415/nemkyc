@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Form editor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1550px; display: flex; flex-direction: column">
+  <header class="topbar" style="gap: 12px"><a class="icon-btn" href="CmsList.dc.html" aria-label="Back to forms"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><div class="col" style="gap: 0"><b>Motor claim</b><span class="xs muted">Claims · draft of v5 · live version v4</span></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Draft saved</span><div class="grow"></div><div class="seg"><label class="on">Desktop</label><label>Phone</label></div><button class="btn btn-secondary" type="button">Try it</button><a class="btn btn-primary" href="CmsPublish.dc.html">Review &amp; publish</a></header><nav class="tabs" style="padding: 0 28px; background: #fff" aria-label="Editor"><a class="tab on" href="CmsEditor.dc.html" aria-current="page">Build</a><a class="tab" href="CmsLogic.dc.html">Logic &amp; checks</a><a class="tab" href="CmsPublish.dc.html">Publish</a></nav>
+
+  <div style="display: grid; grid-template-columns: 260px 1fr 340px; flex: 1">
+    <aside class="col" style="gap: 4px; padding: 20px 14px; border-right: 1px solid #eee6e4; background: #fff">
+      <span class="xs muted strong" style="padding: 0 8px 8px">SECTIONS · drag to reorder</span>
+      <a class="nav" href="#" style="color: #1d1516">1 · Policy &amp; you <span class="count" style="background: #f3eeec; color: #5f4b4c">12</span></a>
+      <a class="nav" href="#" style="color: #9e3234; background: #f6e2e2">2 · The accident <span class="count" style="background: #fff; color: #9e3234">14</span></a>
+      <a class="nav" href="#" style="color: #1d1516">3 · Your vehicle <span class="count" style="background: #f3eeec; color: #5f4b4c">11</span></a>
+      <a class="nav" href="#" style="color: #1d1516">4 · Other people <span class="count" style="background: #f3eeec; color: #5f4b4c">15</span></a>
+      <a class="nav" href="#" style="color: #1d1516">5 · Documents <span class="count" style="background: #f3eeec; color: #5f4b4c">8</span></a>
+      <a class="nav" href="#" style="color: #1d1516">6 · Declaration <span class="count" style="background: #f3eeec; color: #5f4b4c">4</span></a>
+      <button class="link-btn" type="button" style="padding: 8px">+ Add section</button>
+      <hr class="divider" style="margin: 12px 0">
+      <span class="xs muted strong" style="padding: 0 8px 8px">ADD A FIELD</span>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px" class="xs">
+        <span class="filter" style="justify-content: center">Short text</span><span class="filter" style="justify-content: center">Long text</span><span class="filter" style="justify-content: center">Number</span><span class="filter" style="justify-content: center">Money (₦)</span><span class="filter" style="justify-content: center">Date</span><span class="filter" style="justify-content: center">Date + time</span><span class="filter" style="justify-content: center">Yes / No</span><span class="filter" style="justify-content: center">One choice</span><span class="filter" style="justify-content: center">Several choices</span><span class="filter" style="justify-content: center">Dropdown</span><span class="filter" style="justify-content: center">Phone</span><span class="filter" style="justify-content: center">Email</span><span class="filter" style="justify-content: center">NIN</span><span class="filter" style="justify-content: center">BVN</span><span class="filter" style="justify-content: center">CAC / RC no.</span><span class="filter" style="justify-content: center">Bank account</span><span class="filter" style="justify-content: center">Address</span><span class="filter" style="justify-content: center">File upload</span><span class="filter" style="justify-content: center">Signature</span><span class="filter" style="justify-content: center">Repeating group</span>
+      </div>
+    </aside>
+    <main style="padding: 64px 48px; display: flex; justify-content: center; background: #f3eeec">
+      <div class="card" style="width: 640px; padding: 36px; display: flex; flex-direction: column; gap: 22px">
+        <div class="col" style="gap: 6px"><span class="eyebrow">Step 2 of 6</span><h2 contenteditable="true">The accident</h2><p class="small muted" contenteditable="true">Tell us what happened, in your own words.</p></div>
+        <div class="field"><label class="label" for="e1" contenteditable="true">When did it happen?</label><div class="row" style="gap: 8px"><input class="input" id="e1" value="13/03/2026" style="width: 160px"><input class="input" aria-label="Time" value="18:20" style="width: 110px"></div></div>
+        <div style="position: relative; outline: 2px solid #9e3234; outline-offset: 8px; border-radius: 6px"><div class="field"><label class="label" for="e2"><span contenteditable="true">Where did it happen?</span></label><input class="input" id="e2" placeholder="Street, area, city"><span class="hint" contenteditable="true">A landmark helps, e.g. "opposite Lekki Toll Gate"</span></div>
+          <div class="pop row" style="position: absolute; top: -52px; right: 0; padding: 4px; gap: 2px"><button class="btn btn-ghost btn-sm" type="button">Short text ▾</button><button class="btn btn-ghost btn-sm" type="button">Required</button><button class="icon-btn" type="button" aria-label="Duplicate"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V4h12"/></svg></button><button class="icon-btn" type="button" aria-label="Move up"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button class="icon-btn" type="button" aria-label="Delete field"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
+        <button type="button" class="row" style="gap: 8px; width: 100%; border: 1px dashed #d6cbc9; background: none; border-radius: 10px; padding: 8px; color: #8a7576; font-size: 13px; justify-content: center"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add field here <span class="kbd">/</span></button>
+        <fieldset class="field" style="border: 0; padding: 0; margin: 0"><legend class="label" style="margin-bottom: 8px">Was anyone injured?</legend><div class="seg"><label>Yes</label><label class="on">No</label></div></fieldset>
+        <div class="panel-tint col" style="gap: 10px"><span class="badge b-brand plain" style="align-self: flex-start">Shown when "Was anyone injured?" is Yes</span>
+          <div class="field"><label class="label" for="e3">Describe the injuries</label><textarea class="textarea" id="e3" style="min-height: 64px"></textarea></div></div>
+        <fieldset class="field" style="border: 0; padding: 0; margin: 0"><legend class="label" style="margin-bottom: 8px">Did you report it to the police?</legend><div class="seg"><label class="on">Yes</label><label>No</label></div></fieldset>
+        <div class="panel-tint col" style="gap: 10px"><span class="badge b-brand plain" style="align-self: flex-start">Shown when "report to police" is Yes</span>
+          <div class="field"><label class="label" for="e4">Police station <span class="opt">(optional)</span></label><input class="input" id="e4"></div></div>
+        <button type="button" class="row" style="gap: 8px; width: 100%; border: 1px dashed #d6cbc9; background: none; border-radius: 10px; padding: 8px; color: #8a7576; font-size: 13px; justify-content: center"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add field here <span class="kbd">/</span></button>
+      </div>
+    </main>
+    <aside class="col" style="gap: 16px; padding: 20px; border-left: 1px solid #eee6e4; background: #fff">
+      <div class="row between"><b>Field</b><span class="mono xs muted">accidentLocation</span></div>
+      <div class="field"><label class="label" for="i1">Question</label><input class="input" id="i1" value="Where did it happen?"></div>
+      <div class="field"><label class="label" for="i2">Help text</label><input class="input" id="i2" value="A landmark helps, e.g. &quot;opposite Lekki Toll Gate&quot;"></div>
+      <div class="field"><label class="label" for="i3">Type</label><select class="select" id="i3"><option>Short text</option></select></div>
+      <fieldset class="field" style="border: 0; padding: 0; margin: 0"><legend class="label" style="margin-bottom: 8px">Answer needed?</legend><div class="seg"><label class="on">Always</label><label>Optional</label><label>When…</label></div></fieldset>
+      <div class="field"><span class="label">Rules</span><span class="small">At least 5 characters · at most 200</span><button class="link-btn" type="button" style="align-self: flex-start">Edit rules</button></div>
+      <div class="field"><span class="label">Show this field</span><span class="small">Always</span><button class="link-btn" type="button" style="align-self: flex-start">Add a condition</button></div>
+      <div class="field"><label class="label" for="i5">Fill in from</label><select class="select" id="i5"><option>Nothing</option><option>Customer's profile address</option></select></div>
+      <hr class="divider">
+      <div class="col xs muted" style="gap: 4px"><span><b>Saved as</b> <span class="mono">accidentLocation</span> · locked after first publish so old answers still line up</span><span><b>Shown in</b> staff record · PDF · CSV export</span><span><b>Old form:</b> same label, required, min 5 (matches)</span></div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1550}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

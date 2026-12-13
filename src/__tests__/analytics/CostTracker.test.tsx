@@ -38,7 +38,7 @@ describe('CostTracker', () => {
 
   it('should render loading state', () => {
     render(<CostTracker data={null} budgetConfig={null} loading={true} />);
-    expect(screen.getByText('Cost Tracker')).toBeInTheDocument();
+    expect(screen.getByText('Cost tracker')).toBeInTheDocument();
   });
 
   it('should render empty state', () => {

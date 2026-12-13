@@ -62,18 +62,18 @@ describe('UsageCharts', () => {
     it('should render all four chart titles', () => {
       render(<UsageCharts data={mockData} />);
       
-      expect(screen.getByText('Daily API Calls')).toBeInTheDocument();
-      expect(screen.getByText('Cost Comparison')).toBeInTheDocument();
-      expect(screen.getByText('Success vs Failure Rate')).toBeInTheDocument();
-      expect(screen.getByText('Cost Trends')).toBeInTheDocument();
+      expect(screen.getByText('Daily API calls')).toBeInTheDocument();
+      expect(screen.getByText('Cost comparison')).toBeInTheDocument();
+      expect(screen.getByText('Success and failure')).toBeInTheDocument();
+      expect(screen.getByText('Cost trends')).toBeInTheDocument();
     });
 
     it('should render ResponsiveContainer for charts', () => {
       const { container } = render(<UsageCharts data={mockData} />);
       
-      // Check that ResponsiveContainer elements are present (4 charts)
+      // Three recharts charts; success and failure is a plain bar, not a pie
       const responsiveContainers = container.querySelectorAll('.recharts-responsive-container');
-      expect(responsiveContainers.length).toBe(4);
+      expect(responsiveContainers.length).toBe(3);
     });
   });
 
@@ -82,7 +82,7 @@ describe('UsageCharts', () => {
       const { container } = render(<UsageCharts data={mockData} />);
       
       // Verify all 4 chart cards are rendered
-      const cards = container.querySelectorAll('.rounded-lg.border');
+      const cards = container.querySelectorAll('section');
       expect(cards.length).toBe(4);
     });
 
@@ -90,7 +90,7 @@ describe('UsageCharts', () => {
       render(<UsageCharts data={mockData} />);
       
       // Success and Failure labels should be present in pie chart title
-      expect(screen.getByText('Success vs Failure Rate')).toBeInTheDocument();
+      expect(screen.getByText('Success and failure')).toBeInTheDocument();
     });
   });
 
@@ -100,8 +100,8 @@ describe('UsageCharts', () => {
       
       render(<UsageCharts data={singleDataPoint} />);
       
-      expect(screen.getByText('Daily API Calls')).toBeInTheDocument();
-      expect(screen.getByText('Cost Comparison')).toBeInTheDocument();
+      expect(screen.getByText('Daily API calls')).toBeInTheDocument();
+      expect(screen.getByText('Cost comparison')).toBeInTheDocument();
     });
 
     it('should handle zero values', () => {
@@ -121,7 +121,7 @@ describe('UsageCharts', () => {
       
       render(<UsageCharts data={zeroData} />);
       
-      expect(screen.getByText('Daily API Calls')).toBeInTheDocument();
+      expect(screen.getByText('Daily API calls')).toBeInTheDocument();
     });
 
     it('should handle large numbers', () => {
@@ -141,7 +141,7 @@ describe('UsageCharts', () => {
       
       render(<UsageCharts data={largeData} />);
       
-      expect(screen.getByText('Daily API Calls')).toBeInTheDocument();
+      expect(screen.getByText('Daily API calls')).toBeInTheDocument();
     });
   });
 });

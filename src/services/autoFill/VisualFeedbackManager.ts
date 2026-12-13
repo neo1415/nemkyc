@@ -89,7 +89,7 @@ export class VisualFeedbackManager {
    * @param message - Error message to display
    * @param errorType - Type of error that occurred
    */
-  showError(message: string, errorType: ErrorType): void {
+  showError(message: string, _errorType?: ErrorType): void {
     this.showToast(message, 'error');
   }
 

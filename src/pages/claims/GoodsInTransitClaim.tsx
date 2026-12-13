@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import PhoneInput from '@/components/common/PhoneInput';
 import { FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { Badge } from '@/components/ui/badge';
+import { formatDate } from '@/formEngine/format';
 
 // Goods In Transit Claim Schema
 const goodsInTransitClaimSchema = yup.object().shape({
@@ -300,7 +301,8 @@ const GoodsInTransitClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   const formMethods = useForm<any>({
@@ -347,7 +349,7 @@ const GoodsInTransitClaim: React.FC = () => {
   // Calculate total value from goods items in real-time
   useEffect(() => {
     const subscription = formMethods.watch((data) => {
-      const total = data.goodsItems?.reduce((sum, item) => 
+      const total = data.goodsItems?.reduce((sum: number, item: any) => 
         sum + ((item.quantity || 0) * (item.value || 0)), 0) || 0;
       if (total !== data.totalValue) {
         formMethods.setValue('totalValue', total);
@@ -432,12 +434,13 @@ const GoodsInTransitClaim: React.FC = () => {
     );
   };
 
+  // One entry per step, in step order (audit U-04: the third step's fields were split across 2 and 3).
   const stepFieldMappings = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo', 'companyName', 'address', 'phone', 'email', 'businessType'],
     1: ['dateOfLoss', 'timeOfLoss', 'placeOfOccurrence', 'descriptionOfGoods', 'numberOfPackages', 'totalWeight', 'weightUnits', 'totalValue', 'goodsPackaging', 'goodsItems', 'inspectionAddress'],
-    2: ['lossCircumstances', 'otherVehicleInvolved', 'ownerName', 'ownerAddress', 'witnessName', 'witnessAddress', 'policeStationAdvised', 'dateReportedToPolice', 'dispatchAddress', 'dispatchDate', 'consigneeName', 'consigneeAddress'],
-    3: ['isOwnerOfGoods', 'howAndByWhomWereGoodsTransported', 'transporterInsurerName', 'transporterInsurerAddress', 'goodsOwnerName', 'goodsOwnerAddress', 'goodsOwnerInsurer', 'goodsSoundOnReceipt', 'checkedByDriver', 'vehicleRegistrationNumber', 'loadedByYouOrStaff', 'receiptGiven', 'carriageConditionDocument', 'claimMadeAgainstYou', 'claimDateReceived'],
-    4: ['declarationAgreed', 'signatureOfPolicyholder', 'dateSigned']
+    2: ['lossCircumstances', 'otherVehicleInvolved', 'ownerName', 'ownerAddress', 'witnessName', 'witnessAddress', 'policeStationAdvised', 'dateReportedToPolice', 'dispatchAddress', 'dispatchDate', 'consigneeName', 'consigneeAddress',
+      'isOwnerOfGoods', 'howAndByWhomWereGoodsTransported', 'transporterInsurerName', 'transporterInsurerAddress', 'goodsOwnerName', 'goodsOwnerAddress', 'goodsOwnerInsurer', 'goodsSoundOnReceipt', 'checkedByDriver', 'vehicleRegistrationNumber', 'loadedByYouOrStaff', 'receiptGiven', 'carriageConditionDocument', 'claimMadeAgainstYou', 'claimDateReceived'],
+    3: ['declarationAgreed', 'signatureOfPolicyholder', 'dateSigned']
   };
 
   const steps = [
@@ -1687,7 +1690,7 @@ const GoodsInTransitClaim: React.FC = () => {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                   />
                   {uploadedFiles.carriageConditionDocument && (
-                    <div className="text-sm text-green-600">
+                    <div className="text-sm text-[#067647]">
                       {uploadedFiles.carriageConditionDocument.name}
                     </div>
                   )}
@@ -1699,7 +1702,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Upload a document showing the terms and conditions of carriage. This should be a specimen copy of your standard carriage conditions. Maximum file size: 3MB</p>
+                <p>Upload a document showing the terms and conditions of carriage. This should be a specimen copy of your standard carriage conditions. Maximum file size: 10 MB</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -1868,9 +1871,9 @@ const GoodsInTransitClaim: React.FC = () => {
   if (showSuccess) {
     return (
       <div className="max-w-md mx-auto text-center p-6">
-        <div className="bg-green-50 rounded-lg p-6 mb-6">
-          <h2 className="text-2xl font-bold text-green-800 mb-2">Claim Submitted Successfully!</h2>
-          <p className="text-green-600">
+        <div className="bg-[#ecfdf3] rounded-lg p-6 mb-6">
+          <h2 className="text-2xl font-bold text-[#067647] mb-2">Claim Submitted Successfully!</h2>
+          <p className="text-[#067647]">
             Your goods-in-transit claim has been submitted and you'll receive a confirmation email shortly.
           </p>
         </div>
@@ -1882,19 +1885,19 @@ const GoodsInTransitClaim: React.FC = () => {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+    <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-3xl">
+        <div className="mx-auto mb-8 max-w-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
             Goods-in-Transit Insurance Claim
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
             Please fill out all required information accurately
           </p>
         </div>
 
         <div>
-          <MultiStepForm
+          <MultiStepForm claimEvidence
             steps={steps}
             onSubmit={onFinalSubmit}
             formMethods={formMethods}
@@ -1914,7 +1917,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 <h3 className="font-semibold mb-2">Policy Details</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>Policy Number: {watchedValues.policyNumber}</div>
-                  <div>Period: {watchedValues.periodOfCoverFrom} to {watchedValues.periodOfCoverTo}</div>
+                  <div>Period: {formatDate(watchedValues.periodOfCoverFrom)} to {formatDate(watchedValues.periodOfCoverTo)}</div>
                 </div>
               </div>
 
@@ -1931,7 +1934,7 @@ const GoodsInTransitClaim: React.FC = () => {
               <div>
                 <h3 className="font-semibold mb-2">Loss Details</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>Date: {watchedValues.dateOfLoss}</div>
+                  <div>Date: {formatDate(watchedValues.dateOfLoss)}</div>
                   <div>Time: {watchedValues.timeOfLoss}</div>
                   <div>Place: {watchedValues.placeOfOccurrence}</div>
                   <div>Total Value: ₦{watchedValues.totalValue?.toLocaleString()}</div>
@@ -1941,8 +1944,8 @@ const GoodsInTransitClaim: React.FC = () => {
               {watchedValues.goodsItems && watchedValues.goodsItems.length > 0 && (
                 <div>
                   <h3 className="font-semibold mb-2">Goods Items</h3>
-                  {watchedValues.goodsItems.map((item, index) => (
-                    <div key={index} className="text-sm mb-2 p-2 bg-gray-50 rounded">
+                  {watchedValues.goodsItems.map((item: any, index: number) => (
+                    <div key={index} className="text-sm mb-2 p-2 bg-[#fbf8f6] rounded">
                       <div>Quantity: {item.quantity}</div>
                       <div>Description: {item.description}</div>
                       <div>Value: ₦{item.value?.toLocaleString()}</div>
@@ -1973,6 +1976,7 @@ const GoodsInTransitClaim: React.FC = () => {
         
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess || authShowSuccess || authSubmitting}
           onClose={() => {
             setShowSuccess(false);

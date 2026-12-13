@@ -53,7 +53,6 @@ app.get('/api/audit/logs', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error querying audit logs:', error);
     res.status(500).json({
       error: 'Failed to query audit logs',
-      message: error.message
     });
   }
 });
@@ -93,7 +92,6 @@ app.get('/api/audit/stats', requireAuth, requireAdmin, async (req, res) => {
     console.error('❌ Error getting audit log statistics:', error);
     res.status(500).json({
       error: 'Failed to get audit log statistics',
-      message: error.message
     });
   }
 });

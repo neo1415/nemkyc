@@ -1,0 +1,16 @@
+Subject: [NEM-T-0198] The Submit button does nothing. I have tried three times.
+
+New support ticket NEM-T-0198
+
+From: Kemi Bankole (kemi@example.com)
+Page: /claims/burglary
+
+> The Submit button does nothing. I have tried three times.
+
+Open the ticket: https://nemforms.com/signin?redirect=%2Fadmin%2Fsupport%2FNEM-T-0198
+
+--
+
+Sent to super admins. Staff alert, not shown to customers.
+
+NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos

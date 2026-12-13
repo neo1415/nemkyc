@@ -103,11 +103,11 @@ describe('Property-Based Tests: Create User Modal', () => {
           // Check for error messages with longer timeout
           await waitFor(() => {
             if (!emptyFullName.trim()) {
-              expect(screen.getByText('Full Name is required')).toBeInTheDocument();
+              expect(screen.getByText('Enter their full name')).toBeInTheDocument();
             }
             
             if (!emptyEmail.trim()) {
-              expect(screen.getByText('Email is required')).toBeInTheDocument();
+              expect(screen.getByText('Enter their email address')).toBeInTheDocument();
             }
           }, { timeout: 3000 });
 
@@ -155,8 +155,8 @@ describe('Property-Based Tests: Create User Modal', () => {
           // Wait for validation
           await waitFor(() => {
             // Should show either "Email is required" or "Invalid email format"
-            const hasRequiredError = screen.queryByText('Email is required');
-            const hasFormatError = screen.queryByText('Invalid email format');
+            const hasRequiredError = screen.queryByText('Enter their email address');
+            const hasFormatError = screen.queryByText('Enter a valid email address, like name@example.com');
             
             expect(hasRequiredError || hasFormatError).toBeTruthy();
           });

@@ -62,7 +62,7 @@ describe('Property 12: Form Viewer Completeness', () => {
         fc.record({
           claimantName: fc.string({ minLength: 1, maxLength: 50 }),
           policyNumber: fc.string({ minLength: 5, maxLength: 20 }),
-          incidentDate: fc.date(),
+          incidentDate: fc.date({ noInvalidDate: true }),
           description: fc.string({ minLength: 10, maxLength: 200 }),
           amount: fc.integer({ min: 0, max: 1000000 }),
           // Some fields might be null/undefined
@@ -70,21 +70,21 @@ describe('Property 12: Form Viewer Completeness', () => {
           optionalField2: fc.option(fc.integer(), { nil: undefined })
         }),
         // Generate form schema (list of valid fields)
-        fc.constant(['claimantName', 'policyNumber', 'incidentDate', 'description', 'amount', 'optionalField1', 'optionalField2']),
+        fc.constant<string[]>(['claimantName', 'policyNumber', 'incidentDate', 'description', 'amount', 'optionalField1', 'optionalField2']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           
           // Property: All fields with non-null/non-undefined values should be displayed
           for (const key of formSchema) {
-            if (formData[key] !== null && formData[key] !== undefined) {
+            if ((formData as Record<string, unknown>)[key] !== null && (formData as Record<string, unknown>)[key] !== undefined) {
               expect(displayedFields).toHaveProperty(key);
-              expect(displayedFields[key]).toBe(formData[key]);
+              expect((displayedFields as Record<string, unknown>)[key]).toBe((formData as Record<string, unknown>)[key]);
             }
           }
           
           // Property: Fields with null/undefined should NOT be displayed
           for (const key of formSchema) {
-            if (formData[key] === null || formData[key] === undefined) {
+            if ((formData as Record<string, unknown>)[key] === null || (formData as Record<string, unknown>)[key] === undefined) {
               expect(displayedFields).not.toHaveProperty(key);
             }
           }
@@ -165,7 +165,7 @@ describe('Property 12: Form Viewer Completeness', () => {
           deprecatedField: fc.string() // Not in schema
         }),
         // Generate form schema (only valid fields)
-        fc.constant(['validField1', 'validField2']),
+        fc.constant<string[]>(['validField1', 'validField2']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           
@@ -218,13 +218,13 @@ describe('Property 12: Form Viewer Completeness', () => {
           // Deprecated field (not in schema)
           oldField: fc.string()
         }),
-        fc.constant(['name', 'age', 'email', 'witnesses', 'notes']),
+        fc.constant<string[]>(['name', 'age', 'email', 'witnesses', 'notes']),
         (formData, formSchema) => {
           const displayedFields = filterFieldsForDisplay(formData, formSchema);
           
           // Property: All non-null schema fields should be present
           for (const key of formSchema) {
-            if (formData[key] !== null && formData[key] !== undefined) {
+            if ((formData as Record<string, unknown>)[key] !== null && (formData as Record<string, unknown>)[key] !== undefined) {
               expect(displayedFields).toHaveProperty(key);
             }
           }

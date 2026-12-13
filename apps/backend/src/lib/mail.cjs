@@ -9,47 +9,6 @@ async function getAllAdminEmails() {
   return getEmailsByRoles(['compliance']);
 }
 
-// Function to send email to admins
-async function sendEmailToAdmins(adminEmails, formType, formData) {
-  const firstThreeDetails = Object.keys(formData).slice(0, 4).map(key => `${key}: ${formData[key]}`).join('<br/>');
-
-  const emailContent = `
-    <p>A new <strong>${formType}</strong> form has been successfully submitted.</p>
-    <p>
-    <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">Log in to NEM Forms</a>
-    </p>
-    
-    <p>Here is a brief summary for the submission:</p>
-    <div style="background-color:#f4f4f4; padding:10px; border-radius:5px;">
-      ${firstThreeDetails}
-    </div>
-
-    <p>Best regards,<br>NEM Customer Feedback Team</p>
-  `;
-
-  try {
-    for (const email of adminEmails) {
-      const mailOptions = {
-        from: '"NEM FORMS Application" <kyc@nem-insurance.com>',
-        to: sanitizeEmail(email), 
-        subject: sanitizeEmailSubject(`New ${formType} Submission`),
-        html: emailContent,
-      };
-      
-      // Validate email before sending
-      if (!isValidEmail(email)) {
-        console.error('❌ Invalid admin email address:', email);
-        continue; // Skip this email and continue with others
-      }
-      
-      await getTransporter().sendMail(mailOptions);
-    }
-    console.log('Emails sent to admins successfully');
-  } catch (error) {
-    console.error('Error sending email:', error);
-  }
-}
-
 //  Reusable helper
 async function getEmailsByRoles(rolesArray) {
   try {
@@ -103,7 +62,19 @@ async function getClaimStaffEmails(collection) {
   }
 }
 
-async function sendEmail(to, subject, html, attachments = []) {
+/**
+ * `content` is an HTML string or a { html, text } pair from emailTemplates.cjs; with a pair the
+ * plain-text version goes out too.
+ */
+function mailBody(content) {
+  if (content && typeof content === 'object') {
+    return content.text ? { html: content.html, text: content.text } : { html: content.html };
+  }
+  return { html: content };
+}
+
+async function sendEmail(to, subject, content, attachments = []) {
+  const body = mailBody(content);
   // Handle sending individual emails if 'to' is an array
   if (Array.isArray(to)) {
     const emailPromises = to.map(email => {
@@ -119,7 +90,7 @@ async function sendEmail(to, subject, html, attachments = []) {
         from: '"NEM FORMS Application" <kyc@nem-insurance.com>',
         to: sanitizedEmail,
         subject: sanitizeEmailSubject(subject),
-        html,
+        ...body,
         attachments
       };
       return getTransporter().sendMail(mailOptions);
@@ -140,7 +111,7 @@ async function sendEmail(to, subject, html, attachments = []) {
     from: '"NEM FORMS Application" <kyc@nem-insurance.com>',
     to: sanitizedEmail,
     subject: sanitizeEmailSubject(subject),
-    html,
+    ...body,
     attachments
   };
   return getTransporter().sendMail(mailOptions);
@@ -157,7 +128,7 @@ async function sendEmailWithRetry(emailData, maxRetries = 3) {
         from: '"NEM Insurance" <kyc@nem-insurance.com>',
         to: sanitizeEmail(emailData.to),
         subject: sanitizeEmailSubject(emailData.subject),
-        html: emailData.html
+        ...mailBody({ html: emailData.html, text: emailData.text })
       });
 
       // The email allow-list/suppression wrapper resolves instead of throwing when it drops a
@@ -196,7 +167,7 @@ async function sendEmailWithRetry(emailData, maxRetries = 3) {
   }
 }
 
-  return { getAllAdminEmails, sendEmailToAdmins, getEmailsByRoles, getClaimStaffEmails, sendEmail, sendEmailWithRetry };
+  return { getAllAdminEmails, getEmailsByRoles, getClaimStaffEmails, sendEmail, sendEmailWithRetry };
 }
 
 module.exports = { createMailer };

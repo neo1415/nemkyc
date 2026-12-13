@@ -5,6 +5,8 @@
  * Handles Date objects, ISO strings, Firestore Timestamps, numbers, null/undefined.
  */
 
+import { toDateSafe } from './toDateSafe';
+
 /**
  * Options for date validation
  */
@@ -78,69 +80,9 @@ export function isValidDate(value: unknown): boolean {
 }
 
 /**
- * Normalizes a date value to a JavaScript Date object
- * Handles multiple input types and validates the result
- * 
- * @param value - The value to normalize
- * @returns Normalized Date object or null if invalid
+ * Normalizes a date value to a JavaScript Date object, or null if it is not a real date.
+ * Kept for existing callers; the implementation is the shared `toDateSafe`.
  */
 export function normalizeDate(value: unknown): Date | null {
-  // Handle null/undefined
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  let date: Date | null = null;
-
-  // Handle Date objects
-  if (value instanceof Date) {
-    date = value;
-  }
-  // Handle Firestore Timestamp objects
-  else if (value && typeof value === 'object') {
-    // Check if it's an empty object (Firestore returns {} for null/undefined dates)
-    if (Object.keys(value).length === 0) {
-      return null;
-    }
-    
-    // Check if it has toDate method (Firestore Timestamp)
-    if ('toDate' in value && typeof (value as any).toDate === 'function') {
-      try {
-        date = (value as any).toDate();
-      } catch (error) {
-        return null;
-      }
-    } else {
-      // Object without toDate method - not a valid date
-      return null;
-    }
-  }
-  // Handle ISO strings and other string formats
-  else if (typeof value === 'string') {
-    // Check for empty or whitespace-only strings
-    if (value.trim() === '') {
-      return null;
-    }
-    date = new Date(value);
-  }
-  // Handle epoch timestamps (numbers)
-  else if (typeof value === 'number') {
-    // Check for NaN or Infinity
-    if (!isFinite(value)) {
-      return null;
-    }
-    date = new Date(value);
-  }
-  // Handle other types
-  else {
-    return null;
-  }
-
-  // Validate the resulting Date object
-  // Check for Invalid Date using isNaN(date.getTime())
-  if (!date || isNaN(date.getTime())) {
-    return null;
-  }
-
-  return date;
+  return toDateSafe(value);
 }

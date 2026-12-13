@@ -325,7 +325,7 @@ describe('Rate Limiting Edge Cases Unit Tests', () => {
     });
 
     it('should use "unknown" if both IP sources are unavailable', () => {
-      const mockRequest = {
+      const mockRequest: { ip?: string; connection?: { remoteAddress?: string } } = {
         ip: undefined,
         connection: undefined
       };

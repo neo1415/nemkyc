@@ -1,0 +1,554 @@
+{
+  "id": "motor-claim",
+  "title": "Motor Insurance Claim",
+  "category": "claims",
+  "audience": "any",
+  "route": "/claims/motor",
+  "collection": "motor-claims",
+  "storageFolder": "motor-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "insured-detail",
+      "title": "Section 1: Insured Detail",
+      "fields": [
+        {
+          "key": "insuredSurname",
+          "label": "Insured (Surname first)",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Insured surname is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:394"
+        },
+        {
+          "key": "insuredFirstName",
+          "label": "First Name",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Insured first name is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:395"
+        },
+        {
+          "key": "phone",
+          "label": "Phone Number",
+          "type": "phone",
+          "required": true,
+          "validation": {
+            "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+            "message": "createPhoneValidation(): required ('Phone number is required'); >=10 digits ('Phone number must contain at least 10 digits'); must match pattern ('Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)'). Keypress filter allows only digits + - ( ) space."
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:397"
+        },
+        {
+          "key": "email",
+          "label": "Email Address",
+          "type": "email",
+          "required": true,
+          "validation": {
+            "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+            "message": "createEmailValidation(): 'Email is required' / 'Please enter a valid email address'"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:398"
+        }
+      ]
+    },
+    {
+      "id": "vehicle-details",
+      "title": "Section 2: Vehicle Details",
+      "fields": [
+        {
+          "key": "registrationNumber",
+          "label": "Registration Number",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Registration number is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:409"
+        },
+        {
+          "key": "policyNumber",
+          "label": "Policy Number",
+          "type": "policyNumber",
+          "required": true,
+          "validation": {
+            "message": "Policy number is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:410"
+        },
+        {
+          "key": "periodOfCoverFrom",
+          "label": "Period of Cover From",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "maxDate": "today",
+            "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:413"
+        },
+        {
+          "key": "periodOfCoverTo",
+          "label": "Period of Cover To",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "message": "createToDateValidation(): 'End date is required' / 'Enter a valid end date'. Past and future dates accepted; no check that To >= From."
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:414"
+        },
+        {
+          "key": "trailerAttached",
+          "label": "Was trailer attached?",
+          "type": "select",
+          "required": true,
+          "placeholder": "Select Yes or No",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes"
+            },
+            {
+              "value": "no",
+              "label": "No"
+            }
+          ],
+          "validation": {
+            "message": "Trailer attached field is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:417"
+        }
+      ]
+    },
+    {
+      "id": "incident-details",
+      "title": "Section 3: Incident Details",
+      "fields": [
+        {
+          "key": "incidentLocation",
+          "label": "Where did the incident occur?",
+          "type": "text",
+          "required": true,
+          "validation": {
+            "message": "Where did the incident occur is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:431"
+        },
+        {
+          "key": "incidentDate",
+          "label": "Date of incident",
+          "type": "date",
+          "required": true,
+          "placeholder": "DD/MM/YYYY",
+          "validation": {
+            "maxDate": "today",
+            "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:434"
+        },
+        {
+          "key": "incidentTime",
+          "label": "Time of incident",
+          "type": "time",
+          "required": true,
+          "validation": {
+            "message": "Time of incident is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:435"
+        },
+        {
+          "key": "policeReported",
+          "label": "Was incident reported to police?",
+          "type": "select",
+          "required": true,
+          "placeholder": "Select Yes or No",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes"
+            },
+            {
+              "value": "no",
+              "label": "No"
+            }
+          ],
+          "validation": {
+            "message": "Was incident reported to police is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:438"
+        },
+        {
+          "key": "policeStationDetails",
+          "label": "Police Station Details",
+          "type": "textarea",
+          "required": false,
+          "requiredWhen": {
+            "field": "policeReported",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "policeReported",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Police station details required"
+          },
+          "helpText": "Character counter shows N/2500 but no maxLength is enforced.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:445"
+        },
+        {
+          "key": "policeReport",
+          "label": "Police Report",
+          "type": "file",
+          "required": false,
+          "showWhen": {
+            "field": "policeReported",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 10
+          },
+          "helpText": "Upload police report if available (Optional - PDF, JPG, PNG up to 5MB). Notice below: 'Please note that police report is required for accidents involving bodily injury or death.'",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:447"
+        },
+        {
+          "key": "incidentDescription",
+          "label": "Full description of how the incident occurred",
+          "type": "textarea",
+          "required": true,
+          "validation": {
+            "message": "Full description of how the incident occurred is required"
+          },
+          "helpText": "Character counter shows N/2500 but no maxLength is enforced.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:476"
+        },
+        {
+          "key": "otherVehicleInvolved",
+          "label": "Was another vehicle involved?",
+          "type": "select",
+          "required": true,
+          "placeholder": "Select Yes or No",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes"
+            },
+            {
+              "value": "no",
+              "label": "No"
+            }
+          ],
+          "validation": {
+            "message": "Was another vehicle involved field is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:478"
+        },
+        {
+          "key": "otherVehicleRegNumber",
+          "label": "Registration Number",
+          "type": "text",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Other vehicle registration required"
+          },
+          "helpText": "Rendered under sub-heading 'Other Vehicle Details'.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:488"
+        },
+        {
+          "key": "otherVehicleMake",
+          "label": "Make",
+          "type": "text",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Other vehicle make required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:489"
+        },
+        {
+          "key": "otherDriverName",
+          "label": "Driver's Name",
+          "type": "text",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Other driver name required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:492"
+        },
+        {
+          "key": "otherDriverAddress",
+          "label": "Driver Address",
+          "type": "textarea",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Other driver address required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:493"
+        },
+        {
+          "key": "otherDriverPhone",
+          "label": "Driver's Phone Number",
+          "type": "phone",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+            "message": "When yes: createPhoneValidation() + 'Other driver phone number is required' (>=10 digits, pattern)."
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:494"
+        },
+        {
+          "key": "otherVehicleInjuryDamage",
+          "label": "Injury or damage to the other vehicle",
+          "type": "textarea",
+          "required": false,
+          "requiredWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "message": "Injury or damage to the other vehicle is required"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:495"
+        },
+        {
+          "key": "thirdPartyDamagePhotos",
+          "label": "Third Party Vehicle Damage Photos",
+          "type": "file",
+          "required": false,
+          "showWhen": {
+            "field": "otherVehicleInvolved",
+            "op": "eq",
+            "value": "yes"
+          },
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 10
+          },
+          "helpText": "Sub-heading 'Third Party Information'. Helper: 'Upload photos of the third party vehicle damage (Optional - JPG, PNG, PDF up to 5MB)'. Single file only despite plural label.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:499"
+        },
+        {
+          "key": "witnesses",
+          "label": "Detail of eye witness – Name, Address and Phone Number (optional)",
+          "type": "repeater",
+          "required": false,
+          "minItems": 0,
+          "defaultValue": [],
+          "helpText": "Each item titled 'Eye Witness {n}' with a 'Remove' button; add button 'Add Eye Witness'. No maximum.",
+          "children": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text",
+              "required": true,
+              "validation": {
+                "message": "Eye witness name is required"
+              },
+              "sourceRef": "src/pages/claims/MotorClaim.tsx:544"
+            },
+            {
+              "key": "address",
+              "label": "Address",
+              "type": "textarea",
+              "required": true,
+              "validation": {
+                "message": "Eye witness address is required"
+              },
+              "sourceRef": "src/pages/claims/MotorClaim.tsx:545"
+            },
+            {
+              "key": "phone",
+              "label": "Phone Number",
+              "type": "phone",
+              "required": true,
+              "validation": {
+                "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+                "message": "createPhoneValidation() (required, >=10 digits, pattern)"
+              },
+              "sourceRef": "src/pages/claims/MotorClaim.tsx:546"
+            }
+          ],
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:523"
+        }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Declaration & Signature",
+      "fields": [
+        {
+          "key": "dataPrivacyText",
+          "label": "Data Privacy",
+          "type": "static",
+          "required": false,
+          "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:575"
+        },
+        {
+          "key": "agreeToDataPrivacy",
+          "label": "I agree to the data privacy terms",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree to data privacy"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:584"
+        },
+        {
+          "key": "declarationTrue",
+          "label": "I/We declare that the statements above are true",
+          "type": "checkbox",
+          "required": true,
+          "defaultValue": false,
+          "validation": {
+            "message": "You must agree that statements are true"
+          },
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:615"
+        },
+        {
+          "key": "signature",
+          "label": "Full Name (Digital Signature)",
+          "type": "signature",
+          "required": true,
+          "validation": {
+            "message": "Signature is required"
+          },
+          "helpText": "Plain text input (typed full name), not a drawn signature.",
+          "sourceRef": "src/pages/claims/MotorClaim.tsx:637"
+        }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": [
+      "I agree to the data privacy terms",
+      "I/We declare that the statements above are true"
+    ]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Flow: MultiStepForm validates per step (stepFieldMappings) and the full yup schema on Submit -> onFinalSubmit uploads selected files (POST /api/public/upload, path 'motor-claims/<ts>-<name>', stored as gs://<bucket>/motor-claims/<uuid>/<ts>_<name>) and merges URLs under keys policeReport / thirdPartyDamagePhotos -> summary dialog ('Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.') -> confirmSubmit. If not signed in, a guest identity dialog asks name+email (or sign in); backend creates the account and emails a set-password link. POST /api/submit-form with formType 'Motor Claim' -> collection motor-claims; backend adds ticketId, formType, timestamp, createdAt (en-GB date string), submittedAt, submittedBy (lowercased email: signed-in account email takes priority over form email), userUid, submittedByUid, status:'pending', claim lifecycle block, idempotencyKeyHash. Customer confirmation email '<formType> Submission Confirmation - Ticket #<id>'; staff email to motorclaimunit@nem-insurance.com + claims staff assigned to motor-claims (fallback role 'claims'). Success modal: 'Motor Claim Submitted Successfully!' / 'Your entry is successful with a copy sent to your email address. Our claim team will contact you shortly through your email or phone number.' Draft autosaved via useFormDraft('motorClaim') and cleared on success. No PDF on submit; admins can download a PDF from FormViewer (DynamicPDFGenerator using formMappings 'motor-claims', omitting files and the Declaration & Signature section)."
+  },
+  "sourceFiles": [
+    "src/pages/claims/MotorClaim.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/DatePicker.tsx",
+    "src/components/common/FileUpload.tsx",
+    "src/config/filePolicy.ts",
+    "src/components/common/MultiStepForm.tsx",
+    "src/hooks/useEnhancedFormSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "src/services/fileService.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/App.tsx",
+    "src/pages/admin/AdminMotorClaimsTable.tsx",
+    "src/pages/admin/AdminUnifiedTable.tsx",
+    "src/pages/admin/AdminClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts"
+  ],
+  "discrepancies": [
+    "File upload helper text says 'up to 5MB' but FileUpload is given no maxSize, so the shared policy limit of 10 MB applies (src/config/filePolicy.ts MAX_FILE_SIZE_MB=10).",
+    "Police report notice says it 'is required for accidents involving bodily injury or death' but nothing enforces it; policeReport is always optional.",
+    "Files are held in component state (uploadedFiles), not the form; if the user picks a police report / third-party photo and then switches policeReported / otherVehicleInvolved to 'no', the hidden file is still uploaded and saved.",
+    "Files are uploaded in onFinalSubmit BEFORE the summary dialog; cancelling at the summary leaves orphaned uploads in Storage.",
+    "Hidden conditional values (e.g. policeStationDetails, other-vehicle fields typed before switching to 'no') are not cleared and are submitted to Firestore.",
+    "FormTextarea shows a 'N/2500' counter but maxLength is destructured and never passed to <Textarea>, so no length limit is enforced (policeStationDetails, incidentDescription, otherDriverAddress, otherVehicleInjuryDamage, witness address).",
+    "incidentDate uses createFromDateValidation, so its errors read 'Start date is required' / 'Start date cannot be in the future' rather than mentioning the incident date.",
+    "No cross-field check that periodOfCoverTo >= periodOfCoverFrom, nor that incidentDate falls within the cover period.",
+    "Client sends status:'processing' but backend overwrites it with status:'pending' (submissionData spreads formData before status). Admin views default missing status to 'processing'.",
+    "Customer confirmation email goes to the signed-in account's email (req.user.email) in preference to the email typed in the form.",
+    "Admin mapping (src/config/formMappings.ts 'motor-claims') lists damageDescription and inspectionLocation ('Damage Details' section) which the form never collects; they always show as N/A in FormViewer/PDF.",
+    "Admin mapping labels differ from form labels (e.g. 'Insured (Surname)' vs 'Insured (Surname first)', 'Vehicle Registration Number' vs 'Registration Number', 'Trailer Attached' vs 'Was trailer attached?'). Mapping orders Policy Details before Insured Details unlike the form.",
+    "AdminUnifiedTable hides agreeToDataPrivacy, declarationTrue and signature columns and all file fields; PDF omits the whole Declaration & Signature section and file fields (listed only as attachment names).",
+    "Legacy /admin/claims/motor route uses AdminClaimsTable which ignores its formType prop, lists all claim collections, and reads claimant from nameOfInsured/insuredName/companyName - none of which Motor stores (shows N/A).",
+    "Ticket prefix: runtime ids use server.js FORM_TYPE_PREFIXES via generateTicketId -> 'MOT-xxxxxxxx'; customerFormPolicy CLAIM_FORM_CONFIGS declares ticketPrefix 'MTR' which is never used for ticket generation (verified: generateTicketIdSync -> getFormTypePrefix only reads FORM_TYPE_PREFIXES, which spreads CUSTOMER_FORM_CONFIGS (KYC/CDD only), not claim configs).",
+    "Single-file FileUpload for 'Third Party Vehicle Damage Photos' (plural label) - only one file can be attached.",
+    "Title shown on page is 'Motor Insurance Claim'; formType/admin title is 'Motor Claim'."
+  ]
+}

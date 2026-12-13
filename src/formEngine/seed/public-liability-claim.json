@@ -1,0 +1,663 @@
+{
+  "formId": "public-liability-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "public-liability-claim",
+    "title": "Public Liability Claim Form",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/public-liability",
+    "collection": "public-liability-claims",
+    "storageFolder": "public-liability-claims/",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured",
+        "title": "Policy & Insured Information",
+        "description": "Sub-headings: 'Policy Information', 'Insured Information'",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Policy number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:446"
+          },
+          {
+            "key": "coverageFromDate",
+            "label": "Period of Cover - From",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:449"
+          },
+          {
+            "key": "coverageToDate",
+            "label": "Period of Cover - To",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "End date is required / Enter a valid end date"
+            },
+            "helpText": "No To >= From check",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:450"
+          },
+          {
+            "key": "companyName",
+            "label": "Company Name (if applicable)",
+            "type": "text",
+            "required": false,
+            "defaultValue": "",
+            "helpText": "Backend caps formData.companyName at 200 chars",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:459"
+          },
+          {
+            "key": "address",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Address is required"
+            },
+            "helpText": "Counter '{n}/2500' shown but no maxLength applied",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:460"
+          },
+          {
+            "key": "phone",
+            "label": "Phone",
+            "type": "phone",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "minLength": 10,
+              "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)",
+              "minDigits": 10
+            },
+            "helpText": "type=tel keypress filter [\\d+-()\\s]",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:463"
+          },
+          {
+            "key": "email",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "message": "Email is required / Please enter a valid email address"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:464"
+          }
+        ]
+      },
+      {
+        "id": "incident",
+        "title": "Incident Details",
+        "fields": [
+          {
+            "key": "accidentDate",
+            "label": "Date of Accident",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Start date is required / Start date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:479"
+          },
+          {
+            "key": "accidentTime",
+            "label": "Time of Accident",
+            "type": "time",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Accident time is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:480"
+          },
+          {
+            "key": "accidentPlace",
+            "label": "Place where accident occurred",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Place of accident is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:483"
+          },
+          {
+            "key": "accidentDetails",
+            "label": "Full details of how accident occurred",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Accident details are required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:484"
+          },
+          {
+            "key": "witnesses",
+            "label": "Names & addresses of all witnesses",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "defaultValue": [
+              {
+                "name": "",
+                "address": "",
+                "isEmployee": "independent"
+              }
+            ],
+            "helpText": "Starts with one row; 'Add Witness' appends { name:'', address:'', isEmployee:'independent' }; delete button only shown when more than one row, so at least one witness (with name and address) is effectively required. The schema itself has no min. No max. Row heading 'Witness {n}'. No asterisk on the group label.",
+            "children": [
+              {
+                "key": "name",
+                "label": "Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "message": "Witness name is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:515"
+              },
+              {
+                "key": "isEmployee",
+                "label": "Is employee or independent?",
+                "type": "select",
+                "required": true,
+                "defaultValue": "independent",
+                "placeholder": "Select status",
+                "options": [
+                  {
+                    "value": "employee",
+                    "label": "Employee"
+                  },
+                  {
+                    "value": "independent",
+                    "label": "Independent"
+                  }
+                ],
+                "validation": {
+                  "message": "Please specify if witness is employee or independent"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:516-519"
+              },
+              {
+                "key": "address",
+                "label": "Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "message": "Witness address is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:520"
+              }
+            ],
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:48-52,486-524"
+          },
+          {
+            "key": "employeeActivity",
+            "label": "What Work were you or your employees engaged to do?",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Employee activity details are required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:526"
+          },
+          {
+            "key": "responsiblePersonName",
+            "label": "Name of person who caused accident",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Responsible person name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:529"
+          },
+          {
+            "key": "responsiblePersonAddress",
+            "label": "Address of person who caused accident",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Responsible person address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:530"
+          },
+          {
+            "key": "responsibleEmployer",
+            "label": "Name/address of that person's employer (if other than insured)",
+            "type": "textarea",
+            "required": false,
+            "defaultValue": "",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:533"
+          }
+        ]
+      },
+      {
+        "id": "claims-admin",
+        "title": "Claims & Administration",
+        "description": "Sub-headings: 'Police & Other Insurance', 'PARTICULARS/INFORMATION OF POSSIBLE CLAIMANT'",
+        "fields": [
+          {
+            "key": "policeInvolved",
+            "label": "Were particulars taken by police?",
+            "type": "select",
+            "required": true,
+            "defaultValue": "no",
+            "placeholder": "Select",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if police were involved"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:548-551"
+          },
+          {
+            "key": "policeStation",
+            "label": "Police Station",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "policeInvolved",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "policeInvolved",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "validation": {
+              "message": "Police station is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:555"
+          },
+          {
+            "key": "officerNumber",
+            "label": "Officer Number",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "policeInvolved",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "policeInvolved",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "validation": {
+              "message": "Officer number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:556"
+          },
+          {
+            "key": "otherInsurance",
+            "label": "Do you hold other policies covering this accident?",
+            "type": "select",
+            "required": true,
+            "defaultValue": "no",
+            "placeholder": "Select",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if you have other insurance"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:560-563"
+          },
+          {
+            "key": "otherInsuranceDetails",
+            "label": "Other Policy details",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "otherInsurance",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "otherInsurance",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "validation": {
+              "message": "Other insurance details are required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:565-567"
+          },
+          {
+            "key": "claimantName",
+            "label": "Name",
+            "type": "text",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Claimant name is required"
+            },
+            "helpText": "Under 'PARTICULARS/INFORMATION OF POSSIBLE CLAIMANT'",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:575"
+          },
+          {
+            "key": "claimantAddress",
+            "label": "Address",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Claimant address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:576"
+          },
+          {
+            "key": "injuryNature",
+            "label": "Nature of injury or damage",
+            "type": "textarea",
+            "required": true,
+            "defaultValue": "",
+            "validation": {
+              "message": "Nature of injury is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:577"
+          },
+          {
+            "key": "claimNoticeReceived",
+            "label": "Have you received claim notice?",
+            "type": "select",
+            "required": true,
+            "defaultValue": "no",
+            "placeholder": "Select",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "no",
+                "label": "No"
+              }
+            ],
+            "validation": {
+              "message": "Please specify if claim notice was received"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:579-582"
+          },
+          {
+            "key": "noticeFrom",
+            "label": "From whom",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "validation": {
+              "message": "Notice from is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:587"
+          },
+          {
+            "key": "noticeWhen",
+            "label": "When",
+            "type": "date",
+            "required": true,
+            "showWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "maxDate": "today",
+              "message": "Notice when is required (when 'yes') / 'noticeWhen is invalid' (when 'no') / Start date cannot be in the future"
+            },
+            "helpText": "Intended to be required only when claimNoticeReceived = 'yes', but the schema is createFromDateValidation().when(...notRequired()) and the base 'from-date-valid' test returns false for an empty value, so it is ALWAYS required (verified locally with yup 1.6.1: { claimNoticeReceived: 'no' } -> error 'noticeWhen is invalid'). The field is hidden when 'no'. See discrepancies.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:87-91,588"
+          },
+          {
+            "key": "noticeForm",
+            "label": "In what form",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "showWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "defaultValue": "",
+            "validation": {
+              "message": "Notice form is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:590"
+          },
+          {
+            "key": "noticeDocument",
+            "label": "Notice Document (if written)",
+            "type": "file",
+            "required": false,
+            "showWhen": {
+              "field": "claimNoticeReceived",
+              "op": "eq",
+              "value": "yes"
+            },
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".png"
+              ],
+              "maxSizeMB": 10
+            },
+            "helpText": "Optional; held in component state and uploaded on 'Submit Claim' via POST /api/public/upload; stored as gs:// URL under key noticeDocument",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:591-596"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration & Signature",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:611-618"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:620-640"
+          },
+          {
+            "key": "declarationText",
+            "label": "Declaration",
+            "type": "static",
+            "required": false,
+            "helpText": "See declaration.text",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:642-649"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I agree that statements are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must confirm the declaration is true"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:651-671"
+          },
+          {
+            "key": "signature",
+            "label": "Signature of policyholder (digital signature)",
+            "type": "signature",
+            "required": true,
+            "defaultValue": "",
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:673"
+          },
+          {
+            "key": "(display only) date",
+            "label": "Date",
+            "type": "static",
+            "required": false,
+            "helpText": "Disabled input with today's date (UTC ISO yyyy-mm-dd). Not stored.",
+            "verification": null,
+            "sourceRef": "src/pages/claims/PublicLiabilityClaimForm.tsx:675-678"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I agree that statements are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "MultiStepForm submit button text 'Submit Public Liability Claim' -> full yup handleSubmit -> onFinalSubmit opens 'Claim Review' dialog ('Please Ensure all Information is correct before submitting', CompleteFormReview of watch() values) -> 'Submit Claim' -> handleSubmit(watchedValues) with RAW values -> uploads noticeDocument (if selected) via /api/public/upload -> adds status='processing', formType='Public Liability Claim' -> useAuthRequiredSubmit.handleSubmitWithAuth (guest identity dialog if signed out) -> POST /api/submit-form -> Firestore 'public-liability-claims' (ticket prefix 'PBL', policyRisk 'Public Liability', GEN_ACCIDENT unit). Server adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status='pending', claim lifecycle block, idempotencyKeyHash. Confirmation email to account email; staff email to unit + assigned staff. No PDF at submit. Draft key 'publicLiability'. Success modal title 'Public Liability Claim Submitted!' (loading text 'Your public liability claim is being processed and submitted...')."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "public-liability-claim/phone: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/PublicLiabilityClaimForm.tsx",
+      "src/App.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/FileUpload.tsx",
+      "src/services/fileService.ts",
+      "src/hooks/useAuthRequiredSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/AdminPublicLiabilityClaimsTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "BLOCKER: noticeWhen is always required. Schema line 87 builds it from createFromDateValidation() (which has .required() plus a test returning false on empty) and only calls .notRequired() in the 'otherwise' branch; notRequired() does not remove the custom test. With claimNoticeReceived = 'no' (the DEFAULT) the field is hidden but validation fails with 'noticeWhen is invalid', so the final Submit is blocked unless the user had previously chosen 'yes' and picked a date. Verified by running the equivalent yup schema locally.",
+      "stepFieldMappings is mis-indexed: it has 6 entries (0-5) for 4 steps. 'Next' on step 1 (Policy & Insured) checks only policyNumber/coverage dates (not address/phone/email); 'Next' on step 2 (Incident Details) checks address/phone/email from step 1 instead of incident fields; 'Next' on step 3 (Claims & Administration) checks the incident fields from step 2 instead of its own police/claimant fields. Police/claimant fields are only checked at the final Submit.",
+      "Witnesses: group label has no asterisk and the schema has no min, but the form starts with one witness row whose name/address are required and the last row cannot be deleted, so at least one witness is effectively mandatory.",
+      "Submitted values are RAW watch() values (dates as Date -> ISO UTC strings), not yup-cast values.",
+      "noticeDocument (uploaded file) is not in formMappings['public-liability-claims'], so admins cannot see or download it in FormViewer, the admin table or the PDF.",
+      "No signatureDate saved; the 'Date' shown on the declaration step is display-only.",
+      "FormTextarea shows a '{n}/2500' counter but no maxLength is applied.",
+      "Stale values: hidden policeStation/officerNumber/otherInsuranceDetails/noticeFrom/noticeForm/noticeDocument are not cleared when the Yes/No answer changes back and are still submitted.",
+      "Admin table (AdminUnifiedTable) date-formats keys containing 'from'/'when'/'to': 'noticeFrom' (a person's name) is rendered as 'N/A'. 'witnesses' shown as a formatted array column.",
+      "formMappings labels differ from form labels: e.g. 'Coverage From Date' vs 'Period of Cover - From', 'Police Involved' vs 'Were particulars taken by police?', 'Notice Form' vs 'In what form', 'Employee Activity' vs 'What Work were you or your employees engaged to do?'. formMappings System Information types swapped (submittedBy 'date', createdAt 'text'). Viewer has no conditionals, so empty police/notice fields always show as N/A.",
+      "Unused local FormDatePicker (popover calendar) is defined but the page uses the shared DatePicker.",
+      "Client sends status='processing'; backend stores 'pending'.",
+      "Page shows a post-auth loading overlay twice (two overlays rendered when showPostAuthLoading is true, lines 689-699 and 766-780)."
+    ]
+  }
+}

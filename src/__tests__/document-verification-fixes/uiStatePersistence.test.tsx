@@ -17,7 +17,8 @@ describe('Document Verification UI State Persistence', () => {
     dateOfIncorporationRegistration: new Date('2020-01-15')
   };
 
-  const mockVerificationResult: VerificationResult = {
+  // Fixture predates the current VerificationResult shape (extractedData); cast at the boundary.
+  const mockVerificationResult = {
     success: true,
     isMatch: true,
     confidence: 95,
@@ -27,7 +28,7 @@ describe('Document Verification UI State Persistence', () => {
       incorporationDate: '2020-01-15'
     },
     mismatches: []
-  };
+  } as unknown as VerificationResult;
 
   const mockFile = new File(['test content'], 'test-cac.pdf', { type: 'application/pdf' });
 

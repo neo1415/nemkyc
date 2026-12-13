@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KYC mobile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="phone" style="width: 390px; height: 1650px; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <div class="mtop"><a class="icon-btn" href="#" aria-label="Back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><div class="grow col" style="gap: 2px"><b class="small">Individual KYC</b><span class="xs muted">Step 1 of 5 · Confirm who you are</span></div><button class="btn btn-ghost btn-sm" type="button">Save</button></div>
+  <div class="progress" style="border-radius: 0; height: 4px"><span style="width: 20%; border-radius: 0"></span></div>
+  <div class="mbody" style="gap: 18px">
+    <h1 style="font-size: 24px">Start with your NIN</h1>
+    <p class="small muted">We'll fill in your name, date of birth, gender and phone from NIMC.</p>
+    <div class="field"><label class="label" for="n">NIN</label><span class="hint">11 digits · dial *346#</span><input class="input mono" id="n" value="1234 567 8901" inputmode="numeric" style="font-size: 18px"></div>
+    <div class="row small" style="color: #1d5fa8"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6"/></svg>Checking with NIMC…</div>
+    <div class="skeleton" style="height: 48px"></div>
+    <div class="skeleton" style="height: 48px"></div>
+    <hr class="divider">
+    <span class="xs muted strong">AFTER THE CHECK</span>
+    <div class="alert alert-ok" style="padding: 12px"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="small"><b>Verified.</b> We filled 4 fields.</span></div>
+    <div class="card card-pad-sm col" style="gap: 10px; background: #fffaeb; border-color: #ecd98f">
+      <span class="xs" style="color: #5e4800; font-weight: 600">FROM NIMC</span>
+      <div class="row between small"><span class="muted">Name</span><b>Adaeze Chioma Okafor</b></div>
+      <div class="row between small"><span class="muted">Date of birth</span><b>12 Jul 1991</b></div>
+      <div class="row between small"><span class="muted">Gender</span><b>Female</b></div>
+      <div class="row between small"><span class="muted">Mobile</span><b>0803 412 5567</b></div>
+      <button class="link-btn" type="button" style="align-self: flex-start; font-size: 13px">Something's wrong?</button>
+    </div>
+    <div class="field"><label class="label" for="t">Title</label><select class="select" id="t"><option>Mrs</option></select></div>
+    <div class="field"><label class="label" for="m">Mother's maiden name</label><input class="input" id="m"></div>
+    <div class="field"><label class="label" for="e">Email</label><input class="input" id="e" type="email" value="adaeze.okafor@gmail.com"></div>
+    <div class="why"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>NAICOM requires insurers to confirm who their customers are. Your NIN is stored encrypted and only compliance staff can see it.</span></div>
+  </div>
+  <div class="sticky-foot" style="position: static"><button class="btn btn-primary btn-lg btn-block" type="button">Continue</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1650}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

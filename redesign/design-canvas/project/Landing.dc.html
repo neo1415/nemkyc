@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing page</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Main">
+    <a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a>
+    <div class="row" style="gap: 28px; margin-left: 24px">
+      <a class="n" href="FormHub.dc.html">Make a claim</a><a class="n" href="FormHub.dc.html">Verify identity</a><a class="n" href="CustClaim.dc.html">Track a claim</a><a class="n" href="CustSupport.dc.html">Help</a>
+    </div>
+    <div class="grow"></div>
+    <a class="btn btn-secondary btn-sm" href="SignIn.dc.html">Sign in</a>
+  </nav>
+
+  <header style="background: #9e3234; background-image: radial-gradient(ellipse at 85% 10%, #b4474a 0%, rgba(158,50,52,0) 55%); color: #fff">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 72px 40px 96px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px; align-items: center">
+      <div style="grid-column: span 7; display: flex; flex-direction: column; gap: 22px">
+        <span class="badge plain" style="background: rgba(255,210,63,.18); color: #ffd23f; align-self: flex-start">NEM Insurance Plc · licensed by NAICOM (RIC 047)</span>
+        <h1 style="color: #ffd23f; font-size: 56px; line-height: 1.05">File a claim or update your details in minutes.</h1>
+        <p style="font-size: 19px; color: #f6e2e2; max-width: 560px">No account needed to start. Your progress saves as you go, and you can track every claim from your phone.</p>
+        <div class="row wrap" style="gap: 12px"><a class="btn btn-gold btn-lg" href="ClaimStart.dc.html">Make a claim</a><a class="btn btn-lg" style="background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.3)" href="FormHub.dc.html">Verify my identity</a></div>
+        <a href="CustClaim.dc.html" style="color: #ffe7a0; font-weight: 600">Already filed? Track your claim with its reference →</a>
+      </div>
+      <div style="grid-column: span 5">
+        <div class="card" style="padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(61,16,18,.35)">
+          <div class="row between"><span class="strong">Motor claim</span><span class="badge b-info">In review</span></div>
+          <span class="mono muted">NEM-MOT-2026-004812</span>
+          <div class="tl" style="padding-top: 6px">
+            <div class="tl-i done"><span class="tl-d"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span><div><b class="small">Received</b><br><span class="xs muted">Mon 14 Mar, 10:42</span></div></div>
+            <div class="tl-i cur"><span class="tl-d"></span><div><b class="small">Assessor visit booked</b><br><span class="xs muted">Thu 17 Mar · Ikeja</span></div></div>
+            <div class="tl-i"><span class="tl-d"></span><div><b class="small muted">Decision</b><br><span class="xs muted">Usually within 10 working days</span></div></div>
+          </div>
+          <span class="xs muted">Example of what you'll see after you submit.</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1200px; margin: -48px auto 0; padding: 0 40px 72px; display: flex; flex-direction: column; gap: 72px">
+    <section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <a class="card card-pad col" style="gap: 10px; text-decoration: none; color: #1d1516" href="ClaimStart.dc.html"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><path d="M5 17h14M3 13l2-6h14l2 6v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg><h3>Make a claim</h3><span class="small muted">Motor, fire, burglary, travel, farm and 21 more</span></a>
+      <a class="card card-pad col" style="gap: 10px; text-decoration: none; color: #1d1516" href="KycNin.dc.html"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2M14 10h4M14 13h3"/></svg><h3>Verify identity</h3><span class="small muted">KYC, CDD and NFIU for individuals and companies</span></a>
+      <a class="card card-pad col" style="gap: 10px; text-decoration: none; color: #1d1516" href="CustClaim.dc.html"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Track a claim</h3><span class="small muted">Enter your reference and the code we email you</span></a>
+      <a class="card card-pad col" style="gap: 10px; text-decoration: none; color: #1d1516" href="ClaimMobileE.dc.html"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg><h3>Finish a saved form</h3><span class="small muted">Use the link we sent when you saved</span></a>
+    </section>
+
+    <section class="col" style="gap: 20px">
+      <div class="row between" style="align-items: flex-end"><div class="col" style="gap: 6px"><span class="eyebrow">Most used</span><h2>Common claims</h2></div><a href="FormHub.dc.html" class="strong">See all 26 claim types →</a></div>
+      <div class="row wrap" style="gap: 10px">
+        <a class="filter" href="ClaimStart.dc.html">Motor</a><a class="filter" href="#">Fire &amp; special perils</a><a class="filter" href="#">Burglary</a><a class="filter" href="#">Goods in transit</a><a class="filter" href="#">Smart Traveller</a><a class="filter" href="#">NEM Home Protection</a><a class="filter" href="#">Group personal accident</a><a class="filter" href="#">Livestock</a><a class="filter" href="#">Money</a>
+      </div>
+    </section>
+
+    <section style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+      <div class="col" style="gap: 10px"><span class="anno" style="background: #9e3234">1</span><h3>Tell us what happened</h3><p class="muted">Short steps, one topic at a time. Questions that don't apply to you stay hidden.</p></div>
+      <div class="col" style="gap: 10px"><span class="anno" style="background: #9e3234">2</span><h3>Add photos and documents</h3><p class="muted">Take photos on your phone. Missing something? Send it later from your claim page.</p></div>
+      <div class="col" style="gap: 10px"><span class="anno" style="background: #9e3234">3</span><h3>Follow it to a decision</h3><p class="muted">Email and SMS at every step, with who has your claim and what happens next.</p></div>
+    </section>
+
+    <section class="card" style="padding: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+      <div class="col" style="gap: 8px"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #1b7a4b"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><h4>Your data, protected</h4><p class="small muted">NIN and BVN are checked with NIMC and NIBSS, stored encrypted, and visible only to the team handling your case. Read the <a href="#">privacy notice</a>.</p></div>
+      <div class="col" style="gap: 8px"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #1b7a4b"><path d="M5 3h4l2 5-3 2a11 11 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg><h4>Prefer to talk?</h4><p class="small muted">Claims line +234 811 793 5563 · Underwriting +234 807 728 4631 · Mon–Fri 8am–5pm.</p></div>
+      <div class="col" style="gap: 8px"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #1b7a4b"><path d="M4 5h16v11H8l-4 4z"/></svg><h4>Stuck on a form?</h4><p class="small muted"><a href="CustSupport.dc.html">Raise a ticket</a> from any page — we reply by email, and you'll see the reply on the same page.</p></div>
+    </section>
+  </main>
+
+  <footer style="background: #3d1012; color: #ead9d9">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 48px 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px" class="small">
+      <div class="col" style="gap: 10px"><div class="logo" style="color: #fff"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Insurance</div><span>199 Ikorodu Road, Obanikoro, Lagos</span></div>
+      <div class="col" style="gap: 8px"><b style="color: #fff">Forms</b><a href="#" style="color: #ead9d9">Claims</a><a href="#" style="color: #ead9d9">Verify identity</a><a href="#" style="color: #ead9d9">Track a claim</a></div>
+      <div class="col" style="gap: 8px"><b style="color: #fff">Help</b><a href="#" style="color: #ead9d9">Contact us</a><a href="#" style="color: #ead9d9">nemsupport@nem-insurance.com</a><a href="#" style="color: #ead9d9">Raise a ticket</a></div>
+      <div class="col" style="gap: 8px"><b style="color: #fff">Legal</b><a href="#" style="color: #ead9d9">Privacy notice</a><a href="#" style="color: #ead9d9">Terms</a><span>Authorised and regulated by NAICOM, RIC 047</span></div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2350}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

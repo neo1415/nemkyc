@@ -67,9 +67,9 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
 
   // Get status icon
   const getStatusIcon = () => {
-    if (isVerified) return <CheckIcon sx={{ color: 'white' }} />;
-    if (isFailed) return <ErrorIcon sx={{ color: 'white' }} />;
-    return <InfoIcon sx={{ color: 'white' }} />;
+    if (isVerified) return <CheckIcon sx={{ color: '#067647' }} />;
+    if (isFailed) return <ErrorIcon sx={{ color: '#b42318' }} />;
+    return <InfoIcon sx={{ color: '#5b5150' }} />;
   };
 
   return (
@@ -82,11 +82,11 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
         sx: { maxHeight: '90vh' }
       }}
     >
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
+      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
         {getStatusIcon()}
         <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h6" sx={{ color: 'white' }}>Verification Details</Typography>
-          <Typography variant="caption" sx={{ color: 'rgba(255, 255, 255, 0.7)' }}>
+          <Typography variant="h6" component="span" sx={{ display: 'block' }}>Verification details</Typography>
+          <Typography variant="caption" color="text.secondary">
             Entry ID: {entry.id}
           </Typography>
         </Box>
@@ -278,9 +278,8 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">NIN</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {typeof entry.nin === 'string' 
-                      ? `${entry.nin.substring(0, 4)}****${entry.nin.substring(entry.nin.length - 3)}`
-                      : '******* (encrypted)'}
+                    {/* The API sends these already masked (last four digits only). */}
+                    {typeof entry.nin === 'string' ? entry.nin : '*******'}
                   </Typography>
                 </Box>
               )}
@@ -288,9 +287,8 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">BVN</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {typeof entry.bvn === 'string' 
-                      ? `${entry.bvn.substring(0, 4)}****${entry.bvn.substring(entry.bvn.length - 3)}`
-                      : '******* (encrypted)'}
+                    {/* The API sends these already masked (last four digits only). */}
+                    {typeof entry.bvn === 'string' ? entry.bvn : '*******'}
                   </Typography>
                 </Box>
               )}
@@ -298,7 +296,7 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
                 <Box>
                   <Typography variant="caption" color="textSecondary">CAC</Typography>
                   <Typography variant="body2" fontWeight="medium" sx={{ fontFamily: 'monospace' }}>
-                    {entry.cac}
+                    {typeof entry.cac === 'string' ? entry.cac : '*******'}
                   </Typography>
                 </Box>
               )}
@@ -335,11 +333,6 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
             onClick={() => {
               onRetry(entry);
               onClose();
-            }}
-            sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
-              color: 'white'
             }}
           >
             Retry Verification

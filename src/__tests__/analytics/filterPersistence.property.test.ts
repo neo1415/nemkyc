@@ -30,8 +30,8 @@ describe('Feature: api-analytics-dashboard, Property 12: Filter Persistence Roun
       fc.property(
         fc.record({
           dateRange: fc.record({
-            start: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
-            end: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+            start: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+            end: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
           }),
           provider: fc.constantFrom('all', 'datapro', 'verifydata'),
           status: fc.constantFrom('all', 'success', 'failure'),
@@ -74,8 +74,8 @@ describe('Feature: api-analytics-dashboard, Property 12: Filter Persistence Roun
   it('date objects are preserved through serialization', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
-        fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
         (start, end) => {
           // Skip if dates are invalid
           if (isNaN(start.getTime()) || isNaN(end.getTime())) {
@@ -146,8 +146,8 @@ describe('Feature: api-analytics-dashboard, Property 12: Filter Persistence Roun
         fc.array(
           fc.record({
             dateRange: fc.record({
-              start: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
-              end: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+              start: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+              end: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
             }),
             provider: fc.constantFrom('all', 'datapro', 'verifydata'),
             status: fc.constantFrom('all', 'success', 'failure'),

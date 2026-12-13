@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { toMillisSafe } from '../../utils/toDateSafe';
 import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
@@ -10,46 +11,41 @@ import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { auditService } from '../../services/auditService';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
-
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+import { cellText } from '../../utils/cellText';
+import { canOpen } from '../../config/staffAccess';
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 const AdminCorporateNFIUTable: React.FC = () => {
-  const { user, isAdmin } = useAuth();
+  const { user } = useAuth();
+  const allowed = canOpen(user?.role, 'kycCdd');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [nfiuForms, setNfiuForms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
   useEffect(() => {
-    if (!user || !isAdmin()) {
+    if (!user || !allowed) {
       navigate('/unauthorized');
       return;
     }
     fetchNFIUForms();
-  }, [user, isAdmin, navigate]);
+  }, [user, allowed, navigate]);
 
   const fetchNFIUForms = async () => {
     try {
+      setLoadError(false);
       // Query both collections to get all Corporate NFIU forms (old and new)
       const nfiuCollectionQuery = query(collection(db, 'corporate-nfiu-form'), orderBy('submittedAt', 'desc'));
       const nfiuSnapshot = await getDocs(nfiuCollectionQuery);
       
-      // Query formSubmissions collection for old Corporate NFIU forms
-      const formSubmissionsQuery = query(collection(db, 'formSubmissions'), orderBy('submittedAt', 'desc'));
-      const formSubmissionsSnapshot = await getDocs(formSubmissionsQuery);
+      // Older Corporate NFIU forms sit in formSubmissions, which only admins may read (audit L-13:
+      // the query used to fail the whole page for compliance staff).
+      const formSubmissionsDocs = canOpen(user?.role, 'legacySubmissions')
+        ? (await getDocs(query(collection(db, 'formSubmissions'), orderBy('submittedAt', 'desc')))).docs
+        : [];
       
       // Process corporate-nfiu-form collection
       const nfiuForms = nfiuSnapshot.docs.map((doc) => {
@@ -65,7 +61,20 @@ const AdminCorporateNFIUTable: React.FC = () => {
       });
       
       // Process formSubmissions collection - filter for Corporate NFIU forms only
-      const oldNfiuForms = formSubmissionsSnapshot.docs
+      // Filter on the stored formType before it is replaced with 'NFIU' below; filtering after the
+      // replacement dropped records saved as "Corporate NFIU".
+      const isCorporateNfiu = (data: any) => {
+        const formType = String(data.formType || '').toLowerCase();
+        const formVariant = String(data.formVariant || '').toLowerCase();
+        return (
+          (formType.includes('corporate') && formType.includes('nfiu')) ||
+          (formVariant === 'corporate' && formType.includes('nfiu')) ||
+          // Corporate-specific fields as a fallback
+          Boolean(data.incorporationNumber && data.insured && !data.firstName)
+        );
+      };
+      const oldNfiuForms = formSubmissionsDocs
+        .filter((doc) => isCorporateNfiu(doc.data()))
         .map((doc) => {
           const data = doc.data();
           return {
@@ -76,28 +85,17 @@ const AdminCorporateNFIUTable: React.FC = () => {
             formType: 'NFIU',
             _sourceCollection: 'formSubmissions', // Track source collection for routing
           };
-        })
-        .filter((form: any) => {
-          // Filter for Corporate NFIU forms based on formType field or presence of corporate-specific fields
-          const formType = form.formType?.toLowerCase() || '';
-          const formVariant = form.formVariant?.toLowerCase() || '';
-          return (
-            (formType.includes('corporate') && formType.includes('nfiu')) ||
-            (formVariant === 'corporate' && formType.includes('nfiu')) ||
-            // Check for corporate-specific fields as fallback
-            (form.incorporationNumber && form.insured && !form.firstName)
-          );
         });
-      
+
       // Combine both arrays and sort by submittedAt
       const allForms = [...nfiuForms, ...oldNfiuForms].sort((a, b) => {
-        const dateA = a.submittedAt instanceof Date ? a.submittedAt : new Date(a.submittedAt || 0);
-        const dateB = b.submittedAt instanceof Date ? b.submittedAt : new Date(b.submittedAt || 0);
-        return dateB.getTime() - dateA.getTime();
+        // Day-first strings ("10/12/2026") from older submissions sort by their real day.
+        return toMillisSafe(b.submittedAt) - toMillisSafe(a.submittedAt);
       });
 
       setNfiuForms(allForms.map(form => maskSensitiveRecord(form)));
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching Corporate NFIU forms:', error);
       toast({
         title: 'Error',
@@ -154,41 +152,10 @@ const AdminCorporateNFIUTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getValue = (form: any, field: string): string => {
-    const value = form[field];
-    if (value === null || value === undefined || value === '') {
-      return 'N/A';
-    }
-    return String(value);
+    return cellText(form[field]);
   };
 
   const getDirectorValue = (form: any, directorIndex: number, field: string): string => {
@@ -362,6 +329,13 @@ const AdminCorporateNFIUTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params: any) => formatDate(params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // Company Information - in exact form order
     {
@@ -808,65 +782,60 @@ const AdminCorporateNFIUTable: React.FC = () => {
     }
   ];
 
-  if (!user || !isAdmin()) {
+  if (!user || !allowed) {
     return null;
   }
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-              Corporate NFIU Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-        </div>
-        
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={nfiuForms}
-            columns={columns}
-            loading={loading}
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 500 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-            }}
-            checkboxSelection
-            disableRowSelectionOnClick
-          />
-        </div>
-
-        <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete this Corporate NFIU form? This action cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
-            <Button onClick={handleDelete} color="error">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+    <StaffTablePage
+      title="Corporate NFIU"
+      count={nfiuForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchNFIUForms}
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={nfiuForms.length === 0} />}
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid
+          rows={nfiuForms}
+          columns={columns}
+          loading={loading}
+          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+          showToolbar
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              quickFilterProps: { debounceMs: 500 },
+              // The page has its own Export CSV button.
+              csvOptions: { disableToolbarButton: true },
+              printOptions: { disableToolbarButton: true },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+          }}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog({ open: false, id: null })}>
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this Corporate NFIU form? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialog({ open: false, id: null })}>Cancel</Button>
+          <Button onClick={handleDelete} color="error">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

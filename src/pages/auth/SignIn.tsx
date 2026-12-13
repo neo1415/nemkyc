@@ -5,15 +5,11 @@ import { getFormPageUrl, hasPendingSubmission } from '../../hooks/useAuthRequire
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { PasswordInput } from '../../components/common/PasswordInput';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/card';
 import { Label } from '../../components/ui/label';
-import { Alert, AlertDescription } from '../../components/ui/alert';
-import { LogIn, Mail, Loader2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Loader2 } from 'lucide-react';
 import { isAdminRole, rolesMatch } from '../../utils/roleNormalization';
-import MFAModal from '../../components/auth/MFAModal';
 import EmailVerificationModal from '../../components/auth/EmailVerificationModal';
-import logoImage from '../../assets/NEMs-Logo.jpg';
+import AuthLayout, { AuthError, GoogleMark } from '../../components/auth/AuthLayout';
 
 function resolvePostAuthRedirect(redirectParam: string | null): string | null {
   if (!redirectParam || redirectParam === 'dashboard') {
@@ -207,9 +203,9 @@ const SignIn: React.FC = () => {
     const submissionErr = sessionStorage.getItem('submissionError');
     const message = submissionErr || authErr;
     if (message) {
+      // Shown once, in the form (not also as a toast).
       setError(message);
       setLoginError(true);
-      toast.error(message);
       sessionStorage.removeItem('authError');
       sessionStorage.removeItem('submissionError');
     }
@@ -263,12 +259,9 @@ const SignIn: React.FC = () => {
       console.error('Sign in error:', err);
       const friendlyError = getErrorMessage(err);
       console.log('Friendly error message:', friendlyError);
+      // Shown once, in the form. It used to be shown three times: here, as a toast, and again
+      // from sessionStorage when the page was remounted by the auth loading state.
       setError(friendlyError);
-      // Persist error so it survives redirects
-      sessionStorage.setItem('authError', friendlyError);
-      
-      // Show toast notification as well for better visibility
-      toast.error(friendlyError);
     }
   };
 
@@ -294,129 +287,88 @@ const SignIn: React.FC = () => {
       console.error('Google sign in error:', err);
       const friendlyError = getErrorMessage(err);
       setError(friendlyError);
-      // Persist error so it survives redirects
-      sessionStorage.setItem('authError', friendlyError);
-      
-      // Show toast notification as well
-      toast.error(friendlyError);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <img 
-              src={logoImage} 
-              alt="NEM Insurance" 
-              className="w-12 h-12 object-contain rounded"
-            />
+    <AuthLayout
+      title="Sign in"
+      description="Use the email and password you signed up with."
+      footer={
+        <p>
+          New to NEM Forms?{' '}
+          <Link to="/auth/signup" className="font-semibold text-primary hover:underline">
+            Create an account
+          </Link>
+        </p>
+      }
+    >
+      {error && <AuthError>{error}</AuthError>}
+
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <div className="space-y-2">
+          <Label htmlFor="email" className="text-[15px] font-medium">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (error) setError(''); // Clear error when user starts typing
+            }}
+            required
+            disabled={loading}
+            aria-invalid={Boolean(error) || undefined}
+            className="h-12 text-base"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-baseline justify-between gap-4">
+            <Label htmlFor="password" className="text-[15px] font-medium">Password</Label>
+            <Link to="/auth/reset-password" className="text-sm font-semibold text-primary hover:underline">
+              Forgot password?
+            </Link>
           </div>
-          <CardTitle className="text-2xl font-bold text-center">Sign In</CardTitle>
-          <CardDescription className="text-center">
-            Enter your credentials to access your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {error && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription className="text-sm">{error}</AlertDescription>
-            </Alert>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              if (error) setError(''); // Clear error when user starts typing
+            }}
+            required
+            disabled={loading}
+            aria-invalid={Boolean(error) || undefined}
+            className="h-12 text-base"
+          />
+        </div>
+
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
+          {loading ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+              Signing in…
+            </>
+          ) : (
+            'Sign in'
           )}
-          
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="Enter your email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (error) setError(''); // Clear error when user starts typing
-                }}
-                required
-                disabled={loading}
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <PasswordInput
-                id="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(''); // Clear error when user starts typing
-                }}
-                required
-                disabled={loading}
-              />
-            </div>
+        </Button>
+      </form>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <LogIn className="mr-2 h-4 w-4" />
-                  Sign In
-                </>
-              )}
-            </Button>
-          </form>
+      <div className="my-6 flex items-center gap-3 text-sm text-[#8a7d7a]">
+        <span className="h-px flex-1 bg-[#ece3df]" />
+        or
+        <span className="h-px flex-1 bg-[#ece3df]" />
+      </div>
 
-          <div className="mt-4">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-              </div>
-            </div>
-
-            <Button
-              variant="outline"
-              onClick={handleGoogleSignIn}
-              disabled={loading}
-              className="w-full mt-4"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <Mail className="mr-2 h-4 w-4" />
-                  Sign in with Google
-                </>
-              )}
-            </Button>
-          </div>
-
-          <div className="mt-4 text-center text-sm space-y-2">
-            <div>
-              Don't have an account?{' '}
-              <Link to="/auth/signup" className="text-red-900 hover:underline font-medium">
-                Sign up
-              </Link>
-            </div>
-            <div>
-              <Link to="/auth/reset-password" className="text-red-900 hover:underline font-medium">
-                Forgot password?
-              </Link>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <Button variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={loading} className="w-full">
+        <GoogleMark />
+        Continue with Google
+      </Button>
 
       {/* Email Verification Modal */}
       <EmailVerificationModal
@@ -426,17 +378,7 @@ const SignIn: React.FC = () => {
         onResendVerification={sendVerificationEmail}
         onCheckVerification={checkEmailVerification}
       />
-
-      {/* MFA Modal */}
-      <MFAModal
-        isOpen={mfaRequired || mfaEnrollmentRequired}
-        onClose={() => {}}
-        type={mfaEnrollmentRequired ? 'enrollment' : 'verification'}
-        onSuccess={() => {
-          setShouldRedirect(true);
-        }}
-      />
-    </div>
+    </AuthLayout>
   );
 };
 

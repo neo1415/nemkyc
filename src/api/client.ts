@@ -65,9 +65,9 @@ export async function apiRequest<T = any>(
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       // Build headers
-      const headers: HeadersInit = {
+      const headers: Record<string, string> = {
         'Content-Type': 'application/json',
-        ...fetchOptions.headers,
+        ...(fetchOptions.headers as Record<string, string> | undefined),
       };
 
       // Add CSRF token if not skipped

@@ -1,8 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
-import MFAEnrollment from './MFAEnrollment';
-import MFAVerification from './MFAVerification';
 import { hasAnyRole, normalizeRole } from '../../utils/roleNormalization';
 
 interface RoleProtectedRouteProps {
@@ -11,7 +9,7 @@ interface RoleProtectedRouteProps {
 }
 
 const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({ children, allowedRoles }) => {
-  const { user, loading, mfaRequired, mfaEnrollmentRequired } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center">Loading...</div>;
@@ -43,16 +41,6 @@ const RoleProtectedRoute: React.FC<RoleProtectedRouteProps> = ({ children, allow
   }
 
   console.log('✅ RoleProtectedRoute: Access granted for role:', normalizedUserRole);
-
-  // Show MFA enrollment if required for sensitive roles
-  if (mfaEnrollmentRequired) {
-    return <MFAEnrollment />;
-  }
-
-  // Show MFA verification if required for sensitive roles
-  if (mfaRequired) {
-    return <MFAVerification />;
-  }
 
   return <>{children}</>;
 };

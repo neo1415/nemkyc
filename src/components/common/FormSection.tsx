@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 
 interface FormSectionProps {
   title: string;
@@ -9,6 +8,10 @@ interface FormSectionProps {
   icon?: React.ReactNode;
 }
 
+/**
+ * A titled group of questions inside a form step. The step already sits on a white card
+ * (MultiStepForm), so groups are divided by a thin line rather than drawn as cards of their own.
+ */
 const FormSection: React.FC<FormSectionProps> = ({
   title,
   description,
@@ -16,20 +19,24 @@ const FormSection: React.FC<FormSectionProps> = ({
   icon
 }) => {
   return (
-    <Card className="mb-6">
-      <CardHeader>
-        <CardTitle className="flex items-center space-x-2">
-          {icon}
+    <section className="mt-6 border-t border-[#ece3df] pt-6 first:mt-0 first:border-t-0 first:pt-0">
+      <div className="mb-4">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-[#1f1a1a]">
+          {icon && (
+            <span className="inline-flex shrink-0 text-[#5b5150] [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
+              {icon}
+            </span>
+          )}
           <span>{title}</span>
-        </CardTitle>
+        </h3>
         {description && (
-          <p className="text-sm text-gray-600">{description}</p>
+          <p className="mt-1 text-sm text-[#5b5150]">{description}</p>
         )}
-      </CardHeader>
-      <CardContent className="space-y-4">
+      </div>
+      <div className="space-y-4">
         {children}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };
 

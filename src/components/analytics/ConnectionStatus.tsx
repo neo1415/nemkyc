@@ -30,23 +30,20 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
     };
   }, []);
 
+  // A quiet pill: green dot when connected, red when not. The words carry the meaning, not only the colour.
   return (
-    <div className={cn('flex items-center gap-2', className)}>
-      {connected ? (
-        <>
-          <Wifi className="h-4 w-4 text-green-600" />
-          {showLabel && (
-            <span className="text-sm text-green-600">Connected</span>
-          )}
-        </>
-      ) : (
-        <>
-          <WifiOff className="h-4 w-4 text-red-600" />
-          {showLabel && (
-            <span className="text-sm text-red-600">Disconnected</span>
-          )}
-        </>
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label={showLabel ? undefined : connected ? 'Connected' : 'Disconnected'}
+      className={cn(
+        'inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium',
+        connected ? 'bg-[#ecfdf3] text-[#067647]' : 'bg-[#fef3f2] text-[#b42318]',
+        className,
       )}
+    >
+      {connected ? <Wifi className="h-4 w-4" aria-hidden /> : <WifiOff className="h-4 w-4" aria-hidden />}
+      {showLabel && <span>{connected ? 'Connected' : 'Disconnected'}</span>}
     </div>
   );
 };

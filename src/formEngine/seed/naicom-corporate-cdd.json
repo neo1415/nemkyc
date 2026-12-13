@@ -1,0 +1,869 @@
+{
+  "formId": "naicom-corporate-cdd",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "naicom-corporate-cdd",
+    "title": "NAICOM Corporate CDD",
+    "category": "cdd",
+    "audience": "corporate",
+    "route": "/cdd/naicom-corporate",
+    "collection": "corporate-kyc",
+    "storageFolder": "naicom-corporate-cdd",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "company",
+        "title": "Company Details",
+        "description": "Card header 'NAICOM Corporate CDD' / 'National Insurance Commission Corporate Customer Due Diligence'. Reached from /cdd after 'Yes, I am NAICOM approved'. Near-copy of Corporate CDD with different limits (see discrepancies).",
+        "fields": [
+          {
+            "key": "companyName",
+            "label": "Company Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100,
+              "message": "Company name is required / at least 2 / max 100"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.companyName",
+            "helpText": "Submit check: similarity < 0.5 = mismatch (blocked), < 0.8 = warning. Also the expected name on the NAICOM licence check.",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:583-587"
+          },
+          {
+            "key": "registeredCompanyAddress",
+            "label": "Registered Company Address",
+            "type": "address",
+            "required": true,
+            "validation": {
+              "minLength": 10,
+              "maxLength": 200,
+              "message": "Registered address is required / Address must be at least 10 characters / Address cannot exceed 200 characters"
+            },
+            "verification": "cac",
+            "helpText": "Submit check: address similarity < 0.3 = warning only.",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:589-594"
+          },
+          {
+            "key": "incorporationNumber",
+            "label": "Incorporation Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 6,
+              "maxLength": 20,
+              "message": "Incorporation number is required / at least 6 / max 20"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:597-602"
+          },
+          {
+            "key": "incorporationState",
+            "label": "Incorporation State",
+            "type": "state",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 50,
+              "message": "Incorporation state is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:603-608"
+          },
+          {
+            "key": "dateOfIncorporationRegistration",
+            "label": "Date of Incorporation/Registration",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Date of incorporation is required / Date cannot be in the future"
+            },
+            "verification": "cac",
+            "autofillFrom": "cac.registrationDate",
+            "helpText": "Submit check: different calendar day = mismatch (blocked).",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:611-615"
+          },
+          {
+            "key": "cacNumber",
+            "label": "CAC Number",
+            "type": "cac",
+            "required": true,
+            "validation": {
+              "pattern": "^[A-Za-z0-9]+$",
+              "message": "CAC number is required / CAC number must contain only letters and numbers"
+            },
+            "verification": "cac",
+            "helpText": "VerifiedIdentifierField (formType 'NAICOM Corporate CDD'): blur-triggered lookup; signed-in autofill; guests' blur lookup is refused; binding check at final submit.",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:617"
+          },
+          {
+            "key": "natureOfBusiness",
+            "label": "Nature of Business",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "minLength": 5,
+              "maxLength": 500,
+              "message": "Nature of business is required / must be at least 5 characters / cannot exceed 500 characters"
+            },
+            "verification": null,
+            "autofillFrom": "cac.typeOfEntity",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:619-624"
+          },
+          {
+            "key": "companyLegalForm",
+            "label": "Company Type",
+            "type": "select",
+            "required": true,
+            "placeholder": "Choose Company Type",
+            "options": [
+              {
+                "value": "Sole Proprietor",
+                "label": "Sole Proprietor"
+              },
+              {
+                "value": "Unlimited Liability Company",
+                "label": "Unlimited Liability Company"
+              },
+              {
+                "value": "Limited Liability Company",
+                "label": "Limited Liability Company"
+              },
+              {
+                "value": "Public Limited Company",
+                "label": "Public Limited Company"
+              },
+              {
+                "value": "Joint Venture",
+                "label": "Joint Venture"
+              },
+              {
+                "value": "Other",
+                "label": "Other"
+              }
+            ],
+            "otherSpecifyField": "companyLegalFormOther",
+            "validation": {
+              "message": "Company type is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:626-632"
+          },
+          {
+            "key": "companyLegalFormOther",
+            "label": "Please specify other company type",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "Other"
+            },
+            "showWhen": {
+              "field": "companyLegalForm",
+              "op": "eq",
+              "value": "Other"
+            },
+            "validation": {
+              "maxLength": 50,
+              "message": "Please specify other company type"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:634-641"
+          },
+          {
+            "key": "emailAddress",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "maxLength": 100,
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:644-650"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "maxLength": 100,
+              "message": "Website is required / Please enter a valid website URL (input type=url; yup .url() needs a scheme)"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:651-657"
+          },
+          {
+            "key": "taxIdentificationNumber",
+            "label": "Tax Identification Number",
+            "type": "tin",
+            "required": true,
+            "validation": {
+              "minLength": 6,
+              "maxLength": 20,
+              "message": "Tax ID is required / Tax ID must be at least 6 characters / Tax ID cannot exceed 20 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:661-666"
+          },
+          {
+            "key": "telephoneNumber",
+            "label": "Telephone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "minLength": 10,
+              "maxLength": 15,
+              "message": "Telephone number is required / Invalid phone number format / Phone number must be at least 10 digits / cannot exceed 15 characters",
+              "minDigits": 10
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:667-672"
+          }
+        ]
+      },
+      {
+        "id": "directors",
+        "title": "Director Info",
+        "description": "Heading 'Directors' + 'Add Director'; cards 'Director N' with 'Remove' when more than one.",
+        "fields": [
+          {
+            "key": "directors",
+            "label": "Director",
+            "type": "repeater",
+            "required": true,
+            "minItems": 1,
+            "validation": {
+              "min": 1,
+              "message": "At least one director is required"
+            },
+            "verification": null,
+            "helpText": "No maximum. Director NINs are format-checked only.",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:196-289,700-905",
+            "children": [
+              {
+                "key": "firstName",
+                "label": "First Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:738-742"
+              },
+              {
+                "key": "middleName",
+                "label": "Middle Name",
+                "type": "text",
+                "required": false,
+                "validation": {
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:744-747"
+              },
+              {
+                "key": "lastName",
+                "label": "Last Name",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:749-752"
+              },
+              {
+                "key": "dob",
+                "label": "Date of Birth",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "message": "Date of birth is required / Must be at least 18 years old"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:758-761"
+              },
+              {
+                "key": "placeOfBirth",
+                "label": "Place of Birth",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:763-767"
+              },
+              {
+                "key": "nationality",
+                "label": "Nationality",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select Nationality",
+                "options": [
+                  {
+                    "value": "Nigerian",
+                    "label": "Nigerian"
+                  },
+                  {
+                    "value": "Ghanaian",
+                    "label": "Ghanaian"
+                  },
+                  {
+                    "value": "American",
+                    "label": "American"
+                  },
+                  {
+                    "value": "British",
+                    "label": "British"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "validation": {
+                  "message": "Nationality is required"
+                },
+                "verification": null,
+                "helpText": "No 'please specify' field for Other.",
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:772-777"
+              },
+              {
+                "key": "country",
+                "label": "Country",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select Country",
+                "options": [
+                  {
+                    "value": "Nigeria",
+                    "label": "Nigeria"
+                  },
+                  {
+                    "value": "Ghana",
+                    "label": "Ghana"
+                  },
+                  {
+                    "value": "United States",
+                    "label": "United States"
+                  },
+                  {
+                    "value": "United Kingdom",
+                    "label": "United Kingdom"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "validation": {
+                  "message": "Country is required"
+                },
+                "verification": null,
+                "helpText": "No 'please specify' field for Other.",
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:778-783"
+              },
+              {
+                "key": "occupation",
+                "label": "Occupation",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 50
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:787-791"
+              },
+              {
+                "key": "email",
+                "label": "Email",
+                "type": "email",
+                "required": true,
+                "validation": {
+                  "message": "Email is required / Please enter a valid email"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:793-799"
+              },
+              {
+                "key": "phoneNumber",
+                "label": "Phone Number",
+                "type": "phone",
+                "required": true,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]+$",
+                  "minLength": 10,
+                  "maxLength": 15,
+                  "message": "Phone number is required / Invalid phone number format / at least 10 digits / max 15",
+                  "minDigits": 10
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:803-808"
+              },
+              {
+                "key": "BVNNumber",
+                "label": "BVN",
+                "type": "bvn",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:809-814"
+              },
+              {
+                "key": "NINNumber",
+                "label": "NIN (National Identification Number)",
+                "type": "nin",
+                "required": true,
+                "validation": {
+                  "pattern": "^\\d+$",
+                  "minLength": 11,
+                  "maxLength": 11
+                },
+                "verification": null,
+                "helpText": "Format check only.",
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:818-823"
+              },
+              {
+                "key": "employersName",
+                "label": "Employers Name",
+                "type": "text",
+                "required": false,
+                "validation": {
+                  "maxLength": 100
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:824-828"
+              },
+              {
+                "key": "employersPhoneNumber",
+                "label": "Employers Phone Number",
+                "type": "phone",
+                "required": false,
+                "validation": {
+                  "pattern": "^[\\d\\s+\\-()]*$",
+                  "maxLength": 15
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:832-836"
+              },
+              {
+                "key": "residentialAddress",
+                "label": "Residential Address",
+                "type": "textarea",
+                "required": true,
+                "validation": {
+                  "minLength": 10,
+                  "maxLength": 200,
+                  "message": "Residential address is required / at least 10 / Address cannot exceed 200 characters"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:839-844"
+              },
+              {
+                "key": "taxIdNumber",
+                "label": "Tax ID Number",
+                "type": "tin",
+                "required": false,
+                "validation": {
+                  "maxLength": 20
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:846-850"
+              },
+              {
+                "key": "idType",
+                "label": "ID Type",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select ID Type",
+                "options": [
+                  {
+                    "value": "National ID",
+                    "label": "National ID"
+                  },
+                  {
+                    "value": "International Passport",
+                    "label": "International Passport"
+                  },
+                  {
+                    "value": "Driver's License",
+                    "label": "Driver's License"
+                  },
+                  {
+                    "value": "Voter's Card",
+                    "label": "Voter's Card"
+                  }
+                ],
+                "validation": {
+                  "message": "ID type is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:853-858"
+              },
+              {
+                "key": "idNumber",
+                "label": "Identification Number",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 6,
+                  "maxLength": 30,
+                  "message": "ID number must be at least 6 characters / cannot exceed 30 characters"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:859-864"
+              },
+              {
+                "key": "issuingBody",
+                "label": "Issuing Body",
+                "type": "text",
+                "required": true,
+                "validation": {
+                  "minLength": 2,
+                  "maxLength": 100
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:867-871"
+              },
+              {
+                "key": "issuedDate",
+                "label": "Issued Date",
+                "type": "date",
+                "required": true,
+                "validation": {
+                  "maxDate": "today"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:875-878"
+              },
+              {
+                "key": "expiryDate",
+                "label": "Expiry Date",
+                "type": "date",
+                "required": false,
+                "validation": {
+                  "minDate": "tomorrow"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:880-883"
+              },
+              {
+                "key": "sourceOfIncome",
+                "label": "Source of Income",
+                "type": "select",
+                "required": true,
+                "placeholder": "Select Source of Income",
+                "options": [
+                  {
+                    "value": "Employment",
+                    "label": "Employment"
+                  },
+                  {
+                    "value": "Business",
+                    "label": "Business"
+                  },
+                  {
+                    "value": "Investment",
+                    "label": "Investment"
+                  },
+                  {
+                    "value": "Pension",
+                    "label": "Pension"
+                  },
+                  {
+                    "value": "Other",
+                    "label": "Other"
+                  }
+                ],
+                "otherSpecifyField": "sourceOfIncomeOther",
+                "validation": {
+                  "message": "Source of income is required"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:886-891"
+              },
+              {
+                "key": "sourceOfIncomeOther",
+                "label": "Please specify other income source",
+                "type": "text",
+                "required": false,
+                "requiredWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "showWhen": {
+                  "field": "directors[].sourceOfIncome",
+                  "op": "eq",
+                  "value": "Other"
+                },
+                "verification": null,
+                "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:893-899"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "banking",
+        "title": "Banking Details",
+        "description": "Local Account Details and Foreign Account Details (Optional).",
+        "fields": [
+          {
+            "key": "bankName",
+            "label": "Bank Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:912-916"
+          },
+          {
+            "key": "accountNumber",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 10,
+              "maxLength": 10,
+              "message": "Account number must be exactly 10 digits"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:918-922"
+          },
+          {
+            "key": "bankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "minLength": 2,
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:927-931"
+          },
+          {
+            "key": "accountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:934-937"
+          },
+          {
+            "key": "bankName2",
+            "label": "Bank Name",
+            "type": "text",
+            "required": false,
+            "validation": {
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:944-947"
+          },
+          {
+            "key": "accountNumber2",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": false,
+            "validation": {
+              "pattern": "^[\\d\\s]*$",
+              "maxLength": 30,
+              "message": "Account number must contain only numbers and spaces"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:949-952"
+          },
+          {
+            "key": "bankBranch2",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": false,
+            "validation": {
+              "maxLength": 100
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:957-960"
+          },
+          {
+            "key": "accountOpeningDate2",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "maxDate": "today"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:962-965"
+          }
+        ]
+      },
+      {
+        "id": "documents",
+        "title": "Document Upload",
+        "fields": [
+          {
+            "key": "cac",
+            "label": "Upload CAC Certificate",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "CAC Certificate upload is required"
+            },
+            "verification": null,
+            "helpText": "Document AI vs companyName/rcNumber/registrationDate/address. Submit gate ('CAC certificate').",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:976-985"
+          },
+          {
+            "key": "identification",
+            "label": "Means of Identification for Director 1",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Identification document upload is required"
+            },
+            "verification": null,
+            "helpText": "Compared with director 1 names. Submit gate ('Director 1 identification').",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:987-996"
+          },
+          {
+            "key": "cacForm",
+            "label": "NAICOM License Certificate",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "NAICOM License Certificate upload is required"
+            },
+            "verification": null,
+            "helpText": "documentType 'naicom' vs companyName. Submit gate ('NAICOM licence certificate'). Stored under key 'cacForm'.",
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:998-1007"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:1028-1046"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as signature",
+            "validation": {
+              "maxLength": 100,
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/NaicomCorporateCDD.tsx:1048-1054"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration and Privacy Statement\nI hereby declare that:\n1. The information provided in this form is true, complete, and accurate to the best of my knowledge.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.\n4. I understand that providing false information may result in the rejection of this application or cancellation of any insurance policy issued.\n5. I consent to NEM Insurance verifying the information provided through relevant authorities and databases.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms and declaration and confirm that all information provided is true and accurate to the best of my knowledge"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Button 'Submit CDD Form'. Same pipeline as Corporate CDD: Dates to ISO (null/undefined dropped), files to naicom-corporate-cdd/<uuid>/<ts>_<name> under cac / identification / cacForm, document gate (3 documents), review dialog, guest dialog, CAC check ALWAYS on cacNumber. POST /api/submit-form formType 'NAICOM Corporate CDD' -> collection corporate-kyc (shared with Corporate CDD), ticket prefix NCC, status 'pending'. Confirmation + compliance emails. Success modal 'NAICOM Corporate CDD Submitted Successfully!' / 'Your NAICOM Corporate CDD form has been submitted successfully and is now being processed.' Draft key formDraft_naicomCorporateCDD."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "naicom-corporate-cdd/telephoneNumber: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10.",
+    "naicom-corporate-cdd/directors[].phoneNumber: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/cdd/NaicomCorporateCDD.tsx",
+      "src/components/common/VerifiedIdentifierField.tsx",
+      "src/components/common/VerifiedDocumentUpload.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/pages/admin/CorporateCDDTable.tsx",
+      "src/pages/admin/CorporateCDDViewer.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "NO MISMATCH MODAL: VerificationMismatchModal not rendered; a submit-time CAC mismatch silently aborts the submission with no message.",
+      "Shares collection 'corporate-kyc' with Corporate CDD and sets no marker field: FormViewer distinguishes NAICOM records only via data.naicomField or typeOfEntity==='naicom', which this form never writes, so admin views treat NAICOM submissions as plain corporate (the 'naicom-corporate-cdd' formMappings entry is unreachable). Only formType ('NAICOM Corporate CDD') and ticket prefix NCC tell them apart.",
+      "Director tax ID key is 'taxIdNumber' here but 'taxIDNumber' in Corporate CDD - same collection, different key; CorporateCDDViewer reads both, but CorporateCDDTable columns director1TaxID/director2TaxID read only 'taxIDNumber', so NAICOM directors' tax IDs show 'N/A' in the table.",
+      "NAICOM licence upload is stored under the misleading key 'cacForm' (CorporateCDDViewer looks for cacForm/naicomLicense/naicomLicenseCertificate).",
+      "Different validation from Corporate CDD for the same fields: address max 200 (vs 500), natureOfBusiness min 5 (vs 10), tax ID required min 6 (vs optional digits/dashes), telephone min 10, director phone min 10, director placeOfBirth/occupation max 50, idNumber min 6 max 30, foreign account digits+spaces (vs digits+dashes), signature no min/max in schema.",
+      "Director nationality/country are short fixed lists (Nigerian/Ghanaian/American/British/Other; Nigeria/Ghana/United States/United Kingdom/Other) with no 'specify' field; Corporate CDD uses free text.",
+      "Director income-source options differ from Corporate CDD (Employment/Business/Investment/Pension/Other vs Salary or Business Income/Investments or Dividends/Other).",
+      "Declaration text differs from all other KYC/CDD forms (5-point list, no Data Privacy paragraphs) yet the checkbox says 'I agree to the data privacy terms'.",
+      "Director NINs are not verified; BVNs never verified.",
+      "CorporateCDDTable shows directors 1-2 only and no document/NAICOM licence columns."
+    ]
+  }
+}

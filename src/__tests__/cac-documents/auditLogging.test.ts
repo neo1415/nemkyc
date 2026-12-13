@@ -82,7 +82,7 @@ describe('CAC Document Audit Logging', () => {
       await logDocumentUpload(uploadParams);
 
       expect(mockAddDoc).toHaveBeenCalledTimes(1);
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
 
       // Verify all required fields are present
       expect(logEntry).toMatchObject({
@@ -129,7 +129,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentUpload(uploadParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.ipAddress).toBe('unknown');
       expect(logEntry.userAgent).toBe('unknown');
     });
@@ -176,7 +176,7 @@ describe('CAC Document Audit Logging', () => {
       await logDocumentView(viewParams);
 
       expect(mockAddDoc).toHaveBeenCalledTimes(1);
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
 
       expect(logEntry).toMatchObject({
         eventType: 'cac_document_access',
@@ -235,7 +235,7 @@ describe('CAC Document Audit Logging', () => {
       await logDocumentDownload(downloadParams);
 
       expect(mockAddDoc).toHaveBeenCalledTimes(1);
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
 
       expect(logEntry).toMatchObject({
         eventType: 'cac_document_access',
@@ -296,7 +296,7 @@ describe('CAC Document Audit Logging', () => {
       await logAccessDenied(accessDeniedParams);
 
       expect(mockAddDoc).toHaveBeenCalledTimes(1);
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
 
       expect(logEntry).toMatchObject({
         eventType: 'cac_document_access',
@@ -333,7 +333,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logAccessDenied(accessDeniedParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.documentId).toBe('unknown');
       expect(logEntry.identityRecordId).toBe('unknown');
       expect(logEntry.result).toBe('failure');
@@ -380,7 +380,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentUpload(uploadParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.action).toBe(DocumentAction.UPLOAD);
       expect(Object.values(DocumentAction)).toContain(logEntry.action);
     });
@@ -401,7 +401,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentView(viewParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.userId).toBe('user-789');
       expect(logEntry.userId).toBeTruthy();
     });
@@ -422,7 +422,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentDownload(downloadParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.documentId).toBe('doc-123');
       expect(logEntry.documentId).toBeTruthy();
     });
@@ -445,7 +445,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentUpload(uploadParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.createdAt).toBeDefined();
     });
 
@@ -465,7 +465,7 @@ describe('CAC Document Audit Logging', () => {
 
       await logDocumentView(viewParams);
 
-      const logEntry = mockAddDoc.mock.calls[0][1];
+      const logEntry = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(logEntry.identityRecordId).toBe('identity-456');
       expect(logEntry.identityRecordId).toBeTruthy();
     });

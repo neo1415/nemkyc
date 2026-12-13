@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help and tickets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Account"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a>
+    <div class="row" style="gap: 24px; margin-left: 24px"><a class="n" href="CustDash.dc.html">Home</a><a class="n" href="CustClaim.dc.html">My claims</a><a class="n" href="#">My forms</a><a class="n" href="#" style="color: #9e3234; font-weight: 600">Help</a></div><div class="grow"></div><span class="avatar">AO</span></nav>
+  <main style="max-width: 1180px; margin: 0 auto; padding: 40px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px">
+    <section style="grid-column: span 7; display: flex; flex-direction: column; gap: 20px">
+      <h1>How can we help?</h1>
+      <div class="search" style="width: 100%; height: 52px; background: #fff; border: 1.5px solid #d6cbc9; font-size: 15px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search help, e.g. "where is my NIN"</div>
+      <div class="card" style="padding: 4px">
+        <a class="row between" href="#" style="padding: 14px 16px; text-decoration: none; color: #1d1516"><span>I can't find my policy number</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a><hr class="divider">
+        <a class="row between" href="#" style="padding: 14px 16px; text-decoration: none; color: #1d1516"><span>My NIN doesn't match</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a><hr class="divider">
+        <a class="row between" href="#" style="padding: 14px 16px; text-decoration: none; color: #1d1516"><span>How long does a claim take?</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      </div>
+      <div class="card card-pad col" style="gap: 16px">
+        <h2>Raise a ticket</h2>
+        <fieldset class="col" style="border: 0; padding: 0; margin: 0; gap: 8px"><legend class="label" style="margin-bottom: 8px">What's it about?</legend>
+          <div class="row wrap" style="gap: 8px"><span class="filter on">A claim</span><span class="filter">A form isn't working</span><span class="filter">Identity / NIN</span><span class="filter">My account</span><span class="filter">A complaint</span><span class="filter">Something else</span></div></fieldset>
+        <div class="field"><label class="label" for="cl">Which claim? <span class="opt">(optional)</span></label><select class="select" id="cl"><option>Motor · NEM-MOT-2026-004812</option></select></div>
+        <div class="field"><label class="label" for="ds">Tell us what's happening</label><textarea class="textarea" id="ds">I uploaded the estimate but the page still says "Waiting for you".</textarea></div>
+        <div class="row" style="gap: 8px"><button class="btn btn-secondary btn-sm" type="button">Attach a screenshot</button><span class="xs muted">We also attach the page you came from and your browser version, to help us fix it.</span></div>
+        <button class="btn btn-primary" type="button" style="align-self: flex-start">Send ticket</button>
+        <span class="xs muted">Sent state: "Ticket T-0193 received. We reply within 1 working day — by email and here." All super admins get an email alert; complaints follow NAICOM's complaints process.</span>
+      </div>
+    </section>
+    <aside style="grid-column: span 5; display: flex; flex-direction: column; gap: 16px">
+      <h2>My tickets</h2>
+      <div class="card card-pad-sm col" style="gap: 12px">
+        <div class="row between"><b>T-0193 · Estimate upload</b><span class="badge b-info">Replied</span></div>
+        <div style="background: #f3eeec; border-radius: 12px; padding: 12px" class="small"><b>NEM Support · Bisi</b> · yesterday<br>Thanks — we can see the estimate now. The status updates when Chinedu reviews it, usually same day.</div>
+        <div class="row" style="gap: 8px"><input class="input" aria-label="Reply" placeholder="Reply"><button class="btn btn-primary" type="button">Send</button></div>
+        <button class="link-btn" type="button" style="align-self: flex-start">Mark as solved</button>
+      </div>
+      <div class="card card-pad-sm row between"><span><b>T-0151 · Broker access</b><br><span class="xs muted">Solved 2 Feb</span></span><span class="badge b-ok">Solved</span></div>
+      <div class="card card-pad-sm col" style="gap: 8px"><b>Talk to someone</b><span class="small">Claims +234 811 793 5563<br>Underwriting +234 807 728 4631<br>nemsupport@nem-insurance.com</span></div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

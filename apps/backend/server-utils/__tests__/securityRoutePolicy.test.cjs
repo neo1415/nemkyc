@@ -52,35 +52,45 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('PATCH', '/api/users/:userId/role', { roles: ['super admin'] });
   assertPolicy('POST', '/api/forms/multiple', { roles: ['claims'] });
   assertPolicy('PUT', '/api/forms/:collection/:id/status', { roles: ['claims'] });
-  assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['claims'] });
-  assertPolicy('POST', '/api/pdf/download', { roles: ['claims'] });
+  assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['admin', 'super admin'] });
+  // Customers may log their own downloads; the handler checks ownership (pdfDownloadLog.test.cjs).
+  assertPolicy('POST', '/api/pdf/download');
   assertPolicy('POST', '/api/check-birthdays', { roles: ['super admin'] });
   assertPolicy('POST', '/api/test-birthday-email', { roles: ['super admin'] });
   assertPolicy('GET', '/api/auth/mfa-status/:uid');
+  assertPolicy('DELETE', '/api/users/:userId/mfa', { roles: ['super admin'] });
   assertPolicy('GET', '/api/forms/:collection/:id');
   assertPolicy('GET', '/api/forms/:collection/:id/documents/:field');
-  assertPolicy('POST', '/api/update-claim-status', { roles: ['claims'] });
   assertPolicy('POST', '/api/claims/:collection/:id/transition', { roles: ['claims'] });
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/accept');
   assertPolicy('POST', '/api/claims/:collection/:id/offer/:version/query');
   assertPolicy('POST', '/api/claims/:collection/:id/documents/:key');
 });
 
-test('guest submissions provision an account and never downgrade a credentialed request', () => {
+test('the old custom-token login and MFA routes are gone (audit S-04)', () => {
+  assert.equal(find('POST', '/api/login'), null);
+  assert.ok(!app._router.stack.some((l) => l.regexp && l.regexp.source.includes('verify-mfa')));
+});
+
+test('guest submissions never create an account, never answer 409, and never downgrade a credentialed request', () => {
   const route = find('POST', '/api/submit-form');
   assert.ok(route, 'POST /api/submit-form is registered');
   assert.ok(route.names.includes('requireAuthOrGuest'), route.names.join(', '));
   assert.ok(source.includes("if (!hasCredentials && guest && typeof guest === 'object')"));
-  assert.ok(source.includes("provisionError.code === 'ACCOUNT_EXISTS'"));
-  assert.ok(source.includes("password: crypto.randomBytes(32).toString('base64url')"));
-  assert.ok(!source.includes('temporaryPassword: guest'));
+  // Audit L-01: no account at submit, no registration wall, no "does this email have an account" oracle.
+  assert.ok(!source.includes('ACCOUNT_EXISTS'));
+  assert.ok(!source.includes('provisionGuestAccount'));
+  assert.ok(!find('POST', '/api/public/account-status'));
+  // The only createUser for a guest sits behind the emailed link (src/lib/guestSubmissions.cjs).
+  assert.ok(find('POST', '/api/public/guest-account'));
+  assert.ok(find('POST', '/api/public/guest-account/confirm'));
 });
 
 test('sessions are opaque ids, never the Firebase uid', () => {
   assert.ok(!source.includes("res.cookie('__session', uid"));
   assert.ok(!source.includes('sessionToken: uid'));
   assert.ok(source.includes("db.collection('sessions').doc(hashSessionId(sessionId))"));
-  assert.ok(source.includes('const uid = await resolveSessionUid(sessionToken);'));
+  assert.ok(source.includes('const session = await resolveSession(sessionToken);'));
   assert.ok(!source.includes("db.collection('userroles').doc(sessionToken)"));
   const logout = find('POST', '/api/logout');
   assert.ok(logout, 'POST /api/logout is registered');
@@ -89,7 +99,7 @@ test('sessions are opaque ids, never the Firebase uid', () => {
 test('rate limiters are registered before the routes they protect', () => {
   const stack = app._router.stack;
   const firstRoute = stack.findIndex((l) => l.route);
-  const wanted = ['api\\/login', 'api\\/exchange-token', 'api\\/register', '^\\/api\\/?(?=\\/|$)'];
+  const wanted = ['api\\/exchange-token', 'api\\/register', '^\\/api\\/?(?=\\/|$)'];
   const limiterLayers = stack
     .map((l, i) => ({ l, i }))
     .filter(({ l }) => !l.route && l.regexp && wanted.some((w) => l.regexp.source.includes(w)));
@@ -100,8 +110,13 @@ test('rate limiters are registered before the routes they protect', () => {
 });
 
 test('document downloads proxy only files referenced by an authorized submission', () => {
-  assert.ok(source.includes('resolveManagedStorageObject(submissionData[field], bucket.name)'));
-  assert.ok(source.includes('if (!staffRoles.has(req.user.role))'));
+  // The file comes from the authorized record only (Form CMS records keep answers under `answers`).
+  assert.ok(source.includes('let stored = submissionData[field] !== undefined ? submissionData[field] : (isCmsSubmissionCollection(collection) && submissionData.answers ? submissionData.answers[field] : undefined);'));
+  assert.ok(source.includes('return streamSubmissionObject(res, stored, staffAccess);'));
+  assert.ok(source.includes('resolveManagedStorageObject(storedValue, bucket.name)'));
+  assert.ok(source.includes('if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot))'));
+  assert.ok(source.includes('const staffAccess = staffCanAccessCollection(req.user, collection);'));
+  assert.ok(source.includes('if (!staffAccess) {'));
   assert.ok(source.includes("'Content-Disposition': `attachment; filename=\"${safeName}\"`"));
   assert.ok(source.includes("'Cache-Control': 'private, no-store, max-age=0'"));
 });
@@ -141,9 +156,15 @@ test('deprecated submission endpoints cannot write data', () => {
     'submit-cdd-partners', 'submit-claim-motor', 'submit-claim-fire',
     'submit-claim-burglary', 'submit-claim-all-risk',
   ];
+  const start = source.indexOf('for (const retiredPath of [');
+  const end = source.indexOf('app.post(retiredPath, rejectDeprecatedSubmissionRoute);', start);
+  assert.ok(start > -1 && end > start, 'retired routes are registered with the 410 handler only');
+  const retired = source.slice(start, end);
   for (const route of legacy) {
-    assert.ok(source.includes(`app.post('/${route}', rejectDeprecatedSubmissionRoute`), route);
+    assert.ok(retired.includes(`'/${route}'`), route);
   }
+  // The old handler that wrote submissions is gone, so nothing can be reattached to these paths.
+  assert.ok(!source.includes('handleFormSubmission'));
 });
 
 test('production CSRF configuration fails closed', () => {
@@ -151,8 +172,27 @@ test('production CSRF configuration fails closed', () => {
   assert.ok(!source.includes("'your-csrf-secret-key-change-in-production'"));
 });
 
-test('demo mode is never honoured in production', () => {
-  const demoReads = source.match(/const demoMode = process\.env\.NODE_ENV !== 'production' && req\.body\.demoMode === true;/g) || [];
-  assert.equal(demoReads.length, 3);
-  assert.ok(!/const \{[^}]*\bdemoMode\b[^}]*\} = req\.body/.test(source));
+test('no route lets a request skip the provider with a demoMode flag (only MOCK_IDENTITY_PROVIDERS, set by the operator, can)', () => {
+  assert.ok(!/req\.body\.demoMode|\{[^}]*\bdemoMode\b[^}]*\}\s*=\s*req\.body|demoMode\s*\?/.test(source), 'a request-body demoMode switch is back');
+});
+
+test('production CORS does not trust localhost origins (the session cookie is SameSite=None)', () => {
+  const { execFileSync } = require('node:child_process');
+  const corsPath = path.resolve(__dirname, '../../src/config/cors.cjs');
+  const list = (env) => JSON.parse(execFileSync(process.execPath, ['-e',
+    `process.stdout.write(JSON.stringify(require(${JSON.stringify(corsPath)}).allowedOrigins))`,
+  ], { env: { ...process.env, NODE_ENV: env, ADDITIONAL_ALLOWED_ORIGINS: '' } }).toString());
+  const production = list('production');
+  assert.ok(production.includes('https://nemforms.com'));
+  assert.equal(production.filter((o) => o.startsWith('http://localhost')).length, 0, production.join(', '));
+  assert.ok(list('development').includes('http://localhost:8080'));
+});
+
+test('the identity-link CAC upload checks file bytes and keeps the browser file name out of the storage path', () => {
+  const start = source.indexOf("app.post('/api/identity/verify/:token/upload-document'");
+  assert.ok(start >= 0);
+  const handler = source.slice(start, start + 6000);
+  assert.match(handler, /verifiedFileType\(file\.buffer, file\.mimetype\)/);
+  assert.match(handler, /\$\{documentId\}_\$\{safeName\}/);
+  assert.doesNotMatch(handler, /\$\{documentId\}_\$\{file\.originalname\}/);
 });

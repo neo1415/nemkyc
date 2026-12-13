@@ -7,7 +7,7 @@ const cors = require('cors');
 const crypto = require('crypto');
 const uuidv4 = crypto.randomUUID;
 require('dotenv').config();
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./server-utils/sharedRateLimit.cjs');
 const mongoSanitize = require('express-mongo-sanitize');
 const xss = require('xss-clean');
 const hpp = require('hpp');
@@ -31,6 +31,7 @@ const emailSuppression = require('./src/lib/emailSuppression.cjs');
 
 const {
   CUSTOMER_FORM_CONFIGS,
+  CLAIM_FORM_CONFIGS,
   getCustomerFormConfig,
   resolveClaimFormConfig,
   resolveClaimNotificationEmails,
@@ -137,7 +138,6 @@ const {
 // Import email templates
 const {
   generateWelcomeEmail,
-  generateSetPasswordEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail
@@ -169,6 +169,8 @@ const {
 const {
   initializeHealthMonitor,
   stopHealthMonitor,
+  performHealthCheck,
+  summariseHealth,
   getHealthStatus,
   getHealthHistory,
   calculateErrorRate,
@@ -177,49 +179,6 @@ const {
   acknowledgeAlert
 } = require('./server-utils/healthMonitor.cjs');
 
-// ========================================
-// IP-Based Rate Limiter for Verification Endpoints
-// ========================================
-// Create IP-based rate limiter instance (100 requests per minute, max queue size 50)
-const ipRateLimiter = new RateLimiter(100, 60000, 50);
-
-/**
- * IP-based rate limiting middleware
- * Backup defense against abuse even for authenticated users
- */
-async function ipBasedRateLimit(req, res, next) {
-  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
-  
-  try {
-    await ipRateLimiter.acquire();
-    next();
-  } catch (error) {
-    // Log rate limit violation
-    try {
-      await logAuditSecurityEvent({
-        eventType: 'rate_limit_exceeded',
-        severity: 'high',
-        description: `IP ${ip} exceeded rate limit for verification endpoints`,
-        userId: req.user?.uid || 'anonymous',
-        ipAddress: ip,
-        metadata: {
-          endpoint: req.path,
-          method: req.method,
-          userAgent: req.headers['user-agent'],
-          queueStatus: ipRateLimiter.getStatus()
-        }
-      });
-    } catch (logError) {
-      console.error('Failed to log rate limit violation:', logError);
-    }
-    
-    console.warn(`⚠️  IP rate limit exceeded for ${ip} on ${req.path}`);
-    res.status(429).json({
-      status: false,
-      message: 'Too many requests. Please try again later.'
-    });
-  }
-}
 
 // ========================================
 // EMAIL SECURITY HELPERS
@@ -342,107 +301,12 @@ const logger = {
 };
 
 // ============= VERIFICATION LOGGING HELPER =============
-
-/**
- * Helper function to consolidate verification logging
- * Eliminates duplicate audit log entries by combining API usage tracking and audit logging
- * 
- * @param {Object} db - Firestore database instance
- * @param {Object} params - Logging parameters
- * @param {string} params.provider - API provider ('datapro' or 'verifydata')
- * @param {string} params.verificationType - Type of verification ('NIN' or 'CAC')
- * @param {boolean} params.success - Whether verification succeeded
- * @param {string} params.listId - Identity list ID
- * @param {string} params.entryId - Entry ID being verified
- * @param {string} params.identityNumber - Identity number (will be masked)
- * @param {string} params.userId - User ID
- * @param {string} params.userEmail - User email
- * @param {string} params.userName - User name
- * @param {string} params.ipAddress - Client IP address
- * @param {string} params.errorCode - Error code if failed
- * @param {string} params.errorMessage - Error message if failed
- * @param {Object} params.metadata - Additional metadata
- * @returns {Promise<void>}
- */
-async function logVerificationComplete(db, params) {
-  const {
-    provider,
-    verificationType,
-    success,
-    listId,
-    entryId,
-    identityNumber,
-    userId,
-    userEmail,
-    userName,
-    userType = 'customer', // Default to customer
-    ipAddress,
-    errorCode,
-    errorMessage,
-    metadata = {}
-  } = params;
-
-  try {
-    // Import helper functions from apiUsageTracker
-    const { calculateCost, lookupBrokerInfo } = require('./server-utils/apiUsageTracker.cjs');
-    
-    // Calculate cost based on provider and success
-    const cost = calculateCost(provider, success);
-    
-    // Look up broker information from listId for API usage tracking only
-    const brokerInfo = await lookupBrokerInfo(db, listId);
-    
-    // Track API usage with broker context (for cost attribution)
-    if (provider === 'datapro') {
-      await trackDataproAPICall(db, {
-        nin: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
-        success,
-        errorCode: errorCode || null,
-        userId: brokerInfo.userId,
-        listId: listId || null,
-        entryId: entryId || null
-      });
-    } else if (provider === 'verifydata') {
-      await trackVerifydataAPICall(db, {
-        rcNumber: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
-        success,
-        errorCode: errorCode || null,
-        userId: brokerInfo.userId,
-        listId: listId || null,
-        entryId: entryId || null
-      });
-    }
-    
-    // Log verification attempt with CUSTOMER context (not broker)
-    await logVerificationAttempt({
-      verificationType,
-      identityNumber,
-      userId: userId, // Customer name/ID from params
-      userEmail: userEmail, // Customer email from params
-      userName: userName, // Customer name from params
-      userType: userType, // Customer or broker
-      ipAddress: ipAddress || 'unknown',
-      result: success ? 'success' : 'failure',
-      errorCode: errorCode || null,
-      errorMessage: errorMessage || null,
-      apiProvider: provider,
-      cost,
-      metadata: {
-        ...metadata,
-        listId,
-        entryId,
-        brokerUserId: brokerInfo.userId, // Track broker for reference
-        brokerEmail: brokerInfo.userEmail
-      }
-    });
-    
-    console.log(`📝 [AUDIT] Consolidated logging complete: ${provider} ${verificationType} - ${success ? 'SUCCESS' : 'FAILED'} - User: ${userName}`);
-    
-  } catch (error) {
-    console.error('[LogVerificationComplete] Error in consolidated logging:', error);
-    // Don't throw - logging failure shouldn't break the main flow
-  }
-}
+// One usage row (when the lookup reached the provider) plus one audit row per NIN/CAC lookup.
+const logVerificationComplete = require('./server-utils/verificationLogging.cjs').createLogVerificationComplete({
+  trackDataproAPICall,
+  trackVerifydataAPICall,
+  logVerificationAttempt,
+});
 
 // ============= TICKET ID GENERATOR =============
 /**
@@ -458,7 +322,16 @@ async function logVerificationComplete(db, params) {
  * Form type to prefix mapping
  * Requirements: 3.2 - Use specific prefixes for each form type
  */
+// Every form in the registry has its own prefix (audit L-11: 15 form types used to fall back to
+// GEN). The older claim names below keep the prefix staff already know; the registry fills the rest.
+const NFIU_TICKET_FORMS = [
+  { formType: 'Individual NFIU', collection: 'individual-nfiu-form', ticketPrefix: 'INF' },
+  { formType: 'Corporate NFIU', collection: 'corporate-nfiu-form', ticketPrefix: 'CNF' },
+];
+const TICKET_FORMS = [...CLAIM_FORM_CONFIGS, ...CUSTOMER_FORM_CONFIGS, ...NFIU_TICKET_FORMS];
 const FORM_TYPE_PREFIXES = {
+  ...Object.fromEntries(CLAIM_FORM_CONFIGS.map(config => [config.formType, config.ticketPrefix])),
+  ...Object.fromEntries(NFIU_TICKET_FORMS.map(config => [config.formType, config.ticketPrefix])),
   'Motor Claim': 'MOT',
   'Fire Special Perils Claim': 'FIR',
   'Fire & Special Perils Claim': 'FIR',
@@ -499,10 +372,8 @@ function getFormTypePrefix(formType) {
  * @returns {string} An 8-digit string (10000000 to 99999999)
  */
 function generateRandomNumber() {
-  const min = 10000000;
-  const max = 99999999;
-  const randomNumber = Math.floor(min + Math.random() * (max - min + 1));
-  return randomNumber.toString();
+  // crypto, not Math.random (audit L-11).
+  return crypto.randomInt(10000000, 100000000).toString();
 }
 
 /**
@@ -542,39 +413,24 @@ function generateTicketIdSync(formType) {
 }
 
 /**
- * Collection names to check for ticket ID uniqueness
+ * Collections that hold submitted forms, for the uniqueness check. The old list named collections
+ * that do not exist, so the check never found anything (audit L-11).
  */
-const COLLECTIONS_TO_CHECK = [
-  'claims-motor',
-  'claims-fire-special-perils',
-  'claims-burglary',
-  'claims-all-risk',
-  'claims-goods-in-transit',
-  'claims-money-insurance',
-  'claims-public-liability',
-  'claims-employers-liability',
-  'claims-group-personal-accident',
-  'claims-fidelity-guarantee',
-  'claims-rent-assurance',
-  'claims-contractors-plant-machinery',
-  'claims-combined-gpa-employers-liability',
-  'claims-professional-indemnity',
-  'kyc-individual',
-  'kyc-corporate',
-  'cdd-individual',
-  'cdd-corporate',
-  'cdd-brokers',
-  'cdd-agents',
-  'cdd-partners'
-];
+const COLLECTIONS_TO_CHECK = [...new Set(TICKET_FORMS.map(config => config.collection))];
+
+/** The collections a form type saves to; every known collection when the type is unknown. */
+function ticketCollectionsFor(formType) {
+  const own = TICKET_FORMS.filter(config => config.formType === formType).map(config => config.collection);
+  return own.length ? [...new Set(own)] : COLLECTIONS_TO_CHECK;
+}
 
 /**
  * Checks if a ticket ID already exists in Firestore (server-side)
  * @param {string} ticketId - The ticket ID to check
  * @returns {Promise<boolean>} True if the ticket ID exists, false otherwise
  */
-async function checkTicketIdExists(ticketId) {
-  for (const collectionName of COLLECTIONS_TO_CHECK) {
+async function checkTicketIdExists(ticketId, collections = COLLECTIONS_TO_CHECK) {
+  for (const collectionName of collections) {
     try {
       const snapshot = await admin.firestore()
         .collection(collectionName)
@@ -612,7 +468,8 @@ async function generateTicketId(formType) {
     const result = generateTicketIdSync(formType);
     
     // Check if this ticket ID already exists
-    const exists = await checkTicketIdExists(result.ticketId);
+    // A prefix belongs to one form type, so only that form's collections can hold a clash.
+    const exists = await checkTicketIdExists(result.ticketId, ticketCollectionsFor(formType));
     
     if (!exists) {
       logger.info(`Generated unique ticket ID: ${result.ticketId} for form type: ${formType}`);
@@ -791,8 +648,10 @@ const db = admin.firestore();
 const {
   hashSessionId,
   createSession,
-  resolveSessionUid,
+  resolveSession,
   destroySession,
+  destroyUserSessions,
+  destroyOtherSessions,
 } = require('./src/lib/sessions.cjs').createSessionStore({ db, crypto });
 
 // Set Firestore client settings with reasonable timeouts
@@ -903,7 +762,10 @@ const upload = multer({
     if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error(`Invalid file type: ${file.mimetype}. Allowed types: ${allowedMimes.join(', ')}`));
+      const err = new Error(`Invalid file type: ${file.mimetype}`);
+      err.statusCode = 400;
+      err.uploadMessage = 'Please upload a PDF, Word document or image (JPG, PNG or GIF).';
+      cb(err);
     }
   }
 });
@@ -912,12 +774,16 @@ const bucket = getStorage().bucket();
 
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE (src/middleware/auth.cjs; definitions unchanged) =============
 const {
+  canAccessIdentityEntry,
   canAccessIdentityList,
   getCachedSession,
   invalidateSessionCache,
+  invalidateUserSessionCache,
+  revokeUserAccess,
   isAdminOrCompliance,
   isAdminOrSuperAdmin,
   isClaimsOrAdminOrCompliance,
+  isMfaMissingFor,
   isSuperAdmin,
   normalizeRole,
   requireAdmin,
@@ -936,7 +802,7 @@ const {
   logger,
   logAuditSecurityEvent,
   logSecurityEvent,
-  sessions: { resolveSessionUid },
+  sessions: { resolveSession, destroyUserSessions },
 });
 
 // ============= INPUT VALIDATION MIDDLEWARE (src/middleware/validation.cjs; definitions unchanged) =============
@@ -1166,6 +1032,11 @@ const requestLoggingMiddleware = async (req, res, next) => {
     let severity = 'info';
     if (res.statusCode >= 500) severity = 'error';
     else if (res.statusCode >= 400) severity = 'warning';
+
+    // A successful GET with no named action (status checks such as the two-step status, polled
+    // on every page) wrote one events-log document per call and buried the entries staff read
+    // (audit P-02). Writes, errors and named views (forms, users, claims, downloads) are kept.
+    if (action === 'view' && severity === 'info') return;
     
     // Get location
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1235,24 +1106,14 @@ const requestLoggingMiddleware = async (req, res, next) => {
 // Apply centralized request logging (after IP processing)
 app.use(requestLoggingMiddleware);
 
-// Location enrichment function (optional)
-const getLocationFromIP = async (ip) => {
-  if (!EVENTS_CONFIG.ENABLE_IP_GEOLOCATION || ip === '0.0.0.0' || ip.includes('127.0.0.1')) {
-    return 'Local/Unknown';
-  }
-
-  try {
-    // Using a free IP geolocation service - you can replace with your preferred service
-    const response = await axios.get(`http://ip-api.com/json/${ip}`, { timeout: 2000 });
-    if (response.data.status === 'success') {
-      return `${response.data.city || 'Unknown'}, ${response.data.country || 'Unknown'}`;
-    }
-  } catch (error) {
-    console.warn('IP geolocation failed:', error.message);
-  }
-  
-  return 'Unknown';
-};
+// Location enrichment for the events log (optional; see server-utils/ipLocation.cjs).
+const getLocationFromIP = require('./server-utils/ipLocation.cjs').createIpLocator({
+  enabled: EVENTS_CONFIG.ENABLE_IP_GEOLOCATION,
+  lookup: async (ip) => {
+    const response = await axios.get(`http://ip-api.com/json/${encodeURIComponent(ip)}`, { timeout: 2000 });
+    return response.data.status === 'success' ? `${response.data.city || 'Unknown'}, ${response.data.country || 'Unknown'}` : null;
+  },
+});
 
 // ============= ENHANCED SIEM-LIKE LOGGING SYSTEM =============
 
@@ -1662,24 +1523,11 @@ app.use(express.json());
 
 // ============= REPLAY ATTACK PROTECTION =============
 
-// Nonce tracking for replay attack prevention
-const usedNonces = new Map(); // Map of nonce -> timestamp
-const NONCE_EXPIRY = 5 * 60 * 1000; // 5 minutes
-
-// Clean up expired nonces every minute
-setInterval(() => {
-  const now = Date.now();
-  for (const [nonce, timestamp] of usedNonces.entries()) {
-    if (now - timestamp > NONCE_EXPIRY) {
-      usedNonces.delete(nonce);
-    }
-  }
-}, 60 * 1000).unref();
 
 // Enhanced timestamp validation middleware (nonce disabled - using CSRF instead)
 app.use((req, res, next) => {
   // Skip validation for public routes and authentication endpoints
-  const publicPaths = ['/', '/health', '/csrf-token', '/api/exchange-token', '/api/login', '/api/register'];
+  const publicPaths = ['/', '/health', '/csrf-token', '/api/exchange-token', '/api/register'];
   if (publicPaths.includes(req.path)) {
     return next();
   }
@@ -1691,12 +1539,6 @@ app.use((req, res, next) => {
 
 // Apply CSRF protection middleware conditionally
 app.use((req, res, next) => {
-  const publicAuditPaths = new Set([
-    '/api/audit/form_view',
-    '/api/audit/form_submission',
-    '/api/audit/document_upload'
-  ]);
-  const isPublicAuditEvent = req.method === 'POST' && publicAuditPaths.has(req.path);
   // Requests authenticated with an explicit Authorization header cannot be forged by a cross-site
   // page (browsers never attach that header automatically), so the double-submit cookie adds nothing
   // and only fails when the browser blocks third-party cookies (Safari, iOS, Brave, strict Chrome).
@@ -1713,23 +1555,17 @@ app.use((req, res, next) => {
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/guest-session', '/api/public/account-status', '/api/public/forgot-password'].includes(req.path);
+    && ['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path);
 
-  if (isPublicAuditEvent || hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
+  if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
     req.path === '/listenForUpdates' ||
     req.path === '/csrf-token' ||
-    req.path === '/send-to-user' ||
-    req.path === '/send-to-admin-and-claims' ||
-    req.path === '/send-to-admin-and-compliance' ||
-    req.path === '/api/update-claim-status' ||
     req.path === '/api/exchange-token' ||
     req.path === '/api/register' ||       // Registration doesn't need CSRF (user not authenticated yet)
-    req.path === '/api/verify/nin' ||    // Demo NIN verification
     req.path === '/api/verify/cac' ||    // Demo CAC verification
     req.path === '/api/gemini/generate' || // Gemini API endpoint
     req.path === '/api/document-ai/process' || // Document AI API endpoint (NDPA compliant)
-    req.path === '/api/test-endpoint' || // Test endpoint for debugging
     req.path === '/api/autofill/verify-nin' ||  // Auto-fill NIN verification (self-verification, protected by rate limiting)
     req.path === '/api/autofill/verify-cac' ||  // Auto-fill CAC verification (self-verification, protected by rate limiting)
     req.path.startsWith('/api/remediation/') ||  // Remediation endpoints (protected by auth)
@@ -1756,21 +1592,21 @@ app.use((req, res, next) => {
 // ============= RATE LIMITING CONFIGURATION (src/config/rateLimits.cjs; definitions unchanged) =============
 const {
   authLimiter,
+  authIpLimiter,
   submissionLimiter,
   apiLimiter,
   sensitiveOperationLimiter,
-  mfaAttemptLimit,
   emailLimiter,
+  guestAccountLimiter,
   guestProvisionLimiter,
+  forgotPasswordLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
 } = require('./src/config/rateLimits.cjs').createRateLimiters({ rateLimit, logRateLimitHit });
 
 // Apply rate limiting to specific endpoints
-app.use('/api/exchange-token', authLimiter);
-app.use('/api/login', authLimiter);
-app.use('/api/register', authLimiter);
-app.use('/api/auth/verify-mfa', mfaAttemptLimit);
+app.use('/api/exchange-token', authIpLimiter, authLimiter);
+app.use('/api/register', authIpLimiter, authLimiter);
 
 // Form submission endpoints
 app.use('/api/submit-form', submissionLimiter);
@@ -1787,14 +1623,9 @@ app.use('/submit-claim-burglary', submissionLimiter);
 app.use('/submit-claim-all-risk', submissionLimiter);
 
 // Email endpoints
-app.use('/send-to-admin-and-compliance', emailLimiter);
-app.use('/send-to-admin-and-claims', emailLimiter);
-app.use('/send-to-user', emailLimiter);
-app.use('/send-status-update-email', emailLimiter);
 app.use('/send-claim-approval-email', emailLimiter);
 
 // Sensitive operations
-app.use('/api/update-claim-status', sensitiveOperationLimiter);
 app.use('/api/users/:userId/role', sensitiveOperationLimiter);
 app.use('/api/users/:userId', sensitiveOperationLimiter); // DELETE user
 app.use('/api/cleanup-expired-ips', sensitiveOperationLimiter);
@@ -1866,7 +1697,12 @@ const ALLOWED_COLLECTIONS = [
   'multi-perils-crop-claims',
   
   // General
-  'formSubmissions'
+  'formSubmissions',
+
+  // Forms made in the Form CMS (server-utils/cmsSubmissions.cjs)
+  'cms-claim-submissions',
+  'cms-compliance-submissions',
+  'cms-other-submissions',
 ];
 
 /**
@@ -2024,7 +1860,6 @@ const createCACDocumentAuditLog = async (action, params) => {
 // ============= MAIL HELPERS (src/lib/mail.cjs; definitions unchanged) =============
 const {
   getAllAdminEmails,
-  sendEmailToAdmins,
   getEmailsByRoles,
   getClaimStaffEmails,
   sendEmail,
@@ -2049,14 +1884,23 @@ const guestProtection = require('./src/middleware/guestProtection.cjs').createGu
   rateLimit,
   secret: process.env.CSRF_SECRET || crypto.randomBytes(32).toString('hex'),
   logVerificationAttempt,
+  counters: rateLimit.sharedCounters,
 });
 app.post('/api/public/guest-session', publicFormSubmissionLimiter, guestProtection.guestSessionHandler);
+
+// Guest-first submissions: no account at submit; a guest's forms get an owner once the email is proven.
+const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSubmissions({
+  db,
+  auth: admin.auth(),
+  serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+});
 
 // Handles and helpers handed to every src/routes/*.cjs module (see REFACTOR.md).
 // Built once; modules only read from it. `transporter` is exposed through a getter because it is a
 // `let` assigned later in this file (email configuration); every module registers after that point.
 const ctx = {
   claimLifecycle,
+  destroyOtherSessions,
   app,
   express,
   admin,
@@ -2068,7 +1912,6 @@ const ctx = {
   get transporter() { return transporter; },
   sendEmail,
   sendEmailWithRetry,
-  sendEmailToAdmins,
   getAllAdminEmails,
   getEmailsByRoles,
   getClaimStaffEmails,
@@ -2092,12 +1935,15 @@ const ctx = {
   requireAuthOrGuest,
   optionalAuth,
   guestProtection,
+  guestSubmissions,
+  canAccessIdentityEntry,
   canAccessIdentityList,
   normalizeRole,
   isSuperAdmin,
   isAdminOrSuperAdmin,
   isAdminOrCompliance,
   isClaimsOrAdminOrCompliance,
+  isMfaMissingFor,
   logAction,
   logSecurityEvent,
   logAuditSecurityEvent,
@@ -2130,12 +1976,12 @@ const ctx = {
   authLimiter,
   submissionLimiter,
   sensitiveOperationLimiter,
-  mfaAttemptLimit,
   emailLimiter,
+  guestAccountLimiter,
   guestProvisionLimiter,
+  forgotPasswordLimiter,
   publicFormSubmissionLimiter,
   publicUploadLimiter,
-  ipBasedRateLimit,
   crypto,
   uuidv4,
   axios,
@@ -2145,10 +1991,12 @@ const ctx = {
   // sessions (src/lib/sessions.cjs) and session cache
   hashSessionId,
   createSession,
-  resolveSessionUid,
+  resolveSession,
   destroySession,
   getCachedSession,
   invalidateSessionCache,
+  invalidateUserSessionCache,
+  revokeUserAccess,
   // server-utils modules
   CUSTOMER_FORM_CONFIGS,
   getCustomerFormConfig,
@@ -2205,7 +2053,6 @@ const ctx = {
   generateSecurePassword,
   validatePasswordComplexity,
   generateWelcomeEmail,
-  generateSetPasswordEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,
   generatePasswordResetEmail,
@@ -2221,6 +2068,8 @@ const ctx = {
   formatDateLong,
   initializeHealthMonitor,
   stopHealthMonitor,
+  performHealthCheck,
+  summariseHealth,
   getHealthStatus,
   getHealthHistory,
   calculateErrorRate,
@@ -2373,6 +2222,9 @@ try {
   });
 }
 
+require('./src/routes/decisions.cjs')(app, ctx);
+require('./src/routes/staffSettings.cjs')(app, ctx);
+require('./src/routes/claimEvidence.cjs')(app, ctx);
 require('./src/routes/email.cjs')(app, ctx);
 
 require('./src/routes/users.cjs')(app, ctx);
@@ -2474,6 +2326,14 @@ require('./src/routes/birthdays.cjs')(app, ctx);
 
 require('./src/routes/documentAi.cjs')(app, ctx);
 
+require('./src/routes/formCms.cjs')(app, ctx);
+
+require('./src/routes/formImport.cjs')(app, ctx);
+
+require('./src/routes/support.cjs')(app, ctx);
+
+require('./src/routes/dashboard.cjs')(app, ctx);
+
 // ============= HEALTH CHECK ENDPOINTS =============
 
 // Root endpoint
@@ -2538,6 +2398,14 @@ app.use((err, req, res, next) => {
     }
   }).catch(logErr => console.error('Failed to log error:', logErr));
 
+  // Upload problems are the sender's, not the server's: say what to change.
+  if (err instanceof multer.MulterError) {
+    err.statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    err.uploadMessage = err.code === 'LIMIT_FILE_SIZE'
+      ? 'This file is larger than 10 MB. Please choose a smaller file.'
+      : 'This upload could not be read. Please choose the file again.';
+  }
+
   // Determine status code
   const statusCode = err.statusCode || err.status || 500;
 
@@ -2559,6 +2427,7 @@ app.use((err, req, res, next) => {
   } else if (statusCode === 503) {
     userMessage = 'Service temporarily unavailable. Please try again in a few moments.';
   }
+  if (err.uploadMessage) userMessage = err.uploadMessage;
 
   // Send error response
   res.status(statusCode).json({
@@ -2589,49 +2458,8 @@ const { validateServerConfiguration } = require('./src/config/env.cjs').createCo
 // Run configuration validation
 const configValidation = validateServerConfiguration();
 
-// ============= TEST ENDPOINT (for debugging) =============
-app.post('/api/test-endpoint', requireAuth, requireSuperAdmin, (req, res) => {
-  console.log('🧪 [TEST] Test endpoint hit!');
-  res.json({ message: 'Test endpoint working!' });
-});
-
 // ============= END CONFIGURATION VALIDATION =============
 
-// ============= PRODUCTION ERROR HANDLER =============
-/**
- * Global error handler middleware
- * Sanitizes error messages in production to prevent information leakage
- */
-app.use((err, req, res, next) => {
-  // Log full error details for debugging
-  console.error('❌ Error occurred:', {
-    message: err.message,
-    stack: err.stack,
-    path: req.path,
-    method: req.method,
-    ip: req.ip
-  });
-  
-  // In production, return generic error messages
-  const isProduction = process.env.NODE_ENV === 'production';
-  
-  if (isProduction) {
-    // Generic error response for production
-    return res.status(err.status || 500).json({
-      error: 'An error occurred',
-      message: 'Something went wrong. Please try again later or contact support if the problem persists.'
-    });
-  }
-  
-  // In development, return detailed error information
-  res.status(err.status || 500).json({
-    error: err.name || 'Error',
-    message: err.message,
-    stack: err.stack
-  });
-});
-
-// ============= END PRODUCTION ERROR HANDLER =============
 
 let server = null;
 
@@ -2816,15 +2644,6 @@ process.on('unhandledRejection', async (reason, promise) => {
   console.log('⚠️  Continuing after unhandled rejection...');
 });
 
-// ============= CATCH-ALL 404 HANDLER (for debugging) =============
-app.use('*', (req, res) => {
-  console.log('❌ [404] Unmatched route:', req.method, req.originalUrl);
-  res.status(404).json({
-    error: 'Not found',
-    message: 'The requested endpoint does not exist.',
-    path: req.originalUrl
-  });
-});
 
 console.log('✅ Graceful shutdown handlers registered');
 

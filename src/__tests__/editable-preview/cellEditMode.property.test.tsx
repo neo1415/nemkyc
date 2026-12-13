@@ -29,7 +29,7 @@ describe('Property 1: Cell Edit Mode Behavior', () => {
           fc.integer(),
           fc.double(),
           fc.emailAddress(),
-          fc.date().map((d) => d.toISOString().split('T')[0]),
+          fc.date({ noInvalidDate: true }).map((d) => d.toISOString().split('T')[0]),
           fc.constant(null),
           fc.constant('')
         ),

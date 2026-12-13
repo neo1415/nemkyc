@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { useNavigate } from 'react-router-dom';
 import { 
   DataGrid, 
@@ -8,8 +9,6 @@ import {
   GridRowId
 } from '@mui/x-data-grid';
 import { 
-  ThemeProvider, 
-  createTheme,
   Button,
   Dialog,
   DialogTitle,
@@ -42,20 +41,9 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 // CSV export - no PDF library needed
-import { format } from 'date-fns';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
-
-// Custom theme
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-  },
-});
+import { StaffTablePage, ExportCsvButton, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -74,6 +62,7 @@ const BrokersCDDTable: React.FC = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -89,6 +78,7 @@ const BrokersCDDTable: React.FC = () => {
 
   const fetchForms = async () => {
     try {
+      setLoadError(false);
       setLoading(true);
       const formsRef = collection(db, 'brokers-kyc');
       const q = query(formsRef, orderBy('timestamp', 'desc'));
@@ -101,6 +91,7 @@ const BrokersCDDTable: React.FC = () => {
       
       setForms(formsData.map(form => maskSensitiveRecord(form)));
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching forms:', error);
       toast({
         title: "Error",
@@ -139,34 +130,7 @@ const BrokersCDDTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
 
   const exportToCSV = () => {
@@ -328,6 +292,13 @@ const BrokersCDDTable: React.FC = () => {
       headerName: 'Created At',
       width: 130,
       renderCell: (params) => formatDate(params.row.createdAt || params.row.timestamp || params.row.submittedAt),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 130,
+      // Set from the viewer (Processing / Approved / Rejected); new forms show Pending.
+      renderCell: (params) => <RecordStatusPill record={params.row} />,
     },
     // All form fields in exact order they appear in the form (using renderCell as per changelog)
     {
@@ -1112,87 +1083,68 @@ const BrokersCDDTable: React.FC = () => {
   ];
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-             Brokers CDD Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-          
-          {/* Filters */}
-          <Box display="flex" gap={2} mb={2}>
-            <TextField
-              label="Search"
-              variant="outlined"
-              size="small"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search by company name, email, or incorporation number..."
-              sx={{ minWidth: 300 }}
-            />
-           
-          </Box>
-        </div>
-
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={filteredForms}
-            columns={columns}
-            loading={loading}
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 500 },
-              },
-            }}
-            pageSizeOptions={[5, 10, 25, 50]}
-            initialState={{
-              pagination: { paginationModel: { pageSize: 25 } },
-            }}
-            checkboxSelection
-            disableRowSelectionOnClick
-            sx={{
-              '& .MuiDataGrid-cell': {
-                borderBottom: '1px solid #f0f0f0',
-              },
-              '& .MuiDataGrid-columnHeaders': {
-                backgroundColor: '#fafafa',
-                borderBottom: '2px solid #e0e0e0',
-              },
-            }}
+    <StaffTablePage
+      title="Brokers CDD"
+      count={forms.length}
+      shownCount={filteredForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchForms}
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
+      filters={
+        <>
+          <TextField
+            label="Search"
+            variant="outlined"
+            size="small"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Search by company name, email, or incorporation number..."
+            sx={{ minWidth: 300 }}
           />
-        </div>
-
-        {/* Delete Confirmation Dialog */}
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-        >
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            <Typography>
-              Are you sure you want to delete this form? This action cannot be undone.
-            </Typography>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDelete} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+        </>
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid
+          rows={filteredForms}
+          columns={columns}
+          loading={loading}
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              quickFilterProps: { debounceMs: 500 },
+            },
+          }}
+          pageSizeOptions={[5, 10, 25, 50]}
+          initialState={{
+            pagination: { paginationModel: { pageSize: 25 } },
+          }}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete this form? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

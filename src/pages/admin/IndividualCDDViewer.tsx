@@ -1,4 +1,8 @@
 import React from 'react';
+import { LETTERHEAD } from '../../components/pdf/DynamicPDFGenerator';
+import { formatDisplayDate } from '../../utils/dateFormatter';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
+import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -8,11 +12,17 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
 interface IndividualCDDViewerProps {
+  /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
+  statusControls?: React.ReactNode;
   data: any;
+  /** Where the submission is stored, so its documents can be downloaded securely. */
+  collection?: string;
+  submissionId?: string;
   onClose: () => void;
 }
 
-const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose }) => {
+const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose, collection, submissionId, statusControls }) => {
+  const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
     if (!value || value === '') {
@@ -20,20 +30,20 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
     }
     
     // Handle Firebase Timestamp objects
-    if (value && typeof value === 'object' && value.seconds && value.nanoseconds) {
-      return new Date(value.seconds * 1000).toLocaleDateString();
+    if (value && typeof value === 'object' && typeof value.seconds === 'number') { // 0 ns is a valid Timestamp (audit F12)
+      return formatDisplayDate(value);
     }
     
     // Handle regular Date objects
     if (value instanceof Date) {
-      return value.toLocaleDateString();
+      return formatDisplayDate(value);
     }
     
     // Handle date strings
-    if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}/)) {
+    if (typeof value === 'string' && value.match(/^(\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} \d{4} )/)) {
       const date = new Date(value);
       if (!isNaN(date.getTime())) {
-        return date.toLocaleDateString();
+        return formatDisplayDate(date);
       }
     }
     
@@ -58,12 +68,12 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
       // NEM Insurance Header
       pdf.setFontSize(20);
       pdf.setTextColor(128, 0, 32); // Burgundy color
-      pdf.text('NEM INSURANCE PLC', 20, 25);
+      pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
       pdf.setTextColor(0, 0, 0);
-      pdf.text('Corporate Head Office: 10 Lokogoma Close, Zone 1, Federal Capital Territory, Abuja', 20, 35);
-      pdf.text('Lagos Head Office: 100 NNL Building, Ralph Shodeinde Street, Central Business District, Lagos', 20, 42);
+      pdf.text(LETTERHEAD.address, 20, 35);
+      pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
       pdf.setDrawColor(128, 0, 32);
@@ -74,6 +84,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
       pdf.setFontSize(16);
       pdf.setTextColor(0, 0, 0);
       pdf.text('Individual CDD Form', 20, 65);
+      if (data.ticketId) pdf.text(`Ticket ${data.ticketId}`, 190, 65, { align: 'right' });
       
       // Add the form content
       const imgWidth = 170;
@@ -131,216 +142,100 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold">Individual CDD Form</h2>
-          <p className="text-muted-foreground">Form ID: {data.id || 'N/A'}</p>
-          <p className="text-muted-foreground">Form Type: {formatValue(data.formType)}</p>
-        </div>
-        <div className="flex gap-2">
-          <Button onClick={downloadPDF} variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
-            Download PDF
-          </Button>
-          <Button onClick={onClose} variant="outline" size="sm">
-            Close
-          </Button>
-        </div>
-      </div>
+      <SubmissionHeader
+        title="Individual CDD"
+        ticketId={data.ticketId}
+        submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
+        status={data.status}
+        meta={<span className="text-[13px] text-[#8a7d7a]">Record {data.id || 'not saved'}</span>}
+        actions={
+          <>
+            <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
+              Download PDF
+            </HeaderButton>
+            <HeaderButton onClick={onClose}>Close</HeaderButton>
+            {statusControls}
+          </>
+        }
+      />
 
-      {/* Ticket ID Display - Prominent */}
-      {data.ticketId && (
-        <Card className="bg-[#800020] text-white">
-          <CardContent className="pt-6 pb-6 text-center">
-            <p className="text-sm opacity-90 mb-1">Ticket ID</p>
-            <p className="text-3xl font-bold tracking-wider">{data.ticketId}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      <div id="individual-cdd-pdf-content" className="space-y-6 bg-white p-6">
+      <div id="individual-cdd-pdf-content" className="space-y-6 bg-white">
         {/* Personal Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Personal Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Title</p>
-                <p className="font-medium">{formatValue(data.title)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">First Name</p>
-                <p className="font-medium">{formatValue(data.firstName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Last Name</p>
-                <p className="font-medium">{formatValue(data.lastName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Contact Address</p>
-                <p className="font-medium">{formatValue(data.contactAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Gender</p>
-                <p className="font-medium">{formatValue(data.gender)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Residence Country</p>
-                <p className="font-medium">{formatValue(data.country)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Date of Birth</p>
-                <p className="font-medium">{formatValue(data.dateOfBirth)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Place of Birth</p>
-                <p className="font-medium">{formatValue(data.placeOfBirth)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Email Address</p>
-                <p className="font-medium">{formatValue(data.emailAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Mobile Number</p>
-                <p className="font-medium">{formatValue(data.GSMno)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Residential Address</p>
-                <p className="font-medium">{formatValue(data.residentialAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Nationality</p>
-                <p className="font-medium">{formatValue(data.nationality)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Occupation</p>
-                <p className="font-medium">{formatValue(data.occupation)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Position</p>
-                <p className="font-medium">{formatValue(data.position)}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Title" value={formatValue(data.title)} />
+              <Answer label="First Name" value={formatValue(data.firstName)} />
+              <Answer label="Last Name" value={formatValue(data.lastName)} />
+              <Answer label="Contact Address" value={formatValue(data.contactAddress)} />
+              <Answer label="Gender" value={formatValue(data.gender)} />
+              <Answer label="Residence Country" value={formatValue(data.country)} />
+              <Answer label="Date of Birth" value={formatValue(data.dateOfBirth)} />
+              <Answer label="Place of Birth" value={formatValue(data.placeOfBirth)} />
+              <Answer label="Email Address" value={formatValue(data.emailAddress)} />
+              <Answer label="Mobile Number" value={formatValue(data.GSMno)} />
+              <Answer label="Residential Address" value={formatValue(data.residentialAddress)} />
+              <Answer label="Nationality" value={formatValue(data.nationality)} />
+              <Answer label="Occupation" value={formatValue(data.occupation)} />
+              <Answer label="Position" value={formatValue(data.position)} />
+            </AnswerList>
           </CardContent>
         </Card>
 
         {/* Additional Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileText className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Additional Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Business Type</p>
-                <p className="font-medium">{formatValue(data.businessType)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Business Type Other</p>
-                <p className="font-medium">{formatValue(data.businessTypeOther)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Employer's Email</p>
-                <p className="font-medium">{formatValue(data.employersEmail)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Employer's Name</p>
-                <p className="font-medium">{formatValue(data.employersName)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Employer's Telephone Number</p>
-                <p className="font-medium">{formatValue(data.employersTelephoneNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Tax Identification Number</p>
-                <p className="font-medium">{formatValue(data.taxidentificationNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Employer's Address</p>
-                <p className="font-medium">{formatValue(data.employersAddress)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">BVN Number</p>
-                <p className="font-medium">{formatValue(data.BVNNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">NIN Number</p>
-                <p className="font-medium">{formatValue(data.NINNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Identification Type</p>
-                <p className="font-medium">{formatValue(data.identificationType)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Identification Number</p>
-                <p className="font-medium">{formatValue(data.identificationNumber)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Issuing Country</p>
-                <p className="font-medium">{formatValue(data.issuingCountry)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Issued Date</p>
-                <p className="font-medium">{formatValue(data.issuedDate)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Expiry Date</p>
-                <p className="font-medium">{formatValue(data.expiryDate)}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Business Type" value={formatValue(data.businessType)} />
+              <Answer label="Business Type Other" value={formatValue(data.businessTypeOther)} />
+              <Answer label="Employer's Email" value={formatValue(data.employersEmail)} />
+              <Answer label="Employer's Name" value={formatValue(data.employersName)} />
+              <Answer label="Employer's Telephone Number" value={formatValue(data.employersTelephoneNumber)} />
+              <Answer label="Tax Identification Number" value={formatValue(data.taxidentificationNumber)} />
+              <Answer label="Employer's Address" value={formatValue(data.employersAddress)} />
+              <Answer label="BVN Number" value={formatValue(data.BVNNumber)} />
+              <Answer label="NIN Number" value={formatValue(data.NINNumber)} />
+              <Answer label="Identification Type" value={formatValue(data.identificationType)} />
+              <Answer label="Identification Number" value={formatValue(data.identificationNumber)} />
+              <Answer label="Issuing Country" value={formatValue(data.issuingCountry)} />
+              <Answer label="Issued Date" value={formatValue(data.issuedDate)} />
+              <Answer label="Expiry Date" value={formatValue(data.expiryDate)} />
+            </AnswerList>
           </CardContent>
         </Card>
 
         {/* Account Details & Files */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Account Details & Files
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Annual Income Range</p>
-                <p className="font-medium">{formatValue(data.annualIncomeRange)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Premium Payment Source</p>
-                <p className="font-medium">{formatValue(data.premiumPaymentSource)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Premium Payment Source Other</p>
-                <p className="font-medium">{formatValue(data.premiumPaymentSourceOther)}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Annual Income Range" value={formatValue(data.annualIncomeRange)} />
+              <Answer label="Premium Payment Source" value={formatValue(data.premiumPaymentSource)} />
+              <Answer label="Premium Payment Source Other" value={formatValue(data.premiumPaymentSourceOther)} />
+            </AnswerList>
             
             <div className="mt-4">
-              <h4 className="font-medium text-sm text-muted-foreground mb-2">Document Uploads</h4>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Valid Means of Identification</p>
-                {data.identification ? (
-                  <a 
-                    href={data.identification} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline flex items-center gap-2"
-                  >
-                    <FileText className="h-4 w-4" />
-                    View Document
-                  </a>
-                ) : (
-                  <p className="text-muted-foreground">{formatValue(data.identification, true)}</p>
-                )}
-              </div>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+              <DocumentList>
+                <DocumentRow name="Valid Means of Identification" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Valid Means of Identification")} />
+              </DocumentList>
             </div>
           </CardContent>
         </Card>
@@ -348,32 +243,18 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         {/* Declaration & System Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileCheck className="h-5 w-5" />
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileCheck className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
               Declaration & System Information
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Status</p>
-                <Badge variant={data.status === 'completed' ? 'default' : 'secondary'}>
-                  {formatValue(data.status)}
-                </Badge>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Submitted At</p>
-                <p className="font-medium">{formatValue(data.timestamp || data.createdAt)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Digital Signature</p>
-                <p className="font-medium">{formatValue(data.signature)}</p>
-              </div>
-              <div>
-                <p className="font-medium text-sm text-muted-foreground">Data Privacy Agreement</p>
-                <p className="font-medium">{data.agreeToDataPrivacy ? 'Agreed' : 'Not Agreed'}</p>
-              </div>
-            </div>
+            <AnswerList>
+              <Answer label="Status" value={data.status ? <SubmissionStatus status={data.status} /> : null} />
+              <Answer label="Submitted At" value={formatValue(data.timestamp || data.createdAt)} />
+              <Answer label="Digital Signature" value={formatValue(data.signature)} />
+              <Answer label="Data Privacy Agreement" value={data.agreeToDataPrivacy ? 'Agreed' : 'Not Agreed'} />
+            </AnswerList>
           </CardContent>
         </Card>
       </div>

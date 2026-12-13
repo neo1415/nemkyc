@@ -27,8 +27,12 @@ vi.mock('../../services/analytics/ReportService', () => ({
     generateExcelReport: vi.fn(),
     generateCSVReport: vi.fn(),
     downloadBlob: vi.fn(),
+    generateReportId: vi.fn(() => 'RPT-TEST'),
   },
 }));
+
+// Sections the generator starts with selected (everything but cost tracking).
+const DEFAULT_SECTIONS = ['overview', 'usage-charts', 'broker-attribution', 'audit-logs'];
 
 describe('ReportGenerator Component', () => {
   const mockData: ReportData = {
@@ -41,8 +45,8 @@ describe('ReportGenerator Component', () => {
       dataproCost: 30000,
       verifydataCalls: 400,
       verifydataCost: 40000,
-      periodStart: new Date('2024-01-01'),
-      periodEnd: new Date('2024-01-31'),
+      periodStart: '2024-01-01',
+      periodEnd: '2024-01-31',
       previousPeriodComparison: {
         callsChange: 10.5,
         costChange: 8.2,
@@ -65,8 +69,8 @@ describe('ReportGenerator Component', () => {
     brokerUsage: [
       {
         brokerId: 'broker-1',
-        brokerName: 'John Doe',
-        brokerEmail: 'john@example.com',
+        userName: 'John Doe',
+        userEmail: 'john@example.com',
         totalCalls: 100,
         dataproCalls: 60,
         verifydataCalls: 40,
@@ -93,7 +97,7 @@ describe('ReportGenerator Component', () => {
   it('renders all report format options', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    expect(screen.getByText('Generate Report')).toBeInTheDocument();
+    expect(screen.getByText('Generate report')).toBeInTheDocument();
     expect(screen.getByLabelText(/PDF - Formatted report/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Excel - Multi-sheet workbook/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/CSV - Raw data/i)).toBeInTheDocument();
@@ -131,11 +135,11 @@ describe('ReportGenerator Component', () => {
   it('displays all available report sections', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    expect(screen.getByText('Overview Metrics')).toBeInTheDocument();
-    expect(screen.getByText('Usage Data')).toBeInTheDocument();
-    expect(screen.getByText('Broker Attribution')).toBeInTheDocument();
-    expect(screen.getByText('Cost Tracking')).toBeInTheDocument();
-    expect(screen.getByText('Audit Logs')).toBeInTheDocument();
+    expect(screen.getByText('Overview metrics')).toBeInTheDocument();
+    expect(screen.getByText('Usage data')).toBeInTheDocument();
+    expect(screen.getByText('Usage by user')).toBeInTheDocument();
+    expect(screen.getByText('Cost tracking')).toBeInTheDocument();
+    expect(screen.getByText('Audit logs')).toBeInTheDocument();
   });
 
   /**
@@ -145,16 +149,19 @@ describe('ReportGenerator Component', () => {
   it('allows section selection and deselection', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    const overviewCheckbox = screen.getByLabelText('Overview Metrics');
-    const usageCheckbox = screen.getByLabelText('Usage Data');
+    const overviewCheckbox = screen.getByLabelText('Overview metrics');
+    const usageCheckbox = screen.getByLabelText('Usage data');
 
-    // Overview should be selected by default
+    const costCheckbox = screen.getByLabelText('Cost tracking');
+
+    // Everything but cost tracking is selected by default
     expect(overviewCheckbox).toBeChecked();
-    expect(usageCheckbox).not.toBeChecked();
-
-    // Select usage data
-    fireEvent.click(usageCheckbox);
     expect(usageCheckbox).toBeChecked();
+    expect(costCheckbox).not.toBeChecked();
+
+    // Select cost tracking
+    fireEvent.click(costCheckbox);
+    expect(costCheckbox).toBeChecked();
 
     // Deselect overview
     fireEvent.click(overviewCheckbox);
@@ -168,11 +175,13 @@ describe('ReportGenerator Component', () => {
   it('disables generate button when no sections are selected', () => {
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    const overviewCheckbox = screen.getByLabelText('Overview Metrics');
     const generateButton = screen.getByRole('button', { name: /Generate PDF Report/i });
 
-    // Deselect the default section
-    fireEvent.click(overviewCheckbox);
+    // Deselect the default sections
+    fireEvent.click(screen.getByLabelText('Overview metrics'));
+    fireEvent.click(screen.getByLabelText('Usage data'));
+    fireEvent.click(screen.getByLabelText('Usage by user'));
+    fireEvent.click(screen.getByLabelText('Audit logs'));
 
     expect(generateButton).toBeDisabled();
     expect(screen.getByText(/Select at least one section/i)).toBeInTheDocument();
@@ -198,7 +207,8 @@ describe('ReportGenerator Component', () => {
           title: 'API Analytics Report',
           generatedBy: 'Admin User',
         }),
-        ['overview']
+        DEFAULT_SECTIONS,
+        expect.any(Function)
       );
       expect(reportService.downloadBlob).toHaveBeenCalledWith(
         mockBlob,
@@ -223,9 +233,8 @@ describe('ReportGenerator Component', () => {
     const excelRadio = screen.getByLabelText(/Excel - Multi-sheet workbook/i);
     fireEvent.click(excelRadio);
 
-    // Select multiple sections
-    const usageCheckbox = screen.getByLabelText('Usage Data');
-    fireEvent.click(usageCheckbox);
+    // Add a section to the defaults
+    fireEvent.click(screen.getByLabelText('Cost tracking'));
 
     const generateButton = screen.getByRole('button', { name: /Generate EXCEL Report/i });
     fireEvent.click(generateButton);
@@ -237,7 +246,8 @@ describe('ReportGenerator Component', () => {
           title: 'API Analytics Report',
           generatedBy: 'Admin User',
         }),
-        expect.arrayContaining(['overview', 'usage-charts'])
+        expect.arrayContaining([...DEFAULT_SECTIONS, 'cost-tracking']),
+        expect.any(Function)
       );
       expect(reportService.downloadBlob).toHaveBeenCalledWith(
         mockBlob,
@@ -270,7 +280,8 @@ describe('ReportGenerator Component', () => {
           title: 'API Analytics Report',
           generatedBy: 'Admin User',
         }),
-        ['overview']
+        DEFAULT_SECTIONS,
+        expect.any(Function)
       );
       expect(reportService.downloadBlob).toHaveBeenCalledWith(
         mockBlob,
@@ -301,7 +312,8 @@ describe('ReportGenerator Component', () => {
             end: expect.any(Date),
           }),
         }),
-        ['overview']
+        DEFAULT_SECTIONS,
+        expect.any(Function)
       );
     });
   });
@@ -348,7 +360,7 @@ describe('ReportGenerator Component', () => {
 
     // Should show loading state
     await waitFor(() => {
-      expect(screen.getByText(/Generating Report.../i)).toBeInTheDocument();
+      expect(screen.getByText(/Initializing\.\.\./i)).toBeInTheDocument();
       expect(generateButton).toBeDisabled();
     });
 
@@ -357,7 +369,7 @@ describe('ReportGenerator Component', () => {
 
     // Should return to normal state
     await waitFor(() => {
-      expect(screen.queryByText(/Generating Report.../i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Initializing\.\.\./i)).not.toBeInTheDocument();
       expect(generateButton).not.toBeDisabled();
     });
   });
@@ -385,7 +397,8 @@ describe('ReportGenerator Component', () => {
         expect.objectContaining({
           generatedBy: 'admin@example.com',
         }),
-        ['overview']
+        DEFAULT_SECTIONS,
+        expect.any(Function)
       );
     });
   });
@@ -400,10 +413,8 @@ describe('ReportGenerator Component', () => {
 
     render(<ReportGenerator data={mockData} currentUser={mockCurrentUser} />);
 
-    // Select multiple sections
-    fireEvent.click(screen.getByLabelText('Usage Data'));
-    fireEvent.click(screen.getByLabelText('Broker Attribution'));
-    fireEvent.click(screen.getByLabelText('Audit Logs'));
+    // Select the one section that is not on by default
+    fireEvent.click(screen.getByLabelText('Cost tracking'));
 
     const generateButton = screen.getByRole('button', { name: /Generate PDF Report/i });
     fireEvent.click(generateButton);
@@ -412,7 +423,8 @@ describe('ReportGenerator Component', () => {
       expect(reportService.generatePDFReport).toHaveBeenCalledWith(
         mockData,
         expect.any(Object),
-        expect.arrayContaining(['overview', 'usage-charts', 'broker-attribution', 'audit-logs'])
+        expect.arrayContaining([...DEFAULT_SECTIONS, 'cost-tracking']),
+        expect.any(Function)
       );
     });
   });

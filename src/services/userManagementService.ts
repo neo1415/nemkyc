@@ -48,6 +48,8 @@ export interface User {
   mustChangePassword: boolean;
   assignedClaimCollections?: string[] | null;
   claimAccessAll?: boolean;
+  /** A role the person asked for at sign-up (e.g. 'broker'), waiting for a decision. */
+  requestedRole?: string | null;
 }
 
 export interface ListUsersResponse {

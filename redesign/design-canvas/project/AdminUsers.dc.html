@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Users and roles</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1050px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav on" href="AdminUsers.dc.html" aria-current="page">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Users &amp; roles</h1><p class="muted">Staff roles are given here only. Nobody can pick a role at sign-up.</p></div><div class="row" style="gap: 8px"><button class="btn btn-primary" type="button">Invite staff</button></div></div>
+      <div class="alert alert-bad"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20z"/><path d="M12 10v4M12 17h.01"/></svg><span class="small"><b>Fixed in the redesign:</b> today anyone can make themselves a broker by writing <span class="mono">role: "broker"</span> to their own user document (audit A-01 / B-01), which exposes every client's CAC files. Roles now live in server-set custom claims; Firestore rules deny role writes from clients.</span></div>
+      <div class="card" style="overflow: hidden">
+        <div class="row" style="gap: 8px; padding: 16px 20px; border-bottom: 1px solid #eee6e4"><div class="search" style="width: 280px"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search name or email</div><span class="filter on">Staff</span><span class="filter">Brokers</span><span class="filter">Customers</span></div>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Two-step sign-in</th><th>Last active</th><th></th></tr></thead><tbody>
+<tr><td>Chinedu Ajayi</td><td>c.ajayi@nem-insurance.com</td><td>Claims officer · Motor &amp; Smart</td><td><span class="badge b-ok">On</span></td><td>2 min ago</td><td><button class="link-btn" type="button">Edit</button></td></tr>
+<tr><td>Bisi Adebayo</td><td>b.adebayo@nem-insurance.com</td><td>Claims lead</td><td><span class="badge b-ok">On</span></td><td>1 h ago</td><td><button class="link-btn" type="button">Edit</button></td></tr>
+<tr><td>Ngozi Umeh</td><td>n.umeh@nem-insurance.com</td><td>Compliance officer</td><td><span class="badge b-ok">On</span></td><td>Yesterday</td><td><button class="link-btn" type="button">Edit</button></td></tr>
+<tr><td>Tunde Olawale</td><td>t.olawale@nem-insurance.com</td><td>Claims officer · Property</td><td><span class="badge b-warn">Not set up</span></td><td>3 d ago</td><td><button class="link-btn" type="button">Edit</button></td></tr>
+<tr><td>Daniel O.</td><td>(super admin)</td><td>Super admin</td><td><span class="badge b-ok">On</span></td><td>Now</td><td><button class="link-btn" type="button">Edit</button></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="card card-pad col" style="gap: 12px; max-width: 640px">
+        <h3>Edit Tunde Olawale</h3>
+        <div class="field"><label class="label" for="ur">Role</label><select class="select" id="ur"><option>Claims officer</option></select></div>
+        <div class="field"><label class="label" for="ut">Teams</label><select class="select" id="ut"><option>Property (Fire, Burglary, All Risks)</option></select></div>
+        <label class="row small" style="gap: 8px"><input type="checkbox" checked> Require two-step sign-in (staff default)</label>
+        <div class="row" style="gap: 8px"><button class="btn btn-primary" type="button">Save</button><button class="btn btn-ghost" type="button">Sign out of all devices</button><div class="grow"></div><button class="btn btn-danger" type="button">Remove access</button></div>
+        <span class="xs muted">Role changes take effect at next request: sessions are revoked server-side (today a disabled account stays signed in).</span>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

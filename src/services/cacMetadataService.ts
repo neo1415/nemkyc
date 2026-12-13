@@ -96,7 +96,8 @@ async function createAuditLog(
  * Converts Firestore Timestamp to Date
  */
 function timestampToDate(timestamp: any): Date {
-  if (timestamp instanceof Timestamp) {
+  // Duck-typed: a Timestamp from another copy of the SDK (or a test double) is not `instanceof`.
+  if (timestamp && typeof timestamp.toDate === 'function') {
     return timestamp.toDate();
   }
   if (timestamp instanceof Date) {
@@ -768,12 +769,14 @@ export async function getListDocumentStatusSummary(
         };
         
         // Convert Firestore Timestamps to Date objects and ensure proper status
-        const transformedDoc: CACDocumentMetadata = {
+        // The Firestore id fills `id` unless the stored document already carries one.
+        const transformedDoc = {
+          id: doc.id,
           ...data,
           uploadedAt: timestampToDate(data.uploadedAt),
           status: data.status as DocumentStatus,
           encryptionMetadata
-        };
+        } as CACDocumentMetadata;
         
         allDocuments.push(transformedDoc);
       });

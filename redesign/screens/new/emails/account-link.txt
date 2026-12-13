@@ -1,0 +1,15 @@
+Subject: Create your NEM Forms account
+
+Create your NEM Forms account
+
+Hello Adaeze Okafor,
+
+You asked for an account so you can follow the forms you sent to NEM Insurance. Open the link and choose a password.
+
+Create my account: https://nemforms.com/auth/finish?token=abc
+
+The link works once and expires in 24 hours. If you did not ask for this, ignore this email: no account is created and your form is not affected.
+
+--
+
+NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos

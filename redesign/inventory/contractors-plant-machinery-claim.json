@@ -1,0 +1,155 @@
+{
+  "id": "contractors-plant-machinery-claim",
+  "title": "Contractors Plant & Machinery Claim",
+  "category": "claims",
+  "audience": "any",
+  "route": "/claims/contractors-plant-machinery",
+  "collection": "contractors-claims",
+  "storageFolder": "contractors-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured",
+      "title": "Policy & Insured Details",
+      "description": "Sub-headings 'Policy Information' and 'Insured Information'.",
+      "fields": [
+        { "key": "policyNumber", "label": "Policy Number", "type": "policyNumber", "required": true, "validation": { "message": "Policy number is required" }, "defaultValue": "", "verification": null, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:511" },
+        { "key": "periodOfCoverFrom", "label": "Period of Cover From", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:514" },
+        { "key": "periodOfCoverTo", "label": "Period of Cover To", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "message": "End date is required / Enter a valid end date" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:515" },
+        { "key": "nameOfInsured", "label": "Name of Insured", "type": "text", "required": true, "validation": { "message": "Name is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:522" },
+        { "key": "companyName", "label": "Company Name (If Applicable)", "type": "text", "required": false, "validation": { "maxLength": 200, "message": "Server-side only: Company name too long" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:523" },
+        {
+          "key": "title", "label": "Title", "type": "select", "required": true, "placeholder": "Select title",
+          "options": [ { "value": "mr", "label": "Mr" }, { "value": "mrs", "label": "Mrs" }, { "value": "ms", "label": "Ms" }, { "value": "dr", "label": "Dr" }, { "value": "chief", "label": "Chief" }, { "value": "other", "label": "Other" } ],
+          "validation": { "message": "Title is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:526"
+        },
+        { "key": "dateOfBirth", "label": "Date of Birth", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today minus 18 years", "message": "Date of birth is required / cannot be in the future / must be 18+ (createDOBValidation)" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:535" },
+        {
+          "key": "gender", "label": "Gender", "type": "select", "required": true, "placeholder": "Select gender",
+          "options": [ { "value": "male", "label": "Male" }, { "value": "female", "label": "Female" }, { "value": "other", "label": "Other" } ],
+          "validation": { "message": "Gender is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:537"
+        },
+        { "key": "address", "label": "Address", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Address is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:544" },
+        { "key": "phone", "label": "Phone Number", "type": "phone", "required": true, "placeholder": "Enter phone number", "validation": { "pattern": "validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$. PhoneInput (libphonenumber, default country NG) reformats valid numbers to international format e.g. '+234 803 123 4567' and shows 'Please enter a valid phone number' inline when libphonenumber rejects.", "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:547" },
+        { "key": "email", "label": "Email", "type": "email", "required": true, "validation": { "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", "message": "Email is required / Please enter a valid email address" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:557" }
+      ]
+    },
+    {
+      "id": "plant-machinery",
+      "title": "Plant/Machinery Details",
+      "fields": [
+        {
+          "key": "plantMachineryItems", "label": "Plant/Machinery Items", "type": "repeater", "required": true, "minItems": 1,
+          "validation": { "min": 1, "message": "At least one plant/machinery item is required" },
+          "defaultValue": "1 empty row",
+          "helpText": "Each card titled 'Plant/Machinery Item N'; 'Remove' button shown only when more than 1 item; button 'Add Another Plant/Machinery Item'.",
+          "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:570",
+          "children": [
+            { "key": "itemNumber", "label": "Item Number", "type": "text", "required": true, "validation": { "message": "Item number is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:587" },
+            { "key": "yearOfManufacture", "label": "Year of Manufacture", "type": "number", "required": true, "validation": { "min": 1900, "max": "current year (evaluated at page load)", "message": "Year of manufacture is required / Please enter a valid year / Year must be after 1900 / Year cannot be in the future" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:588" },
+            { "key": "make", "label": "Make", "type": "text", "required": true, "validation": { "message": "Make is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:594" },
+            { "key": "registrationNumber", "label": "Registration Number", "type": "text", "required": false, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:595" },
+            { "key": "dateOfPurchase", "label": "Date of Purchase", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:596" },
+            { "key": "costPrice", "label": "Cost Price", "type": "currency", "required": true, "validation": { "min": 0, "message": "Cost price is required / Please enter a valid amount / Cost price must be positive" }, "helpText": "step 0.01", "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:597" },
+            { "key": "deductionForAge", "label": "Deduction for age, use and/or wear and tear", "type": "currency", "required": false, "validation": { "min": 0, "message": "Please enter a valid amount / Deduction cannot be negative" }, "helpText": "step 0.01", "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:604" },
+            { "key": "sumClaimed", "label": "Sum Claimed", "type": "currency", "required": true, "validation": { "min": 0, "message": "Sum claimed is required / Please enter a valid amount / Sum claimed must be positive" }, "helpText": "step 0.01", "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:610" },
+            {
+              "key": "claimType", "label": "Claim Type", "type": "select", "required": true, "placeholder": "Select claim type",
+              "options": [ { "value": "repairs", "label": "Repairs" }, { "value": "presentValue", "label": "Present Value" } ],
+              "validation": { "message": "Claim type is required / Please select a valid claim type" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:617"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loss-details",
+      "title": "Loss/Damage Details",
+      "fields": [
+        { "key": "dateOfLoss", "label": "Date of Loss", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:654" },
+        { "key": "timeOfLoss", "label": "Time of Loss", "type": "time", "required": true, "validation": { "message": "Time of loss is required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:655" },
+        { "key": "lastSeenIntact", "label": "When and where was the property last seen intact", "type": "textarea", "required": false, "validation": { "maxLength": 2500 }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:657" },
+        { "key": "whereDidLossOccur", "label": "Where did the loss/damage occur?", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Location of loss is required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:658" },
+        { "key": "partsDamaged", "label": "Parts of Damage and Extent of Damage?", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Parts damaged description is required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:659" },
+        { "key": "whereCanBeInspected", "label": "Where can the plant/machinery be inspected?", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Inspection location is required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:660" },
+        { "key": "fullAccountCircumstances", "label": "Give a full account of the circumstances", "type": "textarea", "required": true, "validation": { "maxLength": 2500, "message": "Full account of circumstances is required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:661" },
+        { "key": "suspicionInformation", "label": "Any suspicion or other information", "type": "textarea", "required": false, "validation": { "maxLength": 2500 }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:662" }
+      ]
+    },
+    {
+      "id": "theft-third-party",
+      "title": "Theft / Third Party",
+      "fields": [
+        { "key": "policeInformed", "label": "Have police been informed?", "type": "radio", "required": true, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "validation": { "message": "Police informed status is required" }, "defaultValue": false, "helpText": "Stored as boolean.", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:673" },
+        { "key": "policeStation", "label": "If so, When and Which Police Staion", "type": "textarea", "required": false, "showWhen": { "field": "policeInformed", "op": "truthy" }, "requiredWhen": { "field": "policeInformed", "op": "eq", "value": true }, "validation": { "maxLength": 2500, "message": "Police station details required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:683" },
+        { "key": "otherRecoveryActions", "label": "Any other recovery actions taken ?", "type": "textarea", "required": false, "validation": { "maxLength": 2500 }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:687" },
+        { "key": "isSoleOwner", "label": "Are you the sole owner?", "type": "radio", "required": true, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "validation": { "message": "Sole owner status is required" }, "defaultValue": true, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:689" },
+        { "key": "ownershipDetails", "label": "Please provide full ownership details", "type": "textarea", "required": false, "showWhen": { "field": "isSoleOwner", "op": "falsy" }, "requiredWhen": { "field": "isSoleOwner", "op": "eq", "value": false }, "validation": { "maxLength": 2500, "message": "Ownership details required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:699" },
+        { "key": "hasOtherInsurance", "label": "Do you have other insurance on this property?", "type": "radio", "required": true, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "validation": { "message": "Other insurance status is required" }, "defaultValue": false, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:703" },
+        { "key": "otherInsuranceDetails", "label": "Please provide other insurance details covering property", "type": "textarea", "required": false, "showWhen": { "field": "hasOtherInsurance", "op": "truthy" }, "requiredWhen": { "field": "hasOtherInsurance", "op": "eq", "value": true }, "validation": { "maxLength": 2500, "message": "Other insurance details required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:713" },
+        { "key": "thirdPartyInvolved", "label": "Is a third party involved?", "type": "radio", "required": true, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "validation": { "message": "Third party involvement is required" }, "defaultValue": false, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:717" },
+        { "key": "thirdPartyName", "label": "Third Party Name", "type": "text", "required": false, "showWhen": { "field": "thirdPartyInvolved", "op": "truthy" }, "requiredWhen": { "field": "thirdPartyInvolved", "op": "eq", "value": true }, "validation": { "message": "Third party name required" }, "helpText": "Inside a box headed 'Third Party Details'.", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:730" },
+        { "key": "thirdPartyAddress", "label": "Third Party Address", "type": "textarea", "required": false, "showWhen": { "field": "thirdPartyInvolved", "op": "truthy" }, "requiredWhen": { "field": "thirdPartyInvolved", "op": "eq", "value": true }, "validation": { "maxLength": 2500, "message": "Third party address required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:731" },
+        { "key": "thirdPartyInsurer", "label": "Third Party Insurer", "type": "text", "required": false, "showWhen": { "field": "thirdPartyInvolved", "op": "truthy" }, "requiredWhen": { "field": "thirdPartyInvolved", "op": "eq", "value": true }, "validation": { "message": "Third party insurer required" }, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:732" }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Declaration",
+      "fields": [
+        { "key": "agreeToDataPrivacy", "label": "I agree to the data privacy policy and declaration above", "type": "checkbox", "required": true, "validation": { "message": "You must agree to data privacy" }, "defaultValue": false, "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:857" },
+        { "key": "signature", "label": "Digital Signature", "type": "signature", "required": true, "placeholder": "Type your full name as signature", "validation": { "message": "Signature required" }, "defaultValue": "", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:879" },
+        { "key": "signatureDate", "label": "Date", "type": "static", "required": false, "helpText": "Disabled input with today's date; not registered, NOT saved. A 'Place' (Nigeria) field is commented out.", "sourceRef": "src/pages/claims/ContractorsPlantMachineryClaim.tsx:886" }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": ["I agree to the data privacy policy and declaration above"]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Page h1 'Contractors Plant & Machinery Claim', subtitle 'Submit your claim for contractors plant and machinery insurance'. Step navigation uses a custom validateStep (toast 'Validation Error' / 'Please fill all required fields before proceeding') instead of stepFieldMappings. Final button 'Submit Contractors Claim' -> full yup validation -> dialog 'Confirm Your Contractors Claim Submission' ('Important Notice ... Uploaded documents will be processed with your claim.') -> 'Submit Claim' -> handleSubmitWithAuth(finalData, 'Contractors Plant & Machinery Claim') -> POST /api/submit-form (guest name+email or sign-in). Backend: collection 'contractors-claims', ticket prefix CPM, unit GEN_ACCIDENT_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim block, idempotencyKeyHash. Customer confirmation + staff notification emails. No PDF at submit. Draft key 'contractors-claim'. SuccessModal 'Contractors Claim Submitted Successfully!' with message 'Your contractors plant & machinery claim has been received and is being processed. You will receive updates via email and SMS.' Admin: /admin/contractors-plant-machinery-claims (AdminUnifiedTable collection 'contractors-claims'), legacy /admin/claims/contractors-plant-machinery (AdminClaimsTable), detail /admin/form/contractors-claims/:id (FormViewer, mapping 'contractors-claims')."
+  },
+  "sourceFiles": [
+    "src/pages/claims/ContractorsPlantMachineryClaim.tsx",
+    "src/App.tsx",
+    "src/utils/validation.ts",
+    "src/utils/phoneController.ts",
+    "src/components/common/PhoneInput.tsx",
+    "src/components/common/DatePicker.tsx",
+    "src/components/common/MultiStepForm.tsx",
+    "src/hooks/useAuthRequiredSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/pages/admin/AdminContractorsPlantMachineryClaimsTable.tsx",
+    "src/pages/admin/AdminUnifiedTable.tsx",
+    "src/pages/admin/AdminClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts"
+  ],
+  "discrepancies": [
+    "Conditional required fields (policeStation, ownershipDetails, otherInsuranceDetails, thirdPartyName/Address/Insurer) are NOT in the 'theft-third-party' step's validateStep list, so the user can advance past that step with them empty; they are only caught by the full validation on the final 'Submit Contractors Claim' click, which then shows an error toast while the offending field is on a previous step.",
+    "Yes/No radios default to a value (policeInformed=false, isSoleOwner=true, hasOtherInsurance=false, thirdPartyInvolved=false) so their 'required' never blocks; a radio is pre-selected.",
+    "Supporting-documents step (damagePhotos, purchaseReceipts, policeReport, otherDocuments) is commented out; uploadedFiles/upload loop (Storage 'contractors-claims/<timestamp>-<name>') is dead code, yet the confirmation dialog still says 'Uploaded documents will be processed with your claim.'",
+    "Success message promises 'updates via email and SMS'; the submit path sends no SMS.",
+    "Label typos kept verbatim: 'If so, When and Which Police Staion' (Station); 'Any other recovery actions taken ?'.",
+    "Title/gender option values are lowercase ('mr','male') here while Burglary uses capitalised values ('Mr','Male') — inconsistent stored values across claim forms.",
+    "Values saved from watch() (raw): repeater numbers are stored as strings (or '' for an untouched optional deductionForAge), not the yup-transformed numbers.",
+    "yearOfManufacture max is computed once at module load (new Date().getFullYear()).",
+    "signatureDate (disabled 'Date' input) is not saved.",
+    "formMappings conditionals compare to strings 'true'/'false' while values are booleans: FormViewer NEVER shows policeStation, ownershipDetails, otherInsuranceDetails, thirdPartyName, thirdPartyAddress, thirdPartyInsurer (PDF and admin table do).",
+    "FormViewer director-flattening bug hides 'email' in FormViewer (synthetic 'directors' array).",
+    "Admin labels differ (e.g. 'Where did the loss/damage occur?' -> 'Where did the loss occur?'; 'Parts of Damage and Extent of Damage?' -> 'What parts were damaged?'; 'When and where was the property last seen intact' -> 'When was it last seen intact?'; 'If so, When and Which Police Staion' -> 'Police Station & Details').",
+    "AdminUnifiedTable/FormViewer collectionMappings list a non-existent 'contractors-plant-machinery-claims' collection; the real collection is 'contractors-claims' (works via fallback to the same-named mapping). Legacy AdminClaimsTable lists 'contractors-claims' but calls createdAt?.toDate() on a string; UNSURE it renders.",
+    "Server-side validation only checks generic formData.email/phone formats; no required checks. Note the PhoneInput's international format (e.g. '+234 803 123 4567') passes the server regex."
+  ]
+}

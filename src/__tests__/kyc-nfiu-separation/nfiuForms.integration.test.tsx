@@ -22,6 +22,7 @@ import React from 'react';
 import IndividualNFIU from '@/pages/nfiu/IndividualNFIU';
 import CorporateNFIU from '@/pages/nfiu/CorporateNFIU';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
 
 // Mock the entire AuthContext module
 vi.mock('@/contexts/AuthContext', () => ({
@@ -58,6 +59,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
     state: {
       status: 'idle',
       populatedFieldCount: 0,
+      autoFilledFields: [],
       cached: false,
       error: null
     },
@@ -68,6 +70,7 @@ vi.mock('@/hooks/useAutoFill', () => ({
 }));
 
 vi.mock('@/hooks/useFormDraft', () => ({
+  useFormDraftView: vi.fn(() => null),
   useFormDraft: vi.fn(() => ({
     saveDraft: vi.fn(),
     clearDraft: vi.fn(),
@@ -95,6 +98,11 @@ const TestWrapper: React.FC<{ children: React.ReactNode; authenticated?: boolean
   children, 
   authenticated = true 
 }) => {
+  // The forms read the signed-in user from useAuth; a guest has no user.
+  vi.mocked(useAuth).mockReturnValue({
+    user: authenticated ? { uid: 'test-user-123', email: 'test@example.com', role: 'user' } : null,
+    loading: false,
+  } as unknown as ReturnType<typeof useAuth>);
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -129,7 +137,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
       );
 
       // Check for form title
-      expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+      expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       
       // Check for form description
       expect(screen.getByText(/NFIU forms are for regulatory reporting/i)).toBeInTheDocument();
@@ -197,7 +205,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
       // This would require clicking through the multi-step form
       // For now, we verify the form structure is present
       await waitFor(() => {
-        expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+        expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       });
     });
   });
@@ -228,11 +236,11 @@ describe('IndividualNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+        expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       });
 
       // Fill in NIN field
-      const ninInput = screen.getByPlaceholderText(/Enter 11-digit NIN/i);
+      const ninInput = screen.getByLabelText(/NIN \(National Identification Number\)/i);
       await user.type(ninInput, '12345678901');
 
       // Verify form can be interacted with
@@ -247,7 +255,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+        expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       });
 
       // Try to submit without filling required fields
@@ -306,7 +314,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
       await waitFor(() => {
         // Success modal should be visible
         // The actual text depends on SuccessModal component implementation
-        expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+        expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       });
     });
   });
@@ -321,13 +329,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -349,13 +358,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={false}>
@@ -377,13 +387,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 5,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -402,13 +413,14 @@ describe('IndividualNFIU Form Integration Tests', () => {
         state: {
           status: 'error',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: { message: 'Verification failed', code: 'VERIFICATION_ERROR' }
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -434,7 +446,7 @@ describe('IndividualNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Individual Form')).toBeInTheDocument();
+        expect(screen.getByText('Individual NFIU Form')).toBeInTheDocument();
       });
 
       // Note: Document upload would be in a later step of the multi-step form
@@ -476,14 +488,14 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       // Check for form title
-      expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+      expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       
       // Check for form description
       expect(screen.getByText(/NFIU forms are for regulatory reporting/i)).toBeInTheDocument();
       
       // Check for multi-step form navigation
       await waitFor(() => {
-        expect(screen.getByText(/Company Information/i)).toBeInTheDocument();
+        expect(screen.getByText(/Company Info/i)).toBeInTheDocument();
       });
     });
 
@@ -496,11 +508,11 @@ describe('CorporateNFIU Form Integration Tests', () => {
 
       await waitFor(() => {
         // Check for CAC field
-        const cacLabel = screen.getByText(/CAC\/RC Number/i);
+        const cacLabel = screen.getByText(/CAC\/Incorporation Number/i);
         expect(cacLabel).toBeInTheDocument();
         
         // Check for authenticated user message
-        expect(screen.getByText(/Enter your CAC and press Tab to auto-fill/i)).toBeInTheDocument();
+        expect(screen.getByText(/Enter CAC number and press Tab to auto-fill/i)).toBeInTheDocument();
       });
     });
 
@@ -513,7 +525,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
 
       await waitFor(() => {
         // Check for anonymous user message
-        expect(screen.getByText(/Your CAC will be verified when you submit/i)).toBeInTheDocument();
+        expect(screen.getByText(/CAC will be verified when you submit/i)).toBeInTheDocument();
       });
     });
 
@@ -525,7 +537,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+        expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       });
 
       // The directors section would be in a later step
@@ -540,7 +552,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+        expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       });
 
       // Account details section would be in a later step
@@ -574,11 +586,11 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+        expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       });
 
       // Fill in CAC field
-      const cacInput = screen.getByPlaceholderText(/Enter CAC\/RC number/i);
+      const cacInput = screen.getByLabelText(/CAC\/Incorporation Number/i);
       await user.type(cacInput, 'RC123456');
 
       // Verify form can be interacted with
@@ -593,7 +605,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+        expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       });
 
       // Try to submit without filling required fields
@@ -612,13 +624,14 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'idle',
           populatedFieldCount: 0,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: mockAttachToField,
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper authenticated={true}>
@@ -638,13 +651,14 @@ describe('CorporateNFIU Form Integration Tests', () => {
         state: {
           status: 'success',
           populatedFieldCount: 8,
+          autoFilledFields: [],
           cached: false,
           error: null
         },
         attachToField: vi.fn(),
         detachFromField: vi.fn(),
         triggerAutoFill: vi.fn()
-      });
+      } as unknown as ReturnType<typeof useAutoFill>);
 
       render(
         <TestWrapper>
@@ -669,7 +683,7 @@ describe('CorporateNFIU Form Integration Tests', () => {
       );
 
       await waitFor(() => {
-        expect(screen.getByText('NFIU Corporate Form')).toBeInTheDocument();
+        expect(screen.getByText('Corporate NFIU Form')).toBeInTheDocument();
       });
 
       // Document upload would be in a later step of the multi-step form

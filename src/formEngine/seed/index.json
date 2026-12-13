@@ -1,0 +1,298 @@
+[
+  {
+    "id": "agents-cdd",
+    "title": "Agents CDD",
+    "category": "cdd",
+    "route": "/cdd/agents",
+    "fields": 45,
+    "notes": 0
+  },
+  {
+    "id": "all-risk-claim",
+    "title": "All Risk Insurance Claim Form",
+    "category": "claims",
+    "route": "/claims/all-risk",
+    "fields": 39,
+    "notes": 1
+  },
+  {
+    "id": "brokers-cdd",
+    "title": "Brokers Customer Due Diligence (CDD)",
+    "category": "cdd",
+    "route": "/cdd/brokers",
+    "fields": 58,
+    "notes": 0
+  },
+  {
+    "id": "burglary-claim",
+    "title": "Burglary, Housebreaking and Larceny Claim Form",
+    "category": "claims",
+    "route": "/claims/burglary",
+    "fields": 44,
+    "notes": 3
+  },
+  {
+    "id": "combined-gpa-employers-liability-claim",
+    "title": "Combined GPA & Employers Liability Claim Form",
+    "category": "claims",
+    "route": "/claims/combined-gpa-employers-liability",
+    "fields": 58,
+    "notes": 2
+  },
+  {
+    "id": "contractors-plant-machinery-claim",
+    "title": "Contractors Plant & Machinery Claim",
+    "category": "claims",
+    "route": "/claims/contractors-plant-machinery",
+    "fields": 43,
+    "notes": 2
+  },
+  {
+    "id": "corporate-cdd",
+    "title": "Corporate CDD Form",
+    "category": "cdd",
+    "route": "/cdd/corporate",
+    "fields": 49,
+    "notes": 0
+  },
+  {
+    "id": "corporate-kyc",
+    "title": "Corporate KYC Form",
+    "category": "kyc",
+    "route": "/kyc/corporate",
+    "fields": 34,
+    "notes": 0
+  },
+  {
+    "id": "corporate-nfiu",
+    "title": "Corporate NFIU Form",
+    "category": "nfiu",
+    "route": "/nfiu/corporate",
+    "fields": 45,
+    "notes": 0
+  },
+  {
+    "id": "employers-liability-claim",
+    "title": "Employers Liability Claim Form",
+    "category": "claims",
+    "route": "/claims/employers-liability",
+    "fields": 60,
+    "notes": 1
+  },
+  {
+    "id": "farm-property-produce-claim",
+    "title": "Farm Property and Produce Insurance",
+    "category": "claims",
+    "route": "/claims/farm-property-produce",
+    "fields": 16,
+    "notes": 1
+  },
+  {
+    "id": "fidelity-guarantee-claim",
+    "title": "Fidelity Guarantee Claim Form",
+    "category": "claims",
+    "route": "/claims/fidelity-guarantee",
+    "fields": 32,
+    "notes": 1
+  },
+  {
+    "id": "fire-special-perils-claim",
+    "title": "Fire and Special Perils Claim Form",
+    "category": "claims",
+    "route": "/claims/fire-special-perils",
+    "fields": 51,
+    "notes": 2
+  },
+  {
+    "id": "fishery-fish-farm-claim",
+    "title": "Fishery and Fish Farm Insurance",
+    "category": "claims",
+    "route": "/claims/fishery-fish-farm",
+    "fields": 19,
+    "notes": 1
+  },
+  {
+    "id": "goods-in-transit-claim",
+    "title": "Goods-in-Transit Insurance Claim",
+    "category": "claims",
+    "route": "/claims/goods-in-transit",
+    "fields": 53,
+    "notes": 1
+  },
+  {
+    "id": "group-personal-accident-claim",
+    "title": "Group Personal Accident Claim Form",
+    "category": "claims",
+    "route": "/claims/group-personal-accident",
+    "fields": 32,
+    "notes": 1
+  },
+  {
+    "id": "individual-cdd",
+    "title": "Individual CDD",
+    "category": "cdd",
+    "route": "/cdd/individual",
+    "fields": 34,
+    "notes": 0
+  },
+  {
+    "id": "individual-kyc",
+    "title": "Individual KYC Form",
+    "category": "kyc",
+    "route": "/kyc/individual",
+    "fields": 45,
+    "notes": 1
+  },
+  {
+    "id": "individual-nfiu",
+    "title": "Individual NFIU Form",
+    "category": "nfiu",
+    "route": "/nfiu/individual",
+    "fields": 45,
+    "notes": 1
+  },
+  {
+    "id": "livestock-claim",
+    "title": "Livestock Insurance",
+    "category": "claims",
+    "route": "/claims/livestock",
+    "fields": 18,
+    "notes": 1
+  },
+  {
+    "id": "money-insurance-claim",
+    "title": "Money Insurance Claim Form",
+    "category": "claims",
+    "route": "/claims/money-insurance",
+    "fields": 35,
+    "notes": 1
+  },
+  {
+    "id": "motor-claim",
+    "title": "Motor Insurance Claim",
+    "category": "claims",
+    "route": "/claims/motor",
+    "fields": 32,
+    "notes": 3
+  },
+  {
+    "id": "multi-perils-crop-claim",
+    "title": "Multi-Perils Crop Insurance",
+    "category": "claims",
+    "route": "/claims/multi-perils-crop",
+    "fields": 32,
+    "notes": 5
+  },
+  {
+    "id": "naicom-corporate-cdd",
+    "title": "NAICOM Corporate CDD",
+    "category": "cdd",
+    "route": "/cdd/naicom-corporate",
+    "fields": 50,
+    "notes": 2
+  },
+  {
+    "id": "naicom-partners-cdd",
+    "title": "NAICOM Partners Customer Due Diligence (CDD)",
+    "category": "cdd",
+    "route": "/cdd/naicom-partners",
+    "fields": 62,
+    "notes": 0
+  },
+  {
+    "id": "nem-home-protection-claim",
+    "title": "NEM Home Protection Policy",
+    "category": "claims",
+    "route": "/claims/nem-home-protection",
+    "fields": 39,
+    "notes": 1
+  },
+  {
+    "id": "partners-cdd",
+    "title": "Partners CDD Form",
+    "category": "cdd",
+    "route": "/cdd/partners",
+    "fields": 57,
+    "notes": 0
+  },
+  {
+    "id": "poultry-claim",
+    "title": "Poultry Claim Form",
+    "category": "claims",
+    "route": "/claims/poultry",
+    "fields": 21,
+    "notes": 1
+  },
+  {
+    "id": "professional-indemnity-claim",
+    "title": "Professional Indemnity Claim Form",
+    "category": "claims",
+    "route": "/claims/professional-indemnity",
+    "fields": 48,
+    "notes": 2
+  },
+  {
+    "id": "public-liability-claim",
+    "title": "Public Liability Claim Form",
+    "category": "claims",
+    "route": "/claims/public-liability",
+    "fields": 38,
+    "notes": 1
+  },
+  {
+    "id": "rent-assurance-claim",
+    "title": "Rent Assurance Policy Claim Form",
+    "category": "claims",
+    "route": "/claims/rent-assurance",
+    "fields": 39,
+    "notes": 2
+  },
+  {
+    "id": "smart-artisan-protection-claim",
+    "title": "Smart Artisan Protection Claim Form",
+    "category": "claims",
+    "route": "/claims/smart-artisan-protection",
+    "fields": 29,
+    "notes": 1
+  },
+  {
+    "id": "smart-generation-z-protection-claim",
+    "title": "Smart Generation Z Protection Claim Form",
+    "category": "claims",
+    "route": "/claims/smart-generation-z-protection",
+    "fields": 29,
+    "notes": 1
+  },
+  {
+    "id": "smart-motorist-protection-claim",
+    "title": "Smart Motorist Protection Claim Form",
+    "category": "claims",
+    "route": "/claims/smart-motorist-protection",
+    "fields": 29,
+    "notes": 1
+  },
+  {
+    "id": "smart-students-protection-claim",
+    "title": "Smart Students Protection Claim Form",
+    "category": "claims",
+    "route": "/claims/smart-students-protection",
+    "fields": 29,
+    "notes": 1
+  },
+  {
+    "id": "smart-traveller-protection-claim",
+    "title": "Smart Traveller Protection Claim Form",
+    "category": "claims",
+    "route": "/claims/smart-traveller-protection",
+    "fields": 29,
+    "notes": 1
+  },
+  {
+    "id": "yield-index-insurance-claim",
+    "title": "Yield Index Insurance",
+    "category": "claims",
+    "route": "/claims/yield-index-insurance",
+    "fields": 28,
+    "notes": 1
+  }
+]

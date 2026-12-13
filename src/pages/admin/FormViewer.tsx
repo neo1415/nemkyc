@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { submittedDate } from '../../utils/submissionStats';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessClaimCollection, isClaimCollection } from '../../config/claimAccessPolicy';
 import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
-import { Alert, AlertTitle, Button, Typography, Box, Paper, Divider, Chip, TextField, Dialog, DialogTitle, DialogContent, DialogActions, DialogContentText } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { Download, Edit, ArrowLeft, Save, X, ArrowRightCircle } from 'lucide-react';
+import { Button, TextField } from '@mui/material';
+import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
+import SubmissionStatusControls, { recordHasEmail } from '../../components/admin/SubmissionStatusControls';
+import ClaimEvidenceGallery from '../../components/claims/ClaimEvidenceGallery';
+import { evidenceFilesOf } from '@/config/evidencePolicy';
+import DecisionHistory from '../../components/admin/DecisionHistory';
 import {
   ClaimBlock,
   CUSTOMER_STAGES,
@@ -22,8 +26,8 @@ import {
 import { useToast } from '../../hooks/use-toast';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
-import { sendStatusUpdateNotification } from '../../services/emailService';
-import { downloadSubmissionDocument } from '../../services/secureDocumentService';
+import { otherAnswerKeys } from './otherAnswers';
+import { downloadClaimDocument, downloadSubmissionDocument } from '../../services/secureDocumentService';
 import CorporateKYCViewer from './CorporateKYCViewer';
 import CorporateNFIUViewer from './CorporateNFIUViewer';
 import IndividualKYCViewer from './IndividualKYCViewer';
@@ -31,14 +35,23 @@ import IndividualNFIUViewer from './IndividualNFIUViewer';
 import IndividualCDDViewer from './IndividualCDDViewer';
 import BrokersCDDViewer from './BrokersCDDViewer';
 import AgentsCDDViewer from './AgentsCDDViewer';
-
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: 'hsl(350, 50%, 30%)', // Burgundy from design system
-    },
-  },
-});
+import { StatusPill } from '@/components/common/States';
+import {
+  Answer,
+  AnswerList,
+  AnswerSection,
+  BackToListLink,
+  HeaderButton,
+  NotAnswered,
+  SubmissionError,
+  SubmissionHeader,
+  SubmissionNoPermission,
+  SubmissionNotFound,
+  SubmissionSkeleton,
+  formatSubmittedDate,
+} from '@/components/common/SubmissionView';
+import { isSerialNumberField } from '@/utils/serialNumberField';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormFieldWithValue extends FormField {
   value: any;
@@ -51,15 +64,20 @@ const FormViewer: React.FC = () => {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const openClaimDocument = (key: string, label: string) => {
+    if (!collection || !id) return;
+    downloadClaimDocument(collection, id, key, label).catch(() =>
+      toast({ title: 'The document didn’t download', description: 'Try again. If it keeps failing, the file may be missing.', variant: 'destructive' }),
+    );
+  };
   const [formData, setFormData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadState, setLoadState] = useState<'ok' | 'not-found' | 'error' | 'no-access'>('ok');
   const [organizedFields, setOrganizedFields] = useState<Record<string, FormFieldWithValue[]>>({});
   const [editingFields, setEditingFields] = useState<Record<string, boolean>>({});
   const [editValues, setEditValues] = useState<Record<string, any>>({});
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [status, setStatus] = useState<string>('processing');
-  const [showStatusModal, setShowStatusModal] = useState(false);
-  const [pendingStatus, setPendingStatus] = useState<string>('');
   const [transitionOpen, setTransitionOpen] = useState(false);
 
   const isClaim = Boolean(collection) && (
@@ -79,7 +97,8 @@ const FormViewer: React.FC = () => {
       return;
     }
     if (collection && !canAccessClaimCollection(user, collection)) {
-      navigate('/unauthorized');
+      setLoadState('no-access');
+      setLoading(false);
       return;
     }
     if (collection && id) {
@@ -90,6 +109,8 @@ const FormViewer: React.FC = () => {
   const fetchFormData = async () => {
     try {
       if (!collection || !id) return;
+      setLoading(true);
+      setLoadState('ok');
       
       const docRef = doc(db, collection, id);
       const docSnap = await getDoc(docRef);
@@ -118,15 +139,11 @@ const FormViewer: React.FC = () => {
           setOrganizedFields(organized);
         }
       } else {
-        toast({
-          title: 'Error',
-          description: 'Form not found',
-          variant: 'destructive',
-        });
-        navigate('/admin');
+        setLoadState('not-found');
       }
     } catch (error) {
       console.error('Error fetching form data:', error);
+      setLoadState('error');
       toast({
         title: 'Error',
         description: 'Failed to fetch form data',
@@ -140,13 +157,16 @@ const FormViewer: React.FC = () => {
   // Collection to form mapping (same as AdminUnifiedTable)
   const getFormMappingKey = (collectionName: string, formData?: any): string => {
     const collectionMappings: Record<string, string | ((data: any) => string)> = {
+      // The 'corporate-kyc' and 'individual-kyc' collections hold the Corporate and Individual CDD
+      // forms (the KYC forms use 'corporate-kyc-form' and 'Individual-kyc-form'), so use the CDD
+      // layouts, as AdminUnifiedTable does. The KYC layouts hid most CDD answers.
       'corporate-kyc': (data: any) => {
-        // Check if it's NAICOM corporate form based on certain fields
         if (data.naicomField || data.typeOfEntity === 'naicom') {
           return 'naicom-corporate-cdd';
         }
-        return 'corporate-kyc';
+        return 'corporate-cdd';
       },
+      'individual-kyc': 'individual-cdd',
       'partners-kyc': (data: any) => {
         // Check if it's NAICOM partners form
         if (data.naicomField || data.typeOfEntity === 'naicom') {
@@ -340,11 +360,7 @@ const FormViewer: React.FC = () => {
       section.fields.forEach((field: FormField) => {
         // Skip system/technical fields, file uploads, and S/N fields in FormViewer
         const excludedFields = ['formId', 'id', 'collection', 'timestamp', 'sn', 'S/N', 'serialNumber', 'rowNumber'];
-        if (excludedFields.includes(field.key) ||
-            field.key.toLowerCase().includes('sn') ||
-            field.key.toLowerCase().includes('serial') ||
-            field.label?.toLowerCase().includes('s/n') ||
-            field.label?.toLowerCase().includes('serial')) {
+        if (excludedFields.includes(field.key) || isSerialNumberField(field)) {
           return;
         }
         
@@ -390,7 +406,19 @@ const FormViewer: React.FC = () => {
         organized[section.title] = sectionFields;
       }
     });
-    
+
+    // Never hide a saved answer: list anything the mapping did not show.
+    const shownKeys = Object.values(organized).flat().map(f => f.key);
+    const others = otherAnswerKeys(processedData, shownKeys).map(key => ({
+      key,
+      label: formatFieldLabel(key),
+      type: getFieldType(key, processedData[key]),
+      value: processedData[key],
+      section: 'Other answers',
+      editable: false,
+    }));
+    if (others.length > 0) organized['Other answers'] = others;
+
     return organized;
   };
 
@@ -436,41 +464,7 @@ const FormViewer: React.FC = () => {
     return 'text';
   };
 
-  const formatDate = (date: any): string => {
-    if (!date) return 'N/A';
-    
-    // Handle Firestore Timestamp objects
-    if (date.toDate && typeof date.toDate === 'function') {
-      try {
-        const dateObj = date.toDate();
-        if (isNaN(dateObj.getTime())) {
-          return 'N/A';
-        }
-        return dateObj.toLocaleDateString();
-      } catch (e) {
-        return 'N/A';
-      }
-    }
-    
-    // Handle Date objects
-    if (date instanceof Date) {
-      if (isNaN(date.getTime())) {
-        return 'N/A';
-      }
-      return date.toLocaleDateString();
-    }
-    
-    // Handle string dates
-    if (typeof date === 'string') {
-      const parsedDate = new Date(date);
-      if (!isNaN(parsedDate.getTime())) {
-        return parsedDate.toLocaleDateString();
-      }
-      return 'N/A';
-    }
-    
-    return String(date);
-  };
+  const formatDate = (date: unknown): string => formatDisplayDate(date, 'N/A');
 
   const formatTime = (time: any): string => {
     if (!time) return 'N/A';
@@ -550,7 +544,7 @@ const FormViewer: React.FC = () => {
         updatedAt: new Date()
       });
       
-      setFormData(prev => ({ ...prev, [fieldKey]: editValues[fieldKey] }));
+      setFormData((prev: any) => ({ ...prev, [fieldKey]: editValues[fieldKey] }));
       setEditingFields(prev => ({ ...prev, [fieldKey]: false }));
       
       // Update organized fields
@@ -583,76 +577,6 @@ const FormViewer: React.FC = () => {
       delete newValues[fieldKey];
       return newValues;
     });
-  };
-
-  const handleStatusUpdate = async (newStatus: string) => {
-    setPendingStatus(newStatus);
-    setShowStatusModal(true);
-  };
-
-  const confirmStatusUpdate = async () => {
-    if (!formData || !collection || !id || !pendingStatus) return;
-
-    try {
-      const docRef = doc(db, collection, id);
-      await updateDoc(docRef, {
-        status: pendingStatus,
-        updatedAt: new Date()
-      });
-      
-      setStatus(pendingStatus);
-      setFormData(prev => prev ? { ...prev, status: pendingStatus } : null);
-      
-      // Send email notification to the person who submitted the form
-      console.log('📧 Starting email notification process...');
-      console.log('📧 Submitted by:', formData?.submittedBy);
-      console.log('📧 Form email field:', formData?.email);
-      console.log('📝 Collection:', collection);
-      console.log('📊 Status:', pendingStatus);
-      
-      // Use submittedBy first (the user who submitted), fallback to form email field
-      const recipientEmail = formData?.submittedBy || formData?.email;
-      
-      if (recipientEmail) {
-        try {
-          const formType = collection?.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) || '';
-          console.log('📝 Form type formatted:', formType);
-          console.log('👤 User name:', formData.fullName || formData.firstName || formData.name);
-          console.log('📧 Sending to:', recipientEmail);
-          
-          console.log('📤 Calling sendStatusUpdateNotification...');
-          await sendStatusUpdateNotification(
-            recipientEmail, 
-            formType, 
-            pendingStatus,
-            formData.fullName || formData.firstName || formData.name
-          );
-          console.log('✅ Email notification sent successfully!');
-        } catch (emailError) {
-          console.error('❌ Error sending status email:', emailError);
-          console.log('📧 Email error details:', JSON.stringify(emailError, null, 2));
-          // Don't fail the status update if email fails
-        }
-      } else {
-        console.log('⚠️ No submitter email found in form data');
-        console.log('📋 Available form data keys:', Object.keys(formData));
-      }
-      
-      toast({
-        title: 'Success',
-        description: `Status updated to ${pendingStatus}`,
-      });
-      
-      setShowStatusModal(false);
-      setPendingStatus('');
-    } catch (error) {
-      console.error('Error updating status:', error);
-      toast({
-        title: 'Error',
-        description: 'Error updating status',
-        variant: 'destructive',
-      });
-    }
   };
 
   const generatePDF = async () => {
@@ -697,7 +621,7 @@ const FormViewer: React.FC = () => {
 
     if (isEditing && editable) {
       return (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
           <TextField
             fullWidth
             size="small"
@@ -707,13 +631,13 @@ const FormViewer: React.FC = () => {
             rows={type === 'textarea' ? 3 : 1}
             type={type === 'number' ? 'number' : 'text'}
           />
-          <Button size="small" startIcon={<Save />} onClick={() => handleSaveField(key)}>
+          <Button size="small" variant="contained" startIcon={<Save size={16} />} onClick={() => handleSaveField(key)}>
             Save
           </Button>
-          <Button size="small" startIcon={<X />} onClick={() => handleCancelEdit(key)}>
+          <Button size="small" startIcon={<X size={16} />} onClick={() => handleCancelEdit(key)}>
             Cancel
           </Button>
-        </Box>
+        </div>
       );
     }
 
@@ -733,24 +657,23 @@ const FormViewer: React.FC = () => {
       }
       
       if (files.length === 0) {
-        return <Typography variant="body2" color="text.secondary">N/A</Typography>;
+        return <NotAnswered>Not uploaded</NotAnswered>;
       }
       
       return (
-        <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <div className="mt-1 flex flex-col items-start gap-2">
           {files.map((file, index) => (
-            <Button
+            <button
               key={index}
-              size="small"
-              variant="outlined"
-              startIcon={<Download />}
+              type="button"
               onClick={() => handleDownloadFile(`${singularKey}${index + 1}`, `${file.name}.pdf`)}
-              sx={{ alignSelf: 'flex-start' }}
+              className={fileButtonClass}
             >
+              <Download className="h-4 w-4" aria-hidden />
               Download {file.name}
-            </Button>
+            </button>
           ))}
-        </Box>
+        </div>
       );
     }
 
@@ -761,160 +684,133 @@ const FormViewer: React.FC = () => {
       const fieldLabel = label.replace(/Url$/, '');
       
       if (!value || value === null || value === undefined || value === '') {
-        return <Typography variant="body2" color="text.secondary">N/A</Typography>;
+        return <NotAnswered>Not uploaded</NotAnswered>;
       }
       
       return (
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<Download />}
+        <button
+          type="button"
           onClick={() => handleDownloadFile(key, `${fieldLabel}.pdf`)}
-          sx={{ mt: 1 }}
+          className={fileButtonClass}
         >
+          <Download className="h-4 w-4" aria-hidden />
           Download {fieldLabel}
-        </Button>
+        </button>
       );
     }
 
-    // Handle empty values - show "N/A" instead of hiding
+    // Empty answers are shown, never hidden
     if (value === null || value === undefined || value === '') {
-      return <Typography variant="body2" color="text.secondary">N/A</Typography>;
+      return <NotAnswered />;
     }
 
     switch (type) {
       case 'boolean':
-        return (
-          <Chip 
-            label={value ? 'Yes' : 'No'} 
-            color={value ? 'success' : 'default'} 
-            size="small" 
-          />
-        );
+        return <span>{value ? 'Yes' : 'No'}</span>;
       
       case 'date':
-        return <Typography variant="body1">{formatDate(value)}</Typography>;
+        return <span>{formatDate(value)}</span>;
       
       case 'time':
-        return <Typography variant="body1">{formatTime(value)}</Typography>;
+        return <span>{formatTime(value)}</span>;
       
       case 'currency':
-        return (
-          <Typography variant="body1" sx={{ fontWeight: 'medium' }}>
-            ₦{typeof value === 'number' ? value.toLocaleString() : value}
-          </Typography>
-        );
+        return <span className="font-medium">₦{typeof value === 'number' ? value.toLocaleString('en-NG') : value}</span>;
       
       case 'email':
         return (
-          <Typography variant="body1" component="a" href={`mailto:${value}`} sx={{ color: 'primary.main' }}>
+          <a href={`mailto:${value}`} className="text-primary underline-offset-2 hover:underline">
             {value}
-          </Typography>
+          </a>
         );
       
       case 'array':
         if (!Array.isArray(value) || value.length === 0) {
-          return <Typography variant="body2" color="text.secondary">N/A</Typography>;
+          return <NotAnswered />;
         }
         
         return (
-          <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <div className="mt-1 flex flex-col gap-3">
             {value.map((item, index) => (
-              <Paper 
-                key={index} 
-                elevation={2}
-                sx={{ 
-                  p: 3, 
-                  backgroundColor: '#f8f9fa',
-                  border: '1px solid #e9ecef',
-                  borderRadius: 2
-                }}
-              >
-                <Typography variant="subtitle2" sx={{ mb: 2, color: 'primary.main', fontWeight: 'bold' }}>
+              <div key={index} className="rounded-xl border border-[#ece3df] bg-[#fbf8f6] p-4">
+                <p className="mb-3 text-sm font-semibold text-[#1f1a1a]">
                   {label} {index + 1}
-                </Typography>
+                </p>
                 {typeof item === 'object' && item !== null ? (
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: 2 }}>
+                  <AnswerList>
                     {Object.entries(item).map(([itemKey, itemValue]) => (
-                      <Box key={itemKey} sx={{ p: 1 }}>
-                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 'bold', display: 'block', mb: 0.5 }}>
-                          {formatFieldLabel(itemKey)}
-                        </Typography>
-                        <Typography variant="body2" sx={{ fontWeight: 'medium' }}>
-                          {String(itemValue || 'N/A')}
-                        </Typography>
-                      </Box>
+                      <Answer
+                        key={itemKey}
+                        label={formatFieldLabel(itemKey)}
+                        value={itemValue === null || itemValue === undefined || itemValue === '' ? null : String(itemValue)}
+                      />
                     ))}
-                  </Box>
+                  </AnswerList>
                 ) : (
-                  <Typography variant="body2" sx={{ fontWeight: 'medium' }}>{String(item)}</Typography>
+                  <span>{String(item)}</span>
                 )}
-              </Paper>
+              </div>
             ))}
-          </Box>
+          </div>
         );
       
       case 'object':
         if (typeof value !== 'object' || value === null) {
-          return <Typography variant="body1">{String(value)}</Typography>;
+          return <span>{String(value)}</span>;
         }
         
         return (
-          <Box sx={{ mt: 1 }}>
+          <AnswerList className="mt-1">
             {Object.entries(value).map(([objKey, objValue]) => (
-              <Box key={objKey} sx={{ mb: 1 }}>
-                <Typography variant="caption" color="text.secondary">
-                  {formatFieldLabel(objKey)}:
-                </Typography>
-                <Typography variant="body2" sx={{ ml: 1 }}>
-                  {String(objValue)}
-                </Typography>
-              </Box>
+              <Answer
+                key={objKey}
+                label={formatFieldLabel(objKey)}
+                value={objValue === null || objValue === undefined || objValue === '' ? null : String(objValue)}
+              />
             ))}
-          </Box>
+          </AnswerList>
         );
       
       default:
-        const displayValue = String(value);
-        return (
-          <Typography 
-            variant="body1" 
-            sx={{ 
-              wordBreak: 'break-word',
-              whiteSpace: type === 'textarea' ? 'pre-wrap' : 'normal'
-            }}
-          >
-            {displayValue}
-          </Typography>
-        );
+        return <span>{String(value)}</span>;
     }
   };
+
+  const fileButtonClass =
+    'mt-1 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#d9cfcb] bg-white px-3 text-sm font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
 
   if (!user || !isAdmin()) {
     return null;
   }
 
+  if (loadState === 'no-access') {
+    return <SubmissionNoPermission action={<BackToListLink to="/admin" label="Back to the dashboard" />} />;
+  }
+
   if (loading) {
-    return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ p: 3 }}>
-          <Typography>Loading...</Typography>
-        </Box>
-      </ThemeProvider>
-    );
+    return <SubmissionSkeleton />;
+  }
+
+  if (loadState === 'error') {
+    return <SubmissionError onRetry={fetchFormData} />;
   }
 
   if (!formData) {
-    return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ p: 3 }}>
-          <Typography>Form not found</Typography>
-        </Box>
-      </ThemeProvider>
-    );
+    return <SubmissionNotFound action={<BackToListLink to="/admin" label="Back to the dashboard" />} />;
   }
 
-  // Manual document check flags set by the submission backend (reviewRequired / <field>ReviewRequired).
+  // Manual check flags (reviewRequired / <field>ReviewRequired). An unverified identity always sets
+  // reviewRequired on the server; `identityCheck` is the server's own NIN/CAC decision (audit S-08).
+  const identityCheck = formData.identityCheck && typeof formData.identityCheck === 'object' ? formData.identityCheck : null;
+  const identityVerifiedNote = identityCheck?.status === 'verified' && formData.verified === true ? (
+    <div role="status" className="flex items-start gap-3 rounded-2xl border border-[#abefc6] bg-[#ecfdf3] px-4 py-3 text-[15px] text-[#1f1a1a]" data-testid="identity-verified-note">
+      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
+      <p>
+        {identityCheck.type === 'CAC' ? 'RC number' : 'NIN'} and the details on this form match the registry
+        {identityCheck.checkedAt ? ` (checked ${formatDisplayDate(identityCheck.checkedAt)})` : ''}.
+      </p>
+    </div>
+  ) : null;
   const reviewReasons: string[] = Array.isArray(formData.reviewReasons)
     ? formData.reviewReasons.map((reason: unknown) => String(reason))
     : formData.reviewReasons
@@ -924,619 +820,396 @@ const FormViewer: React.FC = () => {
     (key) => key !== 'reviewRequired' && /ReviewRequired$/.test(key) && Boolean(formData[key])
   );
   const needsManualReview = Boolean(formData.reviewRequired) || flaggedReviewFields.length > 0;
-  const reviewAlert = needsManualReview ? (
-    <Alert severity="warning" sx={{ mb: 3, border: '1px solid', borderColor: 'warning.main' }} data-testid="manual-review-alert">
-      <AlertTitle sx={{ fontWeight: 'bold' }}>Needs manual document check</AlertTitle>
-      {reviewReasons.length > 0 && (
-        <Box component="ul" sx={{ m: 0, pl: 2 }}>
-          {reviewReasons.map((reason, index) => (
-            <li key={index}><Typography variant="body2">{reason}</Typography></li>
-          ))}
-        </Box>
-      )}
-      {flaggedReviewFields.length > 0 && (
-        <Typography variant="body2" sx={{ mt: reviewReasons.length ? 1 : 0 }}>
-          Flagged fields: {flaggedReviewFields.map((key) => formatFieldLabel(key.replace(/ReviewRequired$/, ''))).join(', ')}
-        </Typography>
-      )}
-      {reviewReasons.length === 0 && flaggedReviewFields.length === 0 && (
-        <Typography variant="body2">The uploaded documents could not be verified automatically.</Typography>
-      )}
-    </Alert>
+  const manualReviewAlert = needsManualReview ? (
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-[#fedf89] bg-[#fffaeb] px-4 py-3 text-[15px] text-[#1f1a1a]" data-testid="manual-review-alert">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
+      <div className="min-w-0 space-y-1">
+        <p className="font-semibold">Needs manual check</p>
+        {reviewReasons.length > 0 && (
+          <ul className="list-disc space-y-0.5 pl-5 text-sm">
+            {reviewReasons.map((reason, index) => (
+              <li key={index}>{reason}</li>
+            ))}
+          </ul>
+        )}
+        {flaggedReviewFields.length > 0 && (
+          <p className="text-sm">
+            Flagged fields: {flaggedReviewFields.map((key) => formatFieldLabel(key.replace(/ReviewRequired$/, ''))).join(', ')}
+          </p>
+        )}
+        {reviewReasons.length === 0 && flaggedReviewFields.length === 0 && (
+          <p className="text-sm">The uploaded documents could not be verified automatically.</p>
+        )}
+      </div>
+    </div>
+  ) : null;
+  const reviewAlert = identityVerifiedNote || manualReviewAlert ? (
+    <div className="space-y-3">{identityVerifiedNote}{manualReviewAlert}</div>
   ) : null;
 
   // Read-only claim lifecycle panel (claims only). Transitions go through ClaimTransitionDialog.
   const claimBlock = isClaim ? resolveClaimBlock(formData) : null;
   const claimDays = claimBlock ? daysSinceNotification(claimBlock) : null;
-  const formatMillis = (value?: number | null) => (value ? new Date(value).toLocaleDateString() : 'N/A');
+  const formatMillis = (value?: number | null) => formatDisplayDate(value, 'N/A');
   const formatNaira = (value?: number | null) => (value === null || value === undefined ? 'N/A' : `₦${value.toLocaleString()}`);
   const waitingOnLabel = claimBlock
     ? claimBlock.waitingOn === 'customer' ? 'Customer' : claimBlock.waitingOn === 'nem' ? 'NEM' : '—'
     : '';
-  const renderDetail = (label: string, value: React.ReactNode) => (
-    <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{label}</Typography>
-      <Typography variant="body1" component="div" sx={{ fontWeight: 'medium' }}>{value}</Typography>
-    </Box>
-  );
-  const claimPanel = claimBlock ? (
-    <Paper elevation={2} sx={{ p: { xs: 2, sm: 3 }, mb: 3 }} data-testid="claim-lifecycle-panel">
-      <Typography variant="h6" gutterBottom sx={{ fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>
-        Claim progress
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
-        {CUSTOMER_STAGES.map((stage, index) => {
-          const currentIndex = stageIndex(claimBlock.stage);
-          const active = claimBlock.stage === stage;
-          const done = currentIndex > index;
-          return (
-            <Chip
-              key={stage}
-              size="small"
-              label={`${index + 1}. ${STAGE_LABELS[stage]}`}
-              color={active ? 'primary' : done ? 'success' : 'default'}
-              variant={active || done ? 'filled' : 'outlined'}
-            />
-          );
-        })}
-        {claimBlock.stage === 'closed' && <Chip size="small" label="Closed" />}
-        {claimBlock.stage === 'declined' && <Chip size="small" label="Declined" color="error" />}
-      </Box>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 2, mb: 2 }}>
-        {renderDetail('Current step', STEPS[claimBlock.step].label)}
-        {renderDetail('Waiting on', waitingOnLabel)}
-        {renderDetail(
-          'Days since notification',
-          claimDays === null ? 'N/A' : (
-            <Box component="span" sx={{ color: claimDays > 45 ? 'error.main' : 'inherit', fontWeight: claimDays > 60 ? 700 : 500 }}>
-              {claimDays}
-            </Box>
-          )
-        )}
-        {renderDetail('Target date', formatMillis(claimBlock.targetDate))}
-      </Box>
-
-      <Divider sx={{ my: 2 }} />
-      <Typography variant="subtitle2" gutterBottom>Outstanding documents</Typography>
-      {claimBlock.outstandingDocuments.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">None requested.</Typography>
-      ) : (
-        <Box component="ul" sx={{ m: 0, pl: 2 }}>
-          {claimBlock.outstandingDocuments.map((document) => (
-            <li key={document.key}>
-              <Typography variant="body2">
-                {document.label}{document.required ? ' (required)' : ''} —{' '}
-                {document.receivedAt ? `received ${formatMillis(document.receivedAt)}` : 'awaiting customer'}
-                {document.url && (
-                  <> · <a href={document.url} target="_blank" rel="noreferrer">open</a></>
-                )}
-              </Typography>
-            </li>
-          ))}
-        </Box>
-      )}
-
-      <Divider sx={{ my: 2 }} />
-      <Typography variant="subtitle2" gutterBottom>Settlement offers</Typography>
-      {claimBlock.offers.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">No offer issued yet.</Typography>
-      ) : (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          {claimBlock.offers.map((offer) => (
-            <Paper key={offer.version} variant="outlined" sx={{ p: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                  Offer v{offer.version} · {formatNaira(offer.amount)}
-                </Typography>
-                <Chip
-                  size="small"
-                  label={offer.status}
-                  color={offer.status === 'accepted' ? 'success' : offer.status === 'queried' ? 'warning' : offer.status === 'offered' ? 'primary' : 'default'}
-                />
-                <Typography variant="caption" color="text.secondary">issued {formatMillis(offer.issuedAt)}</Typography>
-              </Box>
-              {offer.basis && <Typography variant="body2">Basis: {offer.basis}</Typography>}
-              {offer.excess !== null && offer.excess !== undefined && (
-                <Typography variant="body2">Excess: {formatNaira(offer.excess)}</Typography>
-              )}
-              {offer.deductions?.length > 0 && (
-                <Typography variant="body2">
-                  Deductions: {offer.deductions.map((d) => `${d.label} ${formatNaira(d.amount)}`).join(', ')}
-                </Typography>
-              )}
-              {offer.queryReason && <Typography variant="body2" color="warning.dark">Customer query: {offer.queryReason}</Typography>}
-              {offer.dvUrl && (
-                <Typography variant="body2"><a href={offer.dvUrl} target="_blank" rel="noreferrer">Discharge voucher</a></Typography>
-              )}
-            </Paper>
-          ))}
-        </Box>
-      )}
-
-      {(claimBlock.decision || claimBlock.payment) && <Divider sx={{ my: 2 }} />}
-      {claimBlock.decision && (
-        <Box sx={{ mb: claimBlock.payment ? 2 : 0 }}>
-          <Typography variant="subtitle2" gutterBottom>Decision</Typography>
-          <Typography variant="body2">
-            <strong>{claimBlock.decision.outcome === 'decline' ? 'Declined' : 'Proceed'}</strong>
-            {' · '}{formatMillis(claimBlock.decision.at)}
-          </Typography>
-          {claimBlock.decision.reason && <Typography variant="body2">{claimBlock.decision.reason}</Typography>}
-        </Box>
-      )}
-      {claimBlock.payment && (
-        <Box>
-          <Typography variant="subtitle2" gutterBottom>Payment</Typography>
-          <Typography variant="body2">
-            Ref {claimBlock.payment.reference} · {formatNaira(claimBlock.payment.amount)} · paid {formatMillis(claimBlock.payment.paidAt)}
-            {claimBlock.payment.confirmedAt ? ` · confirmed ${formatMillis(claimBlock.payment.confirmedAt)}` : ' · awaiting confirmation'}
-          </Typography>
-        </Box>
-      )}
-    </Paper>
+  const offerTone = (offerStatus: string) =>
+    offerStatus === 'accepted' ? 'success' : offerStatus === 'queried' ? 'warning' : offerStatus === 'offered' ? 'info' : 'neutral';
+  // Optional photos and videos the customer (or staff) added to the claim, with previews.
+  const evidencePanel = isClaim && collection && id && evidenceFilesOf(formData).length > 0 ? (
+    <div className="rounded-2xl border border-[#ece3df] bg-white px-5 py-5 sm:px-6">
+      <ClaimEvidenceGallery collection={collection} id={id} files={evidenceFilesOf(formData)} />
+    </div>
   ) : null;
+
+  const claimPanel = claimBlock ? (
+    <AnswerSection title="Claim progress" className="scroll-mt-4" id="claim-progress">
+      <div data-testid="claim-lifecycle-panel" className="space-y-5">
+        <ol className="flex flex-wrap gap-2" aria-label="Claim stages">
+          {CUSTOMER_STAGES.map((stage, index) => {
+            const currentIndex = stageIndex(claimBlock.stage);
+            const active = claimBlock.stage === stage;
+            const done = currentIndex > index;
+            return (
+              <li key={stage} aria-current={active ? 'step' : undefined}>
+                <StatusPill tone={active ? 'info' : done ? 'success' : 'neutral'}>
+                  {`${index + 1}. ${STAGE_LABELS[stage]}`}
+                </StatusPill>
+              </li>
+            );
+          })}
+          {claimBlock.stage === 'closed' && <li><StatusPill>Closed</StatusPill></li>}
+          {claimBlock.stage === 'declined' && <li><StatusPill tone="danger">Declined</StatusPill></li>}
+        </ol>
+
+        <AnswerList className="lg:grid-cols-4">
+          <Answer label="Current step" value={STEPS[claimBlock.step].label} />
+          <Answer label="Waiting on" value={waitingOnLabel} />
+          <Answer
+            label="Days since notification"
+            value={claimDays === null ? null : (
+              <span className={claimDays > 45 ? 'text-[#b42318]' : undefined} style={{ fontWeight: claimDays > 60 ? 700 : 500 }}>
+                {claimDays}
+              </span>
+            )}
+          />
+          <Answer label="Target date" value={formatMillis(claimBlock.targetDate)} />
+        </AnswerList>
+
+        <div className="border-t border-[#ece3df] pt-4">
+          <h3 className="mb-2 text-[15px] font-semibold">Outstanding documents</h3>
+          {claimBlock.outstandingDocuments.length === 0 ? (
+            <p className="text-sm text-[#5b5150]">None requested.</p>
+          ) : (
+            <ul className="list-disc space-y-1 pl-5 text-sm">
+              {claimBlock.outstandingDocuments.map((document) => (
+                <li key={document.key}>
+                  {document.label}{document.required ? ' (required)' : ''} —{' '}
+                  {document.receivedAt ? `received ${formatMillis(document.receivedAt)}` : 'awaiting customer'}
+                  {document.url && (
+                    <> · <button type="button" onClick={() => openClaimDocument(document.key, document.label)} className="font-medium text-primary underline-offset-2 hover:underline">Download</button></>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="border-t border-[#ece3df] pt-4">
+          <h3 className="mb-2 text-[15px] font-semibold">Settlement offers</h3>
+          {claimBlock.offers.length === 0 ? (
+            <p className="text-sm text-[#5b5150]">No offer issued yet.</p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {claimBlock.offers.map((offer) => (
+                <div key={offer.version} className="rounded-xl border border-[#ece3df] p-3 text-sm">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      Offer v{offer.version} · {formatNaira(offer.amount)}
+                    </span>
+                    <StatusPill tone={offerTone(offer.status)}>{offer.status}</StatusPill>
+                    <span className="text-[13px] text-[#5b5150]">issued {formatMillis(offer.issuedAt)}</span>
+                  </div>
+                  {offer.basis && <p>Basis: {offer.basis}</p>}
+                  {offer.excess !== null && offer.excess !== undefined && (
+                    <p>Excess: {formatNaira(offer.excess)}</p>
+                  )}
+                  {offer.deductions?.length > 0 && (
+                    <p>
+                      Deductions: {offer.deductions.map((d) => `${d.label} ${formatNaira(d.amount)}`).join(', ')}
+                    </p>
+                  )}
+                  {offer.queryReason && <p className="text-[#b54708]">Customer query: {offer.queryReason}</p>}
+                  {offer.dvUrl && (
+                    <p><button type="button" onClick={() => openClaimDocument(`dv-${offer.version}`, 'Discharge voucher')} className="font-medium text-primary underline-offset-2 hover:underline">Download discharge voucher</button></p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {claimBlock.decision && (
+          <div className="border-t border-[#ece3df] pt-4 text-sm">
+            <h3 className="mb-2 text-[15px] font-semibold">Decision</h3>
+            <p>
+              <strong>{claimBlock.decision.outcome === 'decline' ? 'Declined' : 'Proceed'}</strong>
+              {' · '}{formatMillis(claimBlock.decision.at)}
+              {claimBlock.decision.byName ? ` · ${claimBlock.decision.byName}` : ''}
+            </p>
+            {claimBlock.decision.reason && <p className="mt-1 whitespace-pre-wrap break-words" data-testid="claim-decision-reason">{claimBlock.decision.reason}</p>}
+          </div>
+        )}
+        {claimBlock.payment && (
+          <div className="border-t border-[#ece3df] pt-4 text-sm">
+            <h3 className="mb-2 text-[15px] font-semibold">Payment</h3>
+            <p>
+              Ref {claimBlock.payment.reference} · {formatNaira(claimBlock.payment.amount)} · paid {formatMillis(claimBlock.payment.paidAt)}
+              {claimBlock.payment.confirmedAt ? ` · confirmed ${formatMillis(claimBlock.payment.confirmedAt)}` : ' · awaiting confirmation'}
+            </p>
+          </div>
+        )}
+      </div>
+    </AnswerSection>
+  ) : null;
+
+  // Processing / Approved / Rejected for KYC, CDD and NFIU forms (claims move through the claim steps).
+  const statusControls = !isClaim && collection && id ? (
+    <SubmissionStatusControls
+      collection={collection}
+      id={id}
+      status={status}
+      hasEmail={recordHasEmail(formData)}
+      onChange={(next, saved) => {
+        setStatus(next);
+        setFormData((prev: any) => (prev ? { ...prev, status: next, ...(saved ? { decision: saved.decision, decisionHistory: saved.decisionHistory } : {}) } : prev));
+      }}
+    />
+  ) : null;
+  // Who decided what, and the reason given for a rejection (KYC, CDD and NFIU forms).
+  const decisionHistory = !isClaim ? <DecisionHistory record={formData} /> : null;
 
   // Use specialized viewers for specific form types
   if (collection === 'corporate-kyc-form') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <CorporateKYCViewer
-            data={formData} 
-            onClose={() => navigate(-1)} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <CorporateKYCViewer
+          data={formData}
+          statusControls={statusControls}
+          onClose={() => navigate(-1)}
+        />
+      </div>
     );
   }
 
   if (collection === 'corporate-nfiu-form') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <CorporateNFIUViewer
-            data={formData} 
-            onClose={() => navigate(-1)} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <CorporateNFIUViewer
+          data={formData}
+          statusControls={statusControls}
+          onClose={() => navigate(-1)}
+        />
+      </div>
     );
   }
 
   if (collection === 'Individual-kyc-form') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <IndividualKYCViewer
-            data={formData} 
-            onClose={() => navigate(-1)} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <IndividualKYCViewer
+          data={formData}
+          statusControls={statusControls}
+          onClose={() => navigate(-1)}
+        />
+      </div>
     );
   }
 
   if (collection === 'individual-nfiu-form') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <IndividualNFIUViewer
-            data={formData} 
-            onClose={() => navigate(-1)} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <IndividualNFIUViewer
+          data={formData}
+          statusControls={statusControls}
+          collection={collection}
+          submissionId={id}
+          onClose={() => navigate(-1)}
+        />
+      </div>
     );
   }
 
   if (collection === 'individual-kyc') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <IndividualCDDViewer
-            data={formData} 
-            onClose={() => navigate(-1)} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <IndividualCDDViewer
+          data={formData}
+          statusControls={statusControls}
+          collection={collection}
+          submissionId={id}
+          onClose={() => navigate(-1)}
+        />
+      </div>
     );
   }
 
   if (collection === 'brokers-kyc') {
     return (
-      <ThemeProvider theme={theme}>
-        <Box sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          maxWidth: '1200px', 
-          mx: 'auto',
-          width: '100%',
-          minHeight: '100vh'
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ mb: 3 }}
-          >
-            Back
-          </Button>
-          {reviewAlert}
-          <BrokersCDDViewer
-            data={formData} 
-          />
-        </Box>
-      </ThemeProvider>
+      <div className="space-y-6">
+        <BackButton onClick={() => navigate(-1)} />
+        {reviewAlert}
+        {decisionHistory}
+        <BrokersCDDViewer
+          data={formData}
+          statusControls={statusControls}
+          collection={collection}
+          submissionId={id}
+        />
+      </div>
     );
   }
 
   if (collection === 'agents-kyc') {
     return (
-      <>
-        {reviewAlert && (
-          <ThemeProvider theme={theme}>
-            <Box sx={{ px: { xs: 2, sm: 3 }, pt: 2, maxWidth: '1200px', mx: 'auto' }}>{reviewAlert}</Box>
-          </ThemeProvider>
-        )}
+      <div className="space-y-6">
+        {reviewAlert}
+        {decisionHistory}
         <AgentsCDDViewer />
-      </>
+      </div>
     );
   }
 
-  const mapping = FORM_MAPPINGS[collection || ''];
+  const mapping = FORM_MAPPINGS[getFormMappingKey(collection || '', formData)];
   const formTitle = mapping?.title || collection?.replace(/[-_]/g, ' ').toUpperCase();
 
   return (
-    <ThemeProvider theme={theme}>
-      <Box sx={{ 
-        p: { xs: 2, sm: 3 }, 
-        maxWidth: '1200px', 
-        mx: 'auto',
-        width: '100%',
-        minHeight: '100vh'
-      }}>
-        {reviewAlert}
-        <Box sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column', md: 'row' },
-          alignItems: { xs: 'stretch', md: 'center' },
-          mb: 3,
-          gap: 2
-        }}>
-          <Button
-            startIcon={<ArrowLeft />}
-            onClick={() => navigate(-1)}
-            sx={{ order: { xs: 1, md: 0 } }}
-          >
-            Back
-          </Button>
-          <Typography 
-            variant="h4" 
-            sx={{ 
-              flexGrow: 1,
-              fontSize: { xs: '1.5rem', md: '2rem' },
-              order: { xs: 0, md: 1 }
-            }}
-          >
-            {formTitle}
-          </Typography>
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: 1,
-            order: { xs: 2, md: 2 }
-          }}>
-            <Button
-              variant="contained"
-              startIcon={<Download />}
+    <div className="space-y-6">
+      <SubmissionHeader
+        onBack={() => navigate(-1)}
+        title={formTitle}
+        ticketId={formData.ticketId}
+        submittedAt={formatSubmittedDate(submittedDate(formData))}
+        status={status || 'pending'}
+        claim={claimBlock}
+        meta={
+          <>
+            <span className="text-[13px] text-[#8a7d7a]">Record {formData.id}</span>
+          </>
+        }
+        actions={
+          <>
+            <HeaderButton
+              tone="primary"
               onClick={generatePDF}
               disabled={isGeneratingPDF}
-              fullWidth={true}
-              sx={{ 
-                minWidth: { xs: 'auto', sm: 'unset' }
-              }}
+              icon={<Download className="h-4 w-4" aria-hidden />}
             >
-              {isGeneratingPDF ? 'Generating...' : 'Download PDF'}
-            </Button>
+              {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
+            </HeaderButton>
             {isClaim && (
-              <Button
-                variant="outlined"
-                color="primary"
-                startIcon={<ArrowRightCircle />}
+              <HeaderButton
                 onClick={() => setTransitionOpen(true)}
-                fullWidth={true}
+                icon={<ArrowRightCircle className="h-4 w-4" aria-hidden />}
               >
                 Move claim
-              </Button>
+              </HeaderButton>
             )}
-            {!isClaim && (
-              <Box sx={{
-                display: 'flex',
-                flexDirection: { xs: 'column', sm: 'row' },
-                gap: 1
-              }}>
-                <Button
-                  onClick={() => handleStatusUpdate('processing')}
-                  variant={status === 'processing' ? 'contained' : 'outlined'}
-                  size="small"
-                  color="warning"
-                  fullWidth={true}
-                >
-                  Processing
-                </Button>
-                <Button 
-                  onClick={() => handleStatusUpdate('approved')}
-                  variant={status === 'approved' ? 'contained' : 'outlined'}
-                  size="small"
-                  color="success"
-                  fullWidth={true}
-                >
-                  Approved
-                </Button>
-                <Button 
-                  onClick={() => handleStatusUpdate('rejected')}
-                  variant={status === 'rejected' ? 'contained' : 'outlined'}
-                  size="small"
-                  color="error"
-                  fullWidth={true}
-                >
-                  Rejected
-                </Button>
-              </Box>
-            )}
-          </Box>
-        </Box>
+            {statusControls}
+          </>
+        }
+      />
 
-        {claimPanel}
+      {reviewAlert}
 
-        <Paper elevation={2} sx={{ p: { xs: 2, sm: 3 } }}>
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="h6" gutterBottom sx={{ fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>
-              Form Details
-            </Typography>
-            
-            {/* Ticket ID Display - Prominent */}
-            {formData.ticketId && (
-              <Box sx={{ 
-                mb: 2, 
-                p: 2, 
-                bgcolor: 'primary.main', 
-                borderRadius: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Typography 
-                  variant="caption" 
-                  sx={{ 
-                    color: 'white', 
-                    opacity: 0.9,
-                    fontSize: { xs: '0.7rem', sm: '0.75rem' }
-                  }}
-                >
-                  Ticket ID
-                </Typography>
-                <Typography 
-                  variant="h5" 
-                  sx={{ 
-                    color: 'white', 
-                    fontWeight: 'bold',
-                    letterSpacing: 1,
-                    fontSize: { xs: '1.25rem', sm: '1.5rem' }
-                  }}
-                >
-                  {formData.ticketId}
-                </Typography>
-              </Box>
-            )}
-            
-            <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-              <Chip 
-                label={`ID: ${formData.id}`} 
-                size="small" 
-                sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-              />
-              <Chip
-                label={`Status: ${status || 'pending'}`}
-                size="small"
-                color={status === 'approved' ? 'success' : status === 'rejected' ? 'error' : 'default'}
-                sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-              />
-              {claimBlock && (
-                <Chip
-                  label={`Stage: ${STAGE_LABELS[claimBlock.stage]} · ${STEPS[claimBlock.step].label}`}
-                  size="small"
-                  color="primary"
-                  sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-                />
-              )}
-              {formData.createdAt && (
-                <Chip 
-                  label={`Submitted: ${formatDate(formData.createdAt)}`} 
-                  size="small" 
-                  sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-                />
-              )}
-            </Box>
-          </Box>
+      {decisionHistory}
 
-          <Divider sx={{ mb: 3 }} />
+      {claimPanel}
 
-          {Object.entries(organizedFields).map(([sectionTitle, fields]) => (
-            <Paper key={sectionTitle} elevation={1} sx={{ 
-              mb: { xs: 2, sm: 3 }, 
-              p: { xs: 2, sm: 3 }, 
-              bgcolor: 'grey.50' 
-            }}>
-              <Typography 
-                variant="h6" 
-                gutterBottom 
-                sx={{ 
-                  color: 'primary.main', 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                {sectionTitle}
-              </Typography>
-              <Box sx={{ 
-                display: 'grid', 
-                gap: { xs: 2, sm: 3 },
-                gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fit, minmax(300px, 1fr))' }
-              }}>
-                {fields.map((field) => (
-                  <Box key={field.key} sx={{ width: '100%' }}>
-                    <Box sx={{ 
-                      display: 'flex', 
-                      flexDirection: { xs: 'column', sm: 'row' },
-                      alignItems: { xs: 'start', sm: 'center' }, 
-                      mb: 1,
-                      gap: { xs: 1, sm: 0 }
-                    }}>
-                      <Typography 
-                        variant="subtitle2" 
-                        color="text.secondary" 
-                        sx={{ 
-                          flexGrow: 1, 
-                          fontWeight: 'medium',
-                          fontSize: { xs: '0.8rem', sm: '0.875rem' }
-                        }}
-                      >
-                        {field.label}
-                      </Typography>
+      {evidencePanel}
+
+      {Object.keys(organizedFields).length === 0 && (
+        <AnswerSection title="Answers">
+          <p className="text-[15px] text-[#5b5150]">This submission has no answers to show.</p>
+        </AnswerSection>
+      )}
+
+      {Object.entries(organizedFields).map(([sectionTitle, fields]) => (
+        <AnswerSection key={sectionTitle} title={sectionTitle}>
+          <AnswerList>
+            {fields.map((field) => {
+              const long = field.type === 'array' || field.type === 'object' || field.type === 'textarea';
+              return (
+                <Answer
+                  key={field.key}
+                  wide={long || Boolean(editingFields[field.key])}
+                  label={
+                    <span className="flex items-center justify-between gap-2">
+                      <span>{field.label}</span>
                       {field.editable && !editingFields[field.key] && (
-                        <Button
-                          size="small"
-                          startIcon={<Edit />}
+                        <button
+                          type="button"
                           onClick={() => handleEditField(field.key)}
-                          sx={{ 
-                            ml: { xs: 0, sm: 1 },
-                            fontSize: { xs: '0.7rem', sm: '0.75rem' }
-                          }}
+                          aria-label={`Edit ${field.label}`}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#5b5150] hover:bg-[#f6efec] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden />
                           Edit
-                        </Button>
+                        </button>
                       )}
-                    </Box>
-                    <Box sx={{ 
-                      width: '100%',
-                      overflow: 'hidden',
-                      wordBreak: 'break-word'
-                    }}>
-                      {renderFieldValue(field)}
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </Paper>
-          ))}
-        </Paper>
-        
-        <Dialog open={showStatusModal} onClose={() => setShowStatusModal(false)}>
-          <DialogTitle>Confirm Status Update</DialogTitle>
-          <DialogContent>
-            <DialogContentText>
-              Are you sure you want to update the status to "{pendingStatus}"? 
-              {formData?.email && ' An email notification will be sent to the user.'}
-            </DialogContentText>
-          </DialogContent>
-          <DialogActions>
-            <Button 
-              onClick={() => {
-                setShowStatusModal(false);
-                setPendingStatus('');
-              }}
-            >
-              Cancel
-            </Button>
-            <Button onClick={confirmStatusUpdate} variant="contained">
-              Confirm Update
-            </Button>
-          </DialogActions>
-        </Dialog>
+                    </span>
+                  }
+                >
+                  {renderFieldValue(field)}
+                </Answer>
+              );
+            })}
+          </AnswerList>
+        </AnswerSection>
+      ))}
 
-        {isClaim && collection && id && (
-          <ClaimTransitionDialog
-            open={transitionOpen}
-            onClose={() => setTransitionOpen(false)}
-            collection={collection}
-            id={id}
-            doc={formData}
-            onUpdated={handleClaimUpdated}
-          />
-        )}
-      </Box>
-    </ThemeProvider>
+
+      {isClaim && collection && id && (
+        <ClaimTransitionDialog
+          open={transitionOpen}
+          onClose={() => setTransitionOpen(false)}
+          collection={collection}
+          id={id}
+          doc={formData}
+          onUpdated={handleClaimUpdated}
+        />
+      )}
+    </div>
   );
 };
+
+/** Back to wherever the person came from (the list they opened this from). */
+const BackButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#5b5150] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+  >
+    <ArrowLeft className="h-4 w-4" aria-hidden />
+    Back
+  </button>
+);
 
 export default FormViewer;

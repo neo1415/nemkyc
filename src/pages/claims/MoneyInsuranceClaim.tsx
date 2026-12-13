@@ -25,7 +25,7 @@ import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
 
 // Money Insurance Claim Schema
-const moneyInsuranceSchema = yup.object().shape({
+export const moneyInsuranceSchema = yup.object().shape({
   // Policy Details
   policyNumber: yup.string().required('Policy number is required'),
   periodOfCoverFrom: createFromDateValidation(),
@@ -41,7 +41,7 @@ const moneyInsuranceSchema = yup.object().shape({
   lossDate: createFromDateValidation(),
   lossTime: yup.string().required('Loss time is required'),
   lossLocation: yup.string().required('Loss location is required'),
-  moneyLocation: yup.string().oneOf(['transit', 'safe']).required('Money location is required'),
+  moneyLocation: yup.string().oneOf(['transit', 'safe'], 'Money location is required').required('Money location is required'),
 
   // Discoverer Details
   discovererName: yup.string().required('Name of person who discovered loss is required'),
@@ -57,9 +57,13 @@ const moneyInsuranceSchema = yup.object().shape({
   }),
 
   // Transit Details (only required when moneyLocation is 'transit')
-  policeEscort: yup.string().oneOf(['yes', 'no']).when('moneyLocation', {
+  // Only asked (and only checked) when the money was in transit. The empty
+  // default must stay valid otherwise, so oneOf lives inside `then`.
+  policeEscort: yup.string().when('moneyLocation', {
     is: 'transit',
-    then: (schema) => schema.required('Police escort information is required'),
+    then: (schema) => schema
+      .required('Police escort information is required')
+      .oneOf(['yes', 'no'], 'Police escort information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
   amountAtStart: yup.number().min(0, 'Amount must be positive').when('moneyLocation', {
@@ -72,9 +76,11 @@ const moneyInsuranceSchema = yup.object().shape({
     then: (schema) => schema.required('Disbursements information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
-  doubtIntegrity: yup.string().oneOf(['yes', 'no']).when('moneyLocation', {
+  doubtIntegrity: yup.string().when('moneyLocation', {
     is: 'transit',
-    then: (schema) => schema.required('Integrity information is required'),
+    then: (schema) => schema
+      .required('Integrity information is required')
+      .oneOf(['yes', 'no'], 'Integrity information is required'),
     otherwise: (schema) => schema.notRequired()
   }),
   integrityExplanation: yup.string().when(['doubtIntegrity', 'moneyLocation'], {
@@ -103,13 +109,13 @@ const moneyInsuranceSchema = yup.object().shape({
 
   // General Details
   howItHappened: yup.string().required('How it happened is required'),
-  policeNotified: yup.string().oneOf(['yes', 'no']).required('Police notification status is required'),
+  policeNotified: yup.string().oneOf(['yes', 'no'], 'Police notification status is required').required('Police notification status is required'),
   policeStation: yup.string().when('policeNotified', {
     is: 'yes',
     then: (schema) => schema.required('Police station details required'),
     otherwise: (schema) => schema.notRequired()
   }),
-  previousLoss: yup.string().oneOf(['yes', 'no']).required('Previous loss status is required'),
+  previousLoss: yup.string().oneOf(['yes', 'no'], 'Previous loss status is required').required('Previous loss status is required'),
   lossAmount: yup.number().min(0, 'Loss amount must be positive').required('Loss amount is required'),
   lossDescription: yup.string().required('Loss description is required'),
 
@@ -331,7 +337,8 @@ const MoneyInsuranceClaim: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess, 
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -422,6 +429,12 @@ const MoneyInsuranceClaim: React.FC = () => {
 
   // Custom validation for merged loss details step
   const validateStep = async (stepId: string): Promise<boolean> => {
+    if (stepId !== 'loss') {
+      // Every other step checks its own fields here. Before, they were not checked until Submit,
+      // where the error belonged to a step the customer had already left (audit U-04).
+      const fields: string[] = stepFieldMappings[steps.findIndex(step => step.id === stepId)] ?? [];
+      return fields.length === 0 || formMethods.trigger(fields);
+    }
     if (stepId === 'loss') {
       const moneyLocation = watchedValues.moneyLocation;
       const errors: string[] = [];
@@ -468,10 +481,10 @@ const MoneyInsuranceClaim: React.FC = () => {
   };
 
   // Step field mappings for validation
-  const stepFieldMappings = {
+  const stepFieldMappings: Record<number, string[]> = {
     0: ['policyNumber', 'periodOfCoverFrom', 'periodOfCoverTo'],
     1: ['companyName', 'address', 'phone', 'email'],
-    2: [], // Custom validation for merged section
+    2: ['lossDate', 'lossTime', 'lossLocation', 'moneyLocation', 'discovererName', 'discovererPosition', 'discovererSalary', 'policeEscort', 'amountAtStart', 'disbursements', 'doubtIntegrity', 'integrityExplanation', 'safeType', 'keyholders'], // Custom validation for merged section
     3: ['howItHappened', 'policeNotified', 'policeStation', 'previousLoss', 'lossAmount', 'lossDescription'],
     4: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
@@ -663,7 +676,7 @@ const MoneyInsuranceClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-[#fbf8f6] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -694,7 +707,7 @@ const MoneyInsuranceClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-blue-50 p-4 rounded-lg">
+            <div className="bg-[#f3ece9] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -741,12 +754,12 @@ const MoneyInsuranceClaim: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -755,22 +768,19 @@ const MoneyInsuranceClaim: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <DollarSign className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Money Insurance Claim Form</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Money Insurance Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Please provide accurate information about your money insurance claim
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
 
-              <CardContent>
-                <MultiStepForm
+              <CardContent className="p-0">
+                <MultiStepForm claimEvidence
                   steps={steps}
                   onSubmit={onFinalSubmit}
                   formMethods={formMethods}
@@ -788,8 +798,8 @@ const MoneyInsuranceClaim: React.FC = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-yellow-800">Important Notice</h3>
-                <p className="text-sm text-yellow-700 mt-1">
+              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
+                <p className="text-sm text-[#b54708] mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>
@@ -819,10 +829,11 @@ const MoneyInsuranceClaim: React.FC = () => {
 
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Money Insurance Claim Submitted Successfully!"
-          message="Your money insurance claim has been received and is being processed. You will receive updates via email and SMS."
+          message="Your money insurance claim has been received and is being processed. You will receive updates by email."
           formType="Money Insurance Claim"
         />
       </div>

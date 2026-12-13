@@ -1,5 +1,6 @@
 'use strict';
 
+const { budgetAlertEmail } = require('../../server-utils/emailTemplates.cjs');
 module.exports = function register(app, ctx) {
   const {
     db,
@@ -13,6 +14,21 @@ module.exports = function register(app, ctx) {
   } = ctx;
 
 // ============= ANALYTICS API =============
+
+const usage = require('../../server-utils/usageMetrics.cjs');
+const auditScan = require('../../server-utils/auditLogScan.cjs');
+const documentAiUsage = require('../../server-utils/documentAiUsage.cjs');
+const attribution = require('../../server-utils/usageAttribution.cjs');
+const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Call rows (api-usage-logs) whose Lagos day key is in [startDate, endDate]. */
+async function loadUsageRows(startDate, endDate) {
+  const snapshot = await db.collection('api-usage-logs')
+    .where('date', '>=', startDate)
+    .where('date', '<=', endDate)
+    .get();
+  return snapshot.docs.map(doc => doc.data());
+}
 
 /**
  * Analytics API Health Check
@@ -41,7 +57,7 @@ app.get('/api/analytics/health', async (req, res) => {
     res.status(503).json({
       status: 'unhealthy',
       timestamp: new Date().toISOString(),
-      error: error.message
+      error: 'Something went wrong on our side. Please try again.',
     });
   }
 });
@@ -67,165 +83,92 @@ app.get('/api/analytics/health', async (req, res) => {
  * Performance: Cached for 2 minutes
  */
 app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, res) => {
+  // The dashboard's 30-second connection check sends HEAD. Express routes HEAD here, which ran
+  // the whole overview and an audit write every 30 seconds per open tab (audit P-02). Having
+  // passed the auth checks above is the answer.
+  if (req.method === 'HEAD') return res.status(204).end();
   const startTime = Date.now();
   
   try {
-    // Input validation
-    const month = req.query.month || new Date().toISOString().substring(0, 7);
-    
-    // Validate month format (YYYY-MM)
+    // Period: startDate/endDate (YYYY-MM-DD, Lagos days), or a whole month (YYYY-MM).
+    const month = req.query.month || usage.lagosMonthKey();
     if (!/^\d{4}-\d{2}$/.test(month)) {
       return res.status(400).json({
         error: 'Invalid month format',
         message: 'Month must be in YYYY-MM format'
       });
     }
-    
-    // Validate month is not in the future
-    const requestedDate = new Date(month + '-01');
-    const now = new Date();
-    if (requestedDate > now) {
+    const hasRange = req.query.startDate || req.query.endDate;
+    const { startDate, endDate } = hasRange
+      ? { startDate: req.query.startDate, endDate: req.query.endDate }
+      : usage.monthDateRange(month);
+    if (!DATE_KEY.test(startDate || '') || !DATE_KEY.test(endDate || '') || startDate > endDate) {
+      return res.status(400).json({
+        error: 'Invalid date range',
+        message: 'startDate and endDate must be YYYY-MM-DD, with startDate on or before endDate'
+      });
+    }
+    if (startDate > usage.lagosDateKey()) {
       return res.status(400).json({
         error: 'Invalid month',
         message: 'Cannot request data for future months'
       });
     }
-    
-    console.log(`📊 Super Admin ${req.user.email} fetching analytics overview for ${month}`);
-    
+    const filters = { provider: req.query.provider, status: req.query.status };
+
+    console.log(`📊 Super Admin ${req.user.email} fetching analytics overview for ${startDate}..${endDate}`);
+
     // Log to audit system
     await logAuditSecurityEvent({
       eventType: 'analytics_access',
       severity: 'low',
-      description: `Super Admin ${req.user.email} accessed analytics overview for ${month}`,
+      description: `Super Admin ${req.user.email} accessed analytics overview for ${startDate}..${endDate}`,
       userId: req.user.uid,
       ipAddress: req.ip,
       metadata: {
-        month,
+        startDate,
+        endDate,
         userEmail: req.user.email,
         userAgent: req.get('user-agent')
       }
     });
-    
-    // Query api-usage collection for the month
-    const snapshot = await db.collection('api-usage')
-      .where('period', '==', 'monthly')
-      .where('month', '==', month)
-      .get();
-    
-    let totalCalls = 0;
-    let successfulCalls = 0;
-    let failedCalls = 0;
-    
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      totalCalls += data.totalCalls || 0;
-      successfulCalls += data.successCalls || 0;
-      failedCalls += data.failedCalls || 0;
-    });
-    
-    // Calculate costs and provider breakdown from api-usage-logs
-    // Query individual call logs for accurate provider breakdown
-    let usageLogsSnapshot;
-    let dataproCalls = 0;
-    let verifydataCalls = 0;
-    let dataproSuccessCalls = 0;
-    let verifydataSuccessCalls = 0;
-    let dataproCost = 0;
-    let verifydataCost = 0;
-    let totalCostFromLogs = 0;
-    
-    try {
-      usageLogsSnapshot = await db.collection('api-usage-logs')
-        .where('month', '==', month)
-        .get();
-      
-      usageLogsSnapshot.forEach(doc => {
-        const data = doc.data();
-        
-        // Count calls by provider and track successful calls
-        if (data.apiProvider === 'datapro') {
-          dataproCalls++;
-          if (data.success) {
-            dataproSuccessCalls++;
-            dataproCost += 100; // ₦100 per successful NIN verification
-          }
-        } else if (data.apiProvider === 'verifydata') {
-          verifydataCalls++;
-          if (data.success) {
-            verifydataSuccessCalls++;
-            verifydataCost += 100; // ₦100 per successful CAC verification
-          }
-        }
-        
-        // Sum actual costs from logs (uses stored cost field if available)
-        if (data.cost !== undefined && data.cost !== null) {
-          totalCostFromLogs += data.cost;
-        }
-      });
-    } catch (error) {
-      console.error('Error querying api-usage-logs by month:', error);
-      console.log('Skipping detailed cost breakdown - using estimation from api-usage collection');
-      // Don't throw - just use the aggregated data from api-usage collection
-      // The costs will be estimated below based on call counts
-    }
-    
-    // Use calculated cost from logs if available, otherwise fall back to estimation
-    const totalCost = totalCostFromLogs > 0 
-      ? totalCostFromLogs 
-      : dataproCost + verifydataCost; // Use calculated costs based on successful calls only
-    const successRate = totalCalls > 0 ? (successfulCalls / totalCalls) * 100 : 0;
-    
-    // Get previous month for comparison
-    const prevMonthDate = new Date(month + '-01');
-    prevMonthDate.setMonth(prevMonthDate.getMonth() - 1);
-    const prevMonth = prevMonthDate.toISOString().substring(0, 7);
-    
-    const prevSnapshot = await db.collection('api-usage')
-      .where('period', '==', 'monthly')
-      .where('month', '==', prevMonth)
-      .get();
-    
-    let prevTotalCalls = 0;
-    let prevSuccessfulCalls = 0;
-    
-    prevSnapshot.forEach(doc => {
-      const data = doc.data();
-      prevTotalCalls += data.totalCalls || 0;
-      prevSuccessfulCalls += data.successCalls || 0;
-    });
-    
-    const callsChange = prevTotalCalls > 0 
-      ? ((totalCalls - prevTotalCalls) / prevTotalCalls) * 100 
-      : 0;
-    
-    const prevSuccessRate = prevTotalCalls > 0 
-      ? (prevSuccessfulCalls / prevTotalCalls) * 100 
-      : 0;
-    
-    const successRateChange = prevSuccessRate > 0 
-      ? successRate - prevSuccessRate 
-      : 0;
-    
-    
+
+    // Every number comes from the same call rows (AN-03, AN-07), filtered as on screen (AN-01).
+    const prev = usage.previousRange(startDate, endDate);
+    const [rows, prevRows] = await Promise.all([
+      loadUsageRows(startDate, endDate),
+      loadUsageRows(prev.startDate, prev.endDate),
+    ]);
+    const current = usage.summariseUsage(usage.filterRows(rows, filters));
+    const before = usage.summariseUsage(usage.filterRows(prevRows, filters));
+    // Google Document AI reads (AN-30): calls and pages; cost only once a price per page is set.
+    const documentAi = documentAiUsage.summariseDocumentAi(
+      (await db.collection('document-ai-usage').where('date', '>=', startDate).where('date', '<=', endDate).get())
+        .docs.map(doc => doc.data())
+    );
+
     res.status(200).json({
-      totalCalls,
-      successfulCalls,
-      failedCalls,
-      dataproCalls,
-      verifydataCalls,
-      dataproCost, // Use calculated cost (only successful calls)
-      verifydataCost, // Use calculated cost (only successful calls)
-      totalCost,
-      successRate: parseFloat(successRate.toFixed(2)),
-      failureRate: parseFloat(((failedCalls / totalCalls) * 100 || 0).toFixed(2)),
-      periodStart: new Date(month + '-01'),
-      periodEnd: new Date(month + '-01'),
-      avgResponseTime: 0, // Not tracked yet
+      totalCalls: current.totalCalls,
+      successfulCalls: current.successfulCalls,
+      failedCalls: current.failedCalls,
+      dataproCalls: current.dataproCalls,
+      verifydataCalls: current.verifydataCalls,
+      dataproCost: current.dataproCost,
+      verifydataCost: current.verifydataCost,
+      totalCost: current.totalCost,
+      successRate: current.successRate,
+      failureRate: current.failureRate,
+      // Provider calls that got no answer, and answers we served from our own cache (AN-06, AN-18).
+      availabilityRate: current.availabilityRate,
+      providerErrors: current.providerErrors,
+      cacheHits: current.cacheHits,
+      documentAi,
+      periodStart: startDate,
+      periodEnd: endDate,
       previousPeriodComparison: {
-        callsChange: parseFloat(callsChange.toFixed(2)),
-        costChange: 0, // Not calculated yet
-        successRateChange: parseFloat(successRateChange.toFixed(2))
+        callsChange: usage.percentChange(current.totalCalls, before.totalCalls),
+        costChange: usage.percentChange(current.totalCost, before.totalCost),
+        successRateChange: before.totalCalls > 0 ? Math.round((current.successRate - before.successRate) * 100) / 100 : 0
       },
       metadata: {
         requestTime: Date.now() - startTime,
@@ -253,7 +196,6 @@ app.get('/api/analytics/overview', requireAuth, requireSuperAdmin, async (req, r
     
     res.status(500).json({
       error: 'Failed to fetch analytics overview',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -352,13 +294,9 @@ app.get('/api/analytics/daily-usage', requireAuth, requireSuperAdmin, async (req
       }
     });
     
-    // Query api-usage-logs for the date range
-    let logsSnapshot;
+    let rows;
     try {
-      logsSnapshot = await db.collection('api-usage-logs')
-        .where('date', '>=', startDate)
-        .where('date', '<=', endDate)
-        .get();
+      rows = await loadUsageRows(startDate, endDate);
     } catch (error) {
       console.error('Error querying api-usage-logs by date range:', error);
       return res.status(500).json({
@@ -366,92 +304,14 @@ app.get('/api/analytics/daily-usage', requireAuth, requireSuperAdmin, async (req
         message: 'Unable to query analytics data. This endpoint requires Firestore composite indexes. Please check Firebase console.'
       });
     }
-    
-    // Aggregate by date
-    const dailyStatsMap = new Map();
-    
-    logsSnapshot.forEach(doc => {
-      const data = doc.data();
-      const date = data.date;
-      
-      if (!date) return; // Skip if no date field
-      
-      if (!dailyStatsMap.has(date)) {
-        dailyStatsMap.set(date, {
-          date,
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          dataproSuccessCalls: 0,
-          verifydataSuccessCalls: 0,
-          dataproCost: 0,
-          verifydataCost: 0,
-          totalCost: 0
-        });
-      }
-      
-      const stats = dailyStatsMap.get(date);
-      stats.totalCalls++;
-      
-      if (data.success) {
-        stats.successfulCalls++;
-      } else {
-        stats.failedCalls++;
-      }
-      
-      // Count by provider and calculate costs
-      // Only successful calls are charged: ₦100 per successful verification
-      if (data.apiProvider === 'datapro') {
-        stats.dataproCalls++;
-        if (data.success) {
-          stats.dataproSuccessCalls++;
-          stats.dataproCost += 100; // ₦100 per successful NIN verification
-          stats.totalCost += 100;
-        }
-      } else if (data.apiProvider === 'verifydata') {
-        stats.verifydataCalls++;
-        if (data.success) {
-          stats.verifydataSuccessCalls++;
-          stats.verifydataCost += 100; // ₦100 per successful CAC verification
-          stats.totalCost += 100;
-        }
-      }
-    });
-    
-    // Convert map to array and fill in missing dates
-    const dailyData = [];
-    const currentDate = new Date(start);
-    
-    while (currentDate <= end) {
-      const dateKey = currentDate.toISOString().split('T')[0];
-      
-      if (dailyStatsMap.has(dateKey)) {
-        dailyData.push(dailyStatsMap.get(dateKey));
-      } else {
-        // Add entry with zero counts for days with no data
-        dailyData.push({
-          date: dateKey,
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          dataproSuccessCalls: 0,
-          verifydataSuccessCalls: 0,
-          dataproCost: 0,
-          verifydataCost: 0,
-          totalCost: 0
-        });
-      }
-      
-      currentDate.setDate(currentDate.getDate() + 1);
-    }
-    
-    // Sort chronologically (should already be sorted, but ensure it)
-    dailyData.sort((a, b) => a.date.localeCompare(b.date));
-    
+
+    // One entry per day, zero-filled; same counting and cost rules as the overview.
+    const dailyData = usage.summariseByDay(
+      usage.filterRows(rows, { provider: req.query.provider, status: req.query.status }),
+      startDate,
+      endDate
+    );
+
     res.status(200).json({
       dailyData,
       metadata: {
@@ -481,7 +341,6 @@ app.get('/api/analytics/daily-usage', requireAuth, requireSuperAdmin, async (req
     
     res.status(500).json({
       error: 'Failed to fetch daily usage',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -606,17 +465,10 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
       }
     });
     
-    // Query api-usage-logs for the date range with limit
-    // Use date field for filtering (more reliable than timestamp)
-    let logsSnapshot;
+    // Every call row of the range (AN-13: no 10,000-row cap), filtered like the other cards.
+    let rows;
     try {
-      logsSnapshot = await db.collection('api-usage-logs')
-        .where('date', '>=', startDate)
-        .where('date', '<=', endDate)
-        .limit(10000) // Hard limit to prevent memory issues
-        .get();
-      
-      console.log(`📊 [UserAttribution] Query returned ${logsSnapshot.size} api-usage-logs documents for ${startDate} to ${endDate}`);
+      rows = await loadUsageRows(startDate, endDate);
     } catch (error) {
       console.error('Error querying api-usage-logs by date:', error);
       return res.status(500).json({
@@ -624,203 +476,57 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
         message: 'Unable to query analytics data. This endpoint requires Firestore composite indexes. Please check Firebase console.'
       });
     }
-    
-    // Check if we hit the limit
-    const hitLimit = logsSnapshot.size >= 10000;
-    if (hitLimit) {
-      console.warn(`⚠️ User attribution query hit 10000 record limit for ${startDate} to ${endDate}`);
-    }
-    
-    // First, aggregate by listId (not userId, since customer verifications have userId = null)
-    const listStatsMap = new Map();
-    const listToUserIdMap = new Map(); // NEW: Track userId for fallback attribution
-    
-    console.log(`📊 [UserAttribution] Processing ${logsSnapshot.size} api-usage-logs documents`);
-    
-    logsSnapshot.forEach(doc => {
-      const data = doc.data();
-      const listId = data.listId || 'unknown';
-      const userId = data.userId; // NEW: Capture userId for fallback
-      
-      if (!listStatsMap.has(listId)) {
-        listStatsMap.set(listId, {
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          totalCost: 0  // NEW: Track actual cost from logs
-        });
-      }
-      
-      const stats = listStatsMap.get(listId);
-      stats.totalCalls++;
-      
-      if (data.success) {
-        stats.successfulCalls++;
-      } else {
-        stats.failedCalls++;
-      }
-      
-      // Track by provider
-      if (data.apiProvider === 'datapro') {
-        stats.dataproCalls++;
-      } else if (data.apiProvider === 'verifydata') {
-        stats.verifydataCalls++;
-      }
-      
-      // NEW: Sum actual cost from logs (only count costs > 0 for successful calls)
-      if (data.cost !== undefined && data.cost !== null && data.cost > 0) {
-        stats.totalCost += data.cost;
-      }
-      
-      // NEW: Store userId for fallback attribution
-      if (!listToUserIdMap.has(listId)) {
-        listToUserIdMap.set(listId, new Set());
-      }
-      if (userId) {
-        listToUserIdMap.get(listId).add(userId);
-      }
-    });
-    
-    console.log(`📊 [UserAttribution] Aggregated into ${listStatsMap.size} unique lists`);
-    
-    // Now look up createdBy for each listId and aggregate by user
-    const userStatsMap = new Map();
-    
-    console.log(`📊 [UserAttribution] Looking up createdBy for ${listStatsMap.size} lists`);
-    
-    for (const [listId, stats] of listStatsMap.entries()) {
-      console.log(`📊 [UserAttribution] Processing listId: ${listId}, calls: ${stats.totalCalls}, cost: ${stats.totalCost}`);
-      
-      let attributedUserId = null;
-      
-      // Try list-based attribution first (skip 'unknown' listIds)
-      if (listId !== 'unknown') {
-        try {
-          const listDoc = await db.collection('identity-lists').doc(listId).get();
-          if (listDoc.exists) {
-            const listData = listDoc.data();
-            attributedUserId = listData.createdBy;
-            console.log(`✅ [UserAttribution] List ${listId} created by: ${attributedUserId}`);
-          } else {
-            console.log(`⚠️ [UserAttribution] List ${listId} not found in identity-lists collection`);
-          }
-        } catch (err) {
-          console.error(`❌ [UserAttribution] Error fetching list ${listId}:`, err);
-        }
-      }
-      
-      // NEW: Fallback to userId from api-usage-logs if list lookup failed
-      if (!attributedUserId) {
-        const userIds = listToUserIdMap.get(listId);
-        if (userIds && userIds.size === 1) {
-          // Single userId for this listId - use it
-          attributedUserId = Array.from(userIds)[0];
-          console.log(`🔄 [UserAttribution] Using fallback attribution for listId ${listId} -> userId ${attributedUserId}`);
-        } else if (userIds && userIds.size > 1) {
-          // Multiple userIds - attribute to each proportionally
-          // For now, use the first one and log a warning
-          attributedUserId = Array.from(userIds)[0];
-          console.warn(`⚠️ [UserAttribution] Multiple userIds for listId ${listId}, using first: ${attributedUserId}`);
-        } else {
-          // No userId available - use 'unknown'
-          attributedUserId = 'unknown';
-          console.warn(`⚠️ [UserAttribution] No attribution available for listId ${listId}, using 'unknown'`);
-        }
-      }
-      
-      // Aggregate to userStatsMap (no more continue statements that drop entries)
-      if (!userStatsMap.has(attributedUserId)) {
-        userStatsMap.set(attributedUserId, {
-          userId: attributedUserId,
-          brokerId: attributedUserId, // Frontend expects brokerId
-          userName: 'Loading...', // User attribution - not broker-specific
-          userEmail: 'Loading...', // User attribution - not broker-specific
-          userRole: 'unknown',
-          totalCalls: 0,
-          successfulCalls: 0,
-          failedCalls: 0,
-          dataproCalls: 0,
-          verifydataCalls: 0,
-          totalCost: 0
-        });
-      }
-      
-      const userStats = userStatsMap.get(attributedUserId);
-      userStats.totalCalls += stats.totalCalls;
-      userStats.successfulCalls += stats.successfulCalls;
-      userStats.failedCalls += stats.failedCalls;
-      userStats.dataproCalls += stats.dataproCalls;
-      userStats.verifydataCalls += stats.verifydataCalls;
-      userStats.totalCost += stats.totalCost;  // NEW: Accumulate actual cost from logs
-      
-      console.log(`📊 [UserAttribution] User ${attributedUserId} now has ${userStats.totalCalls} calls, cost: ${userStats.totalCost}`);
-    }
-    
-    // Fetch user details including role and lastActivity
+
+    // Each call is credited to who was stored on its row when it was made: the list owner, the
+    // signed-in person, else the guest (by session or typed email). See usageAttribution.cjs.
     const users = [];
-    
-    console.log(`📊 [UserAttribution] Looking up details for ${userStatsMap.size} users`);
-    
-    for (const [userId, data] of userStatsMap.entries()) {
-      console.log(`[UserAttribution] Processing userId: ${userId}, calls: ${data.totalCalls}, cost: ${data.totalCost}`);
-      
+    const groups = usage.groupByUser(usage.filterRows(rows, { provider: req.query.provider, status: req.query.status }));
+    console.log(`📊 [UserAttribution] Looking up details for ${groups.size} users`);
+
+    for (const [userId, userRows] of groups) {
+      const u = usage.summariseUsage(userRows);
+      const data = {
+        userId,
+        brokerId: userId, // Frontend expects brokerId
+        totalCalls: u.totalCalls,
+        successfulCalls: u.successfulCalls,
+        failedCalls: u.failedCalls,
+        dataproCalls: u.dataproCalls,
+        verifydataCalls: u.verifydataCalls,
+        cacheHits: u.cacheHits,
+        totalCost: u.totalCost,
+        successRate: u.totalCalls > 0 ? parseFloat(((u.successfulCalls / u.totalCalls) * 100).toFixed(2)) : 0,
+      };
+      // What the rows themselves say: the stored name, else what the guest typed.
+      const fromRows = attribution.describeRows(userRows);
+
+      if (userId === 'unknown' || userId.startsWith('guest')) {
+        // A guest: named by what they typed; one bucket for guests who gave nothing.
+        Object.assign(data, {
+          userName: fromRows.name,
+          userEmail: fromRows.email || '',
+          userRole: 'guest',
+          lastActivity: fromRows.lastActivity,
+        });
+        users.push(data);
+        continue;
+      }
+
+      Object.assign(data, { userName: fromRows.name, userEmail: fromRows.email || '', userRole: 'unknown', lastActivity: fromRows.lastActivity });
       try {
-        // Get user profile from users collection
-        const userDoc = await db.collection('users').doc(userId).get();
-        
-        if (userDoc.exists) {
-          const userData = userDoc.data();
-          console.log(`[UserAttribution] Found user in users collection:`, { email: userData.email, role: userData.role });
-          data.userName = userData.displayName || userData.email || 'Unknown';
-          data.userEmail = userData.email || 'unknown@example.com';
-          data.userRole = userData.role || 'broker'; // Default to broker if role not set
-        } else {
-          console.log(`[UserAttribution] User ${userId} NOT found in users collection`);
-          // User not found in users collection - keep defaults
-          data.userName = 'Unknown';
-          data.userEmail = 'unknown@example.com';
-          data.userRole = 'unknown';
-        }
-        
-        // Get lastActivity from userroles collection (session data)
-        // userroles uses userId as document ID, so we can fetch directly
-        const userRoleDoc = await db.collection('userroles').doc(userId).get();
-        
-        if (userRoleDoc.exists) {
-          const sessionData = userRoleDoc.data();
-          console.log(`[UserAttribution] Found session data with lastActivity:`, sessionData.lastActivity);
-          data.lastActivity = sessionData.lastActivity || null;
-          
-          // If user not found in users collection, try to get info from userroles
-          if (!userDoc.exists && sessionData.email) {
-            console.log(`[UserAttribution] Using data from userroles:`, { email: sessionData.email, role: sessionData.role });
-            data.userName = sessionData.name || sessionData.email || 'Unknown';
-            data.userEmail = sessionData.email || 'unknown@example.com';
-            data.userRole = sessionData.role || 'broker';
-          }
-        } else {
-          console.log(`[UserAttribution] No session data found for userId: ${userId}`);
-          data.lastActivity = null;
-        }
+        const [userDoc, userRoleDoc] = await Promise.all([
+          db.collection('users').doc(userId).get(),
+          db.collection('userroles').doc(userId).get(),
+        ]);
+        const profile = userDoc.exists ? userDoc.data() : {};
+        const session = userRoleDoc.exists ? userRoleDoc.data() : {};
+        data.userName = profile.displayName || profile.name || session.name || profile.email || session.email || data.userName;
+        data.userEmail = profile.email || session.email || data.userEmail;
+        data.userRole = profile.role || session.role || 'unknown';
+        data.lastActivity = session.lastActivity || data.lastActivity || null;
       } catch (err) {
         console.error(`[UserAttribution] Error fetching user ${userId}:`, err);
-        data.lastActivity = null;
       }
-      
-      // Calculate total cost from stored cost field if available, otherwise estimate
-      // Use actual cost from logs (already accumulated above)
-      // If no cost data available, fall back to estimation
-      if (data.totalCost === 0 && (data.dataproCalls > 0 || data.verifydataCalls > 0)) {
-        // Fallback: Estimate cost if cost field not available in logs
-        data.totalCost = (data.dataproCalls * 100) + (data.verifydataCalls * 100); // Both cost ₦100
-      }
-      
-      data.successRate = data.totalCalls > 0 
-        ? parseFloat(((data.successfulCalls / data.totalCalls) * 100).toFixed(2))
-        : 0;
-      
       users.push(data);
     }
     
@@ -862,7 +568,6 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
       metadata: {
         totalUsers: users.length,
         returnedUsers: limitedUsers.length,
-        hitQueryLimit: hitLimit,
         requestTime: Date.now() - startTime,
         generatedAt: new Date().toISOString()
       }
@@ -888,7 +593,6 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
     
     res.status(500).json({
       error: 'Failed to fetch broker usage',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -917,7 +621,7 @@ app.get('/api/analytics/cost-tracking', requireAuth, requireSuperAdmin, async (r
   const startTime = Date.now();
   
   try {
-    const month = req.query.month || new Date().toISOString().substring(0, 7);
+    const month = req.query.month || usage.lagosMonthKey();
     
     // Validate month format
     if (!/^\d{4}-\d{2}$/.test(month)) {
@@ -955,68 +659,28 @@ app.get('/api/analytics/cost-tracking', requireAuth, requireSuperAdmin, async (r
     
     // Get budget config
     const budgetDoc = await db.collection('budget-config').doc('default').get();
-    const budget = budgetDoc.exists ? budgetDoc.data().monthlyBudget || 100000 : 100000;
-    const warningThreshold = budgetDoc.exists ? budgetDoc.data().warningThreshold || 0.8 : 0.8;
-    const criticalThreshold = budgetDoc.exists ? budgetDoc.data().criticalThreshold || 0.95 : 0.95;
+    const budgetData = budgetDoc.exists ? budgetDoc.data() : {};
+    const budget = budgetData.monthlyBudget ?? 100000;
+    const warningThreshold = budgetData.warningThreshold ?? 0.8;
+    const criticalThreshold = budgetData.criticalThreshold ?? 0.95;
     
-    // Query usage for the month
-    const dataproSnapshot = await db.collection('api-usage')
-      .where('period', '==', 'monthly')
-      .where('month', '==', month)
-      .where('apiProvider', '==', 'datapro')
-      .get();
-    
-    const verifydataSnapshot = await db.collection('api-usage')
-      .where('period', '==', 'monthly')
-      .where('month', '==', month)
-      .where('apiProvider', '==', 'verifydata')
-      .get();
-    
-    let dataproCalls = 0;
-    let verifydataCalls = 0;
-    
-    let dataproSuccessCalls = 0;
-    let verifydataSuccessCalls = 0;
-    
-    dataproSnapshot.forEach(doc => {
-      const data = doc.data();
-      // Only count successful calls for cost calculation
-      // Failed verifications cost ₦0 per pricing policy
-      dataproSuccessCalls += (data.successCalls || 0);
-      dataproCalls += (data.successCalls || 0) + (data.failedCalls || 0);
-    });
-    
-    verifydataSnapshot.forEach(doc => {
-      const data = doc.data();
-      // Only count successful calls for cost calculation
-      // Failed verifications cost ₦0 per pricing policy
-      verifydataSuccessCalls += (data.successCalls || 0);
-      verifydataCalls += (data.successCalls || 0) + (data.failedCalls || 0);
-    });
-    
-    // Cost calculation: Only successful verifications are charged
-    // Datapro: ₦100 per successful NIN verification
-    // VerifyData: ₦100 per successful CAC verification
-    // Failed verifications: ₦0
-    const dataproCost = dataproSuccessCalls * 100;
-    const verifydataCost = verifydataSuccessCalls * 100;
-    const currentSpend = dataproCost + verifydataCost;
-    
-    // Calculate projection
-    const now = new Date();
-    const monthStart = new Date(month + '-01');
-    const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
-    const daysInMonth = monthEnd.getDate();
-    const dayOfMonth = now.getMonth() === monthStart.getMonth() && now.getFullYear() === monthStart.getFullYear()
-      ? now.getDate()
-      : daysInMonth;
-    
+    // Spend for the month, from the same call rows and cost rule as the overview (AN-07).
+    const { startDate: monthStartKey, endDate: monthEndKey } = usage.monthDateRange(month);
+    const monthly = usage.summariseUsage(await loadUsageRows(monthStartKey, monthEndKey));
+    const dataproCost = monthly.dataproCost;
+    const verifydataCost = monthly.verifydataCost;
+    const currentSpend = monthly.totalCost;
+
+    // Projection: average per elapsed Lagos day of the month, times the days in the month.
+    const daysInMonth = Number(monthEndKey.slice(8));
+    const today = usage.lagosDateKey();
+    const dayOfMonth = today.startsWith(month) ? Number(today.slice(8)) : daysInMonth;
     const dailyAverage = dayOfMonth > 0 ? currentSpend / dayOfMonth : 0;
     const projectedSpend = dailyAverage * daysInMonth;
     
     // Determine alert level
     let alertLevel = 'none';
-    const spendRatio = currentSpend / budget;
+    const spendRatio = budget > 0 ? currentSpend / budget : 0;
     
     if (spendRatio >= criticalThreshold) {
       alertLevel = 'critical';
@@ -1037,7 +701,7 @@ app.get('/api/analytics/cost-tracking', requireAuth, requireSuperAdmin, async (r
       metadata: {
         daysElapsed: dayOfMonth,
         daysInMonth,
-        utilizationPercent: parseFloat(((currentSpend / budget) * 100).toFixed(2)),
+        utilizationPercent: parseFloat((spendRatio * 100).toFixed(2)),
         requestTime: Date.now() - startTime,
         generatedAt: new Date().toISOString()
       }
@@ -1062,7 +726,6 @@ app.get('/api/analytics/cost-tracking', requireAuth, requireSuperAdmin, async (r
     
     res.status(500).json({
       error: 'Failed to fetch cost tracking',
-      message: error.message,
       requestId: `req_${Date.now()}`
     });
   }
@@ -1099,7 +762,6 @@ app.get('/api/analytics/budget-config', requireAuth, requireSuperAdmin, async (r
     console.error('❌ Error fetching budget config:', error);
     res.status(500).json({
       error: 'Failed to fetch budget config',
-      message: error.message
     });
   }
 });
@@ -1167,7 +829,6 @@ app.post('/api/analytics/budget-config', requireAuth, requireSuperAdmin, async (
     console.error('❌ Error updating budget config:', error);
     res.status(500).json({
       error: 'Failed to update budget config',
-      message: error.message
     });
   }
 });
@@ -1192,25 +853,12 @@ async function checkBudgetAlertsAndNotify() {
       criticalThreshold: 0.95
     };
     
-    // Get current month's spending
+    // Current Lagos month's spending, same rows and cost rule as the cost-tracking card.
     const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+    const { startDate: monthStartKey, endDate: monthEndKey } = usage.monthDateRange(usage.lagosMonthKey(now));
+    const totalCost = usage.summariseUsage(await loadUsageRows(monthStartKey, monthEndKey)).totalCost;
     
-    const logsSnapshot = await db.collection('api-usage-logs')
-      .where('timestamp', '>=', startOfMonth)
-      .where('timestamp', '<=', endOfMonth)
-      .get();
-    
-    let totalCost = 0;
-    logsSnapshot.forEach(doc => {
-      const log = doc.data();
-      if (log.cost && typeof log.cost === 'number') {
-        totalCost += log.cost;
-      }
-    });
-    
-    const utilization = totalCost / budgetConfig.monthlyBudget;
+    const utilization = budgetConfig.monthlyBudget > 0 ? totalCost / budgetConfig.monthlyBudget : 0;
     const utilizationPercent = (utilization * 100).toFixed(1);
     
     console.log(`💰 Current spending: ₦${totalCost.toFixed(2)} / ₦${budgetConfig.monthlyBudget} (${utilizationPercent}%)`);
@@ -1218,13 +866,13 @@ async function checkBudgetAlertsAndNotify() {
     // Check if we need to send alerts
     const alertsDoc = await db.collection('budget-alerts').doc('current-month').get();
     const alertsData = alertsDoc.exists ? alertsDoc.data() : {
-      month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+      month: usage.lagosMonthKey(now),
       alert50Sent: false,
       alert90Sent: false
     };
     
     // Reset alerts if it's a new month
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const currentMonth = usage.lagosMonthKey(now);
     if (alertsData.month !== currentMonth) {
       alertsData.month = currentMonth;
       alertsData.alert50Sent = false;
@@ -1291,89 +939,13 @@ async function sendBudgetAlert(threshold, currentSpending, budgetLimit, utilizat
       return;
     }
     
-    const alertLevel = threshold >= 90 ? 'CRITICAL' : 'WARNING';
-    const alertColor = threshold >= 90 ? '#d32f2f' : '#ed6c02';
-    const alertIcon = threshold >= 90 ? '🚨' : '⚠️';
-    
-    const emailContent = `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <style>
-          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-          .header { background-color: ${alertColor}; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0; }
-          .content { background-color: #f9f9f9; padding: 20px; border: 1px solid #ddd; border-top: none; }
-          .alert-box { background-color: white; border-left: 4px solid ${alertColor}; padding: 15px; margin: 15px 0; }
-          .stats { background-color: white; padding: 15px; margin: 15px 0; border-radius: 5px; }
-          .stat-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
-          .stat-label { font-weight: bold; }
-          .footer { text-align: center; padding: 20px; color: #666; font-size: 12px; }
-          .button { display: inline-block; padding: 12px 24px; background-color: #800020; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <h1>${alertIcon} Budget ${alertLevel} Alert</h1>
-            <p>API Usage Budget Threshold Reached</p>
-          </div>
-          <div class="content">
-            <div class="alert-box">
-              <h2 style="margin-top: 0; color: ${alertColor};">${threshold}% Budget Threshold Reached</h2>
-              <p>Your monthly API usage budget has reached ${utilizationPercent}% utilization.</p>
-            </div>
-            
-            <div class="stats">
-              <h3>Current Month Budget Status</h3>
-              <div class="stat-row">
-                <span class="stat-label">Current Spending:</span>
-                <span>₦${currentSpending.toFixed(2)}</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Monthly Budget:</span>
-                <span>₦${budgetLimit.toFixed(2)}</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Utilization:</span>
-                <span style="color: ${alertColor}; font-weight: bold;">${utilizationPercent}%</span>
-              </div>
-              <div class="stat-row">
-                <span class="stat-label">Remaining Budget:</span>
-                <span>₦${(budgetLimit - currentSpending).toFixed(2)}</span>
-              </div>
-            </div>
-            
-            <div style="margin: 20px 0;">
-              <h3>Recommended Actions:</h3>
-              <ul>
-                ${threshold >= 90 ? `
-                  <li><strong>Review current API usage immediately</strong></li>
-                  <li>Consider temporarily pausing non-critical verification operations</li>
-                  <li>Increase monthly budget if additional spending is justified</li>
-                ` : `
-                  <li>Monitor API usage closely for the remainder of the month</li>
-                  <li>Review verification patterns to identify optimization opportunities</li>
-                  <li>Plan budget adjustments for next month if needed</li>
-                `}
-                <li>Check the Analytics Dashboard for detailed usage breakdown</li>
-              </ul>
-            </div>
-            
-            <div style="text-align: center;">
-              <a href="${process.env.FRONTEND_URL || 'https://kyc.nem-insurance.com'}/admin/analytics" class="button">
-                View Analytics Dashboard
-              </a>
-            </div>
-          </div>
-          <div class="footer">
-            <p>This is an automated alert from NEM Insurance KYC System</p>
-            <p>You are receiving this because you are a Super Admin</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
+    const alert = budgetAlertEmail({
+      threshold,
+      currentSpending,
+      budgetLimit,
+      utilizationPercent,
+      dashboardUrl: `${process.env.FRONTEND_URL || 'https://kyc.nem-insurance.com'}/admin/analytics`,
+    });
     
     // Send email to all super admins
     const sanitizedEmails = superAdminEmails.map(email => sanitizeEmail(email)).filter(email => isValidEmail(email));
@@ -1386,8 +958,9 @@ async function sendBudgetAlert(threshold, currentSpending, budgetLimit, utilizat
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: sanitizedEmails.join(', '),
-      subject: sanitizeEmailSubject(`${alertIcon} ${alertLevel}: API Budget ${threshold}% Threshold Reached`),
-      html: emailContent
+      subject: sanitizeEmailSubject(alert.subject),
+      html: alert.html,
+      text: alert.text
     };
     
     await transporter.sendMail(mailOptions);
@@ -1422,7 +995,6 @@ app.post('/api/analytics/check-budget-alerts', requireAuth, requireSuperAdmin, a
     console.error('❌ Error in manual budget alert check:', error);
     res.status(500).json({
       error: 'Failed to check budget alerts',
-      message: error.message
     });
   }
 });
@@ -1463,133 +1035,47 @@ app.get('/api/analytics/export', requireAuth, requireSuperAdmin, async (req, res
       sections: {}
     };
     
-    // Fetch data for each requested section
-    if (sectionList.includes('overview')) {
-      // Get overview data
-      let logsSnapshot;
-      try {
-        logsSnapshot = await db.collection('api-usage-logs')
-          .where('timestamp', '>=', new Date(startDate))
-          .where('timestamp', '<=', new Date(endDate + 'T23:59:59'))
-          .get();
-      } catch (error) {
-        console.error('Error querying api-usage-logs for export overview:', error);
-        return res.status(500).json({
-          error: 'Database query failed',
-          message: 'Unable to query analytics data for export. This requires Firestore composite indexes.'
-        });
-      }
-      
-      let totalCalls = 0;
-      let successfulCalls = 0;
-      let failedCalls = 0;
-      
-      logsSnapshot.forEach(doc => {
-        totalCalls++;
-        if (doc.data().success) {
-          successfulCalls++;
-        } else {
-          failedCalls++;
-        }
+    if (!DATE_KEY.test(startDate) || !DATE_KEY.test(endDate) || startDate > endDate) {
+      return res.status(400).json({
+        error: 'Invalid date range',
+        message: 'startDate and endDate must be YYYY-MM-DD, with startDate on or before endDate'
       });
-      
+    }
+
+    // Same Lagos days, rows and cost rule as the screens, so the file matches what staff saw.
+    let rows;
+    try {
+      rows = await loadUsageRows(startDate, endDate);
+    } catch (error) {
+      console.error('Error querying api-usage-logs for export:', error);
+      return res.status(500).json({
+        error: 'Database query failed',
+        message: 'Unable to query analytics data for export. This requires Firestore composite indexes.'
+      });
+    }
+    const summary = usage.summariseUsage(rows);
+
+    if (sectionList.includes('overview')) {
       reportData.sections.overview = {
-        totalCalls,
-        successfulCalls,
-        failedCalls,
-        successRate: totalCalls > 0 ? ((successfulCalls / totalCalls) * 100).toFixed(2) : 0
+        totalCalls: summary.totalCalls,
+        successfulCalls: summary.successfulCalls,
+        failedCalls: summary.failedCalls,
+        successRate: summary.successRate
       };
     }
-    
+
     if (sectionList.includes('brokers')) {
-      // Get broker usage data (reuse logic from broker-usage endpoint)
-      let logsSnapshot;
-      try {
-        logsSnapshot = await db.collection('api-usage-logs')
-          .where('timestamp', '>=', new Date(startDate))
-          .where('timestamp', '<=', new Date(endDate + 'T23:59:59'))
-          .get();
-      } catch (error) {
-        console.error('Error querying api-usage-logs for export brokers:', error);
-        return res.status(500).json({
-          error: 'Database query failed',
-          message: 'Unable to query analytics data for export. This requires Firestore composite indexes.'
-        });
-      }
-      
-      const brokerMap = new Map();
-      
-      logsSnapshot.forEach(doc => {
-        const data = doc.data();
-        const userId = data.userId || 'unknown';
-        
-        if (!brokerMap.has(userId)) {
-          brokerMap.set(userId, {
-            userId,
-            totalCalls: 0,
-            successfulCalls: 0,
-            failedCalls: 0,
-            totalCost: 0
-          });
-        }
-        
-        const broker = brokerMap.get(userId);
-        broker.totalCalls++;
-        
-        if (data.success) {
-          broker.successfulCalls++;
-        } else {
-          broker.failedCalls++;
-        }
-        
-        if (data.apiProvider === 'datapro') {
-          broker.totalCost += 100; // Datapro NIN costs ₦100
-        } else if (data.apiProvider === 'verifydata') {
-          broker.totalCost += 100;
-        }
+      reportData.sections.brokers = Array.from(usage.groupByUser(rows), ([userId, userRows]) => {
+        const u = usage.summariseUsage(userRows);
+        return { userId, userName: attribution.describeRows(userRows).name, totalCalls: u.totalCalls, successfulCalls: u.successfulCalls, failedCalls: u.failedCalls, totalCost: u.totalCost };
       });
-      
-      reportData.sections.brokers = Array.from(brokerMap.values());
     }
-    
+
     if (sectionList.includes('costs')) {
-      // Get cost data
-      let logsSnapshot;
-      try {
-        logsSnapshot = await db.collection('api-usage-logs')
-          .where('timestamp', '>=', new Date(startDate))
-          .where('timestamp', '<=', new Date(endDate + 'T23:59:59'))
-          .get();
-      } catch (error) {
-        console.error('Error querying api-usage-logs for export costs:', error);
-        return res.status(500).json({
-          error: 'Database query failed',
-          message: 'Unable to query analytics data for export. This requires Firestore composite indexes.'
-        });
-      }
-      
-      let dataproCalls = 0;
-      let verifydataCalls = 0;
-      
-      logsSnapshot.forEach(doc => {
-        const data = doc.data();
-        if (data.apiProvider === 'datapro') {
-          dataproCalls++;
-        } else if (data.apiProvider === 'verifydata') {
-          verifydataCalls++;
-        }
-      });
-      
       reportData.sections.costs = {
-        datapro: {
-          calls: dataproCalls,
-          cost: dataproCalls * 100 // Datapro NIN costs ₦100
-        },
-        verifydata: {
-          calls: verifydataCalls,
-          cost: verifydataCalls * 100
-        },
-        total: (dataproCalls * 100) + (verifydataCalls * 100)
+        datapro: { calls: summary.dataproCalls, cost: summary.dataproCost },
+        verifydata: { calls: summary.verifydataCalls, cost: summary.verifydataCost },
+        total: summary.totalCost
       };
     }
     
@@ -1599,7 +1085,6 @@ app.get('/api/analytics/export', requireAuth, requireSuperAdmin, async (req, res
     console.error('❌ Error exporting report:', error);
     res.status(500).json({
       error: 'Failed to export report',
-      message: error.message
     });
   }
 });
@@ -1630,107 +1115,25 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
       limit = 100
     } = req.query;
     
-    // Default date range: last 30 days
-    const end = endDate ? new Date(endDate + 'T23:59:59') : new Date();
-    const start = startDate ? new Date(startDate + 'T00:00:00') : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    // Lagos days, half-open: [start of startDate, start of the day after endDate). Default: last 30 days.
+    const endKey = DATE_KEY.test(endDate || '') ? endDate : usage.lagosDateKey();
+    const startKey = DATE_KEY.test(startDate || '') ? startDate : usage.lagosDateKey(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
+    const { start, end } = usage.lagosRange(startKey, endKey);
     
     console.log(`📋 Super Admin ${req.user.email} fetching audit logs from ${start.toISOString()} to ${end.toISOString()}`);
     
-    // Build query
-    let query = db.collection('verification-audit-logs')
-      .where('createdAt', '>=', start)
-      .where('createdAt', '<=', end)
-      .orderBy('createdAt', 'desc')
-      .limit(Math.min(parseInt(limit), 1000));
-    
-    // Apply event type filter if specified
-    if (eventType) {
-      query = db.collection('verification-audit-logs')
-        .where('eventType', '==', eventType)
-        .where('createdAt', '>=', start)
-        .where('createdAt', '<=', end)
-        .orderBy('createdAt', 'desc')
-        .limit(Math.min(parseInt(limit), 1000));
-    }
-    
-    const snapshot = await query.get();
-    
-    // Process and filter results
-    const logs = [];
-    snapshot.forEach(doc => {
-      const data = doc.data();
-      
-      // Convert Firestore Timestamp to ISO string for JSON serialization
-      let timestamp = new Date().toISOString();
-      if (data.createdAt) {
-        try {
-          timestamp = data.createdAt.toDate ? data.createdAt.toDate().toISOString() : new Date(data.createdAt).toISOString();
-        } catch (e) {
-          console.error('Error converting timestamp:', e);
-        }
-      }
-      
-      // Determine success from status code if not explicitly set
-      const isSuccess = data.success !== undefined 
-        ? data.success 
-        : data.statusCode >= 200 && data.statusCode < 300;
-      
-      // Skip non-verification events first (security_event, bulk_operation, encryption_operation, etc.)
-      if (data.eventType !== 'api_call' && data.eventType !== 'verification_attempt') {
-        return;
-      }
-      
-      // Handle different event types with appropriate field mappings
-      let logProvider = 'unknown';
-      let logVerificationType = 'unknown';
-      
-      if (data.eventType === 'api_call') {
-        // API calls have apiName as provider
-        logProvider = data.apiName || 'unknown';
-        logVerificationType = data.verificationType || 'unknown';
-      } else if (data.eventType === 'verification_attempt') {
-        // Verification attempts don't have provider, infer from verificationType
-        logVerificationType = data.verificationType || 'unknown';
-        // Infer provider: NIN uses Datapro, CAC uses VerifyData
-        if (logVerificationType.toLowerCase() === 'nin') {
-          logProvider = 'datapro';
-        } else if (logVerificationType.toLowerCase() === 'cac') {
-          logProvider = 'verifydata';
-        } else {
-          logProvider = 'unknown';
-        }
-      }
-      
-      // Apply additional filters (can't use multiple where clauses on different fields without composite index)
-      if (provider && logProvider.toLowerCase() !== provider.toLowerCase()) {
-        return;
-      }
-      if (status) {
-        const logStatus = data.result || (isSuccess ? 'success' : 'failure');
-        if (logStatus !== status) {
-          return;
-        }
-      }
-      
-      logs.push({
-        id: doc.id,
-        timestamp,
-        eventType: data.eventType || 'unknown',
-        userId: data.userId || 'unknown',
-        userName: data.userName || 'Unknown User',
-        userEmail: data.userEmail || 'N/A',
-        provider: logProvider,
-        verificationType: logVerificationType,
-        status: data.result || (isSuccess ? 'success' : 'failure'),
-        cost: data.cost || 0, // Read cost from top-level field (correct location)
-        ipAddress: data.ipAddress || 'unknown',
-        deviceInfo: data.metadata?.userAgent || 'unknown',
-        errorMessage: data.errorMessage || null,
-        requestData: data.requestDataMasked || null,
-        responseData: data.responseDataMasked || null
-      });
+    // Pages of the period, newest first, read until `limit` rows pass the provider and status
+    // filters, so a filter is applied to the whole period and not to the newest 1,000 rows (AN-12).
+    const wantedRows = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 5000);
+    let base = db.collection('verification-audit-logs');
+    if (eventType) base = base.where('eventType', '==', eventType);
+    base = base.where('createdAt', '>=', start).where('createdAt', '<', end).orderBy('createdAt', 'desc');
+    const { logs, scanned, truncated } = await auditScan.collectMatching({
+      fetchPage: async after => (after ? base.startAfter(after) : base).limit(auditScan.PAGE_SIZE).get(),
+      filters: { provider, status },
+      limit: wantedRows,
     });
-    
+
     // Log access
     await logAuditSecurityEvent({
       eventType: 'analytics_access',
@@ -1749,6 +1152,9 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
     res.json({
       logs,
       total: logs.length,
+      // true when more rows may match than were returned: raise the limit or narrow the dates
+      truncated,
+      scanned,
       startDate: start.toISOString(),
       endDate: end.toISOString(),
       filters: { provider, status, eventType }
@@ -1758,7 +1164,6 @@ app.get('/api/analytics/audit-logs', requireAuth, requireSuperAdmin, async (req,
     console.error('❌ Error fetching audit logs:', error);
     res.status(500).json({
       error: 'Failed to fetch audit logs',
-      message: error.message
     });
   }
 });

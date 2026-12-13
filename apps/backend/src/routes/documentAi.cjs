@@ -1,157 +1,120 @@
 'use strict';
 
-module.exports = function register(app, ctx) {
-  const {
-    guestProtection,
-    optionalAuth,
-  } = ctx;
+const { trackDocumentAiCall } = require('../../server-utils/documentAiUsage.cjs');
 
-// The Gemini proxy that used to live here was removed: verification runs on Document AI only.
-
-// ============= DOCUMENT AI API ENDPOINT =============
-// Paid Google call: per-IP (guests) or per-user limits, plus the optional human check.
-app.post('/api/document-ai/process',
-  optionalAuth,
-  guestProtection.requireHumanCheck,
-  guestProtection.documentReadLimiter,
-  async (req, res) => {
-  console.log('📄 [DOCUMENT AI] Endpoint hit! Method:', req.method, 'Path:', req.path);
-  console.log('📄 [DOCUMENT AI] Body keys:', Object.keys(req.body || {}));
-  
-  res.setHeader('Content-Type', 'application/json');
-  
-  try {
-    const { document, documentType } = req.body;
-    
-    if (!document || !document.content || !document.mimeType) {
-      console.error('❌ Invalid request: document missing or incomplete');
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid request',
-        message: 'The request must include document.content and document.mimeType.'
-      });
-    }
-
-    if (!documentType || !['individual', 'cac', 'naicom'].includes(documentType)) {
-      console.error('❌ Invalid request: documentType must be "individual" or "cac"');
-      return res.status(400).json({
-        success: false,
-        error: 'Invalid request',
-        message: 'documentType must be "individual", "cac", or "naicom".'
-      });
-    }
-
-    // Import Document AI client
-    const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
-    
-    // Resolve credentials before constructing the Google client. This prevents
-    // background authentication promises from becoming unhandled rejections.
-    const { resolveGoogleCredentialsPath } = require('../../server-utils/googleCredentials.cjs');
-    const googleCredentialsPath = resolveGoogleCredentialsPath();
-
-    // Initialize client with credentials
-    const client = new DocumentProcessorServiceClient({
-      keyFilename: googleCredentialsPath
-    });
-
-    const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID || 'nem-salvage';
-    const location = process.env.DOCUMENT_AI_LOCATION || 'us';
-    const processorId = process.env.DOCUMENT_AI_PROCESSOR_ID || '5c39926b56cbb9f0';
-
-    // Construct processor name
-    const name = `projects/${projectId}/locations/${location}/processors/${processorId}`;
-
-    console.log('📄 Processing document with Document AI:', {
-      processor: name,
-      documentType,
-      mimeType: document.mimeType,
-      contentLength: document.content.length
-    });
-
-    // Process document
-    const [result] = await client.processDocument({
-      name,
-      rawDocument: {
-        content: Buffer.from(document.content, 'base64'),
-        mimeType: document.mimeType,
-      },
-    });
-
-    const { document: processedDoc } = result;
-
-    if (!processedDoc || !processedDoc.text) {
-      console.error('❌ Document AI returned no text');
-      return res.status(500).json({
-        success: false,
-        error: 'No text extracted',
-        message: 'Document AI could not extract text from the document.',
-        confidence: 0
-      });
-    }
-
-    console.log('📄 Document AI extracted text:', processedDoc.text.substring(0, 200) + '...');
-
-    // Extract structured data based on document type
-    let extractedData = {};
-    let confidence = 0;
-
-    if (documentType === 'individual') {
-      // Extract individual document data (NIN, ID card, etc.)
-      extractedData = extractIndividualData(processedDoc);
-      confidence = calculateConfidence(processedDoc);
-    } else if (documentType === 'cac') {
-      // Extract CAC document data
-      extractedData = extractCACData(processedDoc);
-      confidence = calculateConfidence(processedDoc);
-    } else if (documentType === 'naicom') {
-      const { extractNAICOMCompanyName } = require('../../server-utils/naicomDocumentExtractor.cjs');
-      extractedData = { companyName: extractNAICOMCompanyName(processedDoc.text) };
-      confidence = extractedData.companyName ? calculateConfidence(processedDoc) : 0;
-    }
-
-    console.log('✅ Document AI processing successful:', {
-      documentType,
-      confidence,
-      extractedFields: Object.keys(extractedData)
-    });
-
-    res.json({
-      success: true,
-      extractedData,
-      confidence,
-      error: undefined
-    });
-
-  } catch (error) {
-    const errorCode = error.code || error.status || 'DOCUMENT_PROCESSING_ERROR';
-    const isCapacityError = errorCode === 8 || errorCode === 429 ||
-      /quota|resource_exhausted|rate limit/i.test(error.message || '');
-    // gRPC 3 = INVALID_ARGUMENT: Document AI read the request fine and rejected the FILE
-    // (corrupt, unsupported, unreadable). That is the customer's to fix, so it must be a 400 —
-    // not a 503, which the client treats as a transient outage and retries into "inconclusive".
-    const isBadDocument = errorCode === 3 ||
-      /invalid.*argument|unsupported.*(format|mime)|corrupt|cannot.*parse|page.*limit|too.*large/i.test(error.message || '');
-    const isConfigurationError = !isBadDocument && ([5, 7, 16, 401, 403, 404].includes(errorCode) ||
-      /credential|permission|processor.*not found|unauthenticated/i.test(error.message || ''));
-    const statusCode = isCapacityError ? 429 : isBadDocument ? 400 : (isConfigurationError ? 503 : 500);
-    const customerMessage = isCapacityError
-      ? 'Document verification is temporarily busy. Please wait a few minutes and try again.'
-      : isBadDocument
-        ? 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.'
-        : isConfigurationError
-          ? 'Document verification is temporarily unavailable. Please try again later or contact support.'
-          : 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.';
-
-    console.error('Document AI endpoint error:', { code: errorCode, message: error.message });
-    res.status(statusCode).json({
-      success: false,
-      error: 'Document processing failed',
-      message: customerMessage,
-      code: String(errorCode),
-      confidence: 0
-    });
+/**
+ * Options for DocumentProcessorServiceClient.
+ * - Google serves each processor from its location's host: a processor in 'eu' must be called on
+ *   eu-documentai.googleapis.com (the default host only knows 'us'), see
+ *   https://cloud.google.com/document-ai/docs/regions.
+ * - DOCUMENT_AI_API_ENDPOINT ("host" or "host:port") overrides the host. Tests point it at the local
+ *   fake (redesign/tools/fake-providers); production leaves it unset. Same gRPC transport, same
+ *   credentials either way.
+ */
+function documentAiClientOptions(keyFilename, location, env = process.env) {
+  const options = { keyFilename };
+  const override = String(env.DOCUMENT_AI_API_ENDPOINT || '').trim();
+  if (override) {
+    const [host, port] = override.replace(/^https?:\/\//, '').split(':');
+    options.apiEndpoint = host;
+    if (port) options.port = Number(port);
+  } else if (location && location !== 'us') {
+    options.apiEndpoint = `${location}-documentai.googleapis.com`;
   }
-});
+  return options;
+}
+
+/** The processor every read goes to. Set all three in production (see the analytics report). */
+function processorName(env = process.env) {
+  const projectId = env.GOOGLE_CLOUD_PROJECT_ID || 'nem-salvage';
+  const location = env.DOCUMENT_AI_LOCATION || 'us';
+  const processorId = env.DOCUMENT_AI_PROCESSOR_ID || '5c39926b56cbb9f0';
+  return `projects/${projectId}/locations/${location}/processors/${processorId}`;
+}
+
+/**
+ * The Google Document AI client. Credentials come from GOOGLE_APPLICATION_CREDENTIALS (a file) or
+ * GOOGLE_CREDENTIALS_JSON (inline, raw or base64); resolving them throws a clear error when
+ * neither is set, before anything is sent to Google (so no usage row is written). Resolving first
+ * also keeps background authentication promises from becoming unhandled rejections.
+ */
+function createGoogleDocumentAiClient(env = process.env) {
+  const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
+  const { resolveGoogleCredentialsPath } = require('../../server-utils/googleCredentials.cjs');
+  const location = env.DOCUMENT_AI_LOCATION || 'us';
+  // A processor outside 'us' must be called on its regional host, and DOCUMENT_AI_API_ENDPOINT
+  // points the same client at the local fake in tests.
+  return new DocumentProcessorServiceClient(documentAiClientOptions(resolveGoogleCredentialsPath(), location, env));
+}
+
+/**
+ * Per-call options for processDocument. The library's own policy retries RESOURCE_EXHAUSTED
+ * (quota) as well as UNAVAILABLE, with delays of 1s, 9s, 81s, 90s... for up to 10 minutes, so on
+ * a quota problem the customer's upload hung until the browser gave up and the "temporarily busy"
+ * message never arrived. Here a quota error fails at once (the route answers 429), a brief outage
+ * gets one more try (gax counts the first try in maxRetries), and each try is capped at DOCUMENT_AI_TIMEOUT_MS (default 60s).
+ */
+function documentAiCallOptions(env = process.env) {
+  const timeout = Number(env.DOCUMENT_AI_TIMEOUT_MS) > 0 ? Number(env.DOCUMENT_AI_TIMEOUT_MS) : 60000;
+  return {
+    timeout,
+    retry: {
+      retryCodes: [14], // UNAVAILABLE
+      backoffSettings: {
+        initialRetryDelayMillis: 500,
+        retryDelayMultiplier: 2,
+        maxRetryDelayMillis: 2000,
+        initialRpcTimeoutMillis: timeout,
+        rpcTimeoutMultiplier: 1,
+        maxRpcTimeoutMillis: timeout,
+        maxRetries: 2, // two tries in all
+      },
+    },
+  };
+}
+
+/**
+ * The HTTP status and customer message for a failed processDocument call.
+ * - 8 RESOURCE_EXHAUSTED / quota: 429 "temporarily busy".
+ * - 3 INVALID_ARGUMENT: Google read the request and rejected the FILE (corrupt, unsupported). That
+ *   is the customer's to fix, so a 400, not a 503 the client would retry into "inconclusive".
+ * - 4 DEADLINE_EXCEEDED / 14 UNAVAILABLE (also what the retry policy reports once its retries run
+ *   out): Google is down or slow. 503 "temporarily unavailable"; these used to fall through to
+ *   500 "upload a clear PDF", telling the customer their good document was the problem.
+ * - 5/7/16/401/403/404 or credential wording: our configuration. 503 "temporarily unavailable".
+ */
+function classifyDocumentAiError(error) {
+  const errorCode = error.code || error.status || 'DOCUMENT_PROCESSING_ERROR';
+  const text = error.message || '';
+  const isCapacityError = errorCode === 8 || errorCode === 429 || /quota|resource_exhausted|rate limit/i.test(text);
+  const isBadDocument = errorCode === 3 ||
+    /invalid.*argument|unsupported.*(format|mime)|corrupt|cannot.*parse|page.*limit|too.*large/i.test(text);
+  const isOutage = !isBadDocument && [4, 14].includes(errorCode);
+  const isConfigurationError = !isBadDocument && ([5, 7, 16, 401, 403, 404].includes(errorCode) ||
+    /credential|permission|processor.*not found|unauthenticated/i.test(text));
+  if (isCapacityError) {
+    return { errorCode, statusCode: 429, customerMessage: 'Document verification is temporarily busy. Please wait a few minutes and try again.' };
+  }
+  if (isBadDocument) {
+    return { errorCode, statusCode: 400, customerMessage: 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.' };
+  }
+  if (isOutage || isConfigurationError) {
+    return { errorCode, statusCode: 503, customerMessage: 'Document verification is temporarily unavailable. Please try again later or contact support.' };
+  }
+  return { errorCode, statusCode: 500, customerMessage: 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.' };
+}
+
+/**
+ * The name after a label such as "Surname:". OCR often puts the value on the next line, so a line
+ * break is allowed, but when the field is empty the next word is the following LABEL ("Middle Name:
+ * \n Date of Birth" read "Date" as the middle name). Label words are therefore never a name.
+ */
+const LABEL_WORDS = /^(surname|first|middle|last|given|other|names?|date|dob|birth|gender|sex|nin|national|nationality|issue|issued|expiry|address|height|signature|tracking)$/i;
+function labelledName(text, pattern) {
+  const match = text.match(pattern);
+  if (!match || LABEL_WORDS.test(match[1])) return null;
+  return match;
+}
 
 /**
  * Extract individual document data from Document AI result
@@ -203,30 +166,26 @@ function extractIndividualData(document) {
   }
 
   // Extract Surname (Last Name) - Nigerian NIN format has labeled field
-  const surnameMatch = text.match(/Surname[:\s]+([A-Z]+)/i);
+  const surnameMatch = labelledName(text, /Surname[:\s]+([A-Z]+)/i);
   if (surnameMatch) {
     data.lastName = surnameMatch[1].trim();
-    console.log('📄 [EXTRACT] Found surname (lastName):', data.lastName);
   }
 
   // Extract First Name - Nigerian NIN format has labeled field
-  const firstNameMatch = text.match(/First\s+Name[:\s]+([A-Z]+)/i);
+  const firstNameMatch = labelledName(text, /First\s+Name[:\s]+([A-Z]+)/i);
   if (firstNameMatch) {
     data.firstName = firstNameMatch[1].trim();
-    console.log('📄 [EXTRACT] Found first name:', data.firstName);
   }
 
   // Extract Middle Name - Nigerian NIN format has labeled field
-  const middleNameMatch = text.match(/Middle\s+Name[:\s]+([A-Z]+)/i);
+  const middleNameMatch = labelledName(text, /Middle\s+Name[:\s]+([A-Z]+)/i);
   if (middleNameMatch) {
     data.middleName = middleNameMatch[1].trim();
-    console.log('📄 [EXTRACT] Found middle name:', data.middleName);
   }
 
   // Build full name from parts
   if (data.lastName || data.firstName || data.middleName) {
     data.fullName = [data.lastName, data.firstName, data.middleName].filter(n => n).join(' ');
-    console.log('📄 [EXTRACT] Built full name:', data.fullName);
   }
 
   // Fallback: If no labeled fields found, try to extract full name as before
@@ -235,7 +194,6 @@ function extractIndividualData(document) {
     if (nameMatch) {
       const fullName = nameMatch[1].trim();
       data.fullName = fullName;
-      console.log('📄 [EXTRACT] Found full name (fallback):', fullName);
       
       // Parse into first and last name (Nigerian format: SURNAME FIRSTNAME MIDDLENAME)
       const nameParts = fullName.split(/\s+/).filter(part => part.length > 0);
@@ -244,11 +202,9 @@ function extractIndividualData(document) {
         data.lastName = nameParts[0];
         data.firstName = nameParts[1];
         data.middleName = nameParts[2];
-        console.log('📄 [EXTRACT] Parsed - First:', data.firstName, 'Middle:', data.middleName, 'Last:', data.lastName);
       } else if (nameParts.length === 2) {
         data.lastName = nameParts[0];
         data.firstName = nameParts[1];
-        console.log('📄 [EXTRACT] Parsed - First:', data.firstName, 'Last:', data.lastName);
       } else if (nameParts.length === 1) {
         data.lastName = nameParts[0];
       }
@@ -267,7 +223,6 @@ function extractIndividualData(document) {
     
     if (dobMatch) {
       data.dateOfBirth = dobMatch[1];
-      console.log('📄 [EXTRACT] Found DOB:', data.dateOfBirth);
     }
   }
 
@@ -281,7 +236,6 @@ function extractIndividualData(document) {
       if (gender === 'M') gender = 'MALE';
       if (gender === 'F') gender = 'FEMALE';
       data.gender = gender;
-      console.log('📄 [EXTRACT] Found gender:', data.gender);
     }
   }
 
@@ -296,15 +250,8 @@ function extractIndividualData(document) {
     data.documentType = 'Passport';
   }
 
-  console.log('📄 [EXTRACT] Final extracted data:', {
-    fullName: data.fullName,
-    firstName: data.firstName,
-    middleName: data.middleName,
-    lastName: data.lastName,
-    nin: data.nin ? data.nin.substring(0, 4) + '*******' : 'not found',
-    dateOfBirth: data.dateOfBirth,
-    gender: data.gender
-  });
+  // No values logged: names, date of birth and NIN are personal data.
+  console.log('📄 [EXTRACT] Individual fields found:', Object.keys(data).filter((k) => data[k]).join(', '));
 
   return data;
 }
@@ -322,7 +269,6 @@ function extractCACData(document) {
     extractCACRegistrationDate
   } = require('../../server-utils/cacDocumentExtractor.cjs');
   
-  console.log('📄 [EXTRACT CAC] Raw text from Document AI:', text.substring(0, 500));
   
   const data = {
     companyName: '',
@@ -502,5 +448,149 @@ function calculateConfidence(document) {
   return Math.round(avgConfidence * 100);
 }
 
+module.exports = function register(app, ctx) {
+  const {
+    guestProtection,
+    optionalAuth,
+  } = ctx;
+  // Tests pass a stand-in client; production builds the Google one per request.
+  const createClient = ctx.createDocumentAiClient || createGoogleDocumentAiClient;
+
+// The Gemini proxy that used to live here was removed: verification runs on Document AI only.
+
+// ============= DOCUMENT AI API ENDPOINT =============
+// Paid Google call: per-IP (guests) or per-user limits, plus the optional human check.
+app.post('/api/document-ai/process',
+  optionalAuth,
+  guestProtection.requireHumanCheck,
+  guestProtection.documentReadLimiter,
+  guestProtection.documentDailyCap,
+  async (req, res) => {
+  console.log('📄 [DOCUMENT AI] Endpoint hit! Method:', req.method, 'Path:', req.path);
+  console.log('📄 [DOCUMENT AI] Body keys:', Object.keys(req.body || {}));
+  
+  res.setHeader('Content-Type', 'application/json');
+  
+  try {
+    const { document, documentType } = req.body;
+    
+    if (!document || !document.content || !document.mimeType) {
+      console.error('❌ Invalid request: document missing or incomplete');
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid request',
+        message: 'The request must include document.content and document.mimeType.'
+      });
+    }
+
+    if (!documentType || !['individual', 'cac', 'naicom'].includes(documentType)) {
+      console.error('❌ Invalid request: documentType must be "individual" or "cac"');
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid request',
+        message: 'documentType must be "individual", "cac", or "naicom".'
+      });
+    }
+
+    const client = createClient();
+    const name = processorName();
+
+    console.log('📄 Processing document with Document AI:', {
+      processor: name,
+      documentType,
+      mimeType: document.mimeType,
+      contentLength: document.content.length
+    });
+
+    // Process document. The call is paid, so every one that reaches Google is recorded (AN-30):
+    // one row per processDocument call, credited like identity lookups (usageAttribution.cjs).
+    const record = (pages, success, errorCode = null) => trackDocumentAiCall(ctx.db, {
+      documentType,
+      mimeType: document.mimeType,
+      pages,
+      success,
+      errorCode,
+      userId: req.user?.uid,
+      userEmail: req.user?.email,
+      userName: req.user?.name,
+      guestSessionId: guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null,
+    });
+    let result;
+    try {
+      [result] = await client.processDocument({
+        name,
+        rawDocument: {
+          content: Buffer.from(document.content, 'base64'),
+          mimeType: document.mimeType,
+        },
+      }, documentAiCallOptions());
+    } catch (processError) {
+      await record(0, false, String(processError.code || processError.status || 'PROCESS_ERROR'));
+      throw processError;
+    }
+
+    const { document: processedDoc } = result;
+    await record(processedDoc?.pages?.length, Boolean(processedDoc && processedDoc.text));
+
+    if (!processedDoc || !processedDoc.text) {
+      console.error('❌ Document AI returned no text');
+      return res.status(500).json({
+        success: false,
+        error: 'No text extracted',
+        message: 'Document AI could not extract text from the document.',
+        confidence: 0
+      });
+    }
+
+    // The text itself is personal data (names, NIN, date of birth): log its size only.
+    console.log('📄 Document AI extracted text:', processedDoc.text.length, 'characters,', processedDoc.pages?.length || 0, 'page(s)');
+
+    // Extract structured data based on document type
+    let extractedData = {};
+    let confidence = 0;
+
+    if (documentType === 'individual') {
+      // Extract individual document data (NIN, ID card, etc.)
+      extractedData = extractIndividualData(processedDoc);
+      confidence = calculateConfidence(processedDoc);
+    } else if (documentType === 'cac') {
+      // Extract CAC document data
+      extractedData = extractCACData(processedDoc);
+      confidence = calculateConfidence(processedDoc);
+    } else if (documentType === 'naicom') {
+      const { extractNAICOMCompanyName } = require('../../server-utils/naicomDocumentExtractor.cjs');
+      extractedData = { companyName: extractNAICOMCompanyName(processedDoc.text) };
+      confidence = extractedData.companyName ? calculateConfidence(processedDoc) : 0;
+    }
+
+    console.log('✅ Document AI processing successful:', {
+      documentType,
+      confidence,
+      extractedFields: Object.keys(extractedData)
+    });
+
+    res.json({
+      success: true,
+      extractedData,
+      confidence,
+      error: undefined
+    });
+
+  } catch (error) {
+    const { errorCode, statusCode, customerMessage } = classifyDocumentAiError(error);
+
+    console.error('Document AI endpoint error:', { code: errorCode, message: error.message });
+    res.status(statusCode).json({
+      success: false,
+      error: 'Document processing failed',
+      message: customerMessage,
+      code: String(errorCode),
+      confidence: 0
+    });
+  }
+});
+
 // ============= END DOCUMENT AI API ENDPOINT =============
 };
+
+Object.assign(module.exports, { processorName, documentAiClientOptions, documentAiCallOptions, classifyDocumentAiError, extractIndividualData, extractCACData, calculateConfidence });

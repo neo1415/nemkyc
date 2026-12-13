@@ -1,0 +1,53 @@
+{
+  "id": "nfiu-landing",
+  "title": "NFIU Forms",
+  "category": "nfiu",
+  "audience": "any",
+  "route": "/nfiu",
+  "collection": "(none - navigation page, writes nothing)",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "choices",
+      "title": "NFIU Forms",
+      "description": "Subtitle 'Nigerian Financial Intelligence Unit Regulatory Reporting'. Alert 'About NFIU Forms': 'NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit. Complete these forms for compliance purposes. These forms include additional fields required by NFIU regulations, including BVN and account details.' Help card 'Need Help?' with 'What's the difference between NFIU and KYC forms?' ('NFIU Forms: Required for regulatory reporting to the Nigerian Financial Intelligence Unit. These forms include additional compliance fields such as BVN, Tax ID (mandatory), and detailed account information.' / 'KYC Forms: Used for customer onboarding and verification to establish a business relationship. These forms focus on identity verification and basic customer information.') and 'Which form should I complete?' ('If you're unsure which form to complete, please contact your insurance agent or our customer service team for guidance.'). No Copy Link buttons (unlike the KYC chooser).",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "(link) /nfiu/individual",
+          "label": "Individual NFIU",
+          "type": "static",
+          "required": false,
+          "verification": null,
+          "helpText": "Description 'For individual customers and personal insurance policies'. Required Information: Personal identification (NIN); Bank Verification Number (BVN); Tax Identification Number; Source of income details; Identity document upload. Button 'Start Individual NFIU Form'.",
+          "sourceRef": "src/pages/nfiu/NFIULanding.tsx:33-61"
+        },
+        {
+          "key": "(link) /nfiu/corporate",
+          "label": "Corporate NFIU",
+          "type": "static",
+          "required": false,
+          "verification": null,
+          "helpText": "Description 'For corporate entities and business insurance policies'. Required Information: Company registration details (CAC); Director/Signatory information with BVN; Company Tax Identification Number; Bank account details (Naira & Domiciliary); CAC document upload. Button 'Start Corporate NFIU Form'.",
+          "sourceRef": "src/pages/nfiu/NFIULanding.tsx:63-91"
+        }
+      ]
+    }
+  ],
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "Navigation only. Buttons are nested inside <Link> (a <button> inside an <a>)."
+  },
+  "sourceFiles": [
+    "src/pages/nfiu/NFIULanding.tsx",
+    "src/App.tsx",
+    "src/pages/nfiu/CorporateNFIU_fixed.tsx"
+  ],
+  "discrepancies": [
+    "Corporate card promises 'Director/Signatory information with BVN', but Corporate NFIU collects no BVN for directors (or the company).",
+    "src/pages/nfiu/CorporateNFIU_fixed.tsx is a 0-line file that is not imported or routed anywhere (App.tsx routes /nfiu/corporate to CorporateNFIU.tsx): dead code.",
+    "'Bank account details (Naira & Domiciliary)': the Domiciliary account is optional in the form."
+  ]
+}

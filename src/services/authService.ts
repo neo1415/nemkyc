@@ -4,9 +4,7 @@ import { API_BASE_URL, API_ENDPOINTS } from '../config/constants';
 
 export interface AuthResponse {
   success: boolean;
-  customToken?: string;
   role?: string;
-  requireMFA?: boolean;
   requireMFAEnrollment?: boolean;
   requireEmailVerification?: boolean;
   message?: string;
@@ -113,6 +111,10 @@ export const exchangeToken = async (idToken: string): Promise<AuthResponse> => {
       let errorMessage = 'Authentication failed';
       try {
         const errorData = await response.json();
+        // Staff whose role needs two-step sign-in get no session until they set it up (audit S-04).
+        if (errorData.code === 'MFA_REQUIRED') {
+          return { success: false, requireMFAEnrollment: true, error: errorData.message };
+        }
         errorMessage = errorData.error || errorMessage;
         console.error('❌ Token exchange failed:', {
           status: response.status,
@@ -140,11 +142,9 @@ export const exchangeToken = async (idToken: string): Promise<AuthResponse> => {
     const result = await response.json();
     console.log('✅ Token exchange result:', result);
     
-    // Store session token in localStorage for localhost cross-port authentication
-    if (result.success && result.sessionToken) {
-      localStorage.setItem('__session', result.sessionToken);
-      console.log('🔑 Session token stored in localStorage for cross-port auth');
-    }
+    // The session lives only in the httpOnly cookie. Where cookies are blocked, requests send a
+    // short-lived Firebase ID token instead (audit S-15). Clear any copy an older build stored.
+    try { localStorage.removeItem('__session'); } catch { /* storage unavailable */ }
     
     // Return the complete result from backend
     return result;

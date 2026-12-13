@@ -8,9 +8,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   encryptDocument,
-  decryptDocument
+  decryptDocument as decryptDocumentWithPath
 } from '../../services/cacEncryptionService';
 import { EncryptionMetadata } from '../../types/cacDocuments';
+
+// These tests predate server-side decryption (audit S-03) and call decryptDocument
+// without a storagePath; keep that call shape so runtime behaviour is unchanged.
+const decryptDocument = (data: ArrayBuffer, metadata: EncryptionMetadata, mimeType: string) =>
+  decryptDocumentWithPath(data, metadata, mimeType, undefined as unknown as string);
 
 // Mock fetch globally
 global.fetch = vi.fn();
@@ -34,6 +39,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('completely-different-encrypted-content-xyz123');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'test-iv-12345',
@@ -65,6 +72,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('encrypted-random-bytes-no-patterns');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'iv-secure',
@@ -91,6 +100,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'iv-test',
@@ -117,6 +128,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       // Mock two encryption calls with different IVs
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted-version-1'),
           iv: 'unique-iv-12345',
@@ -126,6 +139,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted-version-2'),
           iv: 'unique-iv-67890',
@@ -152,6 +167,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       // Mock with different encrypted outputs
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted-output-A'),
           iv: 'iv-alpha',
@@ -161,6 +178,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted-output-B'),
           iv: 'iv-beta',
@@ -191,6 +210,8 @@ describe('CAC Document Encryption - Security Tests', () => {
         
         (global.fetch as any).mockResolvedValueOnce({
           ok: true,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          async text() { return JSON.stringify(await this.json()); },
           json: async () => ({
             encrypted: btoa(`encrypted-${i}`),
             iv: uniqueIV,
@@ -224,6 +245,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('encrypted-data-original');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'iv-original',
@@ -257,6 +280,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('encrypted-content-with-integrity');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'iv-integrity',
@@ -291,6 +316,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockEncryptedData = btoa('encrypted-with-auth-tag');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: 'iv-auth',
@@ -328,6 +355,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: mockEncryptedData,
           iv: correctIV,
@@ -379,6 +408,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const originalIV = 'original-iv-abc123';
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: originalIV,
@@ -431,6 +462,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: 'iv-test',
@@ -471,6 +504,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       const mockAuthTag = 'auth-tag-for-gcm-mode';
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: 'iv-test',
@@ -493,6 +528,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: 'iv-test',
@@ -529,6 +566,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: 'iv-test',
@@ -551,6 +590,8 @@ describe('CAC Document Encryption - Security Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           encrypted: btoa('encrypted'),
           iv: 'iv-test',
@@ -564,6 +605,8 @@ describe('CAC Document Encryption - Security Tests', () => {
       // Mock decryption
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({
           decrypted: btoa('decrypted')
         })

@@ -8,7 +8,7 @@
  * - SERVICEID protection
  */
 
-const rateLimit = require('express-rate-limit');
+const rateLimit = require('./sharedRateLimit.cjs');
 
 /**
  * Rate limiter for verification endpoints
@@ -19,6 +19,7 @@ const rateLimit = require('express-rate-limit');
  * - Stricter than general API rate limits
  */
 const verificationRateLimiter = rateLimit({
+  name: 'verification',
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 30, // per IP, every request counted; mobile carriers put many customers behind one address
   message: {
@@ -50,6 +51,7 @@ const verificationRateLimiter = rateLimit({
  * - 5 requests per hour per authenticated user
  */
 const bulkVerificationRateLimiter = rateLimit({
+  name: 'bulk-verification',
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 5, // Limit each user to 5 bulk operations per hour
   message: {
@@ -108,6 +110,16 @@ function sanitizeObject(obj) {
   
   if (Array.isArray(obj)) {
     return obj.map(item => sanitizeObject(item));
+  }
+
+  // Dates leave the server as ISO strings. Rebuilding a Date from its (zero) own keys used to turn
+  // it into {} (audit F1/AN-09); Firestore Timestamps arrived as {_seconds,_nanoseconds}.
+  if (obj instanceof Date) {
+    return Number.isNaN(obj.getTime()) ? null : obj.toISOString();
+  }
+  if (typeof obj === 'object' && typeof obj.toDate === 'function') {
+    const date = obj.toDate();
+    return date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
   }
   
   if (typeof obj === 'object') {
@@ -211,5 +223,6 @@ module.exports = {
   stripServiceId,
   additionalSecurityHeaders,
   validateOrigin,
-  logSecurityEvent
+  logSecurityEvent,
+  sanitizeObject
 };

@@ -5,21 +5,20 @@
  * moved verbatim from server.js. Returned functions keep their names (the route table and the
  * security policy tests identify handlers by name). `sessions` is the store from src/lib/sessions.cjs.
  */
-function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions }) {
-  const { resolveSessionUid } = sessions;
+const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
+const { ROLE_SETS } = require('./roleSets.cjs');
+
+function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
+  const { resolveSession, destroyUserSessions } = sessions;
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
 // ========================================
 const sessionCache = new Map();
-const SESSION_CACHE_TTL = 5 * 60 * 1000; // 5 minutes cache TTL
+// Each instance caches sessions in its own memory. A disable or role change clears this instance's
+// cache at once; other instances pick it up when their copy expires, so keep this short (P-08).
+const SESSION_CACHE_TTL = 60 * 1000;
 
-/**
- * Get user session from cache or Firestore
- * @param {string} sessionToken - The session token
- * @param {object} db - Firestore database instance
- * @returns {Promise<object|null>} User data or null if not found
- */
 /**
  * Resolves a session id to the user's profile (cached briefly). Returns null for unknown,
  * malformed or expired sessions. The returned object always carries `uid`.
@@ -30,17 +29,18 @@ async function getCachedSession(sessionToken, db) {
   if (cached && (now - cached.timestamp) < SESSION_CACHE_TTL) {
     return cached.data;
   }
-  const uid = await resolveSessionUid(sessionToken);
-  if (!uid) {
+  const session = await resolveSession(sessionToken);
+  if (!session) {
     sessionCache.delete(sessionToken);
     return null;
   }
+  const { uid } = session;
   const userDoc = await db.collection('userroles').doc(uid).get();
   if (!userDoc.exists) {
     sessionCache.delete(sessionToken);
     return null;
   }
-  const userData = { ...userDoc.data(), uid };
+  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor };
   sessionCache.set(sessionToken, { data: userData, timestamp: now });
   return userData;
 }
@@ -51,6 +51,40 @@ async function getCachedSession(sessionToken, db) {
  */
 function invalidateSessionCache(sessionToken) {
   sessionCache.delete(sessionToken);
+}
+
+/** Drops every cached session of one user (after a disable or role change). */
+function invalidateUserSessionCache(uid) {
+  for (const [token, cached] of sessionCache.entries()) {
+    if (cached.data?.uid === uid) sessionCache.delete(token);
+  }
+}
+
+/**
+ * Ends every way a user is signed in (audit S-05): Firebase refresh tokens are revoked (ID tokens
+ * minted before now fail `verifyIdToken(token, true)`), server sessions are deleted, and this
+ * instance's session cache forgets them. Other backend instances may serve a cached session for
+ * up to SESSION_CACHE_TTL; the deleted session cannot be resolved again after that.
+ */
+async function revokeUserAccess(uid) {
+  await admin.auth().revokeRefreshTokens(uid);
+  await destroyUserSessions(uid);
+  invalidateUserSessionCache(uid);
+}
+
+/** Profile fields that route handlers need on req.user (claim scope for audit S-06). */
+function claimScopeFields(userData) {
+  return {
+    claimAccessAll: userData.claimAccessAll === true,
+    assignedClaimCollections: Array.isArray(userData.assignedClaimCollections) ? userData.assignedClaimCollections : [],
+  };
+}
+
+function rejectDisabled(res) {
+  return res.status(403).json({
+    error: 'Account disabled',
+    message: 'Your account has been disabled. Please contact an administrator.'
+  });
 }
 
 /**
@@ -123,6 +157,10 @@ const isClaimsOrAdminOrCompliance = (role) => {
   return normalized === 'claims' || normalized === 'compliance' || normalized === 'admin' || normalized === 'super admin';
 };
 
+// Staff roles listed in MFA_REQUIRED_ROLES must have passed a second factor (audit S-04).
+const mfaRequiredRoles = parseRequiredRoles(env.MFA_REQUIRED_ROLES, normalizeRole);
+const isMfaMissingFor = (role, secondFactor) => isMfaMissing(normalizeRole(role), secondFactor, mfaRequiredRoles);
+
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE =============
 
 /**
@@ -144,7 +182,8 @@ const requireAuth = async (req, res, next) => {
         
         // Try to verify as Firebase ID token first
         try {
-          const decodedToken = await admin.auth().verifyIdToken(sessionToken);
+          // checkRevoked: tokens of disabled users, and tokens minted before revokeUserAccess, fail.
+          const decodedToken = await admin.auth().verifyIdToken(sessionToken, true);
           console.log('✅ Valid Firebase ID token for user:', decodedToken.uid);
           
           // Fetch user data from userroles collection using UID
@@ -159,16 +198,22 @@ const requireAuth = async (req, res, next) => {
           }
           
           const userData = userDoc.data();
+          if (userData.disabled === true) return rejectDisabled(res);
           
           // Attach user data to request
           req.user = {
             ...userData,
+            ...claimScopeFields(userData),
             uid: decodedToken.uid,
             email: decodedToken.email || userData.email,
             role: normalizeRole(userData.role),
             name: userData.name
           };
-          
+
+          if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
+            return res.status(403).json(MFA_REQUIRED_RESPONSE);
+          }
+
           isFirebaseIdToken = true;
           return next();
         } catch (firebaseError) {
@@ -248,6 +293,10 @@ const requireAuth = async (req, res, next) => {
       
       // Get user data from cache or Firestore
       const userData = await getCachedSession(sessionToken, db);
+      if (userData.disabled === true) {
+        invalidateSessionCache(sessionToken);
+        return rejectDisabled(res);
+      }
       
       // Check timeout if lastActivity exists
       if (userData.lastActivity) {
@@ -295,8 +344,13 @@ const requireAuth = async (req, res, next) => {
         email: userData.email,
         name: userData.name || userData.displayName,
         role: normalizeRole(userData.role),
-        rawRole: userData.role // Keep original for logging
+        rawRole: userData.role, // Keep original for logging
+        ...claimScopeFields(userData)
       };
+
+      if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
+        return res.status(403).json(MFA_REQUIRED_RESPONSE);
+      }
 
       console.log('✅ Auth success:', req.user.email, 'Role:', req.user.role);
     }
@@ -320,7 +374,7 @@ const requireAuth = async (req, res, next) => {
  */
 /**
  * Customer forms may be submitted without an account. When the request carries a `guest`
- * identity and no credentials, the handler provisions the account itself; any request that
+ * identity and no credentials, the form is stored as a guest's (no account is made); any request that
  * does carry credentials goes through the normal requireAuth path so a stale cookie or token
  * is never silently downgraded to a guest.
  */
@@ -384,8 +438,7 @@ const requireRole = (...allowedRoles) => {
       return res.status(403).json({ 
         error: 'Insufficient permissions',
         message: 'You do not have permission to access this resource',
-        requiredRoles: allowedRoles,
-        yourRole: req.user.rawRole
+        requiredRoles: allowedRoles
       });
     }
 
@@ -402,28 +455,28 @@ const requireRole = (...allowedRoles) => {
  * Middleware to require super admin role
  * Convenience wrapper for requireRole('super admin')
  */
-const requireSuperAdmin = requireRole('super admin');
+const requireSuperAdmin = requireRole(...ROLE_SETS.superAdmin);
 
 /**
  * Middleware to require admin or super admin role
  */
-const requireAdmin = requireRole('admin', 'super admin');
+const requireAdmin = requireRole(...ROLE_SETS.admin);
 
 /**
  * Middleware to require compliance, admin, or super admin role
  */
-const requireCompliance = requireRole('compliance', 'admin', 'super admin');
+const requireCompliance = requireRole(...ROLE_SETS.compliance);
 
 /**
  * Middleware to require claims, compliance, admin, or super admin role
  */
-const requireClaims = requireRole('claims', 'compliance', 'admin', 'super admin');
+const requireClaims = requireRole(...ROLE_SETS.claims);
 
 /**
  * Middleware to require broker, compliance, admin, or super admin role
  * Used for identity collection endpoints
  */
-const requireBrokerOrAdmin = requireRole('broker', 'compliance', 'admin', 'super admin');
+const requireBrokerOrAdmin = requireRole(...ROLE_SETS.brokerOrAdmin);
 
 /**
  * Helper function to check if user can access a specific identity list
@@ -454,6 +507,24 @@ const canAccessIdentityList = async (userId, userRole, listId) => {
 };
 
 /**
+ * Access to one identity entry (and its CAC documents). Staff see all; a broker only entries in
+ * lists they created. The entry id is resolved to its list first (audit S-03): passing an entry id
+ * straight to canAccessIdentityList denied every broker and checked nothing.
+ */
+const canAccessIdentityEntry = async (userId, userRole, entryId) => {
+  if (isAdminOrSuperAdmin(userRole) || normalizeRole(userRole) === 'compliance') return true;
+  if (normalizeRole(userRole) !== 'broker' || typeof entryId !== 'string' || !entryId || entryId.includes('/')) return false;
+  try {
+    const entry = await db.collection('identity-entries').doc(entryId).get();
+    if (!entry.exists || !entry.data().listId) return false;
+    return canAccessIdentityList(userId, userRole, entry.data().listId);
+  } catch (error) {
+    console.error('Error checking identity entry access:', error);
+    return false;
+  }
+};
+
+/**
  * Middleware to check if user owns the resource or is admin
  * Checks if req.user.uid matches the resource's submittedBy field
  */
@@ -481,12 +552,16 @@ const requireOwnerOrAdmin = async (req, res, next) => {
 };
 
   return {
+    canAccessIdentityEntry,
     canAccessIdentityList,
     getCachedSession,
     invalidateSessionCache,
+    invalidateUserSessionCache,
+    revokeUserAccess,
     isAdminOrCompliance,
     isAdminOrSuperAdmin,
     isClaimsOrAdminOrCompliance,
+    isMfaMissingFor,
     isSuperAdmin,
     normalizeRole,
     requireAdmin,

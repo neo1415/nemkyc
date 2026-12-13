@@ -136,7 +136,7 @@ describe('EditablePreviewTable Component', () => {
   it('should display helper text', () => {
     render(<EditablePreviewTable {...defaultProps} />);
     
-    expect(screen.getByText(/Click on any cell to edit/i)).toBeInTheDocument();
+    expect(screen.getByText(/Click any cell to edit/i)).toBeInTheDocument();
   });
 
   it('should handle empty rows array', () => {

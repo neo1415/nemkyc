@@ -5,7 +5,7 @@ import {
   DialogContent,
   DialogActions,
   Button,
-  Typography,
+  DialogContentText,
   CircularProgress,
   Alert
 } from '@mui/material';
@@ -64,32 +64,32 @@ export function EditUserClaimAccessModal({
       });
 
       if (!response.success) {
-        setError(response.error || 'Failed to update claim access');
+        setError(response.error || 'Claim access wasn’t saved. Try again.');
         return;
       }
 
-      toast.success(`Claim access updated for ${user.name}`);
+      toast.success(`Claim access saved for ${user.name}`);
       onSuccess();
       onClose();
     } catch (submitError) {
       console.error('Error updating claim access:', submitError);
-      setError('An unexpected error occurred. Please try again.');
+      setError('Something went wrong and claim access wasn’t saved. Try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>
-        Edit Claim Access
+    <Dialog open={open} onClose={loading ? undefined : onClose} maxWidth="sm" fullWidth aria-labelledby="claim-access-title" aria-describedby="claim-access-description">
+      <DialogTitle id="claim-access-title" sx={{ pb: 0.5 }}>
+        Claim access
       </DialogTitle>
-      <DialogContent sx={{ mt: 2 }}>
+      <DialogContent>
         {user && (
           <>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Configure which claim types <strong>{user.name}</strong> ({user.email}) can access in the admin dashboard.
-            </Typography>
+            <DialogContentText id="claim-access-description" sx={{ fontSize: 14, mb: 2.5 }}>
+              Choose which claim tables <strong>{user.name}</strong> ({user.email}) can open.
+            </DialogContentText>
 
             {error && (
               <Alert severity="error" sx={{ mb: 2 }}>
@@ -103,23 +103,21 @@ export function EditUserClaimAccessModal({
               onClaimAccessAllChange={setClaimAccessAll}
               onAssignedCollectionsChange={setAssignedClaimCollections}
               disabled={loading}
-              error={error}
             />
           </>
         )}
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={loading}>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Button onClick={onClose} disabled={loading} variant="outlined">
           Cancel
         </Button>
         <Button
           onClick={handleSubmit}
           variant="contained"
           disabled={loading}
-          startIcon={loading ? <CircularProgress size={16} /> : null}
-          sx={{ bgcolor: '#800020', '&:hover': { bgcolor: '#600018' } }}
+          startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
         >
-          {loading ? 'Saving...' : 'Save Claim Access'}
+          {loading ? 'Saving…' : 'Save claim access'}
         </Button>
       </DialogActions>
     </Dialog>

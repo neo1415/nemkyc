@@ -340,7 +340,8 @@ const PublicLiabilityClaimForm: React.FC = () => {
     handleSubmitWithAuth, 
     showSuccess: authShowSuccess,
     setShowSuccess: setAuthShowSuccess,
-    isSubmitting: authSubmitting
+    isSubmitting: authSubmitting,
+    ticketId: submissionTicketId,
   } = useAuthRequiredSubmit();
 
   // Check for pending submission when component mounts
@@ -423,13 +424,12 @@ const PublicLiabilityClaimForm: React.FC = () => {
   };
 
   // Step field mappings for validation
+  // One entry per step, in step order (audit U-04: this had six entries for four steps).
   const stepFieldMappings = {
-    0: ['policyNumber', 'coverageFromDate', 'coverageToDate'],
-    1: ['address', 'phone', 'email'], // companyName is optional
-    2: ['accidentDate', 'accidentTime', 'accidentPlace', 'accidentDetails', 'witnesses', 'employeeActivity', 'responsiblePersonName', 'responsiblePersonAddress'],
-    3: ['policeInvolved', 'policeStation', 'officerNumber', 'otherInsurance', 'otherInsuranceDetails'],
-    4: ['claimantName', 'claimantAddress', 'injuryNature', 'claimNoticeReceived', 'noticeFrom', 'noticeWhen', 'noticeForm'],
-    5: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
+    0: ['policyNumber', 'coverageFromDate', 'coverageToDate', 'address', 'phone', 'email', 'companyName'], // companyName is optional
+    1: ['accidentDate', 'accidentTime', 'accidentPlace', 'accidentDetails', 'witnesses', 'employeeActivity', 'responsiblePersonName', 'responsiblePersonAddress', 'responsibleEmployer'],
+    2: ['policeInvolved', 'policeStation', 'officerNumber', 'otherInsurance', 'otherInsuranceDetails', 'claimantName', 'claimantAddress', 'injuryNature', 'claimNoticeReceived', 'noticeFrom', 'noticeWhen', 'noticeForm'],
+    3: ['agreeToDataPrivacy', 'declarationTrue', 'signature']
   };
 
   const steps = [
@@ -684,12 +684,12 @@ const PublicLiabilityClaimForm: React.FC = () => {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="min-h-screen">
         {/* Loading overlay */}
         {showPostAuthLoading && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 flex flex-col items-center space-y-4">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div className="mx-4 flex max-w-sm flex-col items-center gap-3 rounded-2xl bg-white p-6 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" />
               <p className="text-lg font-semibold">Completing your submission...</p>
               <p className="text-sm text-muted-foreground text-center">
                 Please do not close this window while we process your claim
@@ -698,22 +698,19 @@ const PublicLiabilityClaimForm: React.FC = () => {
           </div>
         )}
 
-        <div className="container mx-auto py-8 px-4">
-          <div className="max-w-4xl mx-auto">
-            <div className="text-center mb-8">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
-                <Shield className="w-8 h-8 text-primary" />
-              </div>
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Public Liability Claim Form</h1>
-              <p className="text-muted-foreground">
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-3xl">
+            <div className="mx-auto mb-8 max-w-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Public Liability Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
                 Submit your public liability insurance claim with all required details
               </p>
             </div>
 
-            <Card className="shadow-xl border-0 bg-white/50 backdrop-blur-sm">
+            <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
             
-              <CardContent>
-                <MultiStepForm
+              <CardContent className="p-0">
+                <MultiStepForm claimEvidence
                   steps={steps}
                   onSubmit={onFinalSubmit}
                   formMethods={formMethods}
@@ -754,6 +751,7 @@ const PublicLiabilityClaimForm: React.FC = () => {
           
         {/* Success Modal */}
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={authShowSuccess}
           onClose={() => setAuthShowSuccess()}
           title="Public Liability Claim Submitted!"

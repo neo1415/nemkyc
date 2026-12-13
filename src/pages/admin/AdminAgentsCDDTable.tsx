@@ -5,7 +5,7 @@ const AdminAgentsCDDTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="agentsCDD"
-      title="Agents CDD Management"
+      title="Agents CDD"
       isClaim={false}
     />
   );

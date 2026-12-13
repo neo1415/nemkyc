@@ -1,4 +1,5 @@
 import { COMPLIANCE_COLLECTION_NAMES, SUBMISSION_COLLECTIONS } from '@/config/submissionCatalog';
+import { isCmsSubmissionCollection } from '@/config/cmsSubmissions';
 
 /** Customer dashboard groupings: claims plus the three compliance form families. */
 export type SubmissionFamily = 'claims' | 'kyc' | 'cdd' | 'nfiu';
@@ -21,6 +22,8 @@ export function isClaimCollection(collection: string | undefined | null): boolea
   if (!collection) return false;
   if (CLAIM_COLLECTION_NAMES.has(collection)) return true;
   if (COMPLIANCE_COLLECTION_NAMES.has(collection)) return false;
+  // Forms made in the Form CMS have a status word, not the claim steps, even when they are claims.
+  if (isCmsSubmissionCollection(collection)) return false;
   return /claim/i.test(collection);
 }
 

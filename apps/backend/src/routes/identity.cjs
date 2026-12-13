@@ -2,6 +2,15 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
+const attemptRules = require('../../server-utils/identityAttempts.cjs');
+const identityRedaction = require('../../server-utils/identityRedaction.cjs');
+const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
+
+const { createBulkJobStore } = require('../../server-utils/bulkJobStore.cjs');
+const { subjectFromEntry } = require('../../server-utils/usageAttribution.cjs');
+const { identityTariff } = require('../../server-utils/costCalculator.cjs');
+const { identityLinkEmail, identityIssueEmail, identityFailureStaffEmail } = require('../../server-utils/emailTemplates.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -129,139 +138,15 @@ const sendCustomerErrorNotification = async (entry, verificationError) => {
     const brokerEmail = verificationError.brokerEmail;
     const failedFields = verificationError.failedFields;
     
-    const documentType = verificationType === 'NIN' ? 'NIN' : 'CAC Registration Number';
+    const mail = identityIssueEmail({
+      customerName,
+      policyNumber,
+      verificationType,
+      customerMessage: errorMessage,
+      brokerEmail,
+    });
     
-    const subject = `Action Required: ${verificationType} Verification Issue${policyNumber ? ` - Policy ${policyNumber}` : ''} - NEM Insurance`;
-    
-    const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verification Issue - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header with NEM Insurance Branding -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #800020 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td>
-                    <h1 style="color: #FFD700; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Verification Update</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <!-- Greeting -->
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                Dear ${customerName ? `<strong>${customerName}</strong>` : 'Client'},
-              </p>
-              
-              <!-- Issue Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 0 6px 6px 0; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #856404; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
-                      ⚠️ Verification Issue
-                    </p>
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
-                      We encountered an issue while verifying your ${documentType}.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              ${policyNumber ? `
-              <!-- Policy Information -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 15px 20px;">
-                    <p style="color: #666666; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 5px 0;">Policy Reference</p>
-                    <p style="color: #333333; font-size: 14px; font-weight: bold; margin: 0;">${policyNumber}</p>
-                  </td>
-                </tr>
-              </table>
-              ` : ''}
-              
-              <!-- What Went Wrong -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">What Went Wrong</h2>
-              <div style="background-color: #f9f9f9; padding: 20px; border-radius: 6px; margin: 0 0 25px 0;">
-                <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 0; white-space: pre-line;">
-${errorMessage}
-                </p>
-              </div>
-              
-              <!-- Next Steps -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Next Steps</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e8f5e9; border-left: 4px solid #4caf50; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #2e7d32; font-size: 15px; line-height: 1.8; margin: 0;">
-                      <strong>Please contact your broker${brokerEmail ? ` at <a href="mailto:${brokerEmail}" style="color: #800020;">${brokerEmail}</a>` : ''}</strong> to resolve this issue.
-                      <br><br>
-                      Your broker will:
-                      <br>• Verify your information is correct
-                      <br>• Help update any outdated details
-                      <br>• Send you a new verification link if needed
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Reassurance -->
-              <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 25px 0 0 0;">
-                We understand this may be frustrating, and we're here to help. This verification is required by NAICOM regulations to ensure the security and accuracy of your policy information.
-              </p>
-              
-              <p style="color: #333333; font-size: 15px; line-height: 1.6; margin: 20px 0 0 0;">
-                Thank you for your patience and cooperation.
-              </p>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0 0 10px 0;">
-                If you need immediate assistance, please contact us:
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 5px 0;">
-                📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: #800020;">nemsupport@nem-insurance.com</a>
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489570" style="color: #800020;">0201-4489570-2</a>
-              </p>
-              <p style="color: #333333; font-size: 16px; margin: 20px 0 10px 0;">
-                Yours faithfully,<br>
-                <strong>NEM Insurance</strong>
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-    `;
-    
-    await sendEmail(entry.email, subject, html);
+    await sendEmail(entry.email, mail.subject, mail);
     console.log(`✅ Customer error notification sent to ${entry.email}`);
     
     // Log email send
@@ -315,7 +200,7 @@ const sendStaffErrorNotification = async (entry, verificationError, listId) => {
       const role = userData.role || 'default';
       
       // Include compliance, admin, super_admin, and the broker who created this list
-      if (role === 'compliance' || role === 'admin' || role === 'super_admin') {
+      if (['compliance', 'admin', 'super admin'].includes(normalizeRole(role))) {
         if (userData.email && !staffEmails.includes(userData.email)) {
           staffEmails.push(userData.email);
         }
@@ -337,170 +222,21 @@ const sendStaffErrorNotification = async (entry, verificationError, listId) => {
     const verificationType = entry.verificationType || 'NIN';
     const errorType = verificationError.errorType || 'Unknown';
     const failedFields = verificationError.failedFields || [];
-    const technicalDetails = verificationError.technicalDetails;
     
-    const documentType = verificationType === 'NIN' ? 'NIN' : 'CAC Registration Number';
-    const customerRef = customerName || (policyNumber ? `Policy ${policyNumber}` : 'Customer');
-    const subject = `⚠️ Verification Failure: ${customerRef} - Action Required`;
+    // The staff list page for this upload.
+    const portalUrl = `${process.env.VITE_APP_URL || 'http://localhost:5173'}/admin/identity/${listId}`;
+    const mail = identityFailureStaffEmail({
+      customerName,
+      customerEmail,
+      policyNumber,
+      verificationType,
+      errorType,
+      failedFields,
+      staffMessage: verificationError.staffMessage,
+      portalUrl,
+    });
     
-    // Generate admin portal link
-    const adminPortalLink = `${process.env.VITE_APP_URL || 'http://localhost:5173'}/admin/identity/${listId}`;
-    
-    const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verification Failure Alert - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="700" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td>
-                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold;">⚠️ Verification Failure Alert</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Staff Notification - Action Required</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <!-- Alert Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffebee; border-left: 4px solid #d32f2f; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #c62828; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
-                      A customer verification has failed and requires attention.
-                    </p>
-                    <p style="color: #c62828; font-size: 14px; margin: 0;">
-                      Please review the details below and take appropriate action.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Customer Information -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Customer Information</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    ${customerName ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Customer Name:</strong> ${customerName}</p>` : ''}
-                    ${customerEmail ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Email:</strong> ${customerEmail}</p>` : ''}
-                    ${policyNumber ? `<p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Policy Number:</strong> ${policyNumber}</p>` : ''}
-                    <p style="color: #333333; font-size: 14px; margin: 0;"><strong>Verification Type:</strong> ${documentType}</p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Error Details -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Error Details</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #333333; font-size: 14px; margin: 0 0 10px 0;"><strong>Error Type:</strong> ${errorType}</p>
-                    ${failedFields && failedFields.length > 0 ? `
-                    <p style="color: #333333; font-size: 14px; margin: 0 0 5px 0;"><strong>Failed Fields:</strong></p>
-                    <ul style="color: #333333; font-size: 14px; margin: 5px 0 10px 20px; padding: 0;">
-                      ${failedFields.map(field => `<li>${field}</li>`).join('')}
-                    </ul>
-                    ` : ''}
-                  </td>
-                </tr>
-              </table>
-              
-              ${technicalDetails ? `
-              <!-- Technical Details -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Technical Details</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f5f5f5; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <pre style="color: #333333; font-size: 12px; font-family: 'Courier New', monospace; margin: 0; white-space: pre-wrap; word-wrap: break-word;">${JSON.stringify(technicalDetails, null, 2)}</pre>
-                  </td>
-                </tr>
-              </table>
-              ` : ''}
-              
-              <!-- Staff Message -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Detailed Analysis</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f9f9f9; border-radius: 6px; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <pre style="color: #333333; font-size: 13px; font-family: Arial, sans-serif; margin: 0; white-space: pre-wrap; word-wrap: break-word; line-height: 1.6;">${verificationError.staffMessage}</pre>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Action Required -->
-              <h2 style="color: #800020; font-size: 18px; margin: 25px 0 15px 0;">Action Required</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e3f2fd; border-left: 4px solid #1976d2; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: #0d47a1; font-size: 15px; line-height: 1.8; margin: 0;">
-                      <strong>Please take the following actions:</strong>
-                      <br><br>
-                      1. Review the customer's information in the uploaded list
-                      <br>2. Verify the data matches the customer's official documents
-                      <br>3. Contact the customer if necessary to confirm their information
-                      <br>4. Update the list with correct information if needed
-                      <br>5. Resend verification link if appropriate
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Admin Portal Link -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="padding: 10px 0 25px 0;">
-                    <a href="${adminPortalLink}" 
-                       style="display: inline-block; background-color: #800020; color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      View in Admin Portal
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Footer Note -->
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 25px 0 0 0;">
-                This is an automated notification sent to compliance, admin, and broker staff. Please do not reply to this email.
-              </p>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #333333; font-size: 16px; margin: 0 0 10px 0;">
-                <strong>NEM Insurance</strong><br>
-                Identity Verification System
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-    `;
-    
-    await sendEmail(staffEmails, subject, html);
+    await sendEmail(staffEmails, mail.subject, mail);
     console.log(`✅ Staff error notification sent to ${staffEmails.length} recipients`);
     
     // Log email send
@@ -643,6 +379,19 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
     
     console.log(`✅ Server-side validation passed for list "${name}"`);
     
+    // Audit S-10: NIN/BVN/CAC numbers are stored once, encrypted. The uploaded row keeps only a
+    // masked copy for display. If encryption fails nothing is stored (never fall back to plain text).
+    let protectedRows;
+    try {
+      protectedRows = entries.map((row) => identityRedaction.protectIdentityColumns(row, encryptData));
+    } catch (encryptionError) {
+      console.error('❌ Could not encrypt identity numbers; list not created:', encryptionError.message);
+      return res.status(500).json({
+        error: 'Failed to create list',
+        message: 'We could not protect the identity numbers in this file, so nothing was saved. Please try again or contact support.'
+      });
+    }
+
     // Create list document
     const listRef = db.collection('identity-lists').doc();
     const listId = listRef.id;
@@ -749,53 +498,12 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
         ? String(entryData[policyColumn]).trim() 
         : null;
       
-      // Encrypt sensitive identity fields if present (NDPR compliance)
-      // Check for NIN, BVN, CAC in the entry data
-      const sensitiveFields = {};
-      
-      // Check for NIN field (various possible column names)
-      const ninValue = entryData.nin || entryData.NIN || entryData.Nin || 
-                       entryData['NIN'] || entryData['nin'] || null;
-      if (ninValue && String(ninValue).trim() && !isEmptyValue(ninValue)) {
-        try {
-          const encrypted = encryptData(String(ninValue).trim());
-          sensitiveFields.nin = encrypted;
-          console.log(`🔒 Encrypted NIN for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN for entry ${index + 1}:`, err.message);
-        }
-      }
-      
-      // Check for BVN field
-      const bvnValue = entryData.bvn || entryData.BVN || entryData.Bvn || 
-                       entryData['BVN'] || entryData['bvn'] || null;
-      if (bvnValue && String(bvnValue).trim() && !isEmptyValue(bvnValue)) {
-        try {
-          const encrypted = encryptData(String(bvnValue).trim());
-          sensitiveFields.bvn = encrypted;
-          console.log(`🔒 Encrypted BVN for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt BVN for entry ${index + 1}:`, err.message);
-        }
-      }
-      
-      // Check for CAC field
-      const cacValue = entryData.cac || entryData.CAC || entryData.Cac || 
-                       entryData['CAC'] || entryData['cac'] || null;
-      if (cacValue && String(cacValue).trim() && !isEmptyValue(cacValue)) {
-        try {
-          const encrypted = encryptData(String(cacValue).trim());
-          sensitiveFields.cac = encrypted;
-          console.log(`🔒 Encrypted CAC for entry ${index + 1}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC for entry ${index + 1}:`, err.message);
-        }
-      }
-      
+      const { data: maskedRow, encrypted: sensitiveFields } = protectedRows[index];
+
       const entry = {
         id: entryId,
         listId: listId,
-        data: entryData, // Store all original columns
+        data: maskedRow, // All original columns; identity numbers masked (the encrypted copies are below)
         email: (email || '').toString().trim().toLowerCase(),
         displayName: displayName,
         policyNumber: policyNumber,
@@ -846,7 +554,6 @@ app.post('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, r
     console.error('❌ Error creating identity list:', error);
     res.status(500).json({
       error: 'Failed to create list',
-      message: error.message
     });
   }
 });
@@ -902,7 +609,6 @@ app.get('/api/identity/lists', requireAuth, requireBrokerOrAdmin, async (req, re
     console.error('❌ Error fetching identity lists:', error);
     res.status(500).json({
       error: 'Failed to fetch lists',
-      message: error.message
     });
   }
 });
@@ -946,6 +652,8 @@ app.get('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, async 
       name: listData.name,
       columns: listData.columns,
       emailColumn: listData.emailColumn,
+      // The page shows NIN or CAC columns and buttons by list type (the list overview already sends it).
+      listType: listData.listType || null,
       totalEntries: total,
       verifiedCount: verified,
       pendingCount: listData.pendingCount || 0,
@@ -965,7 +673,6 @@ app.get('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, async 
     console.error('❌ Error fetching identity list:', error);
     res.status(500).json({
       error: 'Failed to fetch list',
-      message: error.message
     });
   }
 });
@@ -1020,59 +727,68 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
       query = query.where('status', '==', status);
     }
     
-    // Get all matching entries (we'll filter and paginate in memory for search)
-    const entriesSnapshot = await query.orderBy('createdAt', 'desc').get();
-    
-    let entries = entriesSnapshot.docs.map(doc => {
+    const maskedColumns = (row) => {
+      const masked = { ...(row || {}) };
+      for (const { column, value } of identityRedaction.plaintextIdentityColumns(row)) {
+        masked[column] = identityRedaction.maskIdentityNumber(value);
+      }
+      return masked;
+    };
+
+    const toEntry = (doc) => {
       const data = doc.data();
       return {
         id: doc.id,
         listId: data.listId,
-        data: data.data,
+        // Audit S-10: the customer's link token is never returned, and identity numbers leave the
+        // server masked (also for entries saved before the numbers were masked at rest).
+        data: maskedColumns(data.data),
         email: data.email,
         verificationType: data.verificationType,
         status: data.status,
-        token: data.token,
         tokenExpiresAt: data.tokenExpiresAt?.toDate?.() ? data.tokenExpiresAt.toDate().toISOString() : data.tokenExpiresAt,
-        nin: data.nin,
-        cac: data.cac,
+        nin: identityRedaction.maskedIdentityNumberOf(data, 'nin', decryptData),
+        bvn: identityRedaction.maskedIdentityNumberOf(data, 'bvn', decryptData),
+        cac: identityRedaction.maskedIdentityNumberOf(data, 'cac', decryptData),
         cacCompanyName: data.cacCompanyName,
         verifiedAt: data.verifiedAt?.toDate?.() ? data.verifiedAt.toDate().toISOString() : data.verifiedAt,
         linkSentAt: data.linkSentAt?.toDate?.() ? data.linkSentAt.toDate().toISOString() : data.linkSentAt,
         resendCount: data.resendCount || 0,
         verificationAttempts: data.verificationAttempts || 0,
         lastAttemptAt: data.lastAttemptAt?.toDate?.() ? data.lastAttemptAt.toDate().toISOString() : data.lastAttemptAt,
+        // Why the last try failed, for staff (VerificationDetailsDialog shows it). Never holds
+        // registry data: customer-side reasons are generic, service-side ones name the problem.
+        lastAttemptError: data.lastAttemptError || null,
         verificationDetails: data.verificationDetails || null,
         createdAt: data.createdAt?.toDate?.() ? data.createdAt.toDate().toISOString() : data.createdAt,
         updatedAt: data.updatedAt?.toDate?.() ? data.updatedAt.toDate().toISOString() : data.updatedAt
       };
-    });
-    
-    // Apply search filter if provided (search across all data fields and email)
+    };
+
+    // Audit P-02: without a search, Firestore pages and counts (the whole list was read, and every
+    // identity number decrypted, on each page view). Free-text search still filters in memory,
+    // because it matches any column, but only the page shown is decrypted.
+    const ordered = query.orderBy('createdAt', 'desc');
+    const startIndex = (pageNum - 1) * limitNum;
+    let total;
+    let pageDocs;
     if (search && search.trim().length > 0) {
       const searchLower = search.toLowerCase().trim();
-      entries = entries.filter(entry => {
-        // Search in email
-        if (entry.email && entry.email.toLowerCase().includes(searchLower)) {
-          return true;
-        }
-        // Search in all data fields
-        if (entry.data) {
-          for (const value of Object.values(entry.data)) {
-            if (value && String(value).toLowerCase().includes(searchLower)) {
-              return true;
-            }
-          }
-        }
-        return false;
+      const matches = (await ordered.get()).docs.filter((doc) => {
+        const data = doc.data();
+        if (data.email && String(data.email).toLowerCase().includes(searchLower)) return true;
+        return Object.values(maskedColumns(data.data)).some(
+          (value) => value && String(value).toLowerCase().includes(searchLower)
+        );
       });
+      total = matches.length;
+      pageDocs = matches.slice(startIndex, startIndex + limitNum);
+    } else {
+      total = (await query.count().get()).data().count;
+      pageDocs = (await ordered.offset(startIndex).limit(limitNum).get()).docs;
     }
-    
-    // Calculate pagination
-    const total = entries.length;
+    const paginatedEntries = pageDocs.map(toEntry);
     const totalPages = Math.ceil(total / limitNum);
-    const startIndex = (pageNum - 1) * limitNum;
-    const paginatedEntries = entries.slice(startIndex, startIndex + limitNum);
     
     console.log(`✅ Retrieved ${paginatedEntries.length} entries for list ${listId} (page ${pageNum}/${totalPages})`);
     
@@ -1088,7 +804,6 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
     console.error('❌ Error fetching identity entries:', error);
     res.status(500).json({
       error: 'Failed to fetch entries',
-      message: error.message
     });
   }
 });
@@ -1172,7 +887,6 @@ app.delete('/api/identity/lists/:listId', requireAuth, requireBrokerOrAdmin, asy
     console.error('❌ Error deleting identity list:', error);
     res.status(500).json({
       error: 'Failed to delete list',
-      message: error.message
     });
   }
 });
@@ -1357,11 +1071,11 @@ app.post('/api/identity/lists/:listId/analyze-send-links', requireAuth, requireB
       let identityValue = null;
       
       if (verificationType === 'NIN') {
-        identityValue = entry.data?.nin || entry.nin;
+        identityValue = readIdentityNumber(entry, 'nin');
       } else if (verificationType === 'BVN') {
-        identityValue = entry.data?.bvn || entry.bvn;
+        identityValue = readIdentityNumber(entry, 'bvn');
       } else if (verificationType === 'CAC') {
-        identityValue = entry.data?.cac || entry.cac;
+        identityValue = readIdentityNumber(entry, 'cac');
       }
       
       // If THIS entry has identity data and it's verified, skip sending link
@@ -1433,7 +1147,6 @@ app.post('/api/identity/lists/:listId/analyze-send-links', requireAuth, requireB
     console.error('❌ Error analyzing link sending:', error);
     res.status(500).json({
       error: 'Analysis failed',
-      message: error.message
     });
   }
 });
@@ -1620,11 +1333,11 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
           let identityValue = null;
           
           if (verificationType === 'NIN') {
-            identityValue = entry.data?.nin || entry.nin;
+            identityValue = readIdentityNumber(entry, 'nin');
           } else if (verificationType === 'BVN') {
-            identityValue = entry.data?.bvn || entry.bvn;
+            identityValue = readIdentityNumber(entry, 'bvn');
           } else if (verificationType === 'CAC') {
-            identityValue = entry.data?.cac || entry.cac;
+            identityValue = readIdentityNumber(entry, 'cac');
           }
           
           // Check for duplicates if we have identity value
@@ -1763,22 +1476,19 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
           continue;
         }
         
+        const linkMail = identityLinkEmail({
+          recipientName,
+          verificationUrl,
+          expirationDate: expirationDateStr,
+          verificationType,
+          policyNumber: entry.policyNumber,
+        });
         const mailOptions = {
           from: '"NEM Insurance" <kyc@nem-insurance.com>',
           to: sanitizedEmail,
           subject: sanitizedSubject,
-          html: generateIdentityVerificationEmailHtml({
-            recipientName,
-            verificationUrl,
-            expirationDate: expirationDateStr,
-            verificationType
-          }),
-          text: generateIdentityVerificationEmailText({
-            recipientName,
-            verificationUrl,
-            expirationDate: expirationDateStr,
-            verificationType
-          })
+          html: linkMail.html,
+          text: linkMail.text
         };
         
         await transporter.sendMail(mailOptions);
@@ -1812,16 +1522,7 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
       }
     }
     
-    // Update list statistics
-    const statsUpdate = {};
-    if (results.sent > 0) {
-      statsUpdate.linkSentCount = admin.firestore.FieldValue.increment(results.sent);
-      statsUpdate.pendingCount = admin.firestore.FieldValue.increment(-results.sent);
-    }
-    if (Object.keys(statsUpdate).length > 0) {
-      statsUpdate.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-      await listRef.update(statsUpdate);
-    }
+    await refreshListCountsQuietly(db, listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create activity log
     await createIdentityActivityLog({
@@ -1849,171 +1550,9 @@ app.post('/api/identity/lists/:listId/send', requireAuth, requireBrokerOrAdmin, 
     console.error('❌ Error sending verification links:', error);
     res.status(500).json({
       error: 'Failed to send verification links',
-      message: error.message
     });
   }
 });
-
-/**
- * Helper function to generate identity verification email HTML
- * Simplified version for the new flexible schema
- */
-function generateIdentityVerificationEmailHtml({ recipientName, verificationUrl, expirationDate, verificationType }) {
-  const verificationTypeLabel = verificationType === 'NIN' ? 'National Identification Number (NIN)' : 'CAC Registration Number';
-  
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Identity Verification Required - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header with NEM Insurance Branding -->
-          <tr>
-            <td style="background: linear-gradient(135deg, #800020 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <h1 style="color: #FFD700; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-              <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                Dear <strong>${escapeHtmlServer(recipientName)}</strong>,
-              </p>
-              
-              <p style="color: #333333; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                As part of our ongoing commitment to regulatory compliance and the security of your insurance records, 
-                we need to verify your <strong>${verificationTypeLabel}</strong>.
-              </p>
-              
-              <!-- CTA Button -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="padding: 25px 0;">
-                    <a href="${escapeHtmlServer(verificationUrl)}" 
-                       style="display: inline-block; background-color: #800020; color: #FFD700; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      Verify My ${verificationType}
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Expiration Warning -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff8e6; border-left: 4px solid #f0ad4e; border-radius: 0 4px 4px 0; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 15px 20px;">
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
-                      <strong>⏰ Important:</strong> This verification link will expire on <strong>${escapeHtmlServer(expirationDate)}</strong>. 
-                      Please complete your verification before this date.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Alternative Link -->
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 25px 0 0 0;">
-                If the button above doesn't work, copy and paste this link into your browser:
-              </p>
-              <p style="color: #800020; font-size: 13px; word-break: break-all; margin: 5px 0 25px 0;">
-                <a href="${escapeHtmlServer(verificationUrl)}" style="color: #800020;">${escapeHtmlServer(verificationUrl)}</a>
-              </p>
-              
-              <!-- Security Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid #dddddd; margin-top: 25px;">
-                <tr>
-                  <td style="padding-top: 20px;">
-                    <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0;">
-                      <strong>🔒 Security Notice:</strong> This is a secure, one-time verification link unique to you. 
-                      Do not share this link with anyone. NEM Insurance will never ask for your password or PIN via email.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: #f9f9f9; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: #666666; font-size: 13px; line-height: 1.6; margin: 0 0 10px 0;">
-                If you have any questions or need assistance, please contact us at:
-              </p>
-              <p style="color: #333333; font-size: 13px; margin: 0;">
-                📧 <a href="mailto:kyc@nem-insurance.com" style="color: #800020;">kyc@nem-insurance.com</a>
-              </p>
-              <p style="color: #666666; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `.trim();
-}
-
-/**
- * Helper function to generate identity verification email plain text
- */
-function generateIdentityVerificationEmailText({ recipientName, verificationUrl, expirationDate, verificationType }) {
-  const verificationTypeLabel = verificationType === 'NIN' ? 'National Identification Number (NIN)' : 'CAC Registration Number';
-  
-  return `
-NEM Insurance - Identity Verification Request
-=============================================
-
-Dear ${recipientName},
-
-As part of our ongoing commitment to regulatory compliance and the security of your insurance records, we need to verify your ${verificationTypeLabel}.
-
-VERIFY YOUR IDENTITY
---------------------
-Please click the link below to complete your identity verification:
-
-${verificationUrl}
-
-IMPORTANT: This verification link will expire on ${expirationDate}. Please complete your verification before this date.
-
-SECURITY NOTICE
----------------
-This is a secure, one-time verification link unique to you. Do not share this link with anyone. NEM Insurance will never ask for your password or PIN via email.
-
-NEED HELP?
-----------
-If you have any questions or need assistance, please contact us at:
-Email: kyc@nem-insurance.com
-
-© ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-  `.trim();
-}
-
-/**
- * Helper function to escape HTML for server-side email generation
- */
-function escapeHtmlServer(text) {
-  if (!text) return '';
-  const htmlEntities = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  };
-  return String(text).replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
-}
 
 /**
  * OPTIONS /api/identity/verify/:token
@@ -2095,8 +1634,8 @@ app.get('/api/identity/verify/:token', async (req, res) => {
       });
     }
     
-    // Check if max attempts exceeded
-    if (entry.status === 'failed') {
+    // Check if max attempts exceeded (audit L-05: by attempts used, not by the last status)
+    if (attemptRules.isLockedOut(entry)) {
       console.log('ℹ️ Entry marked as failed - max attempts exceeded');
       return res.json({
         valid: false,
@@ -2228,81 +1767,36 @@ app.get('/api/identity/verify/:token', async (req, res) => {
       }
     }
     
-    console.log(`✅ Token valid for entry ${entryDoc.id}, verificationType: ${entry.verificationType}, name: ${name || 'N/A'}`);
-    
-    // Extract enhanced fields for field-level validation display (Requirement 20.1, 20.2, 20.4, 20.5)
-    const entryInfo = {
-      name,
-      policyNumber,
-      verificationType: entry.verificationType,
-      expiresAt: tokenExpiresAt.toISOString()
-    };
-    
-    // For NIN verification: add firstName, lastName, email, dateOfBirth (Requirement 20.1)
-    if (entry.verificationType === 'NIN' && entry.data) {
-      const data = entry.data;
-      
-      // Extract firstName
-      const firstNameFields = ['firstName', 'first_name', 'First Name', 'FirstName', 'FIRST_NAME', 'first', 'First'];
-      for (const field of firstNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.firstName = val; break; }
-      }
-      
-      // Extract lastName
-      const lastNameFields = ['lastName', 'last_name', 'Last Name', 'LastName', 'LAST_NAME', 'surname', 'Surname', 'SURNAME', 'last', 'Last'];
-      for (const field of lastNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.lastName = val; break; }
-      }
-      
-      // Extract email
-      entryInfo.email = entry.email || null;
-      
-      // Extract dateOfBirth
-      const dobFields = ['dateOfBirth', 'date_of_birth', 'Date of Birth', 'DateOfBirth', 'DOB', 'dob', 'birthDate', 'birth_date'];
-      for (const field of dobFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.dateOfBirth = val; break; }
-      }
+    const verificationType = await entryVerificationType(entry);
+    if (!verificationType) {
+      return res.status(400).json({ valid: false, error: 'This link cannot be used. Please contact the person who sent it.' });
     }
+    console.log(`✅ Token valid for entry ${entryDoc.id}, verificationType: ${verificationType}`);
     
-    // For CAC verification: add companyName, registrationNumber, registrationDate (Requirement 20.4)
-    if (entry.verificationType === 'CAC' && entry.data) {
-      const data = entry.data;
-      
-      // Extract companyName
-      const companyNameFields = [
-        'companyName', 'company_name', 'Company Name', 'CompanyName', 'COMPANY_NAME',
-        'company', 'Company', 'COMPANY',
-        'businessName', 'business_name', 'Business Name', 'BusinessName'
-      ];
+    // Anyone holding the link sees this response, so it carries only what the page needs (audit
+    // S-18): a first name for the greeting, the policy's last four characters, and for companies the
+    // company name. Surname, email, date of birth and full numbers stay on the server; the
+    // customer's answers are matched against them there.
+    const firstWord = (value) => (value ? String(value).trim().split(/\s+/)[0] : null);
+    let companyName = null;
+    if (verificationType === 'CAC' && entry.data) {
+      const companyNameFields = ['companyName', 'company_name', 'Company Name', 'CompanyName', 'COMPANY_NAME',
+        'company', 'Company', 'COMPANY', 'businessName', 'business_name', 'Business Name', 'BusinessName'];
       for (const field of companyNameFields) {
-        const val = getCleanValue(data[field]);
-        if (val) { entryInfo.companyName = val; break; }
-      }
-      
-      // Extract registrationNumber (use stored field first)
-      entryInfo.registrationNumber = entry.registrationNumber || null;
-      if (!entryInfo.registrationNumber) {
-        const regNumFields = ['registrationNumber', 'registration_number', 'Registration Number', 'RegistrationNumber', 'RC_Number', 'rc_number', 'RC Number'];
-        for (const field of regNumFields) {
-          const val = getCleanValue(data[field]);
-          if (val) { entryInfo.registrationNumber = val; break; }
-        }
-      }
-      
-      // Extract registrationDate (use stored field first)
-      entryInfo.registrationDate = entry.registrationDate || null;
-      if (!entryInfo.registrationDate) {
-        const regDateFields = ['registrationDate', 'registration_date', 'Registration Date', 'RegistrationDate', 'dateOfRegistration', 'date_of_registration'];
-        for (const field of regDateFields) {
-          const val = getCleanValue(data[field]);
-          if (val) { entryInfo.registrationDate = val; break; }
-        }
+        const val = getCleanValue(entry.data[field]);
+        if (val) { companyName = val; break; }
       }
     }
-    
+    const policy = getCleanValue(policyNumber);
+    const entryInfo = {
+      name: verificationType === 'CAC' ? (companyName || name) : firstWord(name),
+      policyEnding: policy ? policy.slice(-4) : null,
+      companyName,
+      verificationType,
+      expiresAt: tokenExpiresAt.toISOString(),
+      attemptsRemaining: attemptRules.attemptsRemaining(entry)
+    };
+
     res.json({
       valid: true,
       entryInfo
@@ -2364,6 +1858,19 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
         error: 'File size must not exceed 10MB'
       });
     }
+
+    // Trust the file's first bytes, not the type the browser declared (as /api/public/upload does).
+    if (verifiedFileType(file.buffer, file.mimetype) !== file.mimetype) {
+      return res.status(400).json({
+        success: false,
+        error: 'This file does not look like a PDF, JPEG or PNG. Please choose another file.'
+      });
+    }
+    // The browser-supplied name goes into a storage path and back to staff screens: keep it plain.
+    const safeName = String(file.originalname || 'document')
+      .normalize('NFKC')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(-120);
     
     console.log(`📄 Uploading CAC document: ${documentType} for token: ${token.substring(0, 8)}...`);
     
@@ -2384,7 +1891,7 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
     const entry = entryDoc.data();
     
     // Verify this is a CAC verification
-    if (entry.verificationType !== 'CAC') {
+    if ((await entryVerificationType(entry)) !== 'CAC') {
       return res.status(400).json({
         success: false,
         error: 'Document upload is only available for CAC verification'
@@ -2409,7 +1916,7 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
     const documentId = `${entryDoc.id}_${documentType}_${Date.now()}`;
     
     // Store encrypted document in Firebase Storage
-    const storagePath = `cac-documents/${entryDoc.id}/${documentType}/${documentId}_${file.originalname}`;
+    const storagePath = `cac-documents/${entryDoc.id}/${documentType}/${documentId}_${safeName}`;
     const storageRef = admin.storage().bucket().file(storagePath);
     
     await storageRef.save(Buffer.from(encrypted, 'base64'), {
@@ -2540,7 +2047,6 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
  * 
  * Body:
  * - identityNumber: string - NIN (11 digits) or CAC/RC number
- * - demoMode: boolean (optional) - Use demo mode for testing
  * 
  * Response:
  * - success: boolean - Whether verification succeeded
@@ -2559,7 +2065,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
   try {
     const { token } = req.params;
     const { identityNumber } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
     if (!token) {
       return res.status(400).json({
@@ -2608,7 +2113,10 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
     // CRITICAL: Check for duplicate NIN/CAC BEFORE making expensive API call
     // This prevents wasting money on already-verified identity numbers
     // ============================================
-    const verificationType = entry.verificationType;
+    const verificationType = await entryVerificationType(entry);
+    if (!verificationType) {
+      return res.status(400).json({ success: false, error: 'This link cannot be used. Please contact the person who sent it.' });
+    }
     console.log(`🔍 Checking for duplicate ${verificationType} before API call...`);
     
     try {
@@ -2706,7 +2214,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
               listId: entry.listId,
               entryId: entryDoc.id,
               blockedBeforeAPICall: true,
-              costSaved: 100 // Both NIN and CAC cost ₦100
+              costSaved: identityTariff(verificationType)
             }
           });
         } catch (logError) {
@@ -2723,6 +2231,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             validationSuccess: false
           }
         });
+        await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
         
         // Log security event for duplicate attempt
         await logAuditSecurityEvent({
@@ -2738,7 +2247,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             email: entry.email,
             error: 'Duplicate identity number',
             reason: `${verificationType} already verified in system`,
-            costSaved: 100 // Both NIN and CAC cost ₦100
+            costSaved: identityTariff(verificationType)
           }
         });
         
@@ -2755,8 +2264,8 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       // Continue with verification - don't block on duplicate check failure
     }
     
-    // Check if max attempts exceeded
-    if (entry.status === 'failed' || entry.status === 'verification_failed') {
+    // Check if max attempts exceeded (audit L-05: by attempts used, not by the last status)
+    if (attemptRules.isLockedOut(entry)) {
       console.log('ℹ️ Entry marked as failed - max attempts exceeded');
       return res.json({
         success: false,
@@ -2766,7 +2275,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
     }
     
     const currentAttempts = entry.verificationAttempts || 0;
-    const maxAttempts = 3;
+    const maxAttempts = attemptRules.MAX_ATTEMPTS;
     
     // Check token expiration
     const tokenExpiresAt = entry.tokenExpiresAt?.toDate ? entry.tokenExpiresAt.toDate() : new Date(entry.tokenExpiresAt);
@@ -2808,6 +2317,40 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       lastAttemptAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    // Audit S-09: when the insurer pre-loaded this customer's number, the typed number must be the
+    // same one. Otherwise the pre-loaded number was verified and the typed one stored as verified.
+    {
+      let preloaded = null;
+      try {
+        preloaded = attemptRules.preloadedNumber(verificationType === 'NIN' ? entry.nin : entry.cac, decryptData);
+      } catch (err) {
+        console.error('❌ Failed to read the pre-loaded identity number:', err.message);
+        return res.status(500).json({ success: false, error: 'Failed to process verification. Please contact support.' });
+      }
+      if (preloaded && !attemptRules.sameIdentityNumber(verificationType, identityNumber, preloaded)) {
+        const left = Math.max(0, maxAttempts - newAttemptCount);
+        const label = verificationType === 'NIN' ? 'NIN' : 'RC number';
+        await entryRef.update({
+          status: attemptRules.statusAfterFailedAttempt(newAttemptCount),
+          lastAttemptError: `The ${label} entered does not match the one on record`,
+        });
+        await createIdentityActivityLog({
+          listId: entry.listId,
+          entryId: entryDoc.id,
+          action: 'verification_failed',
+          actorType: 'customer',
+          details: { verificationType, error: 'number_does_not_match_record', attemptsRemaining: left },
+          ipAddress: req.ipData?.masked,
+          userAgent: req.headers['user-agent']
+        });
+        return res.json({
+          success: false,
+          error: `This ${label} is not the one your insurer has on record. Please check it and try again.`,
+          attemptsRemaining: left
+        });
+      }
+    }
     
     // Call Datapro verification API with field-level validation (Requirement 20.3, 20.6)
     let verificationResult;
@@ -2851,51 +2394,12 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         if (bvn) fieldsValidated.push('bvn');
         
         // Decrypt NIN if encrypted
-        let decryptedNIN = identityNumber;
-        if (entry.nin && isEncrypted(entry.nin)) {
-          try {
-            decryptedNIN = decryptData(entry.nin.encrypted, entry.nin.iv);
-            console.log(`🔓 Decrypted NIN for verification`);
-          } catch (err) {
-            console.error(`❌ Failed to decrypt NIN:`, err.message);
-            return res.status(500).json({
-              success: false,
-              error: 'Failed to process verification. Please contact support.'
-            });
-          }
-        }
+        // Verify exactly the number the customer typed (audit S-09); it was checked above against
+        // any pre-loaded number, so the verified number and the stored number are the same.
+        const decryptedNIN = attemptRules.normaliseIdentityNumber('NIN', identityNumber);
         
         // NIN verification via Datapro
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating NIN verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const mockValidation = {
-            first_name: firstName.toUpperCase(),
-            last_name: lastName.toUpperCase(),
-            dob: dateOfBirth,
-            gender: gender.toUpperCase(),
-            bvn: bvn
-          };
-          
-          // Check if fields match (simple demo logic)
-          const allFieldsMatch = firstName && lastName && dateOfBirth;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              firstName: mockValidation.first_name,
-              lastName: mockValidation.last_name,
-              middleName: 'DEMO',
-              dateOfBirth: mockValidation.dob,
-              phoneNumber: '080****5678',
-              gender: mockValidation.gender
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['firstName', 'lastName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling Datapro NIN verification for: ${decryptedNIN.substring(0, 4)}*** with field validation`);
           
           // Track API call start time (Requirement 5.1, 5.3, 5.4)
@@ -2907,17 +2411,21 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // Log API call (Requirement 5.1, 5.3, 5.4)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
           try {
             await logAPICall({
               apiName: 'Datapro',
               endpoint: '/verifynin',
               method: 'GET',
-              requestData: { nin: decryptedNIN }, // Will be masked by function
+              requestData: { nin: decryptedNIN }, // masked by logAPICall
               statusCode: dataproResult.success ? 200 : 400,
-              responseData: dataproResult, // Will be masked by function
+              responseData: dataproResult, // masked by logAPICall
               duration: apiDuration,
-              userId: 'anonymous', // Customer verification - no user ID
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
               ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
               metadata: {
                 listId: entry.listId,
@@ -2927,7 +2435,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             });
           } catch (logError) {
             console.error('Failed to log API call:', logError);
-            // Continue execution - don't throw
           }
           
           if (dataproResult.success) {
@@ -2960,8 +2467,12 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'datapro',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: dataproResult,
                 verificationType: 'NIN',
                 success: matchResult.matched,
+                billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
                 listId: entry.listId,
                 entryId: entryDoc.id,
                 identityNumber: decryptedNIN,
@@ -2997,6 +2508,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'datapro',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: dataproResult,
                 verificationType: 'NIN',
                 success: false,
                 listId: entry.listId,
@@ -3045,42 +2559,12 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         fieldsValidated.push('companyName', 'registrationNumber', 'registrationDate', 'businessAddress');
         
         // Decrypt CAC if encrypted
-        let decryptedCAC = identityNumber;
-        if (entry.cac && isEncrypted(entry.cac)) {
-          try {
-            decryptedCAC = decryptData(entry.cac.encrypted, entry.cac.iv);
-            console.log(`🔓 Decrypted CAC for verification`);
-          } catch (err) {
-            console.error(`❌ Failed to decrypt CAC:`, err.message);
-            return res.status(500).json({
-              success: false,
-              error: 'Failed to process verification. Please contact support.'
-            });
-          }
-        }
+        // Verify exactly the number the customer typed (audit S-09; checked above against any
+        // pre-loaded number).
+        const decryptedCAC = String(identityNumber).trim();
         
         // CAC verification via VerifyData
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating CAC verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const allFieldsMatch = companyName && registrationNumber;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              company_name: companyName.toUpperCase(),
-              rc_number: identityNumber,
-              company_type: 'LIMITED LIABILITY COMPANY',
-              status: 'ACTIVE',
-              registration_date: registrationDate,
-              address: businessAddress
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['companyName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling VerifyData CAC verification for: ${decryptedCAC.substring(0, 4)}*** with field validation`);
           
           // Apply VerifyData rate limiting
@@ -3104,17 +2588,21 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // Log API call (Requirement 5.2, 5.3, 5.4)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
           try {
             await logAPICall({
               apiName: 'VerifyData',
               endpoint: '/api/ValidateRcNumber/Initiate',
               method: 'POST',
-              requestData: { rcNumber: decryptedCAC }, // Will be masked by function
+              requestData: { rcNumber: decryptedCAC }, // masked by logAPICall
               statusCode: verifydataResult.success ? 200 : 400,
-              responseData: verifydataResult, // Will be masked by function
+              responseData: verifydataResult, // masked by logAPICall
               duration: apiDuration,
-              userId: 'anonymous', // Customer verification - no user ID
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
               ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
               metadata: {
                 listId: entry.listId,
@@ -3124,7 +2612,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             });
           } catch (logError) {
             console.error('Failed to log API call:', logError);
-            // Continue execution - don't throw
           }
           
           if (verifydataResult.success) {
@@ -3156,8 +2643,12 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'verifydata',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: verifydataResult,
                 verificationType: 'CAC',
                 success: matchResult.matched,
+                billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
                 listId: entry.listId,
                 entryId: entryDoc.id,
                 identityNumber: decryptedCAC,
@@ -3193,6 +2684,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'verifydata',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: verifydataResult,
                 verificationType: 'CAC',
                 success: false,
                 listId: entry.listId,
@@ -3234,6 +2728,25 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       console.log(`✅ Verification successful, proceeding with data storage`);
       
       // Success - update entry with verified data and validation details (Requirement 20.8, 20.9)
+      // Audit S-10: the number is stored encrypted or not at all, and the match record keeps only
+      // which fields agreed, not the registry's values.
+      let encryptedNumber;
+      try {
+        encryptedNumber = encryptData(identityNumber);
+      } catch (err) {
+        console.error('❌ Could not encrypt the verified number; entry not marked verified:', err.message);
+        await entryRef.update({
+          verificationAttempts: currentAttempts,
+          lastAttemptError: 'The verified number could not be stored securely',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        return res.status(500).json({
+          success: false,
+          error: 'We could not save your verification just now. This try has not been counted. Please try again in a few minutes.',
+          attemptsRemaining: maxAttempts - currentAttempts
+        });
+      }
+
       const updateData = {
         status: 'verified',
         verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -3243,46 +2756,23 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           fieldsValidated: verificationResult.fieldsValidated || [],
           failedFields: [],
           validationSuccess: true,
-          matchDetails: verificationResult.matchDetails || null
+          matchDetails: identityRedaction.matchOutcomeOnly(verificationResult.matchDetails)
         }
       };
-      
-      // Encrypt identity numbers before storing (NDPR compliance)
+
       if (verificationType === 'NIN') {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.nin = encrypted;
-          console.log(`🔒 Encrypted NIN before storage`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN:`, err.message);
-          // Store unencrypted as fallback (should not happen in production)
-          updateData.nin = identityNumber;
-        }
+        updateData.nin = encryptedNumber;
       } else {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.cac = encrypted;
-          console.log(`🔒 Encrypted CAC before storage`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC:`, err.message);
-          // Store unencrypted as fallback (should not happen in production)
-          updateData.cac = identityNumber;
-        }
+        updateData.cac = encryptedNumber;
         // Store company name from data if available
         const companyName = data.companyName || data.company_name || data['Company Name'] || data.CompanyName || '';
         if (companyName) {
           updateData.cacCompanyName = companyName;
         }
       }
-      
+
       await entryRef.update(updateData);
-      
-      // Update list statistics
-      const listRef = db.collection('identity-lists').doc(entry.listId);
-      await listRef.update({
-        verifiedCount: admin.firestore.FieldValue.increment(1),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
+      await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
       
       // Create activity log
       await createIdentityActivityLog({
@@ -3307,6 +2797,29 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       });
       
     } else {
+      // A provider outage or a problem on our side is not the customer's fault: give the try back.
+      if (attemptRules.isServiceFailure(verificationResult)) {
+        await entryRef.update({
+          verificationAttempts: currentAttempts,
+          lastAttemptError: verificationResult.technicalMessage || verificationResult.message || 'Verification service unavailable',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        await createIdentityActivityLog({
+          listId: entry.listId,
+          entryId: entryDoc.id,
+          action: 'verification_service_error',
+          actorType: 'customer',
+          details: { verificationType, errorCode: verificationResult.errorCode || null },
+          ipAddress: req.ipData?.masked,
+          userAgent: req.headers['user-agent']
+        });
+        return res.json({
+          success: false,
+          error: attemptRules.customerFailureMessage(verificationType, verificationResult),
+          attemptsRemaining: maxAttempts - currentAttempts
+        });
+      }
+
       // Failure - check if max attempts reached and store validation details (Requirement 20.7, 20.8, 20.9, 21.1, 21.7, 21.8, 21.9, 21.10)
       const attemptsRemaining = maxAttempts - newAttemptCount;
       
@@ -3365,19 +2878,13 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       if (attemptsRemaining <= 0) {
         // Max attempts reached - mark as verification_failed (Requirement 21.7)
         updateData.status = 'verification_failed';
-        
-        // Update list statistics
-        const listRef = db.collection('identity-lists').doc(entry.listId);
-        await listRef.update({
-          failedCount: admin.firestore.FieldValue.increment(1),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
       } else {
-        // Still have attempts remaining - mark as verification_failed but allow retry
-        updateData.status = 'verification_failed';
+        // Attempts left: back to 'link_sent' so the customer can try again (audit L-05).
+        updateData.status = attemptRules.statusAfterFailedAttempt(newAttemptCount);
       }
       
       await entryRef.update(updateData);
+      await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
       
       // Send error notifications (Requirement 21.2, 21.3, 21.4, 21.5, 21.6)
       try {
@@ -3412,10 +2919,10 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
       
       console.log(`❌ Verification failed for entry ${entryDoc.id}, attempts remaining: ${attemptsRemaining}`);
       
-      // Return user-friendly error message (Requirement 21.1, 21.2)
+      // Short message for the public page; the customer's email carries the full explanation.
       return res.json({
         success: false,
-        error: verificationError.customerMessage,
+        error: attemptRules.customerFailureMessage(verificationType, verificationResult),
         attemptsRemaining: Math.max(0, attemptsRemaining)
       });
     }
@@ -3525,8 +3032,19 @@ app.get('/api/identity/lists/:listId/export', requireAuth, requireBrokerOrAdmin,
       const row = [];
       
       // Add original column values
+      // Identity columns hold a mask at rest (audit S-10); the export, which is for authorised
+      // staff and brokers, fills them from the encrypted copies so the file is complete.
       for (const col of originalColumns) {
-        const value = entry.data ? entry.data[col] : '';
+        let value = entry.data ? entry.data[col] : '';
+        const kind = identityRedaction.identityColumnKind(col);
+        if (kind && value) {
+          try {
+            value = identityRedaction.identityNumberOf(entry, kind, decryptData) || value;
+          } catch (err) {
+            console.error(`❌ Failed to decrypt ${kind} for export:`, err.message);
+            value = '[ENCRYPTED]';
+          }
+        }
         row.push(escapeCSV(value));
       }
       
@@ -3608,7 +3126,6 @@ app.get('/api/identity/lists/:listId/export', requireAuth, requireBrokerOrAdmin,
     console.error('❌ Error exporting identity list:', error);
     res.status(500).json({
       error: 'Failed to export list',
-      message: error.message
     });
   }
 });
@@ -3718,9 +3235,12 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
       tokenExpiresAt: admin.firestore.Timestamp.fromDate(newTokenExpiresAt),
       resendCount: newResendCount,
       status: 'link_sent',
+      // Staff sending a new link is how a customer who used all their tries gets another go.
+      verificationAttempts: 0,
       linkSentAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+    await refreshListCountsQuietly(db, entry.listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Generate verification URL
     const baseUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
@@ -3748,22 +3268,19 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
       });
     }
     
+    const linkMail = identityLinkEmail({
+      recipientName,
+      verificationUrl,
+      expirationDate: expirationDateStr,
+      verificationType: entry.verificationType,
+      policyNumber: entry.policyNumber,
+    });
     const mailOptions = {
       from: '"NEM Insurance" <kyc@nem-insurance.com>',
       to: sanitizedEmail,
       subject: sanitizedSubject,
-      html: generateIdentityVerificationEmailHtml({
-        recipientName,
-        verificationUrl,
-        expirationDate: expirationDateStr,
-        verificationType: entry.verificationType
-      }),
-      text: generateIdentityVerificationEmailText({
-        recipientName,
-        verificationUrl,
-        expirationDate: expirationDateStr,
-        verificationType: entry.verificationType
-      })
+      html: linkMail.html,
+      text: linkMail.text
     };
     
     await transporter.sendMail(mailOptions);
@@ -3814,7 +3331,6 @@ app.post('/api/identity/entries/:entryId/resend', requireAuth, requireBrokerOrAd
     
     res.status(500).json({
       error: 'Failed to resend verification link',
-      message: error.message
     });
   }
 });
@@ -3869,8 +3385,8 @@ app.post('/api/identity/entries/:entryId/retry-verification', requireAuth, requi
     
     // Determine verification type
     const verificationType = entry.verificationType || 
-      (entry.data.nin || entry.data.NIN ? 'NIN' : 
-       entry.data.cac || entry.data.CAC ? 'CAC' : null);
+      (readIdentityNumber(entry, 'nin') ? 'NIN' : 
+       readIdentityNumber(entry, 'cac') ? 'CAC' : null);
     
     if (!verificationType) {
       return res.status(400).json({
@@ -3921,7 +3437,6 @@ app.post('/api/identity/entries/:entryId/retry-verification', requireAuth, requi
     
     res.status(500).json({
       error: 'Failed to retry verification',
-      message: error.message
     });
   }
 });
@@ -4051,7 +3566,6 @@ app.get('/api/identity/lists/:listId/activity', requireAuth, requireBrokerOrAdmi
     console.error('❌ Error fetching activity logs:', error);
     res.status(500).json({
       error: 'Failed to fetch activity logs',
-      message: error.message
     });
   }
 });
@@ -4083,7 +3597,6 @@ app.get('/api/identity/rate-limit-status', requireAuth, requireAdmin, async (req
     console.error('❌ Error fetching rate limit status:', error);
     res.status(500).json({
       error: 'Failed to fetch rate limit status',
-      message: error.message
     });
   }
 });
@@ -4129,7 +3642,6 @@ app.get('/api/identity/api-usage/monthly/:month', requireAuth, requireAdmin, asy
     console.error('❌ Error fetching monthly usage:', error);
     res.status(500).json({
       error: 'Failed to fetch monthly usage',
-      message: error.message
     });
   }
 });
@@ -4183,7 +3695,6 @@ app.get('/api/identity/api-usage/stats', requireAuth, requireAdmin, async (req, 
     console.error('❌ Error fetching usage stats:', error);
     res.status(500).json({
       error: 'Failed to fetch usage stats',
-      message: error.message
     });
   }
 });
@@ -4223,7 +3734,6 @@ app.get('/api/identity/api-usage/alerts', requireAuth, requireAdmin, async (req,
     console.error('❌ Error checking usage alerts:', error);
     res.status(500).json({
       error: 'Failed to check usage alerts',
-      message: error.message
     });
   }
 });
@@ -4259,8 +3769,9 @@ app.get('/api/identity/api-usage/alerts', requireAuth, requireAdmin, async (req,
  * Performance: 51.2 - Parallel batch processing, progress tracking, pause/resume
  */
 
-// In-memory job tracking for bulk verification
-const bulkVerificationJobs = new Map();
+// Bulk verification jobs: run in this server, state saved in Firestore so any instance can report,
+// pause or resume them, and a restart leaves them resumable (server-utils/bulkJobStore.cjs, P-08).
+const bulkVerificationJobs = createBulkJobStore({ db, toTimestamp: (ms) => admin.firestore.Timestamp.fromMillis(ms) });
 
 // In-memory cache for bulk verification analysis results
 // Structure: { analysisId: { listId, createdAt, expiresAt, totalEntries, entriesToVerify, costEstimate, identityTypeBreakdown } }
@@ -4369,9 +3880,8 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     progress: 0
   };
   
-  bulkVerificationJobs.set(jobId, jobData);
-  console.log(`✅ Job ${jobId} initialized and stored in bulkVerificationJobs Map`);
-  console.log(`Current jobs in map: ${Array.from(bulkVerificationJobs.keys()).join(', ')}`);
+  await bulkVerificationJobs.set(jobId, jobData);
+  console.log(`✅ Job ${jobId} initialized`);
   
   // Log bulk operation start
   try {
@@ -4402,9 +3912,9 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     
     // Process in batches
     for (let i = 0; i < entries.length; i += batchSize) {
-      // Check if job is paused
+      // Check if job is paused (the request may have reached another instance)
       let currentJob = bulkVerificationJobs.get(jobId);
-      if (currentJob && currentJob.paused) {
+      if (currentJob && (currentJob.paused || await bulkVerificationJobs.pauseRequested(jobId))) {
         console.log(`⏸️ Job ${jobId} paused at entry ${i}/${entries.length}`);
         currentJob.status = 'paused';
         currentJob.pausedAt = new Date();
@@ -4473,30 +3983,9 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
       }
     }
     
-    // Update list statistics
+    // Recount the list's counters from its entries
     const db = admin.firestore();
-    const listRef = db.collection('identity-lists').doc(listId);
-    const updatedEntriesSnapshot = await db.collection('identity-entries')
-      .where('listId', '==', listId)
-      .get();
-    
-    let verifiedCount = 0;
-    let pendingCount = 0;
-    let failedCount = 0;
-    
-    updatedEntriesSnapshot.forEach(doc => {
-      const status = doc.data().status;
-      if (status === 'verified') verifiedCount++;
-      else if (status === 'verification_failed' || status === 'failed') failedCount++;
-      else pendingCount++;
-    });
-    
-    await listRef.update({
-      verifiedCount,
-      pendingCount,
-      failedCount,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    await refreshListCountsQuietly(db, listId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Mark job as complete
     const finalJob = bulkVerificationJobs.get(jobId);
@@ -4564,6 +4053,12 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     };
     
   } catch (error) {
+    // A pause stops the loop by throwing; the job is already marked paused and can be resumed.
+    // (It used to fall through here and be marked as an error, so resume always refused it.)
+    if (error.message === 'Job paused') {
+      const pausedJob = bulkVerificationJobs.get(jobId);
+      return { jobId, paused: true, processed: pausedJob?.processed || 0 };
+    }
     console.error('❌ Error during bulk verification:', error);
     const errorJob = bulkVerificationJobs.get(jobId);
     if (errorJob) {
@@ -4596,6 +4091,36 @@ async function executeBulkVerification(listId, entriesSnapshot, batchSize, userI
     }
     throw error;
   }
+}
+
+/** The entry's NIN / BVN / CAC in plain text, or null (also null when it cannot be decrypted). */
+// The kind of check a customer link is for (audit U-08 F14). Entries created by the upload flow
+// carry verificationType; older or hand-made ones fall back to their list's type, then to the
+// number stored on the entry. Returns null when nothing says.
+async function entryVerificationType(entry) {
+  if (entry.verificationType === 'NIN' || entry.verificationType === 'CAC') return entry.verificationType;
+  if (entry.listId) {
+    const listDoc = await db.collection('identity-lists').doc(entry.listId).get().catch(() => null);
+    const listType = listDoc?.exists ? listDoc.data().listType : null;
+    if (listType === 'individual') return 'NIN';
+    if (listType === 'corporate') return 'CAC';
+  }
+  if (readIdentityNumber(entry, 'nin')) return 'NIN';
+  if (readIdentityNumber(entry, 'cac')) return 'CAC';
+  return null;
+}
+
+function readIdentityNumber(entry, kind) {
+  try {
+    return readIdentityNumberOrThrow(entry, kind);
+  } catch (err) {
+    console.error(`❌ Failed to decrypt ${kind} for an identity entry:`, err.message);
+    return null;
+  }
+}
+
+function readIdentityNumberOrThrow(entry, kind) {
+  return identityRedaction.identityNumberOf(entry, kind, decryptData);
 }
 
 // Helper function to process a single entry
@@ -4637,53 +4162,15 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     };
   }
   
-  // Check if entry has pre-filled identity data
-  let hasNIN = entry.data?.nin || entry.data?.NIN || entry.data?.Nin || entry.data?.['NIN'] || entry.nin;
-  let hasBVN = entry.data?.bvn || entry.data?.BVN || entry.data?.Bvn || entry.data?.['BVN'] || entry.bvn;
-  let hasCAC = entry.data?.cac || entry.data?.CAC || entry.data?.Cac || entry.data?.['CAC'] || 
-               entry.data?.['CAC Number'] || entry.data?.['cac number'] || entry.data?.['Cac Number'] || entry.cac;
-  
-  // 🔍 DIAGNOSTIC LOGGING - Log field detection results
-  console.log(`   Field detection results:`);
-  console.log(`     hasNIN: ${hasNIN ? `YES (${typeof hasNIN === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  console.log(`     hasBVN: ${hasBVN ? `YES (${typeof hasBVN === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  console.log(`     hasCAC: ${hasCAC ? `YES (${typeof hasCAC === 'object' ? 'encrypted' : 'plain'})` : 'NO'}`);
-  
-  // Decrypt encrypted identity fields if present
-  if (hasNIN && isEncrypted(hasNIN)) {
-    try {
-      hasNIN = decryptData(hasNIN.encrypted, hasNIN.iv);
-      console.log(`🔓 Decrypted NIN for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt NIN for entry ${entryId}:`, err.message);
-      hasNIN = null;
-    }
-  }
-  
-  if (hasBVN && isEncrypted(hasBVN)) {
-    try {
-      hasBVN = decryptData(hasBVN.encrypted, hasBVN.iv);
-      console.log(`🔓 Decrypted BVN for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt BVN for entry ${entryId}:`, err.message);
-      hasBVN = null;
-    }
-  }
-  
-  if (hasCAC && isEncrypted(hasCAC)) {
-    try {
-      hasCAC = decryptData(hasCAC.encrypted, hasCAC.iv);
-      console.log(`🔓 Decrypted CAC for entry ${entryId}`);
-    } catch (err) {
-      console.error(`❌ Failed to decrypt CAC for entry ${entryId}:`, err.message);
-      hasCAC = null;
-    }
-  }
-  
+  // Pre-filled identity numbers: the encrypted copies (or plain text on entries saved before S-10).
+  const hasNIN = readIdentityNumber(entry, 'nin');
+  const hasBVN = readIdentityNumber(entry, 'bvn');
+  const hasCAC = readIdentityNumber(entry, 'cac');
+  console.log(`   Identity numbers on entry: NIN ${hasNIN ? 'yes' : 'no'}, BVN ${hasBVN ? 'yes' : 'no'}, CAC ${hasCAC ? 'yes' : 'no'}`);
+
   // Skip if no identity data pre-filled
   if (!hasNIN && !hasBVN && !hasCAC) {
     console.log(`⏭️ SKIPPING entry ${entryId}: No identity data found`);
-    console.log(`   Checked fields: entry.data?.nin, entry.data?.NIN, entry.nin, entry.data?.bvn, entry.data?.BVN, entry.bvn, entry.data?.cac, entry.data?.CAC, entry.cac`);
     return {
       entryId,
       email: entry.email,
@@ -4703,39 +4190,6 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     verificationType = 'NIN';
     identityNumber = hasNIN || hasBVN;
     
-    // 🔍 DIAGNOSTIC: Check data type and convert to string if needed
-    console.log(`   Raw identity data type: ${typeof identityNumber}`);
-    console.log(`   Raw identity data value:`, identityNumber);
-    
-    // Convert to string if it's an object or other type
-    if (typeof identityNumber === 'object' && identityNumber !== null) {
-      // If it's an encrypted object, it should have been decrypted already
-      // If it's still an object, try to extract the value
-      if (identityNumber.value) {
-        identityNumber = String(identityNumber.value);
-      } else if (identityNumber.encrypted) {
-        console.log(`⚠️ WARNING: Identity data is still encrypted object, attempting to decrypt...`);
-        try {
-          identityNumber = decryptData(identityNumber.encrypted, identityNumber.iv);
-        } catch (err) {
-          console.error(`❌ Failed to decrypt identity data:`, err.message);
-          return {
-            entryId,
-            email: entry.email,
-            status: 'skipped',
-            reason: 'decryption_failed'
-          };
-        }
-      } else {
-        // Try to convert object to string
-        identityNumber = String(identityNumber);
-      }
-    } else if (typeof identityNumber !== 'string') {
-      identityNumber = String(identityNumber);
-    }
-    
-    console.log(`   Type: NIN/BVN, Value: ${identityNumber.substring(0, 4)}***`);
-    
     verificationData = {
       firstName: entry.data?.firstName || entry.data?.['First Name'] || entry.data?.['first name'],
       lastName: entry.data?.lastName || entry.data?.['Last Name'] || entry.data?.['last name'],
@@ -4747,36 +4201,6 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     verificationType = 'CAC';
     identityNumber = hasCAC;
     
-    // 🔍 DIAGNOSTIC: Check data type and convert to string if needed
-    console.log(`   Raw CAC data type: ${typeof identityNumber}`);
-    console.log(`   Raw CAC data value:`, identityNumber);
-    
-    // Convert to string if it's an object or other type
-    if (typeof identityNumber === 'object' && identityNumber !== null) {
-      if (identityNumber.value) {
-        identityNumber = String(identityNumber.value);
-      } else if (identityNumber.encrypted) {
-        console.log(`⚠️ WARNING: CAC data is still encrypted object, attempting to decrypt...`);
-        try {
-          identityNumber = decryptData(identityNumber.encrypted, identityNumber.iv);
-        } catch (err) {
-          console.error(`❌ Failed to decrypt CAC data:`, err.message);
-          return {
-            entryId,
-            email: entry.email,
-            status: 'skipped',
-            reason: 'decryption_failed'
-          };
-        }
-      } else {
-        identityNumber = String(identityNumber);
-      }
-    } else if (typeof identityNumber !== 'string') {
-      identityNumber = String(identityNumber);
-    }
-    
-    console.log(`   Type: CAC, Value: ${identityNumber}`);
-    
     verificationData = {
       companyName: entry.data?.companyName || entry.data?.['Company Name'] || entry.data?.['company name'],
       registrationNumber: entry.data?.registrationNumber || entry.data?.['Registration Number'] || entry.data?.['registration number'],
@@ -4787,7 +4211,7 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
   
   // Validate identity number format
   if (verificationType === 'NIN' && !/^\d{11}$/.test(identityNumber)) {
-    console.log(`⏭️ SKIPPING entry ${entryId}: Invalid NIN format (expected 11 digits, got: ${identityNumber})`);
+    console.log(`⏭️ SKIPPING entry ${entryId}: Invalid NIN format (expected 11 digits)`);
     return {
       entryId,
       email: entry.email,
@@ -4920,8 +4344,13 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'datapro',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: dataproResult,
             verificationType: 'NIN',
             success: matchResult.matched,
+            billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
             listId,
             entryId,
             identityNumber,
@@ -4965,6 +4394,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'datapro',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: dataproResult,
             verificationType: 'NIN',
             success: false,
             listId,
@@ -5036,8 +4469,13 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'verifydata',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: verifydataResult,
             verificationType: 'CAC',
             success: matchResult.matched,
+            billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
             listId,
             entryId,
             identityNumber,
@@ -5074,6 +4512,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'verifydata',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: verifydataResult,
             verificationType: 'CAC',
             success: false,
             listId,
@@ -5099,40 +4541,29 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
     
     // Handle verification result
     if (verificationResult.success) {
+      // Audit S-10: stored encrypted or not at all. A failure here throws to the catch below,
+      // which marks the entry failed instead of saving the number in plain text.
+      const encryptedNumber = encryptData(identityNumber);
       const updateData = {
         status: 'verified',
         verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         verificationDetails: {
           validationSuccess: true,
-          matchDetails: verificationResult.matchDetails || null,
+          matchDetails: identityRedaction.matchOutcomeOnly(verificationResult.matchDetails),
           verifiedVia: 'bulk_verify'
         }
       };
-      
+
       if (verificationType === 'NIN') {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.nin = encrypted;
-          console.log(`🔒 Encrypted NIN before storage for entry ${entryId}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt NIN for entry ${entryId}:`, err.message);
-          updateData.nin = identityNumber;
-        }
+        updateData.nin = encryptedNumber;
       } else {
-        try {
-          const encrypted = encryptData(identityNumber);
-          updateData.cac = encrypted;
-          console.log(`🔒 Encrypted CAC before storage for entry ${entryId}`);
-        } catch (err) {
-          console.error(`❌ Failed to encrypt CAC for entry ${entryId}:`, err.message);
-          updateData.cac = identityNumber;
-        }
+        updateData.cac = encryptedNumber;
         if (verificationData.companyName) {
           updateData.cacCompanyName = verificationData.companyName;
         }
       }
-      
+
       await entryRef.update(updateData);
       clearSensitiveData(identityNumber);
       
@@ -5158,6 +4589,34 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         email: entry.email,
         status: 'verified',
         verificationType
+      };
+    } else if (attemptRules.isServiceFailure(verificationResult)) {
+      // The provider or our account failed (wrong key, no credit, outage), not the customer's
+      // details. Leave the entry as it was so it is checked again once that is fixed, and tell
+      // staff the real reason instead of marking a whole list "failed".
+      const staffReason = verificationResult.technicalMessage || verificationResult.message || 'Verification service unavailable';
+      await entryRef.update({
+        lastAttemptError: staffReason,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      await createIdentityActivityLog({
+        listId,
+        entryId,
+        action: 'verification_service_error',
+        actorType: 'admin',
+        actorId: userId,
+        details: { verificationType, errorCode: verificationResult.errorCode || null, method: 'bulk_verify' },
+        ipAddress: ipData?.masked,
+        userAgent
+      });
+      return {
+        entryId,
+        email: entry.email,
+        status: 'failed',
+        verificationType,
+        reason: staffReason,
+        errorCode: verificationResult.errorCode || null,
+        serviceError: true
       };
     } else {
       await entryRef.update({
@@ -5304,54 +4763,27 @@ app.post('/api/identity/lists/:listId/analyze-bulk-verify', requireAuth, require
       let verificationType = null;
       let identityValue = null;
       
-      // Priority 1: NIN
-      // Check encrypted field first, then data object with various column name variations
-      if (entry.nin) {
-        verificationType = 'NIN';
-        identityValue = entry.nin;
-      } else if (entry.data?.nin || entry.data?.NIN || entry.data?.Nin || entry.data?.['NIN']) {
-        verificationType = 'NIN';
-        identityValue = entry.data.nin || entry.data.NIN || entry.data.Nin || entry.data['NIN'];
+      // Priority 1: NIN, then CAC (BVN is not verified on its own for now). An entry whose
+      // number cannot be decrypted is counted as having an invalid format.
+      try {
+        const nin = readIdentityNumberOrThrow(entry, 'nin');
+        const cac = nin ? null : readIdentityNumberOrThrow(entry, 'cac');
+        if (nin) {
+          verificationType = 'NIN';
+          identityValue = nin;
+        } else if (cac) {
+          verificationType = 'CAC';
+          identityValue = cac;
+        }
+      } catch (decryptError) {
+        console.error(`Failed to decrypt identity number for entry ${entryId}:`, decryptError.message);
+        skipReasons.invalid_format++;
+        continue;
       }
-      // Priority 2: BVN (COMMENTED OUT - may be enabled later)
-      // else if (entry.bvn) {
-      //   verificationType = 'BVN';
-      //   identityValue = entry.bvn;
-      // } else if (entry.data?.bvn || entry.data?.BVN || entry.data?.Bvn || entry.data?.['BVN']) {
-      //   verificationType = 'BVN';
-      //   identityValue = entry.data.bvn || entry.data.BVN || entry.data.Bvn || entry.data['BVN'];
-      // }
-      // Priority 3: CAC
-      else if (entry.cac) {
-        verificationType = 'CAC';
-        identityValue = entry.cac;
-      } else if (entry.data?.cac || entry.data?.CAC || entry.data?.Cac || entry.data?.['CAC'] || 
-                 entry.data?.['CAC Number'] || entry.data?.['cac number'] || entry.data?.['Cac Number']) {
-        verificationType = 'CAC';
-        identityValue = entry.data.cac || entry.data.CAC || entry.data.Cac || entry.data['CAC'] || 
-                        entry.data['CAC Number'] || entry.data['cac number'] || entry.data['Cac Number'];
-      }
-      
+
       // Skip if no identity data
       if (!verificationType || !identityValue) {
         skipReasons.no_identity_data++;
-        continue;
-      }
-      
-      // Convert to string if needed and decrypt if encrypted
-      if (typeof identityValue === 'number') {
-        identityValue = String(identityValue);
-      } else if (typeof identityValue === 'object' && identityValue.encrypted) {
-        // Decrypt encrypted identity data
-        try {
-          identityValue = decryptData(identityValue.encrypted, identityValue.iv);
-        } catch (decryptError) {
-          console.error(`Failed to decrypt ${verificationType} for entry ${entryId}:`, decryptError.message);
-          skipReasons.invalid_format++;
-          continue;
-        }
-      } else if (typeof identityValue !== 'string') {
-        skipReasons.invalid_format++;
         continue;
       }
       
@@ -5437,7 +4869,6 @@ app.post('/api/identity/lists/:listId/analyze-bulk-verify', requireAuth, require
     console.error('❌ Error analyzing bulk verification:', error);
     res.status(500).json({
       error: 'Analysis failed',
-      message: error.message
     });
   }
 });
@@ -5596,7 +5027,6 @@ app.post('/api/identity/lists/:listId/bulk-verify', requireAuth, requireBrokerOr
     console.error('❌ Error starting bulk verification:', error);
     res.status(500).json({
       error: 'Bulk verification failed to start',
-      message: error.message
     });
   }
 });
@@ -5624,7 +5054,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     const { jobId } = req.params;
     const { includeDetails = 'false' } = req.query;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5634,7 +5064,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     }
     
     // Check if user has permission to view this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to view this job'
@@ -5662,6 +5092,7 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
       startedAt: job.startedAt,
       completedAt: job.completedAt || null,
       pausedAt: job.pausedAt || null,
+      interrupted: job.interrupted === true,
       error: job.error || null,
       costSavings: job.costSavings || {
         duplicatesSkipped: 0,
@@ -5686,7 +5117,6 @@ app.get('/api/identity/bulk-verify/:jobId/status', requireAuth, async (req, res)
     console.error('❌ Error getting job status:', error);
     res.status(500).json({
       error: 'Failed to get job status',
-      message: error.message
     });
   }
 });
@@ -5705,7 +5135,7 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
   try {
     const { jobId } = req.params;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5715,7 +5145,7 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
     }
     
     // Check if user has permission to pause this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to pause this job'
@@ -5730,9 +5160,8 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
       });
     }
     
-    // Set pause flag
-    job.paused = true;
-    bulkVerificationJobs.set(jobId, job);
+    // Set pause flag (read by the runner, on whichever instance it runs)
+    await bulkVerificationJobs.requestPause(jobId);
     
     console.log(`⏸️ Job ${jobId} pause requested by ${req.user.email}`);
     
@@ -5769,7 +5198,6 @@ app.post('/api/identity/bulk-verify/:jobId/pause', requireAuth, async (req, res)
     console.error('❌ Error pausing job:', error);
     res.status(500).json({
       error: 'Failed to pause job',
-      message: error.message
     });
   }
 });
@@ -5788,7 +5216,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
   try {
     const { jobId } = req.params;
     
-    const job = bulkVerificationJobs.get(jobId);
+    const job = await bulkVerificationJobs.load(jobId);
     
     if (!job) {
       return res.status(404).json({
@@ -5798,7 +5226,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
     }
     
     // Check if user has permission to resume this job
-    if (job.userId !== req.user.uid && !['admin', 'super_admin', 'compliance'].includes(normalizeRole(req.user.role))) {
+    if (job.userId !== req.user.uid && !['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role))) {
       return res.status(403).json({
         error: 'Forbidden',
         message: 'You do not have permission to resume this job'
@@ -5826,11 +5254,14 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
       data: doc.data()
     }));
     
-    // Reset pause flag and update status
+    // Reset pause flag and update status; this server now runs the job (it may have been started
+    // on another instance, or before a restart)
     job.paused = false;
     job.status = 'running';
     job.resumedAt = new Date();
-    bulkVerificationJobs.set(jobId, job);
+    delete job.interrupted;
+    job.details = job.details || [];
+    await bulkVerificationJobs.adopt(jobId, job);
     
     // Log bulk operation resume
     try {
@@ -5871,9 +5302,9 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
         
         // Process remaining entries in batches
         for (let i = 0; i < entries.length; i += job.batchSize) {
-          // Check if job is paused again
+          // Check if job is paused again (the request may have reached another instance)
           let currentJob = bulkVerificationJobs.get(jobId);
-          if (currentJob && currentJob.paused) {
+          if (currentJob && (currentJob.paused || await bulkVerificationJobs.pauseRequested(jobId))) {
             console.log(`⏸️ Job ${jobId} paused again at entry ${i}/${entries.length}`);
             currentJob.status = 'paused';
             currentJob.pausedAt = new Date();
@@ -5917,7 +5348,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
                 // Track cost savings for duplicates
                 if (reason === 'already_verified') {
                   currentJob.costSavings.duplicatesSkipped++;
-                  const costPerVerification = parseInt(process.env.NIN_VERIFICATION_COST || '100', 10);
+                  const costPerVerification = identityTariff(result.verificationType);
                   currentJob.costSavings.estimatedSaved += costPerVerification;
                 }
               }
@@ -5934,29 +5365,8 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
           }
         }
         
-        // Update list statistics
-        const listRef = db.collection('identity-lists').doc(job.listId);
-        const updatedEntriesSnapshot = await db.collection('identity-entries')
-          .where('listId', '==', job.listId)
-          .get();
-        
-        let verifiedCount = 0;
-        let pendingCount = 0;
-        let failedCount = 0;
-        
-        updatedEntriesSnapshot.forEach(doc => {
-          const status = doc.data().status;
-          if (status === 'verified') verifiedCount++;
-          else if (status === 'verification_failed' || status === 'failed') failedCount++;
-          else pendingCount++;
-        });
-        
-        await listRef.update({
-          verifiedCount,
-          pendingCount,
-          failedCount,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        // Recount the list's counters from its entries
+        await refreshListCountsQuietly(db, job.listId, () => admin.firestore.FieldValue.serverTimestamp());
         
         // Mark job as complete
         const finalJob = bulkVerificationJobs.get(jobId);
@@ -5990,7 +5400,6 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
     console.error('❌ Error resuming job:', error);
     res.status(500).json({
       error: 'Failed to resume job',
-      message: error.message
     });
   }
 });
@@ -6017,22 +5426,20 @@ app.get('/api/identity/queue/status/:queueId', requireAuth, async (req, res) => 
   try {
     const { queueId } = req.params;
     
-    const status = getQueueStatus(queueId);
-    
-    if (!status) {
-      return res.status(404).json({
-        error: 'Queue item not found',
-        message: `No queue item found with ID: ${queueId}`
-      });
+    const found = getQueueStatus(queueId);
+    // Only the person who queued it, or staff who may see every job, can read it (audit S-26).
+    const mayRead = found && (found.userId === req.user.uid
+      || ['admin', 'super admin', 'compliance'].includes(normalizeRole(req.user.role)));
+    if (!mayRead) {
+      return res.status(404).json({ error: 'Queue item not found' });
     }
-    
+    const { userId, ...status } = found;
     res.status(200).json(status);
     
   } catch (error) {
     console.error('❌ Error getting queue status:', error);
     res.status(500).json({
       error: 'Failed to get queue status',
-      message: error.message
     });
   }
 });
@@ -6057,7 +5464,6 @@ app.get('/api/identity/queue/user', requireAuth, async (req, res) => {
     console.error('❌ Error getting user queue items:', error);
     res.status(500).json({
       error: 'Failed to get queue items',
-      message: error.message
     });
   }
 });
@@ -6084,7 +5490,6 @@ app.get('/api/identity/queue/stats', requireAuth, requireAdmin, async (req, res)
     console.error('❌ Error getting queue stats:', error);
     res.status(500).json({
       error: 'Failed to get queue stats',
-      message: error.message
     });
   }
 });

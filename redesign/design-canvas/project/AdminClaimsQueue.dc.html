@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claims queue</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1050px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav on" href="AdminClaimsQueue.dc.html" aria-current="page">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav" href="CmsList.dc.html">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Claims queue</h1><p class="muted">Board by stage. Drag a card or use the menu; both are logged.</p></div><div class="row" style="gap: 8px"><div class="seg"><label>Table</label><label class="on">Board</label></div><select class="select" aria-label="Team" style="width: 180px"><option>Motor &amp; Smart team</option></select></div></div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: start">
+        <div class="col" style="gap: 10px; background: #f3eeec; border-radius: 16px; padding: 12px"><div class="row between"><b class="small">New</b><span class="badge b-neutral">8</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">STP-000340</span><span class="badge b-info">Unassigned</span></div><b class="small">Funke Adeyemi</b><span class="xs muted">Smart Traveller · 1 d</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">MOT-004830</span><span class="badge b-info">Unassigned</span></div><b class="small">Yusuf Bello</b><span class="xs muted">Motor · 0 d</span></div></div>
+        <div class="col" style="gap: 10px; background: #f3eeec; border-radius: 16px; padding: 12px"><div class="row between"><b class="small">In review</b><span class="badge b-neutral">11</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">MOT-004798</span><span class="badge b-bad">Past target</span></div><b class="small">Ibrahim Musa</b><span class="xs muted">Motor · 7 d</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">FIR-000218</span><span class="avatar" style="width: 24px; height: 24px; font-size: 10px">TO</span></div><b class="small">Bello Trading Ltd</b><span class="xs muted">Fire · 5 d</span></div></div>
+        <div class="col" style="gap: 10px; background: #f3eeec; border-radius: 16px; padding: 12px"><div class="row between"><b class="small">Waiting on customer</b><span class="badge b-neutral">5</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">MOT-004812</span><span class="badge b-warn">Replied</span></div><b class="small">Adaeze Okafor</b><span class="xs muted">Motor · 2 d</span></div></div>
+        <div class="col" style="gap: 10px; background: #f3eeec; border-radius: 16px; padding: 12px"><div class="row between"><b class="small">Inspection</b><span class="badge b-neutral">3</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">SGP-000102</span><span class="badge b-warn">Due today</span></div><b class="small">Emeka Obi</b><span class="xs muted">Smart Gadget · 4 d</span></div></div>
+        <div class="col" style="gap: 10px; background: #f3eeec; border-radius: 16px; padding: 12px"><div class="row between"><b class="small">Decided this week</b><span class="badge b-neutral">14</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">BUR-000077</span><span class="badge b-ok">Approved</span></div><b class="small">Kemi Bankole</b><span class="xs muted">Burglary · —</span></div>
+          <div class="card card-pad-sm col" style="gap: 6px"><div class="row between"><span class="mono xs muted">GIT-000045</span><span class="badge b-bad">Declined</span></div><b class="small">Hassan Logistics</b><span class="xs muted">Goods in Transit · —</span></div></div>
+      </div>
+      <div class="note"><b>Statuses are one shared list</b> (New → In review → Waiting on customer → Inspection → Decided, plus Referred and Withdrawn). Today each form stores its own free-text status, so "approved", "Approved" and "APPROVED" are counted as three things in analytics.</div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

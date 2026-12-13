@@ -42,12 +42,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
   // Register the field with react-hook-form on mount
   React.useEffect(() => {
     register(name);
-    console.log(`[DatePicker] Registered field: ${name}`);
   }, [name, register]);
   
   // Debug: Log when value changes
   React.useEffect(() => {
-    console.log(`[DatePicker] Value changed for ${name}:`, value, typeof value);
   }, [value, name]);
   
   // Format date for display (DD/MM/YYYY)
@@ -92,12 +90,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
     const input = e.target.value;
     setInputValue(input);
     
-    console.log('[DatePicker] Input changed:', { fieldName: name, input });
     
     // Try to parse the date
     const parsed = parseTypedDate(input);
     if (parsed) {
-      console.log('[DatePicker] Parsed date:', { fieldName: name, parsed, formatted: formatDisplayDate(parsed) });
       setValue(name, parsed);
       if (error) clearErrors(name);
     }
@@ -128,11 +124,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
         }
       } as React.FocusEvent<HTMLInputElement>;
       
-      console.log('[DatePicker] Calling onBlur with synthetic event:', {
-        fieldName: name,
-        value: value,
-        formattedValue: formatDisplayDate(value)
-      });
       
       onBlur(syntheticEvent);
     }
@@ -140,7 +131,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
 
   const handleCalendarSelect = (date: Date | undefined) => {
     if (date) {
-      console.log('[DatePicker] Calendar date selected:', { fieldName: name, date, formatted: formatDisplayDate(date) });
       setValue(name, date);
       setInputValue(formatDisplayDate(date));
       if (error) clearErrors(name);
@@ -157,21 +147,27 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
 
   const displayValue = inputValue || formatDisplayDate(value);
 
+  const errorId = error ? `${name}-error` : undefined;
+
   return (
     <div className="space-y-2">
-      <Label htmlFor={name}>
+      <Label htmlFor={name} className="text-[#1f1a1a]">
         {label}
-        {required && <span className="text-destructive ml-1">*</span>}
+        {required && <span className="required-asterisk" aria-hidden>*</span>}
+        {required && <span className="sr-only"> (required)</span>}
       </Label>
       <div className="flex gap-2">
         <Input
           id={name}
           name={name}
           type="text"
+          autoComplete="off"
           placeholder="DD/MM/YYYY"
           value={displayValue}
           onChange={handleInputChange}
           onBlur={handleInputBlur}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           className={cn("flex-1", error && "border-destructive", className)}
           maxLength={10}
         />
@@ -181,12 +177,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
               type="button"
               variant="outline"
               size="icon"
-              className={cn(error && "border-destructive")}
+              aria-label={`Choose ${label} from a calendar`}
+              className={cn("h-11 w-11 shrink-0 rounded-lg text-[#5b5150]", error && "border-destructive")}
             >
-              <CalendarIcon className="h-4 w-4" />
+              <CalendarIcon aria-hidden />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
+          <PopoverContent className="w-auto rounded-xl p-0" align="end">
             <Calendar
               mode="single"
               selected={value ? (typeof value === 'string' ? new Date(value) : value) : undefined}
@@ -198,7 +195,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
         </Popover>
       </div>
       {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
+        <p id={errorId} className="text-sm font-medium text-destructive">{error.message?.toString()}</p>
       )}
     </div>
   );

@@ -1,0 +1,422 @@
+{
+  "id": "all-risk-claim",
+  "title": "All Risk Insurance Claim Form",
+  "category": "claims",
+  "audience": "any",
+  "route": "/claims/all-risk",
+  "collection": "all-risk-claims",
+  "storageFolder": "all-risk-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured",
+      "title": "Policy & Insured Details",
+      "description": "Sub-headings inside this step: 'Policy Information' (policyNumber, periodOfCoverFrom, periodOfCoverTo) and 'Insured Information' (nameOfInsured, address, phone, email).",
+      "fields": [
+        {
+          "key": "policyNumber",
+          "label": "Policy Number",
+          "type": "policyNumber",
+          "required": true,
+          "validation": { "message": "Policy number is required" },
+          "helpText": "Enter your all risk insurance policy number",
+          "defaultValue": "",
+          "verification": null,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:426"
+        },
+        {
+          "key": "periodOfCoverFrom",
+          "label": "Period of Cover From",
+          "type": "date",
+          "required": true,
+          "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future (createFromDateValidation)" },
+          "placeholder": "DD/MM/YYYY",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:435"
+        },
+        {
+          "key": "periodOfCoverTo",
+          "label": "Period of Cover To",
+          "type": "date",
+          "required": true,
+          "validation": { "message": "End date is required / Enter a valid end date (createToDateValidation; past dates allowed, no check that To >= From)" },
+          "placeholder": "DD/MM/YYYY",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:440"
+        },
+        {
+          "key": "nameOfInsured",
+          "label": "Name of Insured",
+          "type": "text",
+          "required": true,
+          "validation": { "message": "Name of insured is required" },
+          "helpText": "Enter the full name of the insured person",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:454"
+        },
+        {
+          "key": "address",
+          "label": "Address",
+          "type": "textarea",
+          "required": true,
+          "validation": { "message": "Address is required" },
+          "helpText": "Enter your full residential address. Character counter shows '/2500' but the limit is not enforced.",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:465"
+        },
+        {
+          "key": "phone",
+          "label": "Phone Number",
+          "type": "phone",
+          "required": true,
+          "validation": { "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$ and >=10 digits (validatePhone); keypress filter allows only [0-9+\\-()\\s]", "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)" },
+          "helpText": "Enter your contact phone number",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:477"
+        },
+        {
+          "key": "email",
+          "label": "Email Address",
+          "type": "email",
+          "required": true,
+          "validation": { "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", "message": "Email is required / Please enter a valid email address" },
+          "helpText": "Enter your email address for correspondence",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:500"
+        }
+      ]
+    },
+    {
+      "id": "loss-property",
+      "title": "Loss Details & Property",
+      "description": "Sub-headings: 'Details of Loss' and 'Property Items'.",
+      "fields": [
+        {
+          "key": "typeOfClaim",
+          "label": "Type of Claim",
+          "type": "text",
+          "required": true,
+          "validation": { "message": "Type of claim is required" },
+          "helpText": "Specify the type of claim (theft, damage, etc.)",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:528"
+        },
+        {
+          "key": "locationOfClaim",
+          "label": "Location of Claim",
+          "type": "text",
+          "required": true,
+          "validation": { "message": "Location of claim is required" },
+          "helpText": "Enter where the incident occurred",
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:539"
+        },
+        {
+          "key": "dateOfOccurrence",
+          "label": "Date of Occurrence",
+          "type": "date",
+          "required": true,
+          "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" },
+          "placeholder": "DD/MM/YYYY",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:549"
+        },
+        {
+          "key": "timeOfOccurrence",
+          "label": "Time",
+          "type": "time",
+          "required": true,
+          "validation": { "message": "Time of occurrence is required" },
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:554"
+        },
+        {
+          "key": "propertyDescription",
+          "label": "Describe property involved (model, make, year etc)",
+          "type": "textarea",
+          "required": true,
+          "validation": { "message": "Property description is required" },
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:557"
+        },
+        {
+          "key": "circumstancesOfLoss",
+          "label": "Circumstances of loss/damage",
+          "type": "textarea",
+          "required": true,
+          "validation": { "message": "Circumstances of loss is required" },
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:558"
+        },
+        {
+          "key": "estimateOfLoss",
+          "label": "Estimate of loss/repairs",
+          "type": "currency",
+          "required": true,
+          "validation": { "message": "Estimate of loss is required (yup.number; empty input fails as NaN type error; default 0 passes)" },
+          "defaultValue": 0,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:559"
+        },
+        {
+          "key": "propertyItems",
+          "label": "Property Items",
+          "type": "repeater",
+          "required": false,
+          "minItems": 0,
+          "helpText": "Button 'Add Item'; each row titled 'Item N' with a delete (trash) button. Empty state: 'No property items added yet. Click \"Add Item\" to add property details.'",
+          "defaultValue": [],
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:563",
+          "children": [
+            { "key": "description", "label": "Description of the property for which this claim is made", "type": "textarea", "required": true, "validation": { "message": "Description is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/AllRiskClaim.tsx:598" },
+            { "key": "dateOfPurchase", "label": "Date of purchase or manufacture", "type": "date", "required": true, "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "defaultValue": "new Date() (today) when row added", "sourceRef": "src/pages/claims/AllRiskClaim.tsx:601" },
+            { "key": "costPrice", "label": "Cost Price", "type": "currency", "required": true, "validation": { "message": "Cost price is required" }, "defaultValue": 0, "sourceRef": "src/pages/claims/AllRiskClaim.tsx:606" },
+            { "key": "deductionForAge", "label": "Deduction for age/use/wear", "type": "currency", "required": true, "validation": { "message": "Deduction for age is required" }, "defaultValue": 0, "sourceRef": "src/pages/claims/AllRiskClaim.tsx:610" },
+            { "key": "amountClaimed", "label": "Amount claimed", "type": "currency", "required": true, "validation": { "message": "Amount claimed is required" }, "defaultValue": 0, "sourceRef": "src/pages/claims/AllRiskClaim.tsx:611" },
+            { "key": "remarks", "label": "Remarks", "type": "textarea", "required": true, "validation": { "message": "Remarks is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/AllRiskClaim.tsx:614" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ownership",
+      "title": "Ownership & Recovery Questions",
+      "fields": [
+        {
+          "key": "soleOwner",
+          "label": "Are you the sole owner of the property destroyed, stolen or damaged?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if sole owner" },
+          "defaultValue": false,
+          "helpText": "Rendered as two checkboxes (Yes/No) storing boolean.",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:635"
+        },
+        {
+          "key": "ownershipExplanation",
+          "label": "If no, explain",
+          "type": "textarea",
+          "required": false,
+          "showWhen": { "field": "soleOwner", "op": "eq", "value": false },
+          "requiredWhen": { "field": "soleOwner", "op": "eq", "value": false },
+          "validation": { "message": "Explanation required when not sole owner" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:637"
+        },
+        {
+          "key": "hasHirePurchase",
+          "label": "Any hire purchase agreement?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if hire purchase agreement exists" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:641"
+        },
+        {
+          "key": "hirePurchaseCompany",
+          "label": "Hire company name",
+          "type": "text",
+          "required": false,
+          "showWhen": { "field": "hasHirePurchase", "op": "eq", "value": true },
+          "requiredWhen": { "field": "hasHirePurchase", "op": "eq", "value": true },
+          "validation": { "message": "Hire purchase company required" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:645"
+        },
+        {
+          "key": "hirePurchaseAddress",
+          "label": "Hire company address",
+          "type": "textarea",
+          "required": false,
+          "showWhen": { "field": "hasHirePurchase", "op": "eq", "value": true },
+          "requiredWhen": { "field": "hasHirePurchase", "op": "eq", "value": true },
+          "validation": { "message": "Hire purchase address required" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:646"
+        },
+        {
+          "key": "recoveryStepsTaken",
+          "label": "Steps taken to recover lost property",
+          "type": "textarea",
+          "required": true,
+          "validation": { "message": "Recovery steps taken is required" },
+          "defaultValue": "",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:650"
+        },
+        {
+          "key": "hasOtherInsurance",
+          "label": "Any other insurance on this property?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if other insurance exists" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:652"
+        },
+        {
+          "key": "otherInsuranceDetails",
+          "label": "If yes, details",
+          "type": "textarea",
+          "required": false,
+          "showWhen": { "field": "hasOtherInsurance", "op": "eq", "value": true },
+          "requiredWhen": { "field": "hasOtherInsurance", "op": "eq", "value": true },
+          "validation": { "message": "Other insurance details required" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:654"
+        },
+        {
+          "key": "totalPropertyValue",
+          "label": "Total value of insured property at time of loss",
+          "type": "currency",
+          "required": true,
+          "validation": { "message": "Total property value is required (yup.number; default 0 passes)" },
+          "defaultValue": 0,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:658"
+        },
+        {
+          "key": "hasOtherInsuranceAtTime",
+          "label": "At the time of the incident, was there any other insurance cover in place?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if other insurance at time of incident" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:660"
+        },
+        {
+          "key": "hasPriorClaims",
+          "label": "Have you previously made a Claim with any Insurer in respect of risks covered by this policy?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if prior claims exist" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:662"
+        },
+        {
+          "key": "priorClaimsDetails",
+          "label": "If yes, insurer/policy details",
+          "type": "textarea",
+          "required": false,
+          "showWhen": { "field": "hasPriorClaims", "op": "eq", "value": true },
+          "requiredWhen": { "field": "hasPriorClaims", "op": "eq", "value": true },
+          "validation": { "message": "Prior claims details required" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:664"
+        },
+        {
+          "key": "hasPreviousBurglaryLoss",
+          "label": "Have you previously suffered a loss by Burglary, Theft or Housebreaking?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if previous burglary loss occurred" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:668"
+        },
+        {
+          "key": "policeInformed",
+          "label": "Informed police?",
+          "type": "yesno",
+          "required": true,
+          "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ],
+          "validation": { "message": "Please specify if police informed" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:670"
+        },
+        {
+          "key": "policeStationDetails",
+          "label": "If yes, police station details",
+          "type": "textarea",
+          "required": false,
+          "showWhen": { "field": "policeInformed", "op": "eq", "value": true },
+          "requiredWhen": { "field": "policeInformed", "op": "eq", "value": true },
+          "validation": { "message": "Police station details required" },
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:672"
+        }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Declaration & Signature",
+      "description": "Shows 'Data Privacy' (3 paragraphs i-iii) and 'Declaration' (3 numbered paragraphs) text blocks before the checkbox and signature.",
+      "fields": [
+        {
+          "key": "agreeToDataPrivacy",
+          "label": "I agree to the data privacy terms",
+          "type": "checkbox",
+          "required": true,
+          "validation": { "message": "You must agree to data privacy" },
+          "defaultValue": false,
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:702"
+        },
+        {
+          "key": "signature",
+          "label": "Signature of policyholder (digital signature)",
+          "type": "signature",
+          "required": true,
+          "placeholder": "Type your full name as signature",
+          "validation": { "message": "Signature is required" },
+          "defaultValue": "",
+          "helpText": "Typed-name text input, not a drawn signature.",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:724"
+        },
+        {
+          "key": "signatureDate",
+          "label": "Date",
+          "type": "static",
+          "required": false,
+          "helpText": "Disabled input showing today's date (YYYY-MM-DD). Not registered with the form, so NOT saved.",
+          "sourceRef": "src/pages/claims/AllRiskClaim.tsx:726"
+        }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": ["I agree to the data privacy terms"]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Flow: final step 'Submit' runs full yup validation -> opens review dialog 'Review Your All Risk Claim Submission' (shows Policy Number, Name, Email, Type of Claim, 'For claims status enquiries, call 01 448 9570', and CompleteFormReview of all values) -> 'Submit Claim' calls useAuthRequiredSubmit.handleSubmitWithAuth(finalData, 'All Risk Claim') -> POST /api/submit-form. Not signed in: GuestIdentityDialog asks for name+email (backend provisions account, sends set-password email) or user signs in; 409 ACCOUNT_EXISTS forces sign-in. Backend resolves collection via claim config (formType 'All Risk Claim' -> 'all-risk-claims', ticket prefix ARL, unit GEN_ACCIDENT_UNIT), adds ticketId, formType, timestamp, createdAt (en-GB string), submittedAt, submittedBy, userUid, submittedByUid, status:'pending' (overwrites client 'processing'), claim lifecycle block, idempotencyKeyHash. Emails: customer confirmation with ticket ID; staff notification to unit mailbox + claim staff (fallback role 'claims'). No PDF generated at submit; admins can download a client-side PDF from FormViewer (DynamicPDFGenerator using formMappings 'all-risk-claims'). Draft autosaved via useFormDraft('allRiskClaim'); cleared on success. Success modal title 'All Risk Claim Submitted!'. Admin: /admin/all-risk-claims (AdminUnifiedTable collection 'all-risk-claims'), legacy /admin/claims/all-risk (AdminClaimsTable formType='all-risk'), detail /admin/form/all-risk-claims/:id (FormViewer)."
+  },
+  "sourceFiles": [
+    "src/pages/claims/AllRiskClaim.tsx",
+    "src/App.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/DatePicker.tsx",
+    "src/components/common/MultiStepForm.tsx",
+    "src/hooks/useAuthRequiredSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "src/services/fileService.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/pages/admin/AdminAllRiskClaimsTable.tsx",
+    "src/pages/admin/AdminUnifiedTable.tsx",
+    "src/pages/admin/AdminClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts"
+  ],
+  "discrepancies": [
+    "Yes/No booleans (soleOwner, hasHirePurchase, hasOtherInsurance, hasOtherInsuranceAtTime, hasPriorClaims, hasPreviousBurglaryLoss, policeInformed) default to false, so yup .required() is always satisfied: the asterisk implies the user must answer but submission is never blocked if they don't touch them; 'No' is pre-selected.",
+    "Because soleOwner defaults to false, 'If no, explain' (ownershipExplanation) is visible AND required from the start; a user who never answers the sole-owner question is blocked until they either tick Yes or write an explanation.",
+    "FormBooleanSelect quirk: unticking 'Yes' sets false, unticking 'No' sets TRUE (setValue(name, !checked)).",
+    "estimateOfLoss, totalPropertyValue and propertyItems[].costPrice/deductionForAge/amountClaimed default to 0, which satisfies yup.number().required(); asterisk shown but 0 is accepted. No min (negative numbers accepted).",
+    "Values are submitted from watch() (raw), not the yup-cast data: number inputs are saved as strings when edited (e.g. '50000'), or number 0 when untouched; dates are Date objects serialised to ISO strings.",
+    "Page subtitle says 'Submit your all risk insurance claim with all required details and supporting documents.' but the form has NO file upload; the uploadedFiles state and upload loop (Storage path 'all-risk-claims/<timestamp>-<name>') are dead code.",
+    "signatureDate is declared in the TS interface and a disabled 'Date' input shows today's date, but it is not registered/saved.",
+    "Textarea '0/2500' counters are display-only; no max length is enforced client-side or server-side.",
+    "periodOfCoverTo has no check that it is on/after periodOfCoverFrom.",
+    "No min/max on propertyItems repeater: zero items is accepted even though the step is titled 'Loss Details & Property'.",
+    "Client sends status 'processing'; backend overwrites with 'pending'. Client formType 'All Risk Claim' also overwritten by same value.",
+    "FormViewer (admin detail) compares conditional values strictly to strings ('true'/'false') from formMappings but the stored values are booleans, so ownershipExplanation, hirePurchaseCompany, hirePurchaseAddress, otherInsuranceDetails, priorClaimsDetails and policeStationDetails are NEVER shown in FormViewer. (The PDF generator handles booleans and does show them; the admin table shows them as columns.)",
+    "FormViewer treats 'email' as a flat director field: because the submission has an 'email' key, it synthesises a 'directors' array, deletes 'email' from the displayed data and then hides the mapped 'email' field. The insured's email is therefore NOT visible in the admin FormViewer (it is visible in the admin table and the PDF).",
+    "Admin labels differ from form labels (e.g. form 'Time' vs admin 'Time of Occurrence'; form 'Any hire purchase agreement?' vs admin 'Has Hire Purchase'; 'Informed police?' vs 'Police Informed'; 'Email Address' vs 'Email').",
+    "formMappings types hirePurchaseAddress and policeStationDetails as 'text' while the form uses textareas (display only).",
+    "PDF declaration text says 'non-fulfillment of requirement.' while the form says 'non-fulfillment of requirements.'",
+    "Admin table excludes agreeToDataPrivacy and signature columns; PDF moves signature/agreeToDataPrivacy to the footer and skips the 'Declaration & Signature' section.",
+    "Typo/grammar in labels kept verbatim: 'Describe property involved (model, make, year etc)'.",
+    "Server-side (apps/backend/src/middleware/validation.cjs validateFormSubmission) only checks generic formData keys: formData.email isEmail (if present), formData.phone /^[\\d\\s\\+\\-\\(\\)]+$/ (if present), formData.name 2-100 chars, formData.companyName <=200. No per-field required checks server-side; all 'required' enforcement is client-side yup only.",
+    "Legacy admin route /admin/claims/all-risk (AdminClaimsTable) ignores its formType prop, loads 14 hard-coded collections and calls createdAt?.toDate() although backend stores createdAt as an en-GB date string; UNSURE whether this table renders at all for new submissions."
+  ]
+}

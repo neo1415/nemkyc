@@ -1,0 +1,674 @@
+{
+  "formId": "agents-cdd",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "agents-cdd",
+    "title": "Agents CDD",
+    "category": "cdd",
+    "audience": "agent",
+    "route": "/cdd/agents",
+    "collection": "agentsCDD",
+    "storageFolder": "agents-cdd",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "personal",
+        "title": "Personal Information",
+        "description": "Step 1 of 4. No page heading; only step titles.",
+        "fields": [
+          {
+            "key": "firstName",
+            "label": "First Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "First name is required"
+            },
+            "verification": "nin",
+            "autofillFrom": "nin.firstName",
+            "helpText": "Compared with NIN registry at final submit.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:457-461"
+          },
+          {
+            "key": "middleName",
+            "label": "Middle Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "autofillFrom": "nin.middleName",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:462-465"
+          },
+          {
+            "key": "lastName",
+            "label": "Last Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Last name is required"
+            },
+            "verification": "nin",
+            "autofillFrom": "nin.lastName",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:466-470"
+          },
+          {
+            "key": "residentialAddress",
+            "label": "Residential Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Residential address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:473-477"
+          },
+          {
+            "key": "gender",
+            "label": "Gender",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select Gender",
+            "options": [
+              {
+                "value": "male",
+                "label": "Male"
+              },
+              {
+                "value": "female",
+                "label": "Female"
+              }
+            ],
+            "validation": {
+              "message": "Gender is required"
+            },
+            "verification": "nin",
+            "autofillFrom": "nin.gender",
+            "helpText": "Gender difference at submit = warning only.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:480-488"
+          },
+          {
+            "key": "position",
+            "label": "Position/Role",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Position/Role is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:489-493"
+          },
+          {
+            "key": "dateOfBirth",
+            "label": "Date of Birth",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "message": "Date of birth is required / Must be at least 18 years old / Please select a valid date"
+            },
+            "verification": "nin",
+            "helpText": "Compared with NIN registry birth date at submit (ISO -> calendar day).",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:497"
+          },
+          {
+            "key": "placeOfBirth",
+            "label": "Place of Birth",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Place of birth is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:498-502"
+          },
+          {
+            "key": "sourceOfIncome",
+            "label": "Other Source of Income",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select Other Source of Income",
+            "options": [
+              {
+                "value": "salary",
+                "label": "Salary Or Business Income"
+              },
+              {
+                "value": "investments",
+                "label": "Investments Or Dividends"
+              },
+              {
+                "value": "other",
+                "label": "Other(please specify)"
+              }
+            ],
+            "otherSpecifyField": "sourceOfIncomeOther",
+            "validation": {
+              "message": "Other source of income is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:505-514"
+          },
+          {
+            "key": "sourceOfIncomeOther",
+            "label": "Please specify income source",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "sourceOfIncome",
+              "op": "eq",
+              "value": "other"
+            },
+            "showWhen": {
+              "field": "sourceOfIncome",
+              "op": "eq",
+              "value": "other"
+            },
+            "validation": {
+              "message": "Please specify income source"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:516-522"
+          },
+          {
+            "key": "nationality",
+            "label": "Nationality",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Nationality is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:525-529"
+          },
+          {
+            "key": "GSMno",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Phone number is required / Invalid phone number format / Phone number cannot exceed 15 characters"
+            },
+            "verification": null,
+            "autofillFrom": "nin.phoneNumber",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:530-535"
+          },
+          {
+            "key": "BVNNumber",
+            "label": "BVN",
+            "type": "bvn",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 11,
+              "maxLength": 11,
+              "message": "BVN is required / BVN must contain only numbers / BVN must be exactly 11 digits"
+            },
+            "verification": null,
+            "helpText": "Format only; never verified.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:539-544"
+          },
+          {
+            "key": "NINNumber",
+            "label": "NIN (National Identification Number)",
+            "type": "nin",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "minLength": 11,
+              "maxLength": 11,
+              "message": "NIN is required / NIN must contain only numbers / NIN must be exactly 11 digits"
+            },
+            "verification": "nin",
+            "helpText": "VerifiedIdentifierField: 'Enter the 11-digit NIN; verification starts when you leave this field.' On blur: signed-in users get autofill of empty fields; guests' request is refused (no match details) and an error line shows. Binding check happens at final submit for everyone.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:545"
+          },
+          {
+            "key": "taxIDNumber",
+            "label": "Tax ID Number",
+            "type": "tin",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:549-552"
+          },
+          {
+            "key": "occupation",
+            "label": "Occupation",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Occupation is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:553-557"
+          },
+          {
+            "key": "emailAddress",
+            "label": "Email",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "message": "Email is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:560-565"
+          },
+          {
+            "key": "idType",
+            "label": "Valid means of ID",
+            "type": "select",
+            "required": true,
+            "placeholder": "Select Valid means of ID",
+            "options": [
+              {
+                "value": "passport",
+                "label": "International passport"
+              },
+              {
+                "value": "nimc",
+                "label": "NIMC"
+              },
+              {
+                "value": "driversLicense",
+                "label": "Drivers licence"
+              },
+              {
+                "value": "votersCard",
+                "label": "Voters Card"
+              }
+            ],
+            "validation": {
+              "message": "Valid means of ID is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:567-577"
+          },
+          {
+            "key": "idNumber",
+            "label": "Identification Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Identification number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:580-584"
+          },
+          {
+            "key": "issuedDate",
+            "label": "Issued Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Issued date is required / Date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:585"
+          },
+          {
+            "key": "expiryDate",
+            "label": "Expiry Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "minDate": "tomorrow",
+              "message": "Expiry date cannot be in the past"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:586"
+          },
+          {
+            "key": "issuingBody",
+            "label": "Issuing Body",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Issuing body is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:587-591"
+          }
+        ]
+      },
+      {
+        "id": "additional",
+        "title": "Additional Information",
+        "fields": [
+          {
+            "key": "agentsName",
+            "label": "Agent Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Agent name is required"
+            },
+            "verification": null,
+            "helpText": "Used as the expected name on the NAICOM certificate check.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:602-606"
+          },
+          {
+            "key": "naicomNo",
+            "label": "Naicom Lisence Number (RIA)",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "NAICOM license number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:607-611"
+          },
+          {
+            "key": "agentsAddress",
+            "label": "Agents Office Address",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "Agents office address is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:614-618"
+          },
+          {
+            "key": "lisenceIssuedDate",
+            "label": "Lisence Issued Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "License issued date is required / Date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:621"
+          },
+          {
+            "key": "lisenceExpiryDate",
+            "label": "Lisence Expiry Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "minDate": "tomorrow",
+              "message": "License expiry date is required / Expiry date cannot be in the past"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:622"
+          },
+          {
+            "key": "agentsEmail",
+            "label": "Email Address",
+            "type": "email",
+            "required": true,
+            "validation": {
+              "message": "Email address is required / Please enter a valid email"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:626-631"
+          },
+          {
+            "key": "website",
+            "label": "Website",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Website is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:632-636"
+          },
+          {
+            "key": "mobileNo",
+            "label": "Mobile Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^[\\d\\s+\\-()]+$",
+              "maxLength": 15,
+              "message": "Mobile number is required / Invalid phone number format / Phone number cannot exceed 15 characters"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:640-645"
+          },
+          {
+            "key": "taxIDNo",
+            "label": "Tax Identification Number",
+            "type": "tin",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:646-649"
+          },
+          {
+            "key": "arian",
+            "label": "ARIAN Membership Number",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "ARIAN membership number is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:650-654"
+          },
+          {
+            "key": "listOfAgents",
+            "label": "List of Agents Approved Principals (Insurers)",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "message": "List of agents approved principals is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:657-661"
+          }
+        ]
+      },
+      {
+        "id": "financial",
+        "title": "Financial Information",
+        "description": "Sub-headings 'Local Account Details', 'Foreign Account Details', 'Required Documents'.",
+        "fields": [
+          {
+            "key": "accountNumber",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": true,
+            "validation": {
+              "pattern": "^\\d+$",
+              "maxLength": 10,
+              "message": "Account number is required / Account number must contain only numbers / Account number cannot exceed 10 digits"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:672-677"
+          },
+          {
+            "key": "bankName",
+            "label": "Bank Name",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Bank name is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:678-682"
+          },
+          {
+            "key": "bankBranch",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Bank branch is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:683-687"
+          },
+          {
+            "key": "accountOpeningDate",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": true,
+            "validation": {
+              "maxDate": "today",
+              "message": "Account opening date is required / Date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:690"
+          },
+          {
+            "key": "accountNumber2",
+            "label": "Account Number",
+            "type": "accountNumber",
+            "required": false,
+            "verification": null,
+            "helpText": "Foreign Account Details; no validation.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:694-697"
+          },
+          {
+            "key": "bankName2",
+            "label": "Bank Name",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:698-701"
+          },
+          {
+            "key": "bankBranch2",
+            "label": "Bank Branch",
+            "type": "text",
+            "required": false,
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:702-705"
+          },
+          {
+            "key": "accountOpeningDate2",
+            "label": "Account Opening Date",
+            "type": "date",
+            "required": false,
+            "validation": {
+              "maxDate": "today",
+              "message": "Date cannot be in the future"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:708"
+          },
+          {
+            "key": "agentId",
+            "label": "Upload Agent ID",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "Agent ID is required"
+            },
+            "verification": null,
+            "helpText": "Document AI compares: NIN exact (critical), first and last name (critical), middle name and gender (non-critical); dateOfBirth is not compared. Gate at Submit (VERIFIED_DOCUMENT_REQUIREMENTS 'agent identification'): failed -> blocked with ErrorModal; still processing -> blocked; inconclusive -> allowed, agentIdReviewRequired + reviewRequired. Writes agentIdVerificationStatus / agentIdVerification.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:712-721"
+          },
+          {
+            "key": "naicomCertificate",
+            "label": "NAICOM Certificate",
+            "type": "file",
+            "required": true,
+            "validation": {
+              "accept": [
+                ".pdf",
+                ".jpg",
+                ".jpeg",
+                ".png"
+              ],
+              "maxSizeMB": 5,
+              "message": "NAICOM certificate is required"
+            },
+            "verification": null,
+            "helpText": "documentType 'naicom', compared with companyName = agentsName (critical). Same submit gate ('NAICOM certificate'). Writes naicomCertificateVerificationStatus / naicomCertificateVerification.",
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:723-732"
+          }
+        ]
+      },
+      {
+        "id": "declaration",
+        "title": "Declaration",
+        "fields": [
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy policy",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "helpText": "By checking this box, you consent to the collection and processing of your personal data.",
+            "validation": {
+              "message": "You must agree to data privacy"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:759-787"
+          },
+          {
+            "key": "signature",
+            "label": "Digital Signature",
+            "type": "signature",
+            "required": true,
+            "placeholder": "Type your full name as digital signature",
+            "validation": {
+              "message": "Signature is required"
+            },
+            "verification": null,
+            "sourceRef": "src/pages/cdd/AgentsCDD.tsx:790-795"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy policy"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Default 'Submit' button -> yup -> top-level Dates to ISO -> files uploaded (agents-cdd/<uuid>/<ts>_<name>, saved under agentId / naicomCertificate as gs:// URLs) -> document gate -> review dialog -> confirm -> guest identity dialog if not signed in -> NIN check ALWAYS (NINNumber + firstName/lastName/dateOfBirth/gender); mismatch stops submission, unavailable -> verified:false + reviewRequired. POST /api/submit-form formType 'Agents CDD' -> collection agentsCDD, ticket prefix ACD, status 'pending'. Confirmation email + compliance notification. Success modal 'Agents CDD Submitted Successfully!' / 'Your Agents Customer Due Diligence form has been submitted successfully.' Admin: /admin/cdd/agents and /admin/agents-cdd -> AdminAgentsCDDTable (AdminUnifiedTable, columns from formMappings 'agents-kyc'); detail /admin/form/agentsCDD/:id -> generic FormViewer with 'agents-kyc' mapping. Draft key formDraft_agents-cdd."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/cdd/AgentsCDD.tsx",
+      "src/components/common/VerifiedIdentifierField.tsx",
+      "src/components/common/VerifiedDocumentUpload.tsx",
+      "src/components/gemini/DocumentUploadSection.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "apps/backend/src/lib/identityMatch.cjs",
+      "src/pages/admin/AdminAgentsCDDTable.tsx",
+      "src/pages/admin/AdminUnifiedTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/pages/admin/AgentsCDDViewer.tsx",
+      "src/config/formMappings.ts"
+    ],
+    "discrepancies": [
+      "NO MISMATCH MODAL: VerificationMismatchModal is not rendered; a submit-time NIN mismatch silently closes the review dialog and nothing is saved or explained.",
+      "Admin visibility: formMappings 'agents-kyc' (used by AdminUnifiedTable columns, generic FormViewer and likely the PDF) has NO NINNumber, sourceOfIncomeOther, agentId, naicomCertificate, agreeToDataPrivacy/signature or verification flags, so admins cannot see the agent's NIN or download the uploaded documents from the table or viewer.",
+      "AgentsCDDViewer (dedicated) reads from Firestore collection 'agents-kyc' and is only used when the URL collection is 'agents-kyc'; submissions are written to 'agentsCDD', so the dedicated viewer is never used for current submissions.",
+      "Label typos kept verbatim: 'Naicom Lisence Number (RIA)', 'Lisence Issued Date', 'Lisence Expiry Date' (keys lisenceIssuedDate/lisenceExpiryDate); 'Other(please specify)' missing space; option casing 'International passport', 'Drivers licence'.",
+      "'Other Source of Income' is the label of the primary (required) income-source select.",
+      "Website is required for agents (optional elsewhere).",
+      "BVN required + format-checked but never verified.",
+      "Live NIN mismatch check inside VerifiedIdentifierField has no visible output and never blocks (no indicators, no step isValid).",
+      "NIN autofill (signed-in) writes stray 'dob', 'birthstate', 'birthlga' keys and never fills dateOfBirth/placeOfBirth.",
+      "Dead code: DatePickerField helper defined but unused.",
+      "CDD chooser lists 'Professional credentials', 'Business registration', 'Bank account details' for agents; the form has no professional-credential or business-registration upload.",
+      "Declaration text refers to a 'claim'."
+    ]
+  }
+}

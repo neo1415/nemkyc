@@ -5,18 +5,22 @@
  * and change. Extracted verbatim from server.js; helpers used only here travel with it.
  */
 
+const { checkCurrentPassword } = require('../../server-utils/currentPassword.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     admin,
     body,
     buildUserRoleClaimAccessUpdate,
     db,
+    destroyOtherSessions,
     generatePasswordResetEmail,
     generateSecurePassword,
     generateWelcomeEmail,
     getLocationFromIP,
     getUserDetailsForLogging,
     handleValidationErrors,
+    invalidateUserSessionCache,
     isSuperAdmin,
     logAction,
     logAuditSecurityEvent,
@@ -24,6 +28,7 @@ module.exports = function register(app, ctx) {
     param,
     requireAuth,
     requireSuperAdmin,
+    revokeUserAccess,
     sendEmailWithRetry,
     userCreationRateLimit,
     validatePasswordComplexity,
@@ -73,6 +78,24 @@ function buildClaimAccessRoleFields(role, claimAccessAll = false, assignedClaimC
   };
 }
 
+/** Uids of Firebase Auth users with a second factor enrolled, or null if Auth cannot be read. */
+async function uidsWithSecondFactor() {
+  try {
+    const uids = new Set();
+    let pageToken;
+    do {
+      const page = await admin.auth().listUsers(1000, pageToken);
+      for (const u of page.users) {
+        if ((u.multiFactor?.enrolledFactors || []).length > 0) uids.add(u.uid);
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    return uids;
+  } catch (error) {
+    console.error('Could not read two-step sign-in status from Firebase Auth:', error.message);
+    return null;
+  }
+}
 
 app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
   try {
@@ -89,9 +112,12 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
 
     // Fetch all users from userroles collection
     const usersSnapshot = await db.collection('userroles').get();
+    const withSecondFactor = await uidsWithSecondFactor();
     const users = usersSnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
+      // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
+      mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
     }));
 
     // 📝 LOG USERS FETCH EVENT
@@ -125,10 +151,10 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
   }
 });
 
-// ========== NEW: Update User Role (Super Admin Only) ==========
-// ✅ PROTECTED: Requires admin or super admin role
-// ✅ VALIDATED: Input validation applied
-app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, async (req, res) => {
+// ========== Update User Role (Super Admin Only) ==========
+// PUT and PATCH share one handler. A role change ends the user's sessions (audit S-05), so a
+// demoted user cannot keep using a token or session minted under the old role.
+async function updateUserRole(req, res) {
   try {
     const { userId } = req.params;
     const { role, claimAccessAll, assignedClaimCollections } = req.body;
@@ -162,8 +188,27 @@ app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleU
       Object.assign(updatePayload, claimAccessResult.fields);
     }
 
+    // A pending broker or role request is decided by this change (audit L-12).
+    const targetData = targetUserDoc.exists ? targetUserDoc.data() : {};
+    const decision = (requested) => ({
+      status: normalizeRole(requested) === normalizeRole(role) ? 'granted' : 'declined',
+      decidedAt: new Date(),
+      decidedBy: req.user.uid
+    });
+    if (targetData.brokerRequest?.status === 'pending') {
+      updatePayload.brokerRequest = { ...targetData.brokerRequest, ...decision('broker') };
+    }
+    if (targetData.roleRequest?.status === 'pending') {
+      updatePayload.roleRequest = { ...targetData.roleRequest, ...decision(targetData.roleRequest.role) };
+    }
+
     // Update user role
     await db.collection('userroles').doc(userId).update(updatePayload);
+    if (normalizeRole(oldRole) !== normalizeRole(role)) {
+      await revokeUserAccess(userId);
+    } else {
+      invalidateUserSessionCache(userId);
+    }
 
     // 📝 LOG ROLE UPDATE EVENT
     const targetDetails = await getUserDetailsForLogging(userId);
@@ -197,7 +242,10 @@ app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleU
     console.error('Error updating user role:', error);
     res.status(500).json({ error: 'Failed to update user role' });
   }
-});
+}
+
+app.put('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, updateUserRole);
+app.patch('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, updateUserRole);
 
 app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
   param('userId').trim().notEmpty().withMessage('User ID is required'),
@@ -232,6 +280,8 @@ app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
       dateModified: new Date(),
       ...claimAccessResult.fields
     });
+    // Requests re-read the scope from userroles; only this instance's session cache can be stale.
+    invalidateUserSessionCache(userId);
 
     res.status(200).json({
       success: true,
@@ -241,79 +291,6 @@ app.put('/api/users/:userId/claim-access', requireAuth, requireSuperAdmin, [
   } catch (error) {
     console.error('Error updating claim access:', error);
     res.status(500).json({ error: 'Failed to update claim access' });
-  }
-});
-
-// ✅ PROTECTED: Requires admin or super admin role (PATCH alias for PUT)
-// ✅ VALIDATED: Input validation applied
-app.patch('/api/users/:userId/role', requireAuth, requireSuperAdmin, validateRoleUpdate, async (req, res) => {
-  try {
-    const { userId } = req.params;
-    const { role, claimAccessAll, assignedClaimCollections } = req.body;
-    
-    console.log('👤 Role update (PATCH) by:', req.user.email, 'Role:', req.user.role);
-
-    // Get target user details before update
-    const targetUserDoc = await db.collection('userroles').doc(userId).get();
-    const oldRole = targetUserDoc.exists ? targetUserDoc.data().role : 'unknown';
-
-    const hasClaimAccessPayload = claimAccessAll !== undefined || assignedClaimCollections !== undefined;
-    const updatePayload = {
-      role,
-      dateModified: new Date()
-    };
-
-    if (role === 'claims' && hasClaimAccessPayload) {
-      const claimAccessResult = buildClaimAccessRoleFields(
-        role,
-        claimAccessAll ?? false,
-        assignedClaimCollections ?? []
-      );
-
-      if (!claimAccessResult.valid) {
-        return res.status(400).json({ error: claimAccessResult.error || 'Invalid claim access configuration' });
-      }
-
-      Object.assign(updatePayload, claimAccessResult.fields);
-    } else if (role !== 'claims') {
-      const claimAccessResult = buildClaimAccessRoleFields(role, false, []);
-      Object.assign(updatePayload, claimAccessResult.fields);
-    }
-
-    // Update user role
-    await db.collection('userroles').doc(userId).update(updatePayload);
-
-    // 📝 LOG ROLE UPDATE EVENT
-    const targetDetails = await getUserDetailsForLogging(userId);
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'update-user-role',
-      actorUid: req.user.uid,
-      actorDisplayName: req.user.name,
-      actorEmail: req.user.email,
-      actorRole: req.user.role,
-      targetType: 'user',
-      targetId: userId,
-      details: {
-        from: { role: oldRole },
-        to: { role: role },
-        targetUserEmail: targetDetails.email,
-        targetUserName: targetDetails.displayName
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        updateTimestamp: new Date().toISOString()
-      }
-    });
-
-    res.status(200).json({ message: 'User role updated successfully' });
-  } catch (error) {
-    console.error('Error updating user role:', error);
-    res.status(500).json({ error: 'Failed to update user role' });
   }
 });
 
@@ -341,7 +318,8 @@ app.delete('/api/users/:userId', requireAuth, requireSuperAdmin, async (req, res
     // Get target user details before deletion
     const targetDetails = await getUserDetailsForLogging(userId);
 
-    // Delete user from Firebase Auth
+    // End every session the user still holds (audit S-05), then delete them from Firebase Auth
+    await revokeUserAccess(userId);
     await admin.auth().deleteUser(userId);
 
     // Delete user from Firestore
@@ -486,7 +464,7 @@ app.post('/api/users/create', requireAuth, requireSuperAdmin, userCreationRateLi
 
       // Step 3: Send welcome email (BLOCKING - must succeed for transaction to complete)
       const loginUrl = `${process.env.APP_URL || 'http://localhost:8080'}/signin`;
-      const emailHtml = generateWelcomeEmail({
+      const welcome = generateWelcomeEmail({
         fullName,
         email,
         temporaryPassword,
@@ -496,8 +474,9 @@ app.post('/api/users/create', requireAuth, requireSuperAdmin, userCreationRateLi
       // Send email with retry logic - MUST succeed or transaction fails
       const emailResult = await sendEmailWithRetry({
         to: email,
-        subject: 'Welcome to NEM Forms - Your Account Has Been Created',
-        html: emailHtml,
+        subject: welcome.subject,
+        html: welcome.html,
+        text: welcome.text,
         userId: firebaseUser.uid
       });
 
@@ -650,11 +629,12 @@ app.get('/api/users/list', requireAuth, requireSuperAdmin, async (req, res) => {
       rolesQuery = rolesQuery.where('role', '==', role);
     }
 
-    // Get role documents first (for filtering)
+    // Every account has a userroles document; only accounts made by an admin have a users document.
+    // Listing from users hid everyone who signed up themselves, broker requests included (audit L-12).
     const rolesSnapshot = await rolesQuery.get();
-    const userIds = rolesSnapshot.docs.map(doc => doc.id);
+    const roleDocs = rolesSnapshot.docs;
 
-    if (userIds.length === 0) {
+    if (roleDocs.length === 0) {
       return res.json({
         success: true,
         users: [],
@@ -667,64 +647,63 @@ app.get('/api/users/list', requireAuth, requireSuperAdmin, async (req, res) => {
       });
     }
 
-    // Get user documents (Firestore 'in' limit is 10, so we need to batch)
-    const batchSize = 10;
-    const userBatches = [];
-    for (let i = 0; i < userIds.length; i += batchSize) {
-      const batchIds = userIds.slice(i, i + batchSize);
-      const batchSnapshot = await db.collection('users')
-        .where(admin.firestore.FieldPath.documentId(), 'in', batchIds)
-        .get();
-      userBatches.push(...batchSnapshot.docs);
+    const userDocsById = new Map();
+    const authById = new Map();
+    for (let i = 0; i < roleDocs.length; i += 100) {
+      const ids = roleDocs.slice(i, i + 100).map(doc => doc.id);
+      const refs = ids.map(id => db.collection('users').doc(id));
+      const [userDocs, authResult] = await Promise.all([
+        db.getAll(...refs),
+        admin.auth().getUsers(ids.map(uid => ({ uid }))).catch(() => ({ users: [] })),
+      ]);
+      userDocs.forEach(doc => { if (doc.exists) userDocsById.set(doc.id, doc.data()); });
+      authResult.users.forEach(user => authById.set(user.uid, user));
     }
 
-    // Combine user and role data
+    const creatorNames = new Map();
+    const creatorName = async (uid) => {
+      if (!uid) return 'Unknown';
+      if (!creatorNames.has(uid)) {
+        const creatorDoc = await db.collection('users').doc(uid).get().catch(() => null);
+        creatorNames.set(uid, creatorDoc?.exists ? (creatorDoc.data().name || 'Unknown') : 'Unknown');
+      }
+      return creatorNames.get(uid);
+    };
+    const toIso = (value) => (value?.toDate ? value.toDate().toISOString() : (value ? new Date(value).toISOString() : undefined));
+
     let users = [];
-    for (const userDoc of userBatches) {
-      const userData = userDoc.data();
-      const roleDoc = await db.collection('userroles').doc(userDoc.id).get();
-      const roleData = roleDoc.exists ? roleDoc.data() : {};
-
-      // Get Firebase Auth status
-      let authStatus = 'Active';
-      try {
-        const authUser = await admin.auth().getUser(userDoc.id);
-        authStatus = authUser.disabled ? 'Disabled' : 'Active';
-      } catch (error) {
-        authStatus = 'Unknown';
-      }
-
-      // Get creator name
-      let creatorName = 'Unknown';
-      if (userData.createdBy) {
-        try {
-          const creatorDoc = await db.collection('users').doc(userData.createdBy).get();
-          if (creatorDoc.exists) {
-            creatorName = creatorDoc.data().name || 'Unknown';
-          }
-        } catch (error) {
-          console.error(`Failed to get creator name for ${userData.createdBy}:`, error.message);
-        }
-      }
+    for (const roleDoc of roleDocs) {
+      const roleData = roleDoc.data();
+      const userData = userDocsById.get(roleDoc.id) || {};
+      const authUser = authById.get(roleDoc.id);
+      const request = roleData.brokerRequest?.status === 'pending' ? 'broker'
+        : (roleData.roleRequest?.status === 'pending' ? roleData.roleRequest.role : null);
 
       users.push({
-        uid: userDoc.id,
-        name: userData.name,
-        email: userData.email,
+        uid: roleDoc.id,
+        name: userData.name || roleData.name || authUser?.displayName || '',
+        email: userData.email || roleData.email || authUser?.email || '',
         role: roleData.role || 'default',
-        status: authStatus,
-        createdAt: userData.createdAt?.toDate().toISOString(),
-        createdBy: creatorName,
-        mustChangePassword: userData.mustChangePassword || false
+        status: authUser ? (authUser.disabled ? 'Disabled' : 'Active') : 'Unknown',
+        createdAt: toIso(userData.createdAt || roleData.createdAt),
+        createdBy: userData.createdBy ? await creatorName(userData.createdBy) : 'Signed up',
+        mustChangePassword: userData.mustChangePassword || false,
+        assignedClaimCollections: roleData.assignedClaimCollections ?? null,
+        claimAccessAll: roleData.claimAccessAll === true,
+        requestedRole: request
       });
     }
+
+    // People waiting for a decision first, then newest first.
+    users.sort((a, b) => (Boolean(b.requestedRole) - Boolean(a.requestedRole))
+      || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     // Apply search filter (client-side for now)
     if (search) {
       const searchLower = search.toLowerCase();
       users = users.filter(user =>
-        user.name.toLowerCase().includes(searchLower) ||
-        user.email.toLowerCase().includes(searchLower)
+        String(user.name || '').toLowerCase().includes(searchLower) ||
+        String(user.email || '').toLowerCase().includes(searchLower)
       );
     }
 
@@ -797,8 +776,15 @@ app.put('/api/users/:userId/status', requireAuth, requireSuperAdmin, [
 
     const userData = userDoc.data();
 
-    // Update Firebase Auth account status
+    // Update Firebase Auth account status. The flag is mirrored on userroles so requireAuth and
+    // the security rules refuse the account at once; disabling also ends every session (audit S-05).
     await admin.auth().updateUser(userId, { disabled });
+    await db.collection('userroles').doc(userId).set({ disabled }, { merge: true });
+    if (disabled) {
+      await revokeUserAccess(userId);
+    } else {
+      invalidateUserSessionCache(userId);
+    }
 
     console.log(`✅ User account ${disabled ? 'disabled' : 'enabled'}: ${userId}`);
 
@@ -826,6 +812,66 @@ app.put('/api/users/:userId/status', requireAuth, requireSuperAdmin, [
       error: 'Failed to update user status',
       code: 'INTERNAL_SERVER_ERROR'
     });
+  }
+});
+
+/**
+ * Turn off a user's two-step sign-in, e.g. when they lost their phone (audit S-04). They set it
+ * up again at their next sign-in if their role requires it. A super admin cannot do this to
+ * themselves: another super admin (or the Firebase console) must, so a stolen session cannot
+ * remove the factor that protects it.
+ *
+ * @route DELETE /api/users/:userId/mfa
+ * @access Super Admin only
+ */
+app.delete('/api/users/:userId/mfa', requireAuth, requireSuperAdmin, [
+  param('userId').trim().notEmpty().withMessage('User ID is required')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ success: false, error: errors.array()[0].msg, code: 'VALIDATION_ERROR' });
+    }
+
+    const { userId } = req.params;
+    if (userId === req.user.uid) {
+      return res.status(400).json({
+        success: false,
+        error: 'You cannot turn off your own two-step sign-in. Ask another super admin.',
+        code: 'CANNOT_RESET_OWN_MFA'
+      });
+    }
+
+    let authUser;
+    try {
+      authUser = await admin.auth().getUser(userId);
+    } catch (error) {
+      if (error.code === 'auth/user-not-found') {
+        return res.status(404).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
+      }
+      throw error;
+    }
+
+    const removedFactors = (authUser.multiFactor?.enrolledFactors || []).map((f) => f.factorId);
+    await admin.auth().updateUser(userId, { multiFactor: { enrolledFactors: [] } });
+
+    await logAuditSecurityEvent({
+      eventType: 'MFA_RESET_BY_ADMIN',
+      severity: 'info',
+      description: `Two-step sign-in turned off by admin for user: ${authUser.email}`,
+      userId,
+      metadata: {
+        performedBy: req.user.uid,
+        performedByEmail: req.user.email,
+        targetUserEmail: authUser.email,
+        removedFactors
+      }
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ Error turning off two-step sign-in:', error);
+    res.status(500).json({ success: false, error: 'Failed to turn off two-step sign-in', code: 'INTERNAL_SERVER_ERROR' });
   }
 });
 
@@ -889,7 +935,7 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
 
     // Send password reset email
     const loginUrl = `${process.env.APP_URL || 'http://localhost:5173'}/auth/signin`;
-    const emailHtml = generatePasswordResetEmail({
+    const resetMail = generatePasswordResetEmail({
       fullName: userData.name,
       email: userData.email,
       temporaryPassword,
@@ -899,8 +945,9 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
 
     sendEmailWithRetry({
       to: userData.email,
-      subject: 'Password Reset - NEM Forms',
-      html: emailHtml,
+      subject: resetMail.subject,
+      html: resetMail.html,
+      text: resetMail.text,
       userId
     }).catch(error => {
       console.error(`❌ Failed to send password reset email to ${userData.email}:`, error.message);
@@ -943,9 +990,12 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
  * 
  * Requirements: 11, 12, 22, 25
  */
+// Passwords are never trimmed: a leading or trailing space is a real character the customer typed,
+// and trimming would silently set a different password from the one they chose.
+const nonEmptyPassword = (value) => typeof value === 'string' && value.length > 0;
 app.post('/api/users/change-password', requireAuth, [
-  body('currentPassword').trim().notEmpty().withMessage('Current password is required'),
-  body('newPassword').trim().notEmpty().withMessage('New password is required')
+  body('currentPassword').custom(nonEmptyPassword).withMessage('Current password is required'),
+  body('newPassword').custom(nonEmptyPassword).withMessage('New password is required')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -968,7 +1018,7 @@ app.post('/api/users/change-password', requireAuth, [
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: 'New password does not meet requirements',
+        error: 'Your new password needs at least 8 characters, with at least one letter and one number.',
         code: 'WEAK_PASSWORD',
         details: validation.errors
       });
@@ -983,9 +1033,18 @@ app.post('/api/users/change-password', requireAuth, [
       });
     }
 
-    // Note: We cannot verify the current password on the server side with Firebase Admin SDK
-    // The client should handle this verification before calling this endpoint
-    // For now, we'll trust that the client has verified the current password
+    // Check the current password here rather than trusting the browser (audit S-16).
+    const current = await checkCurrentPassword({ uid: userId, email: userEmail, password: currentPassword });
+    if (!current.ok) {
+      if (current.reason === 'wrong') {
+        return res.status(400).json({ success: false, error: 'Your current password is not correct.', code: 'CURRENT_PASSWORD_WRONG' });
+      }
+      if (current.reason === 'locked') {
+        return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes and try again.', code: 'TOO_MANY_ATTEMPTS' });
+      }
+      console.error('Password change: the current password could not be checked (is FIREBASE_WEB_API_KEY or VITE_FIREBASE_API_KEY set?)');
+      return res.status(503).json({ success: false, error: 'Password change is unavailable right now. Please try again later.', code: 'UNAVAILABLE' });
+    }
 
     // Update password in Firebase Auth
     await admin.auth().updateUser(userId, {
@@ -996,7 +1055,13 @@ app.post('/api/users/change-password', requireAuth, [
     await db.collection('users').doc(userId).update({
       mustChangePassword: false,
       passwordChangedAt: admin.firestore.FieldValue.serverTimestamp(),
+      temporaryPasswordExpiresAt: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Sign out everywhere else: a session opened with the old password must not outlive it.
+    await destroyOtherSessions(userId, req.cookies?.__session).catch((err) => {
+      console.error('Password change: could not end other sessions:', err.message);
     });
 
     console.log(`✅ Password changed successfully for: ${userEmail}`);

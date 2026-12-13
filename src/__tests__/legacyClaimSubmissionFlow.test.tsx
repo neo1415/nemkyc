@@ -7,6 +7,7 @@ const testState = vi.hoisted(() => ({
   firebaseUser: null as null | { getIdToken: ReturnType<typeof vi.fn> },
   navigate: vi.fn(),
   requestGuestIdentity: vi.fn(),
+  setLastGuest: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({
@@ -14,7 +15,7 @@ vi.mock('../contexts/AuthContext', () => ({
 }));
 
 vi.mock('../contexts/GuestIdentityContext', () => ({
-  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity }),
+  useGuestIdentity: () => ({ requestGuestIdentity: testState.requestGuestIdentity, setLastGuest: testState.setLastGuest }),
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -29,7 +30,7 @@ vi.mock('sonner', () => ({
 vi.mock('../utils/csrfToken', () => ({
   getCSRFToken: vi.fn().mockResolvedValue('csrf-token'),
 }));
-vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 const LEGACY_CLAIMS = [
   'All Risk Claim',
@@ -101,19 +102,38 @@ describe('legacy claims account-bound submission flow', () => {
     expect(body.guest).toEqual({ name: 'Ada Obi', email: 'ada@example.com' });
     expect(body.formType).toBe('Motor Claim');
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
+    expect(result.current.ticketId).toBe('MC-1');
   });
 
-  it('keeps the claim pending when the guest signs in to an existing account instead', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      status: 409,
-      clone() { return this; },
-      json: async () => ({ code: 'ACCOUNT_EXISTS' }),
-    });
+  // Audit L-01: a second claim from the same guest email goes through like the first.
+  it('lets the same guest email send a second claim without signing in', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 201, json: async () => ({ ticketId: 'MC-2' }) });
     vi.stubGlobal('fetch', fetchMock);
-    testState.requestGuestIdentity
-      .mockResolvedValueOnce({ kind: 'guest', identity: { name: 'Ada Obi', email: 'ada@example.com' } })
-      .mockResolvedValueOnce({ kind: 'signed-in', email: 'ada@example.com' });
+    testState.requestGuestIdentity.mockResolvedValue({
+      kind: 'guest',
+      identity: { name: 'Ada Obi', email: 'ada@example.com' },
+    });
+    const { result } = renderHook(() => useAuthRequiredSubmit(2));
+
+    for (const policyNumber of ['POL-1', 'POL-2']) {
+      let submitted = false;
+      await act(async () => {
+        submitted = await result.current.handleSubmitWithAuth({ policyNumber }, 'Motor Claim');
+      });
+      expect(submitted).toBe(true);
+    }
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(testState.requestGuestIdentity).toHaveBeenCalledTimes(2);
+    expect(testState.requestGuestIdentity).toHaveBeenLastCalledWith({ formLabel: 'Motor Claim' });
+    expect(testState.setLastGuest).toHaveBeenLastCalledWith({ name: 'Ada Obi', email: 'ada@example.com' });
+    expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
+  });
+
+  it('keeps the claim pending when the guest chooses to sign in instead', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    testState.requestGuestIdentity.mockResolvedValue({ kind: 'signed-in', email: 'ada@example.com' });
     const payload = { policyNumber: 'POL-123', insured: 'Test Customer' };
     const { result } = renderHook(() => useAuthRequiredSubmit(2));
 
@@ -123,7 +143,7 @@ describe('legacy claims account-bound submission flow', () => {
     });
 
     expect(submitted).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(JSON.parse(sessionStorage.getItem('pendingSubmission')!)).toMatchObject({
       formData: payload,
       formType: 'Motor Claim',
@@ -171,5 +191,6 @@ describe('legacy claims account-bound submission flow', () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer firebase-token');
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ formType });
     expect(sessionStorage.getItem('pendingSubmission')).toBeNull();
+    expect(result.current.ticketId).toBe('CLM-123');
   });
 });

@@ -1,5 +1,7 @@
 'use strict';
 
+const usage = require('../../server-utils/usageMetrics.cjs');
+
 module.exports = function register(app, ctx) {
   const {
     admin,
@@ -8,6 +10,7 @@ module.exports = function register(app, ctx) {
     handleValidationErrors,
     logAction,
     logSecurityEvent,
+    requireAdmin,
     requireAuth,
     requireClaims,
     requireSuperAdmin,
@@ -17,9 +20,19 @@ module.exports = function register(app, ctx) {
 
 // ============= EVENTS LOG API ENDPOINTS =============
 
+// Raw IPs, IP hashes, user agents and locations are personal data: only super admins see them
+// (audit S-19). Other staff get the events without these fields.
+const SENSITIVE_EVENT_FIELDS = ['rawIP', 'ipHash', 'userAgent', 'location'];
+const withoutSensitiveFields = (event) => {
+  const copy = { ...event };
+  for (const field of SENSITIVE_EVENT_FIELDS) delete copy[field];
+  return copy;
+};
+const mayViewSensitiveEventFields = (user) => user?.role === 'super admin';
+
 // Get event logs with filtering and pagination (Admin only)
 // ✅ PROTECTED: Requires claims, compliance, admin, or super admin role
-app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
+app.get('/api/events-logs', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log('🔍 /api/events-logs endpoint called');
     console.log('👤 Requested by:', req.user.email, 'Role:', req.user.role);
@@ -46,6 +59,10 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
     console.log('📋 Parsed parameters:', {
       page, limit, action, targetType, actorEmail, startDate, endDate, searchTerm, advanced
     });
+
+    if (advanced === 'true' && !mayViewSensitiveEventFields(req.user)) {
+      return res.status(403).json({ error: 'Only super admins can view the advanced events log' });
+    }
 
     // Validate pagination parameters
     const pageNum = parseInt(page);
@@ -105,10 +122,14 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
       query = query.where('actorEmail', '==', actorEmail);
     }
 
-    // Date range filtering
+    // Date range filtering. A plain date (YYYY-MM-DD) is a Lagos day: the range is
+    // [start of startDate, start of the day after endDate) in Lagos time (AN-11).
+    const lagosDay = /^\d{4}-\d{2}-\d{2}$/;
     if (startDate) {
       try {
-        const start = admin.firestore.Timestamp.fromDate(new Date(startDate));
+        const start = admin.firestore.Timestamp.fromDate(
+          lagosDay.test(startDate) ? usage.lagosDayStart(startDate) : new Date(startDate)
+        );
         console.log('🔽 Filtering by startDate:', startDate, '→', start.toDate());
         query = query.where('ts', '>=', start);
       } catch (dateError) {
@@ -119,14 +140,19 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
 
     if (endDate) {
       try {
-        const end = admin.firestore.Timestamp.fromDate(new Date(endDate + 'T23:59:59'));
-        console.log('🔽 Filtering by endDate:', endDate, '→', end.toDate());
-        query = query.where('ts', '<=', end);
+        if (!lagosDay.test(endDate)) throw new Error('endDate must be YYYY-MM-DD');
+        const end = admin.firestore.Timestamp.fromDate(usage.lagosRange(endDate, endDate).end);
+        console.log('🔽 Filtering by endDate:', endDate, '→ before', end.toDate());
+        query = query.where('ts', '<', end);
       } catch (dateError) {
         console.error('❌ Invalid endDate:', endDate, dateError);
         return res.status(400).json({ error: 'Invalid endDate format' });
       }
     }
+
+    // Real total for the same filters (AN-31): a count() aggregate, which does not read the documents.
+    const countSnapshot = await query.count().get();
+    const totalCount = countSnapshot.data().count;
 
     // Order by timestamp descending
     console.log('📅 Ordering by timestamp desc');
@@ -166,8 +192,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
       
       // For regular view, exclude sensitive fields
       if (advanced !== 'true') {
-        const { rawIP, ipHash, userAgent, location, ...regularData } = eventData;
-        return { id: doc.id, ...regularData };
+        return { id: doc.id, ...withoutSensitiveFields(eventData) };
       }
       
       // For advanced view, include all fields but remove rawIP if expired
@@ -181,22 +206,6 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
 
     console.log('🔄 Processed events:', events.length);
     console.log('🔍 Sample events:', events.slice(0, 2));
-
-    // Get total count for pagination
-    // NOTE: For large collections, consider using a counter document or aggregation query
-    // For now, we'll estimate based on the current page results
-    console.log('🔢 Estimating total count...');
-    let totalCount;
-    
-    // If we got fewer results than the limit, we're on the last page
-    if (snapshot.size < limitNum) {
-      totalCount = offset + snapshot.size;
-    } else {
-      // Estimate: if we have full pages, there's likely more data
-      // This avoids reading all documents
-      totalCount = (pageNum * limitNum) + 1; // +1 indicates "more pages available"
-    }
-    console.log('📊 Estimated total events:', totalCount);
 
     console.log(`✅ Returning ${events.length} events out of ${totalCount} total`);
 
@@ -228,8 +237,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
     // Return more specific error messages
     if (error.code === 9) { // FAILED_PRECONDITION
       return res.status(400).json({ 
-        error: 'Query requires an index. Please ensure Firestore indexes are configured.',
-        details: error.message
+        error: 'Query requires an index. Please ensure Firestore indexes are configured.'
       });
     }
     
@@ -242,7 +250,7 @@ app.get('/api/events-logs', requireAuth, requireClaims, async (req, res) => {
 
 // Get event details by ID (Admin only)
 // ✅ PROTECTED: Requires claims, compliance, admin, or super admin role
-app.get('/api/events-logs/:id', requireAuth, requireClaims, async (req, res) => {
+app.get('/api/events-logs/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     
@@ -258,6 +266,10 @@ app.get('/api/events-logs/:id', requireAuth, requireClaims, async (req, res) => 
     }
 
     const data = doc.data();
+
+    if (!mayViewSensitiveEventFields(req.user)) {
+      return res.json({ id: doc.id, ...withoutSensitiveFields(data) });
+    }
     
     // Remove rawIP if expired
     if (data.rawIPExpiry && data.rawIPExpiry.toDate() < new Date()) {

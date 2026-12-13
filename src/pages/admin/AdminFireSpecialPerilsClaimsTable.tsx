@@ -7,7 +7,7 @@ const AdminFireSpecialPerilsClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="fire-special-perils-claims"
-      title="Fire & Special Perils Claims Management"
+      title="Fire & Special Perils claims"
       isClaim={true}
     />
   );

@@ -204,7 +204,7 @@ const cacArbitrary = fc.oneof(
 /**
  * Generates a valid date string
  */
-const dateArbitrary = fc.date({ min: new Date('1950-01-01'), max: new Date('2010-12-31') })
+const dateArbitrary = fc.date({ noInvalidDate: true, min: new Date('1950-01-01'), max: new Date('2010-12-31') })
   .map(d => {
     try {
       return d.toISOString().split('T')[0];

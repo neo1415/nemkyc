@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Form library</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div class="shell" style="font-family: Inter, system-ui, sans-serif; color: #1d1516; background: #faf7f5; min-height: 1100px">
+  <aside class="side" aria-label="Staff navigation">
+    <div class="logo" style="padding: 0 6px 10px"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt=""><span>NEM Forms<small>Staff</small></span></div>
+    <span class="navgrp">Work</span>
+    <a class="nav" href="AdminOverview.dc.html">My queue <span class="count">12</span></a>
+    <a class="nav" href="AdminClaimsQueue.dc.html">Claims queue</a>
+    <a class="nav" href="AdminTickets.dc.html">Tickets <span class="count">3</span></a>
+    <span class="navgrp">Records</span>
+    <a class="nav" href="AdminSubmissions.dc.html">Submissions</a>
+    <a class="nav" href="AdminIdentity.dc.html">Identity collection</a>
+    <span class="navgrp">Insights</span>
+    <a class="nav" href="AdminAnalytics.dc.html">Analytics</a>
+    <span class="navgrp">Build</span>
+    <a class="nav on" href="CmsList.dc.html" aria-current="page">Form CMS</a>
+    <span class="navgrp">Admin</span>
+    <a class="nav" href="AdminUsers.dc.html">Users &amp; roles</a>
+    <a class="nav" href="AdminAudit.dc.html">Audit log</a>
+    <a class="nav" href="AdminSettings.dc.html">Settings</a>
+  </aside>
+  <div class="main">
+    <header class="topbar"><div class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Find a record by reference, name or NIN last 4<span class="grow"></span><span class="kbd">⌘K</span></div><div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">CA</span></header>
+    <main class="content">
+
+      <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><span class="eyebrow">Form CMS</span><h1>Forms</h1><p class="muted">Every customer-facing form, edited here and published without a code release.</p></div><div class="row" style="gap: 8px"><button class="btn btn-secondary" type="button">Import a document</button><button class="btn btn-primary" type="button">New form</button></div></div>
+      <div class="tabs"><a class="tab on" href="#" aria-current="page">Claims (26)</a><a class="tab" href="#">KYC / CDD / NFIU (14)</a><a class="tab" href="#">Other (5)</a></div>
+      <div class="card" style="overflow: hidden">
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Form</th><th>Status</th><th>Fields</th><th>Migration check</th><th>Last change</th><th>Sent (30 d)</th><th></th></tr></thead><tbody>
+<tr><td><b>Motor claim</b><br><span class="xs muted">/claims/motor</span></td><td><span class="badge b-ok">Live v4</span> <span class="badge b-warn">Draft changes</span></td><td>64</td><td><span class="badge b-ok plain">Same as old form</span></td><td>Daniel O. · today</td><td>512</td><td><a class="btn btn-secondary btn-sm" href="CmsEditor.dc.html">Edit</a></td></tr>
+<tr><td><b>Burglary claim</b><br><span class="xs muted">/claims/burglary</span></td><td><span class="badge b-ok">Live v2</span></td><td>48</td><td><span class="badge b-warn plain">1 fix applied: hidden date no longer blocks</span></td><td>Daniel O. · 31 Mar</td><td>96</td><td><a class="btn btn-secondary btn-sm" href="CmsEditor.dc.html">Edit</a></td></tr>
+<tr><td><b>Fire &amp; Special Perils claim</b><br><span class="xs muted">/claims/fire</span></td><td><span class="badge b-ok">Live v2</span></td><td>57</td><td><span class="badge b-warn plain">1 fix applied</span></td><td>Daniel O. · 31 Mar</td><td>118</td><td><a class="btn btn-secondary btn-sm" href="CmsEditor.dc.html">Edit</a></td></tr>
+<tr><td><b>Smart Traveller claim</b><br><span class="xs muted">/claims/smart-traveller</span></td><td><span class="badge b-ok">Live v1</span></td><td>39</td><td><span class="badge b-ok plain">Same as old form</span></td><td>import · 30 Mar</td><td>214</td><td><a class="btn btn-secondary btn-sm" href="CmsEditor.dc.html">Edit</a></td></tr>
+<tr><td><b>Marine cargo claim</b><br><span class="xs muted">not published</span></td><td><span class="badge b-neutral">Draft</span></td><td>22</td><td><span class="muted">New form</span></td><td>Ngozi U. · yesterday</td><td>—</td><td><a class="btn btn-secondary btn-sm" href="CmsEditor.dc.html">Edit</a></td></tr>
+</tbody></table></div>
+      </div>
+      <div class="card card-pad col" style="gap: 10px">
+        <h3>How the 45 existing forms move into the CMS</h3>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px" class="small">
+          <div class="col" style="gap: 4px"><b>1 · Inventory</b><span class="muted">Every field, label, rule and verification read from the code into JSON (done: redesign/inventory, 46 files).</span></div>
+          <div class="col" style="gap: 4px"><b>2 · Convert</b><span class="muted">JSON becomes a CMS schema with the same Firestore keys, so old submissions still open.</span></div>
+          <div class="col" style="gap: 4px"><b>3 · Prove</b><span class="muted">Automated check: for every field, same label, same required/optional, same conditions, same verification as the old code. Any difference blocks publish.</span></div>
+          <div class="col" style="gap: 4px"><b>4 · Switch per form</b><span class="muted">One form at a time behind a flag; the old page stays one click away for 30 days.</span></div>
+        </div>
+        <span class="xs muted">Known bugs found in the inventory (e.g. hidden optional dates that block submit) are fixed only with an explicit, listed change you approve, never silently.</span>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,8 @@
  * Sends audit events to the server for centralized logging.
  */
 
-import { getDeviceInfo, getLocationFromIP } from '@/utils/deviceDetection';
+import { getDeviceInfo } from '@/utils/deviceDetection';
+import { auth } from '@/firebase/config';
 
 export interface AuditLogParams {
   userId?: string;
@@ -39,13 +40,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'form_view',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -65,17 +64,15 @@ class AuditService {
     formType: string;
     formVariant: string;
     submissionId: string;
-    formData?: any;
+    // No form answers: the audit trail records who submitted what, not the answers (audit S-24).
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'form_submission',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -99,13 +96,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'document_upload',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -132,13 +127,11 @@ class AuditService {
   }): Promise<void> {
     try {
       const deviceInfo = getDeviceInfo();
-      const location = await getLocationFromIP();
 
       await this.sendAuditLog({
         ...params,
         action: 'admin_action',
-        deviceInfo,
-        location
+        deviceInfo
       });
     } catch (error) {
       // Silently fail - audit logging is non-critical
@@ -149,14 +142,18 @@ class AuditService {
   }
 
   /**
-   * Send audit log to server
+   * Send audit log to server. The server records the signed-in caller as the actor and refuses
+   * anonymous entries (audit S-11), so nothing is sent for a guest.
    */
   private async sendAuditLog(params: AuditLogParams): Promise<void> {
     try {
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) return;
       const response = await fetch(`${this.apiEndpoint}/${params.action}`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
         },
         body: JSON.stringify(params),
         // Add timeout to prevent hanging

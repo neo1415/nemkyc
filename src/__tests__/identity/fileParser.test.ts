@@ -528,11 +528,11 @@ describe('Feature: identity-remediation, Property 16: Template Validation - Indi
     fc.assert(
       fc.property(
         fc.constantFrom(
-          ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'policy number', 'bvn'],
-          ['Title', 'First Name', 'Last Name', 'Phone Number', 'Email', 'Address', 'Gender', 'Policy Number', 'BVN'],
-          ['TITLE', 'FIRST NAME', 'LAST NAME', 'PHONE NUMBER', 'EMAIL', 'ADDRESS', 'GENDER', 'POLICY NUMBER', 'BVN'],
-          ['title', 'firstName', 'lastName', 'phoneNumber', 'email', 'address', 'gender', 'policyNumber', 'bvn'],
-          ['Title', 'First_Name', 'Last_Name', 'Phone_Number', 'Email', 'Address', 'Gender', 'Policy_Number', 'BVN']
+          ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'date of birth', 'policy number', 'bvn'],
+          ['Title', 'First Name', 'Last Name', 'Phone Number', 'Email', 'Address', 'Gender', 'Date of Birth', 'Policy Number', 'BVN'],
+          ['TITLE', 'FIRST NAME', 'LAST NAME', 'PHONE NUMBER', 'EMAIL', 'ADDRESS', 'GENDER', 'DATE OF BIRTH', 'POLICY NUMBER', 'BVN'],
+          ['title', 'firstName', 'lastName', 'phoneNumber', 'email', 'address', 'gender', 'dateOfBirth', 'policyNumber', 'bvn'],
+          ['Title', 'First_Name', 'Last_Name', 'Phone_Number', 'Email', 'Address', 'Gender', 'Date_Of_Birth', 'Policy_Number', 'BVN']
         ),
         fc.array(fc.string({ minLength: 1, maxLength: 20 }).filter(s => !s.toLowerCase().includes('company')), { minLength: 0, maxLength: 5 }),
         (requiredColumns, optionalColumns) => {
@@ -557,12 +557,13 @@ describe('Feature: identity-remediation, Property 16: Template Validation - Indi
    * **Validates: Requirements 15.8, 15.9**
    */
   it('should fail validation when required Individual columns are missing', () => {
-    const requiredColumns = ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'policy number', 'bvn'];
+    // The columns the template marks required (title, address and BVN are optional now).
+    const requiredColumns = INDIVIDUAL_TEMPLATE.required;
     
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 9 }),
-        fc.shuffledSubarray(requiredColumns, { minLength: 0, maxLength: 8 }),
+        fc.shuffledSubarray(requiredColumns, { minLength: 0, maxLength: requiredColumns.length - 1 }),
         (numToRemove, columnsToKeep) => {
           // Ensure we're actually removing at least one column
           if (columnsToKeep.length === requiredColumns.length) {
@@ -595,11 +596,11 @@ describe('Feature: identity-remediation, Property 16: Template Validation - Indi
    */
   it('should recognize column name variations for Individual template', () => {
     const variations = [
-      ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'policy number', 'bvn'],
-      ['Title', 'First Name', 'Last Name', 'Phone Number', 'Email', 'Address', 'Gender', 'Policy Number', 'BVN'],
-      ['TITLE', 'FIRST_NAME', 'LAST_NAME', 'PHONE_NUMBER', 'EMAIL', 'ADDRESS', 'GENDER', 'POLICY_NUMBER', 'BVN'],
-      ['title', 'firstName', 'lastName', 'phoneNumber', 'email', 'address', 'gender', 'policyNumber', 'bvn'],
-      ['Title', 'First-Name', 'Last-Name', 'Phone-Number', 'Email', 'Address', 'Gender', 'Policy-Number', 'BVN']
+      ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'date of birth', 'policy number', 'bvn'],
+      ['Title', 'First Name', 'Last Name', 'Phone Number', 'Email', 'Address', 'Gender', 'Date of Birth', 'Policy Number', 'BVN'],
+      ['TITLE', 'FIRST_NAME', 'LAST_NAME', 'PHONE_NUMBER', 'EMAIL', 'ADDRESS', 'GENDER', 'DATE_OF_BIRTH', 'POLICY_NUMBER', 'BVN'],
+      ['title', 'firstName', 'lastName', 'phoneNumber', 'email', 'address', 'gender', 'dateOfBirth', 'policyNumber', 'bvn'],
+      ['Title', 'First-Name', 'Last-Name', 'Phone-Number', 'Email', 'Address', 'Gender', 'Date-Of-Birth', 'Policy-Number', 'BVN']
     ];
     
     for (const columns of variations) {
@@ -619,12 +620,12 @@ describe('Feature: identity-remediation, Property 16: Template Validation - Indi
    * **Validates: Requirements 15.1, 15.2**
    */
   it('should validate successfully with optional Individual columns', () => {
-    const requiredColumns = ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'policy number', 'bvn'];
-    const optionalColumns = ['date of birth', 'occupation', 'nationality', 'nin'];
+    const requiredColumns = ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'date of birth', 'policy number', 'bvn'];
+    const optionalColumns = INDIVIDUAL_TEMPLATE.optional;
     
     fc.assert(
       fc.property(
-        fc.shuffledSubarray(optionalColumns, { minLength: 0, maxLength: 4 }),
+        fc.shuffledSubarray(optionalColumns, { minLength: 0, maxLength: optionalColumns.length }),
         (selectedOptional) => {
           const columns = [...requiredColumns, ...selectedOptional];
           const result = validateIndividualTemplate(columns);
@@ -680,11 +681,12 @@ describe('Feature: identity-remediation, Property 17: Template Validation - Corp
    * **Validates: Requirements 15.8, 15.9**
    */
   it('should fail validation when required Corporate columns are missing', () => {
-    const requiredColumns = ['company name', 'company address', 'email address', 'company type', 'phone number', 'policy number', 'registration number', 'registration date', 'business address'];
+    // Company address, registration number and business address are optional now.
+    const requiredColumns = CORPORATE_TEMPLATE.required;
     
     fc.assert(
       fc.property(
-        fc.shuffledSubarray(requiredColumns, { minLength: 0, maxLength: 8 }),
+        fc.shuffledSubarray(requiredColumns, { minLength: 0, maxLength: requiredColumns.length - 1 }),
         (columnsToKeep) => {
           // Ensure we're actually removing at least one column
           if (columnsToKeep.length === requiredColumns.length) {
@@ -751,12 +753,12 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
           ['first name', 'last name', 'email', 'phone number', 'address', 'gender', 'title', 'occupation', 'policy number', 'bvn']
         ),
         (columns) => {
-          const result = detectTemplateType(columns);
+          const result = detectTemplateType([...columns]);
           
           expect(result.detectedType).toBe('individual');
           
           // If all required columns are present, validation should pass
-          const hasAllRequired = ['title', 'first name', 'last name', 'phone number', 'email', 'address', 'gender', 'policy number', 'bvn']
+          const hasAllRequired = INDIVIDUAL_TEMPLATE.required
             .every(required => columns.some(col => col.toLowerCase().replace(/[_\s-]/g, '') === required.replace(/[_\s-]/g, '')));
           
           if (hasAllRequired) {
@@ -784,7 +786,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
           ['company name', 'company type', 'email address', 'phone number', 'company address', 'director 1', 'policy number', 'registration number', 'registration date', 'business address']
         ),
         (columns) => {
-          const result = detectTemplateType(columns);
+          const result = detectTemplateType([...columns]);
           
           expect(result.detectedType).toBe('corporate');
           
@@ -810,7 +812,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
    */
   it('should prioritize Individual when Individual indicators are present without company type', () => {
     const columns = ['first name', 'last name', 'email', 'phone number', 'address', 'gender', 'title'];
-    const result = detectTemplateType(columns);
+    const result = detectTemplateType([...columns]);
     
     // Should detect as Individual because it has first/last name and gender
     expect(result.detectedType).toBe('individual');
@@ -825,7 +827,7 @@ describe('Feature: identity-remediation, Property 18: List Type Auto-Detection',
    */
   it('should prioritize Corporate when company type is present', () => {
     const columns = ['company name', 'company type', 'email address', 'phone number', 'company address'];
-    const result = detectTemplateType(columns);
+    const result = detectTemplateType([...columns]);
     
     expect(result.detectedType).toBe('corporate');
   });
@@ -1022,7 +1024,7 @@ describe('Feature: identity-remediation, Property 20: Backward Compatibility', (
   });
 });
 
-import { validateIndividualTemplate, validateCorporateTemplate, detectTemplateType, validateTemplate } from '../../utils/fileParser';
+import { validateIndividualTemplate, validateCorporateTemplate, detectTemplateType, validateTemplate, INDIVIDUAL_TEMPLATE, CORPORATE_TEMPLATE } from '../../utils/fileParser';
 
 
 describe('Feature: identity-remediation, Property 28: Excel Data Formatting Preservation', () => {

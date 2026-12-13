@@ -379,7 +379,7 @@ export class GeminiJsonParser {
       registrationDate: this.normalizeDate(data.registrationDate),
       address: this.normalizeString(data.address),
       companyType: data.companyType ? this.normalizeString(data.companyType) : undefined,
-      directors: Array.isArray(data.directors) ? data.directors.map(d => this.normalizeString(d)) : undefined,
+      directors: Array.isArray(data.directors) ? data.directors.map((d: unknown) => this.normalizeString(d)) : undefined,
       companyStatus: data.companyStatus ? this.normalizeString(data.companyStatus) : undefined
     };
   }

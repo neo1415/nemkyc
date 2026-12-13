@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim dialogs and errors</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516; padding: 48px 56px; box-sizing: border-box">
+  <div style="max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px">
+    <div class="col" style="gap: 8px"><span class="eyebrow">Dialogs &amp; edge states</span><h1>When something interrupts the form</h1><p class="muted">Today a failed submission just closes the summary dialog with no message (inventory: all six Smart/Yield forms). Every failure below says what happened and what to do, and never loses answers.</p></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+      <div class="scrim" style="border-radius: 16px; min-height: 380px">
+        <div class="modal" role="dialog" aria-labelledby="t1">
+          <div class="modal-h"><div class="grow"><h3 id="t1">Save and finish later</h3><p class="small muted" style="margin-top: 4px">We'll email you a link that opens this claim where you left off.</p></div><button class="icon-btn" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <div class="modal-b"><div class="field"><label class="label" for="sv">Email address</label><input class="input" id="sv" value="adaeze.okafor@gmail.com"></div><span class="xs muted">Drafts are kept for 30 days. We'll remind you once, after 3 days.</span></div>
+          <div class="modal-f"><button class="btn btn-ghost" type="button">Cancel</button><button class="btn btn-primary" type="button">Email me the link</button></div>
+        </div>
+      </div>
+
+      <div class="scrim" style="border-radius: 16px; min-height: 380px">
+        <div class="modal" role="alertdialog" aria-labelledby="t2">
+          <div class="modal-h"><div class="grow"><h3 id="t2">Leave this claim?</h3><p class="small muted" style="margin-top: 4px">Your answers are saved on this device. Come back any time in the next 30 days.</p></div></div>
+          <div class="modal-b"><div class="row small"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="color: #1b7a4b"><path d="M20 6 9 17l-5-5"/></svg>Saved 10:46 · 3 of 6 steps done</div></div>
+          <div class="modal-f"><button class="btn btn-ghost" type="button">Leave</button><button class="btn btn-secondary" type="button">Email me a link</button><button class="btn btn-primary" type="button">Stay</button></div>
+        </div>
+      </div>
+
+      <div class="scrim" style="border-radius: 16px; min-height: 380px">
+        <div class="modal" role="alertdialog" aria-labelledby="t3">
+          <div class="modal-h"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #b42318"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><div class="grow"><h3 id="t3">We couldn't submit your claim</h3><p class="small muted" style="margin-top: 4px">Our server didn't respond. Nothing was lost — your answers are saved.</p></div></div>
+          <div class="modal-b"><span class="xs muted">Error reference: SUB-7Q2F · give this to support if it keeps happening</span></div>
+          <div class="modal-f"><button class="btn btn-ghost" type="button">Get help</button><button class="btn btn-primary" type="button">Try again</button></div>
+        </div>
+      </div>
+
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-warn plain" style="align-self: flex-start">Offline banner</span>
+        <div class="alert alert-warn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8.5 15.5a6 6 0 0 1 7 0M12 19h.01M3 3l18 18"/></svg><span class="small"><b>You're offline.</b> Keep going — we'll save and upload when you're back.</span></div>
+        <div class="alert alert-ok"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="small"><b>Back online.</b> 2 photos uploaded.</span></div>
+      </div>
+
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-info plain" style="align-self: flex-start">Draft found on another device</span>
+        <div class="alert alert-info" style="flex-direction: column; gap: 10px"><span class="small"><b>You have a newer draft</b> from your phone (saved 18:20). Which one do you want to keep?</span><div class="row" style="gap: 8px"><button class="btn btn-primary btn-sm" type="button">Use phone draft</button><button class="btn btn-secondary btn-sm" type="button">Keep this one</button></div></div>
+      </div>
+
+      <div class="card card-pad col" style="gap: 12px">
+        <span class="badge b-bad plain" style="align-self: flex-start">Form unavailable</span>
+        <h3>This form is being updated</h3>
+        <p class="small muted">The Motor claim form is changing between versions. Your draft is safe and will open in the new version in a few minutes.</p>
+        <button class="btn btn-secondary btn-sm" type="button" style="align-self: flex-start">Call the claims line instead</button>
+        <span class="xs muted">Shown only if a CMS publish is mid-rollout and the draft's version was retired.</span>
+      </div>
+
+      <div class="toast" style="align-self: flex-start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #7fd3a8"><path d="M20 6 9 17l-5-5"/></svg><span>Witness removed</span><button class="link-btn" type="button" style="color: #ffd23f">Undo</button></div>
+      <div class="toast" style="align-self: flex-start"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" style="color: #ffd23f"><path d="M20 11a8 8 0 1 0-2 6"/></svg><span>Code sent again to adaeze.okafor@gmail.com</span></div>
+      <div class="card card-pad-sm col" style="gap: 6px"><b class="small">Bot check</b><span class="xs muted">Turnstile runs invisibly on submit. Only if it fails: "Please confirm you're a person" with the widget inline — never a CAPTCHA before the form starts.</span></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

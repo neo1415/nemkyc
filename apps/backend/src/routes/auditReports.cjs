@@ -7,49 +7,36 @@ module.exports = function register(app, ctx) {
     logFormSubmission,
     logFormView,
     requireAuth,
+    requireClaims,
   } = ctx;
 
 // ============= AUDIT LOGGING API =============
+//
+// Audit entries are compliance evidence, so they are written only for signed-in callers and the
+// actor is always the authenticated user (audit S-11). Who did it (uid, role, email) and from
+// where (req.ip, which honours `trust proxy`) are never taken from the request body or from a
+// client-supplied X-Forwarded-For header. The body only describes what happened.
+
+/** The actor of an audit entry: the authenticated caller, never the request body. */
+function actor(req) {
+  return {
+    userId: req.user.uid,
+    userRole: req.user.role,
+    userEmail: req.user.email || null,
+    ipAddress: req.ip || 'unknown',
+  };
+}
 
 /**
  * Log form view event
  * POST /api/audit/form_view
- * 
- * Body:
- * - userId: string (optional)
- * - userRole: string (optional)
- * - userEmail: string (optional)
- * - formType: string (required)
- * - formVariant: string (required)
- * - deviceInfo: object (optional)
- * - location: object (optional)
+ *
+ * Body: formType, formVariant (required); deviceInfo, location (optional)
  */
-app.post('/api/audit/form_view', async (req, res) => {
+app.post('/api/audit/form_view', requireAuth, async (req, res) => {
   try {
-    const {
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      formVariant,
-      deviceInfo,
-      location
-    } = req.body;
-
-    // Get IP address
-    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-
-    await logFormView({
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      formVariant,
-      ipAddress,
-      deviceInfo,
-      location
-    });
-
+    const { formType, formVariant, deviceInfo, location } = req.body;
+    await logFormView({ ...actor(req), formType, formVariant, deviceInfo, location });
     res.json({ success: true, message: 'Form view logged' });
   } catch (error) {
     console.error('❌ Failed to log form view:', error);
@@ -60,48 +47,13 @@ app.post('/api/audit/form_view', async (req, res) => {
 /**
  * Log form submission event
  * POST /api/audit/form_submission
- * 
- * Body:
- * - userId: string (required)
- * - userRole: string (optional)
- * - userEmail: string (optional)
- * - formType: string (required)
- * - formVariant: string (required)
- * - submissionId: string (required)
- * - formData: object (optional, will be masked)
- * - deviceInfo: object (optional)
- * - location: object (optional)
+ *
+ * Body: formType, formVariant, submissionId (required); formData (optional, masked), deviceInfo, location
  */
-app.post('/api/audit/form_submission', async (req, res) => {
+app.post('/api/audit/form_submission', requireAuth, async (req, res) => {
   try {
-    const {
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      formVariant,
-      submissionId,
-      formData,
-      deviceInfo,
-      location
-    } = req.body;
-
-    // Get IP address
-    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-
-    await logFormSubmission({
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      formVariant,
-      submissionId,
-      ipAddress,
-      deviceInfo,
-      location,
-      formData
-    });
-
+    const { formType, formVariant, submissionId, formData, deviceInfo, location } = req.body;
+    await logFormSubmission({ ...actor(req), formType, formVariant, submissionId, deviceInfo, location, formData });
     res.json({ success: true, message: 'Form submission logged' });
   } catch (error) {
     console.error('❌ Failed to log form submission:', error);
@@ -112,48 +64,13 @@ app.post('/api/audit/form_submission', async (req, res) => {
 /**
  * Log document upload event
  * POST /api/audit/document_upload
- * 
- * Body:
- * - userId: string (required)
- * - userRole: string (optional)
- * - userEmail: string (optional)
- * - formType: string (required)
- * - documentType: string (required)
- * - fileName: string (required)
- * - fileSize: number (required)
- * - deviceInfo: object (optional)
- * - location: object (optional)
+ *
+ * Body: formType, documentType, fileName, fileSize (required); deviceInfo, location (optional)
  */
-app.post('/api/audit/document_upload', async (req, res) => {
+app.post('/api/audit/document_upload', requireAuth, async (req, res) => {
   try {
-    const {
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      documentType,
-      fileName,
-      fileSize,
-      deviceInfo,
-      location
-    } = req.body;
-
-    // Get IP address
-    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-
-    await logDocumentUpload({
-      userId,
-      userRole,
-      userEmail,
-      formType,
-      documentType,
-      fileName,
-      fileSize,
-      ipAddress,
-      deviceInfo,
-      location
-    });
-
+    const { formType, documentType, fileName, fileSize, deviceInfo, location } = req.body;
+    await logDocumentUpload({ ...actor(req), formType, documentType, fileName, fileSize, deviceInfo, location });
     res.json({ success: true, message: 'Document upload logged' });
   } catch (error) {
     console.error('❌ Failed to log document upload:', error);
@@ -162,29 +79,15 @@ app.post('/api/audit/document_upload', async (req, res) => {
 });
 
 /**
- * Log admin action event
+ * Log admin action event (staff only)
  * POST /api/audit/admin_action
- * 
- * Body:
- * - adminUserId: string (required)
- * - adminRole: string (optional)
- * - adminEmail: string (optional)
- * - formType: string (required)
- * - formVariant: string (optional)
- * - submissionId: string (required)
- * - action: string (required) - view, edit, approve, reject
- * - changedFields: array (optional)
- * - oldValues: object (optional, will be masked)
- * - newValues: object (optional, will be masked)
- * - deviceInfo: object (optional)
- * - location: object (optional)
+ *
+ * Body: formType, submissionId, action (required); formVariant, changedFields, oldValues,
+ * newValues (masked), deviceInfo, location (optional)
  */
-app.post('/api/audit/admin_action', requireAuth, async (req, res) => {
+app.post('/api/audit/admin_action', requireAuth, requireClaims, async (req, res) => {
   try {
     const {
-      adminUserId,
-      adminRole,
-      adminEmail,
       formType,
       formVariant,
       submissionId,
@@ -195,14 +98,12 @@ app.post('/api/audit/admin_action', requireAuth, async (req, res) => {
       deviceInfo,
       location
     } = req.body;
-
-    // Get IP address
-    const ipAddress = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
+    const who = actor(req);
 
     await logAdminAction({
-      adminUserId,
-      adminRole,
-      adminEmail,
+      adminUserId: who.userId,
+      adminRole: who.userRole,
+      adminEmail: who.userEmail,
       formType,
       formVariant,
       submissionId,
@@ -210,7 +111,7 @@ app.post('/api/audit/admin_action', requireAuth, async (req, res) => {
       changedFields,
       oldValues,
       newValues,
-      ipAddress,
+      ipAddress: who.ipAddress,
       deviceInfo,
       location
     });
@@ -222,20 +123,7 @@ app.post('/api/audit/admin_action', requireAuth, async (req, res) => {
   }
 });
 
-/**
- * Query audit logs
- * GET /api/audit/logs
- * 
- * Query params:
- * - eventType: string (optional)
- * - userId: string (optional)
- * - formType: string (optional)
- * - startDate: ISO date string (optional)
- * - endDate: ISO date string (optional)
- * - limit: number (optional, default 100)
- * 
- * Requires super admin role
- */
+// Querying audit logs: GET /api/audit/logs and /api/audit/stats (audit.cjs, admin only).
 
 // ============= END AUDIT LOGGING API =============
 };

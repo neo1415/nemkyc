@@ -14,6 +14,7 @@
 
 const https = require('https');
 const { URL } = require('url');
+const { lagosDateKey, monthDateRange, summariseUsage, summariseErrorRate } = require('./usageMetrics.cjs');
 
 // Configuration
 const HEALTH_CHECK_INTERVAL = 5 * 60 * 1000; // 5 minutes
@@ -59,192 +60,147 @@ function stopHealthMonitor() {
 }
 
 /**
- * Perform health check on Datapro API
+ * The two identity providers. A check never makes a paid lookup:
+ *   1. reachability: an HTTPS GET of the provider's base URL with NO credentials. Any HTTP answer
+ *      means the host is up and TLS works; only a connection failure or timeout means "down".
+ *   2. account state: the outcome of our most recent REAL lookup, read from api-usage-logs
+ *      (written by every provider call). A rejected key or empty wallet shows up here in words.
+ */
+const PROVIDERS = {
+  datapro: { label: 'Datapro (NIN)', url: () => DATAPRO_API_URL, configured: () => Boolean(DATAPRO_SERVICE_ID), missing: 'DATAPRO_SERVICE_ID' },
+  verifydata: { label: 'VerifyData (CAC)', url: () => VERIFYDATA_API_URL, configured: () => Boolean(VERIFYDATA_SECRET_KEY), missing: 'VERIFYDATA_SECRET_KEY' },
+};
+
+/** Error codes that mean our account or key is the problem, with the words staff see. */
+const ACCOUNT_PROBLEMS = {
+  CREDENTIALS_REJECTED: (label) => `${label} rejected our credentials. Check the key in the server settings.`,
+  INVALID_SECRET_KEY: (label) => `${label} rejected our credentials. Check the key in the server settings.`,
+  UNAUTHORIZED: (label) => `${label} rejected our credentials. Check the key in the server settings.`,
+  INVALID_SERVICE_ID: (label) => `${label} rejected our credentials. Check the key in the server settings.`,
+  INSUFFICIENT_BALANCE: (label) => `${label} says our account balance is too low. Top up the account.`,
+  NO_ACTIVE_SERVICE: (label) => `${label} says our account has no active service.`,
+  CONTACT_ADMINISTRATOR: (label) => `${label} asks us to contact their administrator about our account.`,
+};
+const OUTAGE_CODES = new Set(['SERVER_ERROR', 'NETWORK_ERROR', 'MAX_RETRIES_EXCEEDED', 'UNEXPECTED_STATUS', 'INVALID_RESPONSE', 'PARSE_ERROR']);
+
+const lastStatus = {}; // service -> status, so an alert is raised once per change, not every 5 minutes
+
+/**
+ * Perform health check on both identity providers
  */
 async function performHealthCheck() {
   if (!db) {
     console.error('[HealthMonitor] Database not initialized');
-    return;
+    return null;
   }
   
   const timestamp = new Date();
   console.log(`[HealthMonitor] Performing health check at ${timestamp.toISOString()}`);
-  
-  // Check Datapro API
-  await checkDataproHealth(timestamp);
-  
-  // Check VerifyData API
-  await checkVerifydataHealth(timestamp);
+  const results = {};
+  for (const service of Object.keys(PROVIDERS)) {
+    results[service] = await checkProvider(service, timestamp);
+  }
+  return results;
+}
+
+/** One HTTPS GET of the base URL, no credentials, no lookup. Resolves { reachable, statusCode, error }. */
+function probeReachability(baseUrl, timeoutMs = 10000) {
+  return new Promise((resolve) => {
+    let target;
+    try { target = new URL(baseUrl); } catch { return resolve({ reachable: false, error: 'invalid URL' }); }
+    const req = https.request({ hostname: target.hostname, port: target.port || 443, path: '/', method: 'GET', timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolve({ reachable: true, statusCode: res.statusCode });
+    });
+    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.on('error', (error) => resolve({ reachable: false, error: error.message }));
+    req.end();
+  });
+}
+
+/** The most recent provider calls (newest first), cache hits excluded. */
+async function recentProviderCalls(service, limit = 20) {
+  const snapshot = await db.collection('api-usage-logs')
+    .where('apiProvider', '==', service)
+    .orderBy('timestamp', 'desc')
+    .limit(limit)
+    .get();
+  return snapshot.docs.map((doc) => doc.data()).filter((row) => row.source !== 'cache');
 }
 
 /**
- * Check Datapro API health
- * @param {Date} timestamp - Timestamp of health check
+ * Status of one provider from the probe and the recent calls. Pure, so it is unit-tested.
+ * @returns {{ status: 'up'|'down', message: string, errorCode?: string }}
  */
-async function checkDataproHealth(timestamp) {
+function decideProviderStatus(label, probe, recentCalls) {
+  if (!probe.reachable) {
+    return { status: 'down', message: `${label} cannot be reached (${probe.error || 'no answer'}).`, errorCode: 'UNREACHABLE' };
+  }
+  const latest = recentCalls[0];
+  if (latest && ACCOUNT_PROBLEMS[latest.errorCode]) {
+    return { status: 'down', message: ACCOUNT_PROBLEMS[latest.errorCode](label), errorCode: latest.errorCode };
+  }
+  const lastThree = recentCalls.slice(0, 3);
+  if (lastThree.length === 3 && lastThree.every((row) => OUTAGE_CODES.has(row.errorCode))) {
+    return { status: 'down', message: `${label} failed our last three lookups (${lastThree[0].errorCode}).`, errorCode: lastThree[0].errorCode };
+  }
+  return { status: 'up', message: latest ? `${label} is reachable and our last lookup went through.` : `${label} is reachable. No lookups yet.` };
+}
+
+async function checkProvider(service, timestamp) {
+  const provider = PROVIDERS[service];
   try {
-    // Check if API is configured
-    if (!DATAPRO_SERVICE_ID) {
-      await saveHealthStatus({
-        service: 'datapro',
-        status: 'not_configured',
-        message: 'DATAPRO_SERVICE_ID not configured',
-        timestamp,
-        responseTime: null
-      });
-      return;
+    if (!provider.configured()) {
+      const status = { service, status: 'not_configured', message: `${provider.missing} not configured`, timestamp, responseTime: null };
+      await saveHealthStatus(status);
+      return status;
     }
-    
-    // Ping the API with a simple request
     const startTime = Date.now();
-    const result = await pingDataproAPI();
+    const probe = await probeReachability(provider.url());
     const responseTime = Date.now() - startTime;
-    
-    if (result.success) {
-      console.log(`[HealthMonitor] Datapro API is UP (${responseTime}ms)`);
-      
-      await saveHealthStatus({
-        service: 'datapro',
-        status: 'up',
-        message: 'API is responding normally',
-        timestamp,
-        responseTime
-      });
-    } else {
-      console.error(`[HealthMonitor] Datapro API is DOWN: ${result.error}`);
-      
-      await saveHealthStatus({
-        service: 'datapro',
-        status: 'down',
-        message: result.error,
-        timestamp,
-        responseTime,
-        errorCode: result.errorCode
-      });
-      
-      // Generate alert
-      await generateAlert({
-        type: 'api_down',
-        service: 'datapro',
-        message: `Datapro API is down: ${result.error}`,
-        timestamp,
-        severity: 'critical'
-      });
+    let recent = [];
+    try {
+      recent = await recentProviderCalls(service);
+    } catch (error) {
+      console.error(`[HealthMonitor] Could not read recent ${service} calls: ${error.message}`);
     }
+    const decision = decideProviderStatus(provider.label, probe, recent);
+    const status = { service, ...decision, timestamp, responseTime };
+    console.log(`[HealthMonitor] ${provider.label}: ${decision.status.toUpperCase()} - ${decision.message}`);
+    await saveHealthStatus(status);
+    if (decision.status === 'down' && lastStatus[service] !== `down:${decision.errorCode}`) {
+      await generateAlert({ type: 'api_down', service, message: decision.message, timestamp, severity: 'critical' });
+    }
+    lastStatus[service] = decision.status === 'down' ? `down:${decision.errorCode}` : decision.status;
+    return status;
   } catch (error) {
-    console.error(`[HealthMonitor] Datapro health check failed: ${error.message}`);
-    
-    await saveHealthStatus({
-      service: 'datapro',
-      status: 'error',
-      message: `Health check failed: ${error.message}`,
-      timestamp,
-      responseTime: null
-    });
+    console.error(`[HealthMonitor] ${service} health check failed: ${error.message}`);
+    const status = { service, status: 'error', message: `Health check failed: ${error.message}`, timestamp, responseTime: null };
+    await saveHealthStatus(status);
+    return status;
   }
 }
 
 /**
- * Check VerifyData API health
- * @param {Date} timestamp - Timestamp of health check
+ * One status for the dashboard (the worst of the providers), with each provider's own status in
+ * `services`. The dashboard reads `status` and `message`.
  */
-async function checkVerifydataHealth(timestamp) {
-  try {
-    // Check if API is configured
-    if (!VERIFYDATA_SECRET_KEY) {
-      await saveHealthStatus({
-        service: 'verifydata',
-        status: 'not_configured',
-        message: 'VERIFYDATA_SECRET_KEY not configured',
-        timestamp,
-        responseTime: null
-      });
-      return;
-    }
-    
-    // Ping the API with a simple request
-    const startTime = Date.now();
-    const result = await pingVerifydataAPI();
-    const responseTime = Date.now() - startTime;
-    
-    if (result.success) {
-      console.log(`[HealthMonitor] VerifyData API is UP (${responseTime}ms)`);
-      
-      await saveHealthStatus({
-        service: 'verifydata',
-        status: 'up',
-        message: 'API is responding normally',
-        timestamp,
-        responseTime
-      });
-    } else {
-      console.error(`[HealthMonitor] VerifyData API is DOWN: ${result.error}`);
-      
-      await saveHealthStatus({
-        service: 'verifydata',
-        status: 'down',
-        message: result.error,
-        timestamp,
-        responseTime,
-        errorCode: result.errorCode
-      });
-      
-      // Generate alert
-      await generateAlert({
-        type: 'api_down',
-        service: 'verifydata',
-        message: `VerifyData API is down: ${result.error}`,
-        timestamp,
-        severity: 'critical'
-      });
-    }
-  } catch (error) {
-    console.error(`[HealthMonitor] VerifyData health check failed: ${error.message}`);
-    
-    await saveHealthStatus({
-      service: 'verifydata',
-      status: 'error',
-      message: `Health check failed: ${error.message}`,
-      timestamp,
-      responseTime: null
-    });
-  }
-}
-
-/**
- * Ping Datapro API to check if it's responding
- * DISABLED: Health checks were causing unnecessary API calls and costs
- * @returns {Promise<{success: boolean, error?: string, errorCode?: string}>}
- */
-function pingDataproAPI() {
-  return new Promise((resolve) => {
-    // DISABLED: Do not call the real API for health checks
-    // This was causing unnecessary API calls every 5 minutes with test NIN
-    // Health monitoring is now based on actual usage metrics instead
-    console.log('[HealthMonitor] Datapro health check disabled - using usage metrics instead');
-    resolve({ 
-      success: true,
-      message: 'Health check disabled - monitoring via usage metrics'
-    });
-  });
-}
-
-/**
- * Ping VerifyData API to check if it's responding
- * DISABLED: Health checks were causing unnecessary API calls and costs
- * @returns {Promise<{success: boolean, error?: string, errorCode?: string}>}
- */
-function pingVerifydataAPI() {
-  return new Promise((resolve) => {
-    // DISABLED: Do not call the real API for health checks
-    // This was causing unnecessary API calls every 5 minutes
-    // Health monitoring is now based on actual usage metrics instead
-    console.log('[HealthMonitor] VerifyData health check disabled - using usage metrics instead');
-    resolve({ 
-      success: true,
-      message: 'Health check disabled - monitoring via usage metrics'
-    });
-  });
+function summariseHealth(statuses) {
+  const list = Object.values(statuses || {}).filter(Boolean);
+  if (list.length === 0) return null;
+  const rank = { error: 4, down: 3, not_configured: 2, unknown: 1, up: 0 };
+  const worst = list.reduce((a, b) => ((rank[b.status] ?? 1) > (rank[a.status] ?? 1) ? b : a));
+  const problems = list.filter((s) => s.status !== 'up').map((s) => s.message);
+  const times = list.map((s) => s.responseTime).filter((t) => typeof t === 'number');
+  return {
+    service: 'identity-providers',
+    status: worst.status,
+    message: problems.length ? problems.join(' ') : 'Both identity providers are reachable.',
+    errorCode: worst.errorCode || null,
+    timestamp: worst.timestamp,
+    responseTime: times.length ? Math.max(...times) : null,
+    services: statuses,
+  };
 }
 
 /**
@@ -267,7 +223,7 @@ async function saveHealthStatus(status) {
           });
           
           // Also update the latest status document
-          await db.collection('api-health-status').doc('latest').set({
+          await db.collection('api-health-status').doc(`latest-${status.service}`).set({
             ...status,
             updatedAt: new Date()
           });
@@ -401,25 +357,12 @@ async function calculateErrorRate(hours = 24) {
   
   try {
     const cutoffTime = new Date(Date.now() - hours * 60 * 60 * 1000);
-    
-    // Query verification audit logs
+
+    // The audit logger writes `createdAt` and `result` (AN-23); `timestamp`/`success` never existed.
     const snapshot = await db.collection('verification-audit-logs')
-      .where('timestamp', '>=', cutoffTime)
+      .where('createdAt', '>=', cutoffTime)
       .get();
-    
-    let total = 0;
-    let failed = 0;
-    
-    snapshot.docs.forEach(doc => {
-      const data = doc.data();
-      total++;
-      
-      if (data.success === false || data.status === 'failed') {
-        failed++;
-      }
-    });
-    
-    const errorRate = total > 0 ? failed / total : 0;
+    const { errorRate, total, failed } = summariseErrorRate(snapshot.docs.map(doc => doc.data()));
     
     console.log(`[HealthMonitor] Error rate (last ${hours}h): ${(errorRate * 100).toFixed(2)}% (${failed}/${total})`);
     
@@ -451,28 +394,15 @@ async function getAPIUsage(period = 'day') {
   if (!db) return { calls: 0, cost: 0 };
   
   try {
-    const now = new Date();
-    let cutoffTime;
-    
-    if (period === 'day') {
-      cutoffTime = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    } else {
-      cutoffTime = new Date(now.getFullYear(), now.getMonth(), 1);
-    }
-    
-    const snapshot = await db.collection('api-usage')
-      .where('timestamp', '>=', cutoffTime)
-      .where('service', '==', 'datapro')
+    // Today's (or this month's) Lagos calls from the call rows (AN-24); `api-usage` has no
+    // `timestamp` or `service` field, so the old query always returned 0.
+    const today = lagosDateKey();
+    const range = period === 'day' ? { startDate: today, endDate: today } : monthDateRange(today.slice(0, 7));
+    const snapshot = await db.collection('api-usage-logs')
+      .where('date', '>=', range.startDate)
+      .where('date', '<=', range.endDate)
       .get();
-    
-    let calls = 0;
-    let cost = 0;
-    
-    snapshot.docs.forEach(doc => {
-      const data = doc.data();
-      calls += data.count || 1;
-      cost += data.cost || 0;
-    });
+    const { totalCalls: calls, totalCost: cost } = summariseUsage(snapshot.docs.map(doc => doc.data()));
     
     console.log(`[HealthMonitor] API usage (${period}): ${calls} calls, ₦${cost.toFixed(2)}`);
     
@@ -598,6 +528,8 @@ async function acknowledgeAlert(alertId, acknowledgedBy) {
 }
 
 module.exports = {
+  decideProviderStatus,
+  summariseHealth,
   initializeHealthMonitor,
   stopHealthMonitor,
   performHealthCheck,

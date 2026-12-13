@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claim tracker</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Account"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a>
+    <div class="row" style="gap: 24px; margin-left: 24px"><a class="n" href="CustDash.dc.html">Home</a><a class="n" href="#" style="color: #9e3234; font-weight: 600">My claims</a><a class="n" href="#">My forms</a><a class="n" href="CustSupport.dc.html">Help</a></div><div class="grow"></div><span class="avatar">AO</span></nav>
+  <main style="max-width: 1180px; margin: 0 auto; padding: 32px 40px 64px; display: flex; flex-direction: column; gap: 24px">
+    <a href="CustDash.dc.html" class="small strong">← My claims</a>
+    <div class="row between wrap" style="gap: 16px"><div class="col" style="gap: 6px"><h1>Motor claim · LND 452 KJ</h1><span class="mono muted">NEM-MOT-2026-004812 · submitted 14 Mar 2026</span></div><div class="row" style="gap: 8px"><button class="btn btn-secondary" type="button">Download my answers (PDF)</button></div></div>
+    <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+      <section style="grid-column: span 8; display: flex; flex-direction: column; gap: 20px">
+        <div class="card card-pad col" style="gap: 16px; border: 2px solid #9e3234">
+          <div class="row between"><h3>We need a repair estimate</h3><span class="badge b-warn">Waiting for you</span></div>
+          <p class="small">"Please upload a written estimate from a garage, including parts and labour." — Chinedu A., claims officer</p>
+          <div class="upload"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true" style="color: #9e3234"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><div class="grow"><b>Add the estimate</b><br><span class="small muted">PDF or photo · up to 10 MB</span></div><button class="btn btn-primary" type="button">Choose file</button></div>
+          <div class="field"><label class="label" for="msg">Message to Chinedu <span class="opt">(optional)</span></label><textarea class="textarea" id="msg" style="min-height: 72px" placeholder="Anything the claims officer should know"></textarea></div>
+        </div>
+        <div class="card card-pad col" style="gap: 16px">
+          <h3>Progress</h3>
+          <div class="tl">
+            <div class="tl-i done"><span class="tl-d"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Received</b><br><span class="small muted">Sat 14 Mar, 10:49 WAT</span></div></div>
+            <div class="tl-i done"><span class="tl-d"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="M20 6 9 17l-5-5"/></svg></span><div><b>Reviewed by claims team</b><br><span class="small muted">Mon 16 Mar · assigned to Chinedu A.</span></div></div>
+            <div class="tl-i cur"><span class="tl-d"></span><div><b>Documents requested</b><br><span class="small muted">Repair estimate · since 16 Mar</span></div></div>
+            <div class="tl-i"><span class="tl-d"></span><div><b class="muted">Inspection</b><br><span class="small muted">We'll book a time with you</span></div></div>
+            <div class="tl-i"><span class="tl-d"></span><div><b class="muted">Decision</b><br><span class="small muted">Usually 10 working days after inspection</span></div></div>
+          </div>
+        </div>
+        <div class="card card-pad col" style="gap: 14px">
+          <h3>Messages</h3>
+          <div class="col" style="gap: 10px">
+            <div style="align-self: flex-start; max-width: 80%; background: #f3eeec; border-radius: 14px 14px 14px 4px; padding: 12px 14px" class="small"><b>Chinedu A. · claims</b><br>Thanks Mrs Okafor. To move forward we need the garage estimate. You can upload it above.</div>
+            <div style="align-self: flex-end; max-width: 80%; background: #f6e2e2; border-radius: 14px 14px 4px 14px; padding: 12px 14px" class="small"><b>You</b><br>The garage will send it tomorrow morning.</div>
+          </div>
+          <div class="row" style="gap: 8px"><input class="input" aria-label="Write a message" placeholder="Write a message"><button class="btn btn-primary" type="button">Send</button></div>
+          <span class="xs muted">Replies also arrive by email; replying to the email lands here.</span>
+        </div>
+      </section>
+      <aside style="grid-column: span 4; display: flex; flex-direction: column; gap: 16px">
+        <div class="card card-pad-sm col" style="gap: 10px"><b>Your claims officer</b><div class="row"><span class="avatar">CA</span><span class="small"><b>Chinedu A.</b><br><span class="muted">Motor claims · Lagos</span></span></div></div>
+        <div class="card card-pad-sm col" style="gap: 8px"><b>Documents</b><span class="small">police_report.pdf</span><span class="small">front_right.jpg · headlamp.jpg · wide_shot.jpg</span><a href="#" class="small strong">+ Add a document</a></div>
+        <div class="card card-pad-sm col" style="gap: 8px"><b>Tracking without an account</b><span class="small muted">Anyone with the reference can request a code to the email on the claim and see this page (read-only, no personal details beyond status).</span></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

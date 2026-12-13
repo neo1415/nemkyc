@@ -35,6 +35,7 @@ import { FieldValidationIndicator } from '@/components/validation/FieldValidatio
 import { ValidationTooltip } from '@/components/validation/ValidationTooltip';
 import { ValidationAnnouncer } from '@/components/validation/ValidationAnnouncer';
 import { FieldValidationStatus } from '@/types/realtimeVerificationValidation';
+import { AttachedDocumentRow } from '../../components/common/AttachedDocumentRow';
 
 // CRITICAL: Define form components OUTSIDE main component to prevent focus loss
 const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
@@ -352,10 +353,10 @@ const corporateNFIUSchema = yup.object().shape({
 const CorporateNFIU: React.FC = () => {
   const { user } = useAuth();
   const isAuthenticated = user !== null && user !== undefined;
-  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File>>({});
+  const [uploadedFiles, setUploadedFiles] = useState<Record<string, File | null | undefined>>({});
   const [verificationResults, setVerificationResults] = useState<Record<string, any>>({});
   const formRef = useRef<HTMLFormElement>(null);
-  const cacInputRef = useRef<HTMLInputElement>(null);
+  const cacInputRef = useRef<HTMLInputElement | null>(null);
   
   // Store refs for each director's NIN field
   const directorNinRefs = useRef<Map<number, HTMLInputElement>>(new Map());
@@ -432,6 +433,7 @@ const CorporateNFIU: React.FC = () => {
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: true // guests get a match-only check at submit; registry data is never sent to them
   });
 
@@ -458,6 +460,7 @@ const CorporateNFIU: React.FC = () => {
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: true, // guests get a match-only check at submit; registry data is never sent to them
     fieldPrefix: 'directors.0.'
   });
@@ -484,6 +487,7 @@ const CorporateNFIU: React.FC = () => {
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: true, // guests get a match-only check at submit; registry data is never sent to them
     fieldPrefix: 'directors.1.'
   });
@@ -510,6 +514,7 @@ const CorporateNFIU: React.FC = () => {
     userName: user?.name || undefined,
     userEmail: user?.email || undefined,
     reactHookFormSetValue: formMethods.setValue,
+    reactHookFormGetValues: formMethods.getValues,
     requireAuth: true, // guests get a match-only check at submit; registry data is never sent to them
     fieldPrefix: 'directors.2.'
   });
@@ -551,7 +556,8 @@ const CorporateNFIU: React.FC = () => {
     isSubmitting,
     showVerificationMismatch,
     verificationMismatchData,
-    closeVerificationMismatch
+    closeVerificationMismatch,
+    ticketId: submissionTicketId,
   } = useEnhancedFormSubmit({
     formType: 'Corporate NFIU',
     onSuccess: () => clearDraft(),
@@ -853,14 +859,14 @@ const CorporateNFIU: React.FC = () => {
                   })()}
                   className={cn(
                     get(formMethods.formState.errors, 'incorporationNumber') && 'border-destructive',
-                    autoFillState.state.status === 'loading' && 'border-blue-500'
+                    autoFillState.state.status === 'loading' && 'border-primary'
                   )}
                 />
                 {autoFillState.state.status === 'loading' && (
-                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-blue-500" />
+                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
                 )}
                 {autoFillState.state.status === 'success' && (
-                  <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+                  <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
                 )}
                 {autoFillState.state.status === 'error' && (
                   <AlertCircle className="absolute right-3 top-3 h-4 w-4 text-destructive" />
@@ -873,7 +879,7 @@ const CorporateNFIU: React.FC = () => {
                   : "CAC will be verified when you submit"}
               </p>
               {autoFillState.state.status === 'success' && (
-                <p className="text-sm text-green-600 flex items-center gap-1">
+                <p className="text-sm text-[#067647] flex items-center gap-1">
                   <Check className="h-4 w-4" />
                   {autoFillState.state.populatedFieldCount} fields auto-filled
                   {autoFillState.state.cached && ' (from cache)'}
@@ -1182,10 +1188,10 @@ const CorporateNFIU: React.FC = () => {
                         return (
                           <>
                             {hooks.autoFill.state.status === 'loading' && (
-                              <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-blue-500" />
+                              <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
                             )}
                             {hooks.autoFill.state.status === 'success' && (
-                              <Check className="absolute right-3 top-3 h-4 w-4 text-green-500" />
+                              <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
                             )}
                             {hooks.autoFill.state.status === 'error' && (
                               <AlertCircle className="absolute right-3 top-3 h-4 w-4 text-destructive" />
@@ -1206,7 +1212,7 @@ const CorporateNFIU: React.FC = () => {
                       return (
                         <>
                           {hooks.autoFill.state.status === 'success' && (
-                            <p className="text-sm text-green-600 flex items-center gap-1">
+                            <p className="text-sm text-[#067647] flex items-center gap-1">
                               <Check className="h-4 w-4" />
                               {hooks.autoFill.state.populatedFieldCount} fields auto-filled
                               {hooks.autoFill.state.cached && ' (from cache)'}
@@ -1483,13 +1489,13 @@ const CorporateNFIU: React.FC = () => {
           fieldLabels={realtimeValidation.fieldLabels}
         />
         
-        <div className="container mx-auto px-4 py-8">
-          <Card className="max-w-6xl mx-auto">
-            <CardHeader>
-              <CardTitle>Corporate NFIU Form</CardTitle>
-              <CardDescription>NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit</CardDescription>
+        <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
+          <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
+            <CardHeader className="mb-6 space-y-1 p-0 text-left">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Corporate NFIU Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit</p>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0">
               <MultiStepForm
                 steps={steps}
                 onSubmit={onFinalSubmit}
@@ -1538,7 +1544,7 @@ const CorporateNFIU: React.FC = () => {
           onConfirm={confirmSubmit}
           isSubmitting={isSubmitting}
           renderSummary={(data) => {
-            if (!data) return <div className="text-center py-8 text-gray-500">No data to display</div>;
+            if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
             
             return (
               <div className="space-y-6">
@@ -1547,52 +1553,52 @@ const CorporateNFIU: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Company Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-gray-600">Company Name:</span>
-                      <p className="text-gray-900">{data.insured || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Company Name:</span>
+                      <p className="text-[#1f1a1a]">{data.insured || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Incorporation Number:</span>
-                      <p className="text-gray-900">{data.incorporationNumber || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Incorporation Number:</span>
+                      <p className="text-[#1f1a1a]">{data.incorporationNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Incorporation State:</span>
-                      <p className="text-gray-900">{data.incorporationState || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Incorporation State:</span>
+                      <p className="text-[#1f1a1a]">{data.incorporationState || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Date of Incorporation:</span>
-                      <p className="text-gray-900">{data.dateOfIncorporationRegistration ? format(new Date(data.dateOfIncorporationRegistration), 'dd/MM/yyyy') : 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Date of Incorporation:</span>
+                      <p className="text-[#1f1a1a]">{data.dateOfIncorporationRegistration ? format(new Date(data.dateOfIncorporationRegistration), 'dd/MM/yyyy') : 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Ownership:</span>
-                      <p className="text-gray-900">{data.ownershipOfCompany || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Ownership:</span>
+                      <p className="text-[#1f1a1a]">{data.ownershipOfCompany || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Business Type:</span>
-                      <p className="text-gray-900">{data.businessTypeOccupation || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Business Type:</span>
+                      <p className="text-[#1f1a1a]">{data.businessTypeOccupation || 'Not provided'}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <span className="font-medium text-gray-600">Office Address:</span>
-                      <p className="text-gray-900">{data.officeAddress || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Office Address:</span>
+                      <p className="text-[#1f1a1a]">{data.officeAddress || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Email:</span>
-                      <p className="text-gray-900">{data.emailAddress || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Email:</span>
+                      <p className="text-[#1f1a1a]">{data.emailAddress || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Contact Number:</span>
-                      <p className="text-gray-900">{data.contactPersonNo || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Contact Number:</span>
+                      <p className="text-[#1f1a1a]">{data.contactPersonNo || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Website:</span>
-                      <p className="text-gray-900">{data.website || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Website:</span>
+                      <p className="text-[#1f1a1a]">{data.website || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Tax ID:</span>
-                      <p className="text-gray-900">{data.taxIDNo || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Tax ID:</span>
+                      <p className="text-[#1f1a1a]">{data.taxIDNo || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Payment Source:</span>
-                      <p className="text-gray-900">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Payment Source:</span>
+                      <p className="text-[#1f1a1a]">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
                     </div>
                   </div>
                 </div>
@@ -1603,75 +1609,75 @@ const CorporateNFIU: React.FC = () => {
                     <h3 className="font-semibold text-lg mb-3">Directors Information</h3>
                     {data.directors.map((director: any, index: number) => (
                       <div key={index} className={index > 0 ? 'mt-4 pt-4 border-t' : ''}>
-                        <h4 className="font-medium text-gray-800 mb-2">Director {index + 1}</h4>
+                        <h4 className="font-medium text-[#1f1a1a] mb-2">Director {index + 1}</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
-                            <span className="font-medium text-gray-600">Name:</span>
-                            <p className="text-gray-900">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Name:</span>
+                            <p className="text-[#1f1a1a]">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Date of Birth:</span>
-                            <p className="text-gray-900">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Date of Birth:</span>
+                            <p className="text-[#1f1a1a]">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Place of Birth:</span>
-                            <p className="text-gray-900">{director.placeOfBirth || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Place of Birth:</span>
+                            <p className="text-[#1f1a1a]">{director.placeOfBirth || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Nationality:</span>
-                            <p className="text-gray-900">{director.nationality || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Nationality:</span>
+                            <p className="text-[#1f1a1a]">{director.nationality || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Country:</span>
-                            <p className="text-gray-900">{director.country || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Country:</span>
+                            <p className="text-[#1f1a1a]">{director.country || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Occupation:</span>
-                            <p className="text-gray-900">{director.occupation || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Occupation:</span>
+                            <p className="text-[#1f1a1a]">{director.occupation || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Email:</span>
-                            <p className="text-gray-900">{director.email || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Email:</span>
+                            <p className="text-[#1f1a1a]">{director.email || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Phone:</span>
-                            <p className="text-gray-900">{director.phoneNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Phone:</span>
+                            <p className="text-[#1f1a1a]">{director.phoneNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">NIN:</span>
-                            <p className="text-gray-900">{director.NINNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">NIN:</span>
+                            <p className="text-[#1f1a1a]">{director.NINNumber || 'Not provided'}</p>
                           </div>
                           <div className="md:col-span-2">
-                            <span className="font-medium text-gray-600">Residential Address:</span>
-                            <p className="text-gray-900">{director.residentialAddress || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Residential Address:</span>
+                            <p className="text-[#1f1a1a]">{director.residentialAddress || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Tax ID:</span>
-                            <p className="text-gray-900">{director.taxIDNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Tax ID:</span>
+                            <p className="text-[#1f1a1a]">{director.taxIDNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">ID Type:</span>
-                            <p className="text-gray-900">{director.idType || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">ID Type:</span>
+                            <p className="text-[#1f1a1a]">{director.idType || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">ID Number:</span>
-                            <p className="text-gray-900">{director.idNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">ID Number:</span>
+                            <p className="text-[#1f1a1a]">{director.idNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Issuing Body:</span>
-                            <p className="text-gray-900">{director.issuingBody || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Issuing Body:</span>
+                            <p className="text-[#1f1a1a]">{director.issuingBody || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Issued Date:</span>
-                            <p className="text-gray-900">{director.issuedDate ? format(new Date(director.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Issued Date:</span>
+                            <p className="text-[#1f1a1a]">{director.issuedDate ? format(new Date(director.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Expiry Date:</span>
-                            <p className="text-gray-900">{director.expiryDate ? format(new Date(director.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Expiry Date:</span>
+                            <p className="text-[#1f1a1a]">{director.expiryDate ? format(new Date(director.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-gray-600">Source of Income:</span>
-                            <p className="text-gray-900">{director.sourceOfIncome === 'Other' ? director.sourceOfIncomeOther : director.sourceOfIncome || 'Not provided'}</p>
+                            <span className="font-medium text-[#5b5150]">Source of Income:</span>
+                            <p className="text-[#1f1a1a]">{director.sourceOfIncome === 'Other' ? director.sourceOfIncomeOther : director.sourceOfIncome || 'Not provided'}</p>
                           </div>
                         </div>
                       </div>
@@ -1684,30 +1690,30 @@ const CorporateNFIU: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Bank Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-gray-600">Bank Name (Naira):</span>
-                      <p className="text-gray-900">{data.localBankName || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Bank Name (Naira):</span>
+                      <p className="text-[#1f1a1a]">{data.localBankName || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Account Number (Naira):</span>
-                      <p className="text-gray-900">{data.localAccountNumber || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Account Number (Naira):</span>
+                      <p className="text-[#1f1a1a]">{data.localAccountNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Bank Branch (Naira):</span>
-                      <p className="text-gray-900">{data.localBankBranch || 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Bank Branch (Naira):</span>
+                      <p className="text-[#1f1a1a]">{data.localBankBranch || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-gray-600">Account Opening Date (Naira):</span>
-                      <p className="text-gray-900">{data.localAccountOpeningDate ? format(new Date(data.localAccountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                      <span className="font-medium text-[#5b5150]">Account Opening Date (Naira):</span>
+                      <p className="text-[#1f1a1a]">{data.localAccountOpeningDate ? format(new Date(data.localAccountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                     </div>
                     {data.foreignBankName && (
                       <>
                         <div>
-                          <span className="font-medium text-gray-600">Bank Name (Foreign):</span>
-                          <p className="text-gray-900">{data.foreignBankName}</p>
+                          <span className="font-medium text-[#5b5150]">Bank Name (Foreign):</span>
+                          <p className="text-[#1f1a1a]">{data.foreignBankName}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-gray-600">Account Number (Foreign):</span>
-                          <p className="text-gray-900">{data.foreignAccountNumber || 'Not provided'}</p>
+                          <span className="font-medium text-[#5b5150]">Account Number (Foreign):</span>
+                          <p className="text-[#1f1a1a]">{data.foreignAccountNumber || 'Not provided'}</p>
                         </div>
                       </>
                     )}
@@ -1718,26 +1724,7 @@ const CorporateNFIU: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Uploaded Documents</h3>
                   <div className="space-y-3 text-sm">
-                    {data.verificationDocUrl && typeof data.verificationDocUrl === 'string' && data.verificationDocUrl.startsWith('http') ? (
-                      <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
-                        <div className="flex items-center space-x-3">
-                          <FileText className="w-5 h-5 text-green-600" />
-                          <div>
-                            <p className="font-medium text-green-800">CAC Verification Document</p>
-                            <p className="text-green-600 text-xs">Document uploaded successfully</p>
-                          </div>
-                        </div>
-                        <CheckCircle className="w-5 h-5 text-green-600" />
-                      </div>
-                    ) : (
-                      <div className="flex items-center space-x-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                        <FileText className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="font-medium text-gray-600">CAC Verification Document</p>
-                          <p className="text-gray-500 text-xs">No document uploaded</p>
-                        </div>
-                      </div>
-                    )}
+                    <AttachedDocumentRow label="CAC Verification Document" value={data.verificationDocUrl} />
                   </div>
                 </div>
               </div>
@@ -1746,6 +1733,7 @@ const CorporateNFIU: React.FC = () => {
         />
 
         <SuccessModal
+          ticketId={submissionTicketId}
           isOpen={showSuccess}
           onClose={closeSuccess}
           title="Corporate NFIU Submitted Successfully!"

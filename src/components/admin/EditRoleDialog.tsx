@@ -18,7 +18,7 @@ import {
   Typography,
   CircularProgress,
   Alert,
-  Chip,
+  DialogContentText,
 } from '@mui/material';
 import { toast } from 'sonner';
 import { updateUserRole, type User, type UserRole } from '../../services/userManagementService';
@@ -68,15 +68,15 @@ export function EditRoleDialog({ open, onClose, user, onSuccess }: EditRoleDialo
       const response = await updateUserRole(user.uid, newRole);
 
       if (response.success) {
-        toast.success(`Role updated to ${newRole}`);
+        toast.success(`Role changed to ${newRole}`);
         onSuccess();
         onClose();
       } else {
-        setError(response.error || 'Failed to update role');
+        setError(response.error || 'The role wasn’t changed. Try again.');
       }
     } catch (err) {
       console.error('Error updating role:', err);
-      setError('An unexpected error occurred');
+      setError('Something went wrong and the role wasn’t changed. Try again.');
     } finally {
       setLoading(false);
     }
@@ -89,49 +89,35 @@ export function EditRoleDialog({ open, onClose, user, onSuccess }: EditRoleDialo
     }
   };
 
-  return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ bgcolor: '#800020', color: 'white', py: 2 }}>
-        Edit User Role
-      </DialogTitle>
-      <DialogContent sx={{ mt: 2 }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, pt: 1 }}>
-          {/* Error Alert */}
-          {error && (
-            <Alert severity="error" sx={{ mb: 1 }}>
-              {error}
-            </Alert>
-          )}
+  const label = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-          {/* User Info */}
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              User
-            </Typography>
+  return (
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth aria-labelledby="edit-role-title" aria-describedby="edit-role-description">
+      <DialogTitle id="edit-role-title" sx={{ pb: 0.5 }}>
+        Change role
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText id="edit-role-description" sx={{ fontSize: 14, mb: 2.5 }}>
+          Their access changes as soon as you save.
+        </DialogContentText>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          {error && <Alert severity="error">{error}</Alert>}
+
+          <Box sx={{ border: '1px solid #ece3df', borderRadius: 3, p: 2 }}>
             <Typography variant="body1" fontWeight={600}>
               {user.name}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {user.email}
             </Typography>
-          </Box>
-
-          {/* Current Role */}
-          <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
-              Current Role
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              Current role: <strong>{label(user.role)}</strong>
             </Typography>
-            <Chip
-              label={user.role.charAt(0).toUpperCase() + user.role.slice(1)}
-              color="primary"
-              variant="outlined"
-            />
           </Box>
 
-          {/* New Role Selection */}
           <TextField
             select
-            label="New Role"
+            label="New role"
             value={newRole}
             onChange={(e) => setNewRole(e.target.value as UserRole)}
             fullWidth
@@ -140,36 +126,23 @@ export function EditRoleDialog({ open, onClose, user, onSuccess }: EditRoleDialo
           >
             {AVAILABLE_ROLES.map((roleOption) => (
               <MenuItem key={roleOption} value={roleOption}>
-                {roleOption.charAt(0).toUpperCase() + roleOption.slice(1)}
+                {label(roleOption)}
               </MenuItem>
             ))}
           </TextField>
-
-          {/* Warning Message */}
-          {newRole !== user.role && (
-            <Alert severity="warning">
-              Changing the user's role will affect their access permissions immediately.
-            </Alert>
-          )}
         </Box>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} disabled={loading}>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Button onClick={handleClose} disabled={loading} variant="outlined">
           Cancel
         </Button>
         <Button
           onClick={handleSubmit}
           variant="contained"
           disabled={loading || newRole === user.role}
-          startIcon={loading ? <CircularProgress size={16} /> : null}
-          sx={{
-            bgcolor: '#800020',
-            '&:hover': {
-              bgcolor: '#600018',
-            },
-          }}
+          startIcon={loading ? <CircularProgress size={16} color="inherit" /> : null}
         >
-          {loading ? 'Updating...' : 'Update Role'}
+          {loading ? 'Saving…' : 'Change role'}
         </Button>
       </DialogActions>
     </Dialog>

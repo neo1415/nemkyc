@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Account"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a>
+    <div class="row" style="gap: 24px; margin-left: 24px"><a class="n" href="#" style="color: #9e3234; font-weight: 600">Home</a><a class="n" href="CustClaim.dc.html">My claims</a><a class="n" href="#">My forms</a><a class="n" href="CustSupport.dc.html">Help</a></div>
+    <div class="grow"></div><button class="icon-btn" type="button" aria-label="Notifications, 2 new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg></button><span class="avatar">AO</span></nav>
+  <main style="max-width: 1180px; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 28px">
+    <div class="row between wrap"><div class="col" style="gap: 4px"><h1>Good morning, Adaeze</h1><p class="muted">1 thing needs you. Everything else is moving.</p></div><a class="btn btn-primary" href="FormHub.dc.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New claim or form</a></div>
+
+    <section class="card" style="padding: 22px 24px; border: 2px solid #9e3234; display: flex; gap: 18px; align-items: center; flex-wrap: wrap">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: #f6e2e2; color: #9e3234; display: flex; align-items: center; justify-content: center"><svg class="ico ico-lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg></div>
+      <div class="grow"><span class="badge b-warn">Action needed</span><h3 style="margin-top: 6px">Upload the repair estimate for your Motor claim</h3><p class="small muted">Requested by Chinedu (claims officer) on 16 Mar. Your claim is paused until we get it.</p></div>
+      <a class="btn btn-primary" href="CustClaim.dc.html">Upload estimate</a>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px">
+      <section style="grid-column: span 8; display: flex; flex-direction: column; gap: 14px">
+        <h2>My claims</h2>
+        <a class="card card-pad-sm col" style="gap: 12px; text-decoration: none; color: #1d1516" href="CustClaim.dc.html">
+          <div class="row between"><span><b>Motor · Toyota Corolla LND 452 KJ</b><br><span class="mono xs muted">NEM-MOT-2026-004812</span></span><span class="badge b-warn">Waiting for you</span></div>
+          <div class="row" style="gap: 4px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #1b7a4b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #1b7a4b"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #9e3234"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #eee6e4"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #eee6e4"></span></div>
+          <span class="small muted">Received → Reviewed → <b style="color: #1d1516">Documents</b> → Inspection → Decision</span>
+        </a>
+        <a class="card card-pad-sm col" style="gap: 12px; text-decoration: none; color: #1d1516" href="#">
+          <div class="row between"><span><b>Smart Traveller · Dubai trip</b><br><span class="mono xs muted">NEM-STP-2026-000311</span></span><span class="badge b-ok">Paid ₦420,000</span></div>
+          <span class="small muted">Paid to GTBank ••6789 on 2 Feb 2026 · <a href="#">Download decision letter</a></span>
+        </a>
+        <h2 style="margin-top: 12px">Saved, not sent</h2>
+        <div class="card card-pad-sm row between"><span><b>Burglary claim</b><br><span class="small muted">2 of 5 sections · expires in 27 days</span></span><div class="row" style="gap: 8px"><button class="btn btn-ghost btn-sm" type="button">Delete</button><a class="btn btn-secondary btn-sm" href="#">Continue</a></div></div>
+      </section>
+      <aside style="grid-column: span 4; display: flex; flex-direction: column; gap: 16px">
+        <div class="card card-pad-sm col" style="gap: 10px">
+          <b>Your identity</b>
+          <div class="row between small"><span>Individual KYC</span><span class="badge b-ok">Verified</span></div>
+          <div class="row between small"><span>NIN</span><span class="mono">••••8901</span></div>
+          <span class="xs muted">Next review due Mar 2027</span>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 10px">
+          <b>Recent activity</b>
+          <div class="col small" style="gap: 8px"><span><b>16 Mar</b> · Claims officer asked for a repair estimate</span><span><b>15 Mar</b> · Your Motor claim was reviewed</span><span><b>14 Mar</b> · Motor claim submitted</span></div>
+        </div>
+        <div class="card card-pad-sm col" style="gap: 8px"><b>Need help?</b><span class="small muted">1 open ticket · replied yesterday</span><a href="CustSupport.dc.html" class="small strong">Open help</a></div>
+      </aside>
+    </div>
+    <div class="note"><b>"What's next" logic:</b> the top card is the single most urgent thing (information requested &gt; draft about to expire &gt; KYC review due &gt; nothing). With nothing to do, it reads "Nothing needed from you. We'll email you when your Motor claim moves." Today's dashboard lists submissions without saying what to do next.</div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

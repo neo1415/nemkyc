@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Corporate KYC CAC check and directors</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/25c57f089362148de4e52f8295cc6327">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#9e3234}a:hover{color:#5c1a1c}</style>
+</helmet>
+<div style="width: 100%; background: #faf7f5; font-family: Inter, system-ui, sans-serif; color: #1d1516">
+  <nav class="pubnav" aria-label="Form"><a class="logo" href="Landing.dc.html"><img src="/_blob/af4deaf0ad5649b03eab641cdd380adc" alt="">NEM Forms</a><span class="muted">/ Corporate KYC</span><div class="grow"></div><span class="savechip"><svg class="ico ico-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Saved</span><a class="btn btn-secondary btn-sm" href="#">Save and finish later</a></nav>
+  <main style="max-width: 1040px; margin: 0 auto; padding: 40px 40px 72px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start">
+    <section class="col" style="gap: 20px">
+      <span class="small muted strong">Company information</span>
+      <h1>Find your company</h1>
+      <div class="field"><label class="label" for="rc">CAC registration number</label><div class="row" style="gap: 8px"><div class="seg"><label class="on">RC</label><label>BN</label><label>IT</label></div><input class="input mono is-ok" id="rc" value="1234567"></div></div>
+      <div class="card card-pad col" style="gap: 12px; background: #fffaeb; border-color: #ecd98f">
+        <div class="row between"><b>ACME LOGISTICS LIMITED</b><span class="badge b-ok">Active</span></div>
+        <div class="small" style="display: grid; grid-template-columns: 150px 1fr; row-gap: 6px"><span class="muted">Incorporated</span><span>4 May 2011</span><span class="muted">Registered address</span><span>12 Creek Road, Apapa, Lagos</span><span class="muted">Company type</span><span>Private limited company</span></div>
+        <div class="row" style="gap: 8px"><button class="btn btn-primary btn-sm" type="button">Yes, this is us</button><button class="btn btn-ghost btn-sm" type="button">Not my company</button></div>
+      </div>
+      <span class="small muted">Filled from CAC: company name, incorporation date, registered address. You'll still confirm the business type and contact details.</span>
+      <div class="alert alert-warn" style="flex-direction: column; gap: 6px"><b class="small">Name differs state</b><span class="small">CAC lists "ACME LOGISTICS LIMITED"; you typed "Acme Logistics Nig. Ltd". We'll use the CAC name on your record. Trading name? Add it below.</span></div>
+    </section>
+    <section class="col" style="gap: 16px">
+      <span class="small muted strong">Directors</span>
+      <h2>Who are the directors?</h2>
+      <p class="small muted">Add each director. Their NIN is checked the same way as yours. Need someone else's NIN? Send them a link to fill their own part.</p>
+      <div class="card card-pad-sm col" style="gap: 10px">
+        <div class="row between"><b>1 · Ibrahim Musa</b><span class="badge b-ok">NIN verified</span></div>
+        <span class="xs muted">Chairman · 40% shares · NIN ••••3321</span>
+        <div class="row" style="gap: 6px"><button class="btn btn-ghost btn-sm" type="button">Edit</button><button class="btn btn-ghost btn-sm" type="button">Remove</button></div>
+      </div>
+      <div class="card card-pad-sm col" style="gap: 10px">
+        <div class="row between"><b>2 · Ngozi Eze</b><span class="badge b-warn">Waiting for her</span></div>
+        <span class="xs muted">Link sent to ngozi@acmelogistics.ng · 1 day ago</span>
+        <div class="row" style="gap: 6px"><button class="btn btn-ghost btn-sm" type="button">Resend link</button><button class="btn btn-ghost btn-sm" type="button">Fill it myself</button></div>
+      </div>
+      <div class="card card-pad-sm col" style="gap: 12px; border-color: #9e3234">
+        <b>3 · New director</b>
+        <div class="field"><label class="label" for="dn">NIN</label><input class="input mono is-focus" id="dn" value="2233 445 5"></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><div class="field"><label class="label" for="dr">Role</label><select class="select" id="dr"><option>Director</option></select></div><div class="field"><label class="label" for="ds">Shareholding <span class="opt">(optional)</span></label><div class="affix"><input class="input" id="ds" value="20"><span class="suf small muted">%</span></div></div></div>
+        <div class="row" style="gap: 8px"><button class="btn btn-primary btn-sm" type="button">Add director</button><button class="btn btn-ghost btn-sm" type="button">Cancel</button></div>
+      </div>
+      <button class="btn btn-secondary" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add another director</button>
+      <div class="note"><b>Security fixes here:</b> CAC documents upload to a folder only this submission and compliance staff can read (today every broker can read and overwrite every company's CAC files, A-23/B-10); the broker-callable "decrypt" endpoint is removed. "Send link to director" uses a single-use, 7-day token scoped to that one director's section.</div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

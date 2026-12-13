@@ -17,6 +17,9 @@ import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
 import { UserRole } from '../../types';
 
+// Local role union: these tests simulate server logic that still uses the legacy 'super_admin' spelling.
+type TestRole = UserRole | 'super_admin';
+
 // ========== Test Utilities ==========
 
 /**
@@ -25,7 +28,7 @@ import { UserRole } from '../../types';
 interface MockUser {
   uid: string;
   email: string;
-  role: UserRole;
+  role: TestRole;
 }
 
 /**
@@ -44,7 +47,7 @@ interface MockIdentityList {
  */
 function canAccessIdentityList(
   userId: string,
-  userRole: UserRole,
+  userRole: TestRole,
   list: MockIdentityList
 ): boolean {
   // Admins, super admins, and compliance can access all lists
@@ -98,7 +101,7 @@ const emailArbitrary = fc.emailAddress();
 /**
  * Generate a user role
  */
-const roleArbitrary = fc.constantFrom<UserRole>(
+const roleArbitrary = fc.constantFrom<TestRole>(
   'default',
   'broker',
   'compliance',
@@ -110,12 +113,12 @@ const roleArbitrary = fc.constantFrom<UserRole>(
 /**
  * Generate a broker role specifically
  */
-const brokerRoleArbitrary = fc.constant<UserRole>('broker');
+const brokerRoleArbitrary = fc.constant<TestRole>('broker');
 
 /**
  * Generate an admin role (admin, super_admin, or compliance)
  */
-const adminRoleArbitrary = fc.constantFrom<UserRole>(
+const adminRoleArbitrary = fc.constantFrom<TestRole>(
   'admin',
   'super_admin',
   'compliance'
@@ -124,7 +127,7 @@ const adminRoleArbitrary = fc.constantFrom<UserRole>(
 /**
  * Generate a non-privileged role (default or claims)
  */
-const nonPrivilegedRoleArbitrary = fc.constantFrom<UserRole>(
+const nonPrivilegedRoleArbitrary = fc.constantFrom<TestRole>(
   'default',
   'claims'
 );
@@ -593,7 +596,7 @@ describe('Feature: identity-remediation, Integration: Broker vs Admin Access Com
         uidArbitrary,
         emailArbitrary,
         (list, uid, email) => {
-          const roles: UserRole[] = ['super_admin', 'admin', 'compliance', 'broker', 'default', 'claims'];
+          const roles: TestRole[] = ['super_admin', 'admin', 'compliance', 'broker', 'default', 'claims'];
           const accessResults = roles.map(role => {
             const user: MockUser = { uid, email, role };
             return canAccessIdentityList(user.uid, user.role, list);

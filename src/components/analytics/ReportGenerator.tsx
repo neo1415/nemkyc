@@ -9,13 +9,13 @@
 
 import React, { useState } from 'react';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../ui/card';
+import { SectionCard } from '../common/StaffCards';
 import { Label } from '../ui/label';
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 import { Checkbox } from '../ui/checkbox';
 import { Calendar } from '../ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { CalendarIcon, Download, Loader2 } from 'lucide-react';
+import { AlertTriangle, CalendarIcon, Download, Loader2 } from 'lucide-react';
 import { format as formatDate } from 'date-fns';
 import { cn } from '../../lib/utils';
 import { reportService, type ReportData, type ReportMetadata } from '../../services/analytics/ReportService';
@@ -32,11 +32,11 @@ interface ReportGeneratorProps {
 type ReportFormat = 'pdf' | 'excel' | 'csv';
 
 const REPORT_SECTIONS = [
-  { id: 'overview', label: 'Overview Metrics', description: 'Total calls, costs, and success rates' },
-  { id: 'usage-charts', label: 'Usage Data', description: 'Daily usage trends and patterns' },
-  { id: 'broker-attribution', label: 'Broker Attribution', description: 'Usage breakdown by broker' },
-  { id: 'cost-tracking', label: 'Cost Tracking', description: 'Budget utilization and projections' },
-  { id: 'audit-logs', label: 'Audit Logs', description: 'Detailed verification logs' },
+  { id: 'overview', label: 'Overview metrics', description: 'Total calls, costs and success rates' },
+  { id: 'usage-charts', label: 'Usage data', description: 'Calls and cost per day' },
+  { id: 'broker-attribution', label: 'Usage by user', description: 'Calls and cost for each person' },
+  { id: 'cost-tracking', label: 'Cost tracking', description: 'Budget used and projected cost' },
+  { id: 'audit-logs', label: 'Audit logs', description: 'Every verification call' },
 ];
 
 export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
@@ -69,7 +69,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
     if (selectedSections.length === 0) {
       toast({
         title: 'No sections selected',
-        description: 'Please select at least one section to include in the report.',
+        description: 'Select at least one section to include in the report.',
         variant: 'destructive',
       });
       return;
@@ -123,15 +123,15 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
 
       toast({
         title: 'Report generated',
-        description: `Your ${format.toUpperCase()} report has been downloaded successfully.`,
+        description: `Your ${format.toUpperCase()} report has downloaded.`,
       });
       
       setShowLargeDatasetWarning(false);
     } catch (error) {
       console.error('Error generating report:', error);
       toast({
-        title: 'Report generation failed',
-        description: error instanceof Error ? error.message : 'An unexpected error occurred. Please try again or reduce the date range.',
+        title: 'The report wasn’t generated',
+        description: error instanceof Error ? error.message : 'Something went wrong. Try again, or choose a shorter date range.',
         variant: 'destructive',
       });
     } finally {
@@ -142,54 +142,34 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Generate Report</CardTitle>
-        <CardDescription>
-          Export analytics data in your preferred format
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Format Selection */}
-        <div className="space-y-3">
-          <Label>Report Format</Label>
-          <RadioGroup value={format} onValueChange={(value) => setFormat(value as ReportFormat)}>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="pdf" id="format-pdf" />
-              <Label htmlFor="format-pdf" className="font-normal cursor-pointer">
-                PDF - Formatted report with all data (no limits)
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="excel" id="format-excel" />
-              <Label htmlFor="format-excel" className="font-normal cursor-pointer">
-                Excel - Multi-sheet workbook for analysis
-              </Label>
-            </div>
-            <div className="flex items-center space-x-2">
-              <RadioGroupItem value="csv" id="format-csv" />
-              <Label htmlFor="format-csv" className="font-normal cursor-pointer">
-                CSV - Raw data for large datasets
-              </Label>
-            </div>
+    <SectionCard id="report" title="Generate report" description="Download the analytics data as a file.">
+      <div className="space-y-6">
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-semibold text-[#1f1a1a]">Format</legend>
+          <RadioGroup value={format} onValueChange={(value) => setFormat(value as ReportFormat)} className="gap-3">
+            {[
+              { value: 'pdf', label: 'PDF - Formatted report with all data (no limits)' },
+              { value: 'excel', label: 'Excel - Multi-sheet workbook for analysis' },
+              { value: 'csv', label: 'CSV - Raw data for large datasets' },
+            ].map((option) => (
+              <div key={option.value} className="flex items-center gap-2">
+                <RadioGroupItem value={option.value} id={`format-${option.value}`} />
+                <Label htmlFor={`format-${option.value}`} className="cursor-pointer text-[15px] font-normal text-[#1f1a1a]">
+                  {option.label}
+                </Label>
+              </div>
+            ))}
           </RadioGroup>
-        </div>
+        </fieldset>
 
-        {/* Date Range Selection */}
-        <div className="space-y-3">
-          <Label>Date Range</Label>
-          <div className="flex gap-2">
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-semibold text-[#1f1a1a]">Dates</legend>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Popover>
               <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    'justify-start text-left font-normal',
-                    !dateRange.start && 'text-muted-foreground'
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange.start ? formatDate(dateRange.start, 'PPP') : 'Start date'}
+                <Button variant="outline" aria-label="Report start date" className={cn('justify-start text-left font-normal', !dateRange.start && 'text-muted-foreground')}>
+                  <CalendarIcon aria-hidden />
+                  {dateRange.start ? formatDate(dateRange.start, 'd MMM yyyy') : 'Start date'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
@@ -201,18 +181,12 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
                 />
               </PopoverContent>
             </Popover>
-            <span className="flex items-center">to</span>
+            <span className="text-sm text-[#5b5150]">to</span>
             <Popover>
               <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    'justify-start text-left font-normal',
-                    !dateRange.end && 'text-muted-foreground'
-                  )}
-                >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange.end ? formatDate(dateRange.end, 'PPP') : 'End date'}
+                <Button variant="outline" aria-label="Report end date" className={cn('justify-start text-left font-normal', !dateRange.end && 'text-muted-foreground')}>
+                  <CalendarIcon aria-hidden />
+                  {dateRange.end ? formatDate(dateRange.end, 'd MMM yyyy') : 'End date'}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0">
@@ -225,108 +199,80 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
               </PopoverContent>
             </Popover>
           </div>
-        </div>
+        </fieldset>
 
-        {/* Section Selection */}
-        <div className="space-y-3">
-          <Label>Include Sections</Label>
-          <div className="space-y-3">
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-semibold text-[#1f1a1a]">Sections</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
             {REPORT_SECTIONS.map((section) => (
-              <div key={section.id} className="flex items-start space-x-2">
+              <div key={section.id} className="flex items-start gap-2">
                 <Checkbox
                   id={`section-${section.id}`}
                   checked={selectedSections.includes(section.id)}
                   onCheckedChange={() => handleSectionToggle(section.id)}
+                  className="mt-0.5"
                 />
-                <div className="grid gap-1.5 leading-none">
-                  <Label
-                    htmlFor={`section-${section.id}`}
-                    className="font-normal cursor-pointer"
-                  >
+                <div className="grid gap-0.5">
+                  <Label htmlFor={`section-${section.id}`} className="cursor-pointer text-[15px] font-normal text-[#1f1a1a]">
                     {section.label}
                   </Label>
-                  <p className="text-sm text-muted-foreground">{section.description}</p>
+                  <p className="text-[13px] text-[#5b5150]">{section.description}</p>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </fieldset>
 
-        {/* Generate Button */}
-        <Button
-          onClick={handleGenerateReport}
-          disabled={isGenerating || selectedSections.length === 0}
-          className="w-full"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {progressStatus || 'Generating Report...'}
-            </>
-          ) : (
-            <>
-              <Download className="mr-2 h-4 w-4" />
-              Generate {format.toUpperCase()} Report
-            </>
-          )}
-        </Button>
-
-        {/* Progress Indicator */}
-        {isGenerating && progressPercent > 0 && (
-          <div className="space-y-2">
-            <div className="w-full bg-gray-200 rounded-full h-2">
-              <div
-                className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-            <p className="text-sm text-center text-muted-foreground">
-              {progressPercent}% complete
-            </p>
-          </div>
-        )}
-
-        {/* Large Dataset Warning Dialog */}
         {showLargeDatasetWarning && (
-          <div className="p-4 border border-yellow-500 bg-yellow-50 rounded-md space-y-3">
-            <div className="flex items-start gap-2">
-              <svg className="w-5 h-5 text-yellow-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-              </svg>
-              <div className="flex-1">
-                <h4 className="font-semibold text-yellow-800">Large Dataset Warning</h4>
-                <p className="text-sm text-yellow-700 mt-1">
-                  This report contains over 10,000 records. Generation may take longer and the file size may be large.
-                </p>
-                <p className="text-sm text-yellow-700 mt-2">
-                  Consider reducing the date range or using CSV format for better performance.
+          <div role="alert" className="space-y-3 rounded-xl border border-[#fedf89] bg-[#fffaeb] p-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
+              <div className="text-sm text-[#1f1a1a]">
+                <p className="font-semibold">This is a large report</p>
+                <p className="mt-1 text-[#5b5150]">
+                  It has over 10,000 records, so it may take a while and the file may be big. A shorter date range or CSV is faster.
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setShowLargeDatasetWarning(false)}
-              >
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="outline" onClick={() => setShowLargeDatasetWarning(false)}>
                 Cancel
               </Button>
-              <Button
-                size="sm"
-                onClick={handleGenerateReport}
-              >
-                Proceed Anyway
+              <Button size="sm" onClick={handleGenerateReport}>
+                Generate anyway
               </Button>
             </div>
           </div>
         )}
 
-        {selectedSections.length === 0 && !showLargeDatasetWarning && (
-          <p className="text-sm text-muted-foreground text-center">
-            Select at least one section to generate a report
-          </p>
+        {isGenerating && progressPercent > 0 && (
+          <div className="space-y-2" role="status" aria-live="polite">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#f3ece9]">
+              <div className="h-2 rounded-full bg-primary transition-all duration-300 motion-reduce:transition-none" style={{ width: `${progressPercent}%` }} />
+            </div>
+            <p className="text-center text-sm text-[#5b5150]">{progressPercent}% complete</p>
+          </div>
         )}
-      </CardContent>
-    </Card>
+
+        <div className="flex flex-col items-stretch gap-2 border-t border-[#ece3df] pt-5 sm:flex-row sm:items-center sm:justify-end">
+          {selectedSections.length === 0 && !showLargeDatasetWarning && (
+            <p className="text-sm text-[#5b5150] sm:mr-auto">Select at least one section to generate a report.</p>
+          )}
+          <Button onClick={handleGenerateReport} disabled={isGenerating || selectedSections.length === 0}>
+            {isGenerating ? (
+              <>
+                <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
+                {progressStatus || 'Generating report...'}
+              </>
+            ) : (
+              <>
+                <Download aria-hidden />
+                Generate {format.toUpperCase()} report
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </SectionCard>
   );
 }

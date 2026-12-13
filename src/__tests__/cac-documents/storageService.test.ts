@@ -276,7 +276,8 @@ describe('CAC Storage Service', () => {
       expect(encryptionService.decryptDocument).toHaveBeenCalledWith(
         mockEncryptedData,
         encryptionMetadata,
-        mimeType
+        mimeType,
+        storagePath
       );
 
       // Verify download was triggered
@@ -374,7 +375,8 @@ describe('CAC Storage Service', () => {
       expect(encryptionService.decryptDocument).toHaveBeenCalledWith(
         mockEncryptedData,
         encryptionMetadata,
-        mimeType
+        mimeType,
+        storagePath
       );
     });
   });

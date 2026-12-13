@@ -1,0 +1,405 @@
+{
+  "formId": "fishery-fish-farm-claim",
+  "revision": 1,
+  "status": "draft",
+  "schema": {
+    "id": "fishery-fish-farm-claim",
+    "title": "Fishery and Fish Farm Insurance",
+    "category": "claims",
+    "audience": "any",
+    "route": "/claims/fishery-fish-farm",
+    "collection": "fishery-fish-farm-claims",
+    "authRequired": false,
+    "sections": [
+      {
+        "id": "policy-insured-details",
+        "title": "Policy & Insured Details",
+        "fields": [
+          {
+            "key": "policyNumber",
+            "label": "Policy Number",
+            "type": "policyNumber",
+            "required": true,
+            "validation": {
+              "message": "Policy Number is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:262"
+          },
+          {
+            "key": "nameOfInsured",
+            "label": "Name of the Insured",
+            "type": "text",
+            "required": true,
+            "validation": {
+              "message": "Name of the Insured is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:263"
+          },
+          {
+            "key": "farmNameAndAddress",
+            "label": "Name and Address of the Farm",
+            "type": "textarea",
+            "required": true,
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and Address of the Farm is required"
+            },
+            "helpText": "Footer '2500 characters max' (enforced).",
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:264"
+          },
+          {
+            "key": "phoneNumber",
+            "label": "Phone Number",
+            "type": "phone",
+            "required": true,
+            "validation": {
+              "pattern": "^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$",
+              "message": "createPhoneValidation(): required, >=10 digits, pattern. Keypress filter [0-9+-() space].",
+              "minDigits": 10
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:265"
+          },
+          {
+            "key": "dateOfLoss",
+            "label": "Date of Loss",
+            "type": "date",
+            "required": true,
+            "placeholder": "DD/MM/YYYY",
+            "validation": {
+              "maxDate": "today",
+              "message": "createFromDateValidation(): 'Start date is required' / 'Start date cannot be in the future'"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:277"
+          }
+        ]
+      },
+      {
+        "id": "type-cause-of-loss",
+        "title": "Type & Cause of Loss",
+        "fields": [
+          {
+            "key": "typeOfLoss",
+            "label": "Type of Loss",
+            "type": "radio",
+            "required": true,
+            "options": [
+              {
+                "value": "Death",
+                "label": "Death"
+              },
+              {
+                "value": "Collapse of Fish Pond (Dyke)",
+                "label": "Collapse of Fish Pond (Dyke)"
+              }
+            ],
+            "validation": {
+              "message": "Type of Loss is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:288"
+          },
+          {
+            "key": "dateAndPeriodLossOccurred",
+            "label": "Date and Period loss occurred",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "showWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "placeholder": "e.g. 01/03/2026 over 3 days",
+            "helpText": "Free text, not a date picker.",
+            "validation": {
+              "message": "Date and Period loss occurred is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:321"
+          },
+          {
+            "key": "causeOfDeath",
+            "label": "Cause of death as confirmed by a Fishery Expert or Veterinary Surgeon",
+            "type": "radio",
+            "required": false,
+            "requiredWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "showWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "options": [
+              {
+                "value": "Fire",
+                "label": "Fire"
+              },
+              {
+                "value": "Lightning",
+                "label": "Lightning"
+              },
+              {
+                "value": "Windstorm Damage",
+                "label": "Windstorm Damage"
+              },
+              {
+                "value": "Flood",
+                "label": "Flood"
+              },
+              {
+                "value": "Outbreak of Disease",
+                "label": "Outbreak of Disease"
+              },
+              {
+                "value": "Accident",
+                "label": "Accident"
+              },
+              {
+                "value": "Other cause of loss not listed",
+                "label": "Other cause of loss not listed"
+              }
+            ],
+            "otherSpecifyField": "otherCauseExplanation",
+            "validation": {
+              "message": "Cause of death is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:328"
+          },
+          {
+            "key": "diseaseSpecification",
+            "label": "Please specify disease/pest",
+            "type": "text",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Outbreak of Disease"
+            },
+            "showWhen": {
+              "all": [
+                {
+                  "field": "typeOfLoss",
+                  "op": "eq",
+                  "value": "Death"
+                },
+                {
+                  "field": "causeOfDeath",
+                  "op": "eq",
+                  "value": "Outbreak of Disease"
+                }
+              ]
+            },
+            "placeholder": "Specify the disease or pest",
+            "validation": {
+              "message": "Please specify disease/pest"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:360"
+          },
+          {
+            "key": "otherCauseExplanation",
+            "label": "If other, please explain",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "causeOfDeath",
+              "op": "eq",
+              "value": "Other cause of loss not listed"
+            },
+            "showWhen": {
+              "all": [
+                {
+                  "field": "typeOfLoss",
+                  "op": "eq",
+                  "value": "Death"
+                },
+                {
+                  "field": "causeOfDeath",
+                  "op": "eq",
+                  "value": "Other cause of loss not listed"
+                }
+              ]
+            },
+            "placeholder": "Describe the cause of loss",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Please explain the cause"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:369"
+          },
+          {
+            "key": "vetOrFishExpertDetails",
+            "label": "Name and address of Veterinary Surgeon / Fish Expert",
+            "type": "textarea",
+            "required": false,
+            "requiredWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "showWhen": {
+              "field": "typeOfLoss",
+              "op": "eq",
+              "value": "Death"
+            },
+            "placeholder": "Provide the expert's name and address",
+            "validation": {
+              "maxLength": 2500,
+              "message": "Name and address of Veterinary Surgeon / Fish Expert is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:377"
+          }
+        ]
+      },
+      {
+        "id": "claim-details",
+        "title": "Claim Details",
+        "fields": [
+          {
+            "key": "claimEstimate",
+            "label": "Claim estimate (Naira)",
+            "type": "currency",
+            "required": true,
+            "placeholder": "e.g., 500000",
+            "helpText": "type=text; stored as string; no numeric validation.",
+            "validation": {
+              "message": "Claim estimate is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:395"
+          },
+          {
+            "key": "previousLossParticulars",
+            "label": "Have you ever suffered a loss? If so, give full particulars",
+            "type": "textarea",
+            "required": false,
+            "placeholder": "Describe any previous losses (optional)",
+            "validation": {
+              "maxLength": 2500
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:403"
+          },
+          {
+            "key": "contactDetailsAtLossPremises",
+            "label": "Contact details at loss premises",
+            "type": "text",
+            "required": false,
+            "placeholder": "Phone number or contact person at the farm (optional)",
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:409"
+          }
+        ]
+      },
+      {
+        "id": "data-privacy-declaration",
+        "title": "Section 4: Data Privacy Policy & Declaration",
+        "fields": [
+          {
+            "key": "dataPrivacyText",
+            "label": "Data Privacy",
+            "type": "static",
+            "required": false,
+            "helpText": "i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services. | ii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023. | iii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.",
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:424"
+          },
+          {
+            "key": "agreeToDataPrivacy",
+            "label": "I agree to the data privacy terms",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to data privacy policy"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:433"
+          },
+          {
+            "key": "declarationTrue",
+            "label": "I/We declare that the statements above are true",
+            "type": "checkbox",
+            "required": true,
+            "defaultValue": false,
+            "validation": {
+              "message": "You must agree to the declaration"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:464"
+          },
+          {
+            "key": "signature",
+            "label": "Full Name (Digital Signature)",
+            "type": "signature",
+            "required": true,
+            "validation": {
+              "message": "Full Name (Digital Signature) is required"
+            },
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:486"
+          },
+          {
+            "key": "signatureDate",
+            "label": "(not shown) signature date",
+            "type": "datetime",
+            "required": false,
+            "helpText": "Not an input: set to new Date() in onFinalSubmit and saved.",
+            "sourceRef": "src/pages/claims/FisheryFishFarmClaim.tsx:224"
+          }
+        ]
+      }
+    ],
+    "declaration": {
+      "text": "Declaration: 1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited. 2. I/We agree to provide additional information to NEM Insurance, if required. 3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+      "requiresSignature": true,
+      "requiresDate": false,
+      "checkboxes": [
+        "I agree to the data privacy terms",
+        "I/We declare that the statements above are true"
+      ]
+    },
+    "postSubmit": {
+      "emailToCustomer": true,
+      "emailToAdmins": true,
+      "pdfGenerated": false,
+      "notes": "Header CardTitle 'Fishery and Fish Farm Insurance' / 'Claim Form'. Submit (default text 'Submit') -> full yup validation -> onFinalSubmit adds signatureDate, status 'processing', formType 'Fishery and Fish Farm Insurance Claim' -> useEnhancedFormSubmit summary dialog -> confirm -> guest identity or signed-in submit. POST /api/submit-form -> fishery-fish-farm-claims; backend adds ticketId, timestamps, submittedBy, userUid, status 'pending', claim block. Customer confirmation email; staff email to specialriskclaims@nem-insurance.com + assigned staff. Success modal 'Claim Submitted Successfully!' / 'Your Fishery and Fish Farm insurance claim has been submitted and is being processed. You will receive a confirmation email shortly.' Draft key 'fisheryFishFarmClaim'. No file uploads; no PDF on submit; admin FormViewer PDF from formMappings 'fishery-fish-farm-claims'."
+    }
+  },
+  "changeNote": "Moved from code; must match the old form exactly",
+  "createdBy": "migration",
+  "createdAt": "2026-01-01T00:00:00.000Z",
+  "migrationNotes": [
+    "fishery-fish-farm-claim/phoneNumber: \"at least 10 digits\" from createPhoneValidation stored as minDigits: 10."
+  ],
+  "legacy": {
+    "sourceFiles": [
+      "src/pages/claims/FisheryFishFarmClaim.tsx",
+      "src/utils/validation.ts",
+      "src/components/common/DatePicker.tsx",
+      "src/components/common/MultiStepForm.tsx",
+      "src/components/common/FormSummaryDialog.tsx",
+      "src/hooks/useEnhancedFormSubmit.ts",
+      "src/hooks/useFormDraft.ts",
+      "apps/backend/src/routes/forms.cjs",
+      "apps/backend/server-utils/customerFormPolicy.cjs",
+      "src/App.tsx",
+      "src/pages/admin/AdminFisheryFishFarmClaimsTable.tsx",
+      "src/pages/admin/FormViewer.tsx",
+      "src/config/formMappings.ts",
+      "src/components/pdf/DynamicPDFGenerator.tsx"
+    ],
+    "discrepancies": [
+      "Step 2 ('Type & Cause of Loss') Next only validates typeOfLoss; the Death-branch required fields (dateAndPeriodLossOccurred, causeOfDeath, vetOrFishExpertDetails, diseaseSpecification, otherCauseExplanation) are only enforced at final Submit (toast from the last step).",
+      "diseaseSpecification / otherCauseExplanation are required by causeOfDeath alone (not gated on typeOfLoss='Death'). If the user picks Death + Outbreak of Disease, then switches typeOfLoss to 'Collapse of Fish Pond (Dyke)', the field is hidden but still required (and causeOfDeath remains set) - submission is blocked by a hidden field unless it was filled.",
+      "Hidden Death-branch values are not cleared when switching type of loss and are submitted.",
+      "Cause option is 'Outbreak of Disease' here vs 'Outbreak of Pest and Disease' on Livestock, though the follow-up asks to 'specify disease/pest'.",
+      "dateAndPeriodLossOccurred is free text (placeholder 'e.g. 01/03/2026 over 3 days'), not a validated date.",
+      "claimEstimate is free text with no numeric validation.",
+      "Label 'If other, please explain' (form) vs admin mapping 'Please explain the cause'.",
+      "signatureDate saved but absent from the admin mapping and the custom admin table; custom table also omits agreeToDataPrivacy/declarationTrue/signature.",
+      "AdminFisheryFishFarmClaimsTable is bespoke (not AdminUnifiedTable): updates status directly via updateDoc (bypasses the claim lifecycle), orders by 'timestamp', own CSV export.",
+      "Client sends status 'processing'; backend overwrites with 'pending'.",
+      "Backend submitterName cannot use nameOfInsured, so emails greet the account display name or 'Valued Customer'; backend formData.phone check does not apply (key is phoneNumber).",
+      "Ticket prefix: 'Fishery and Fish Farm Insurance Claim' is not in server.js FORM_TYPE_PREFIXES, so runtime ticket ids use the default 'GEN-xxxxxxxx'; customerFormPolicy's 'FIS' is unused.",
+      "useAuthRequiredSubmit imported but unused (dead import)."
+    ]
+  }
+}

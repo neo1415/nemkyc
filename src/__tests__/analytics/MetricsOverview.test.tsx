@@ -14,8 +14,8 @@ describe('MetricsOverview', () => {
     dataproCost: 50000,
     verifydataCalls: 500,
     verifydataCost: 75000,
-    periodStart: new Date('2024-01-01'),
-    periodEnd: new Date('2024-01-31'),
+    periodStart: '2024-01-01',
+    periodEnd: '2024-01-31',
     previousPeriodComparison: {
       callsChange: 12.5,
       costChange: -5.2,
@@ -44,28 +44,28 @@ describe('MetricsOverview', () => {
     it('should display total API calls with correct formatting', () => {
       render(<MetricsOverview summary={mockSummary} />);
       
-      expect(screen.getByText('Total API Calls')).toBeInTheDocument();
+      expect(screen.getByText('Total API calls')).toBeInTheDocument();
       expect(screen.getByText('1,500')).toBeInTheDocument();
     });
 
     it('should display total cost with currency formatting', () => {
       render(<MetricsOverview summary={mockSummary} />);
       
-      expect(screen.getByText('Total Cost')).toBeInTheDocument();
+      expect(screen.getByText('Total cost')).toBeInTheDocument();
       expect(screen.getByText('₦125,000')).toBeInTheDocument();
     });
 
     it('should display success rate with percentage', () => {
       render(<MetricsOverview summary={mockSummary} />);
       
-      expect(screen.getByText('Success Rate')).toBeInTheDocument();
+      expect(screen.getByText('Success rate')).toBeInTheDocument();
       expect(screen.getByText('95.5%')).toBeInTheDocument();
     });
 
     it('should display provider breakdown', () => {
       render(<MetricsOverview summary={mockSummary} />);
       
-      expect(screen.getByText('Provider Breakdown')).toBeInTheDocument();
+      expect(screen.getByText('Calls by provider')).toBeInTheDocument();
       expect(screen.getByText('Datapro (NIN)')).toBeInTheDocument();
       expect(screen.getByText('VerifyData (CAC)')).toBeInTheDocument();
       expect(screen.getByText('1,000')).toBeInTheDocument();
@@ -120,8 +120,8 @@ describe('MetricsOverview', () => {
         dataproCost: 0,
         verifydataCalls: 0,
         verifydataCost: 0,
-        periodStart: new Date('2024-01-01'),
-        periodEnd: new Date('2024-01-31'),
+        periodStart: '2024-01-01',
+        periodEnd: '2024-01-31',
         previousPeriodComparison: {
           callsChange: 0,
           costChange: 0,

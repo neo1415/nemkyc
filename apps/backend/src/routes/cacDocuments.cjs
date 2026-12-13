@@ -3,7 +3,7 @@
 module.exports = function register(app, ctx) {
   const {
     admin,
-    canAccessIdentityList,
+    canAccessIdentityEntry,
     createAuditLog,
     db,
     decryptData,
@@ -68,7 +68,7 @@ app.post('/api/cac-documents/upload', requireAuth, requireBrokerOrAdmin, async (
     const userRole = req.user.role;
     
     // Check if user has access to this identity record
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityRecordId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityRecordId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_document_upload_denied', {
@@ -112,7 +112,6 @@ app.post('/api/cac-documents/upload', requireAuth, requireBrokerOrAdmin, async (
     console.error('❌ Error handling CAC document upload:', error);
     res.status(500).json({
       error: 'Failed to process document upload',
-      message: error.message
     });
   }
 });
@@ -148,7 +147,7 @@ app.get('/api/cac-documents/:documentId', requireAuth, async (req, res) => {
     const identityRecordId = docData.identityRecordId;
     
     // Check access control
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityRecordId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityRecordId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_document_access_denied', {
@@ -188,7 +187,6 @@ app.get('/api/cac-documents/:documentId', requireAuth, async (req, res) => {
     console.error('❌ Error retrieving CAC document:', error);
     res.status(500).json({
       error: 'Failed to retrieve document',
-      message: error.message
     });
   }
 });
@@ -210,7 +208,7 @@ app.get('/api/cac-documents/identity/:identityId', requireAuth, async (req, res)
     console.log(`📄 User ${userEmail} requesting CAC documents for identity: ${identityId}`);
     
     // Check access control
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_documents_access_denied', {
@@ -264,7 +262,6 @@ app.get('/api/cac-documents/identity/:identityId', requireAuth, async (req, res)
     console.error('❌ Error retrieving CAC documents:', error);
     res.status(500).json({
       error: 'Failed to retrieve documents',
-      message: error.message
     });
   }
 });
@@ -304,7 +301,7 @@ app.put('/api/cac-documents/:documentId/replace', requireAuth, requireBrokerOrAd
     const identityRecordId = docData.identityRecordId;
     
     // Check access control
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityRecordId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityRecordId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_document_replace_denied', {
@@ -349,7 +346,6 @@ app.put('/api/cac-documents/:documentId/replace', requireAuth, requireBrokerOrAd
     console.error('❌ Error handling CAC document replacement:', error);
     res.status(500).json({
       error: 'Failed to process document replacement',
-      message: error.message
     });
   }
 });
@@ -385,7 +381,7 @@ app.delete('/api/cac-documents/:documentId', requireAuth, requireBrokerOrAdmin, 
     const identityRecordId = docData.identityRecordId;
     
     // Check access control
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityRecordId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityRecordId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_document_delete_denied', {
@@ -435,7 +431,6 @@ app.delete('/api/cac-documents/:documentId', requireAuth, requireBrokerOrAdmin, 
     console.error('❌ Error deleting CAC document:', error);
     res.status(500).json({
       error: 'Failed to delete document',
-      message: error.message
     });
   }
 });
@@ -471,7 +466,7 @@ app.get('/api/cac-documents/:documentId/download', requireAuth, async (req, res)
     const identityRecordId = docData.identityRecordId;
     
     // Check access control
-    const hasAccess = await canAccessIdentityList(userId, userRole, identityRecordId);
+    const hasAccess = await canAccessIdentityEntry(userId, userRole, identityRecordId);
     if (!hasAccess) {
       // Log failed access attempt
       await createAuditLog('cac_document_download_denied', {
@@ -514,7 +509,6 @@ app.get('/api/cac-documents/:documentId/download', requireAuth, async (req, res)
     console.error('❌ Error handling CAC document download:', error);
     res.status(500).json({
       error: 'Failed to process document download',
-      message: error.message
     });
   }
 });
@@ -595,94 +589,61 @@ app.post('/api/cac-documents/encrypt', requireAuth, requireBrokerOrAdmin, async 
     res.status(500).json({
       success: false,
       error: 'Failed to encrypt document',
-      message: error instanceof Error ? error.message : 'Unknown error'
     });
   }
 });
 
 /**
  * Decrypt CAC Document
- * 
+ *
  * POST /api/cac-documents/decrypt
- * 
+ *
  * Body:
- * - encryptedData: Base64 encrypted data
- * - iv: Initialization vector
- * 
- * Returns decrypted data as base64
- * 
- * Requirements: 3.2, 3.6, 4.1, 5.1
+ * - storagePath: cac-documents/{identityEntryId}/{documentType}/{fileName}
+ * - iv: initialization vector (optional; falls back to the file's own metadata)
+ *
+ * Returns the decrypted file as base64.
+ *
+ * Audit S-03: this used to decrypt any {encryptedData, iv} it was sent, so anyone who could read a
+ * ciphertext could unlock it. It now decrypts only a stored CAC file, only for a caller who may
+ * access that identity entry, and reads the bytes from Storage itself.
  */
+const CAC_PATH = /^cac-documents\/([A-Za-z0-9_-]{1,128})\/(certificate_of_incorporation|particulars_of_directors|share_allotment)\/[^/]{1,300}$/;
+
 app.post('/api/cac-documents/decrypt', requireAuth, requireBrokerOrAdmin, async (req, res) => {
-  const startTime = Date.now();
+  const userId = req.user.uid;
+  const userEmail = req.user.email;
+  const userRole = req.user.role;
   try {
-    const { encryptedData, iv } = req.body;
-    const userEmail = req.user?.email || 'unknown';
-    const userId = req.user?.uid || 'unknown';
-    const userRole = req.user?.role || 'unknown';
-    
-    console.log('🔓 [Server Decrypt] Document decryption request received', {
-      userEmail,
-      userId,
-      userRole,
-      hasEncryptedData: !!encryptedData,
-      encryptedDataLength: encryptedData?.length || 0,
-      hasIV: !!iv,
-      ivLength: iv?.length || 0,
-      timestamp: new Date().toISOString()
-    });
-    
-    // Validate required fields
-    if (!encryptedData || !iv) {
-      console.error('❌ [Server Decrypt] Missing required fields', {
-        hasEncryptedData: !!encryptedData,
-        hasIV: !!iv,
-        userEmail
-      });
-      return res.status(400).json({
-        success: false,
-        error: 'Encrypted data and IV are required'
-      });
+    const { storagePath, iv } = req.body || {};
+    const match = typeof storagePath === 'string' ? CAC_PATH.exec(storagePath) : null;
+    if (!match) {
+      return res.status(400).json({ success: false, error: 'A valid CAC document path is required' });
     }
-    
-    console.log('🔐 [Server Decrypt] Starting decryption', {
-      userEmail,
-      encryptedDataLength: encryptedData.length,
-      ivLength: iv.length
-    });
-    
-    // Decrypt the data
-    const decryptedData = decryptData(encryptedData, iv);
-    
-    const duration = Date.now() - startTime;
-    console.log('✅ [Server Decrypt] Document decrypted successfully', {
-      userEmail,
-      userId,
-      decryptedDataLength: decryptedData?.length || 0,
-      durationMs: duration,
-      timestamp: new Date().toISOString()
-    });
-    
-    res.status(200).json({
-      success: true,
-      decrypted: decryptedData
-    });
-    
+    const entryId = match[1];
+
+    if (!(await canAccessIdentityEntry(userId, userRole, entryId))) {
+      await createAuditLog('cac_document_access_denied', { storagePath, identityRecordId: entryId, action: 'decrypt', reason: 'Insufficient permissions' },
+        'user', userId, { userEmail, userRole });
+      return res.status(403).json({ success: false, error: 'You do not have permission to view this document' });
+    }
+
+    const file = admin.storage().bucket().file(storagePath);
+    const [exists] = await file.exists();
+    if (!exists) return res.status(404).json({ success: false, error: 'Document not found' });
+    const [[contents], [metadata]] = await Promise.all([file.download(), file.getMetadata()]);
+    const fileIv = metadata?.metadata?.iv;
+    const useIv = typeof fileIv === 'string' && fileIv ? fileIv : (typeof iv === 'string' ? iv : '');
+    if (!useIv) return res.status(422).json({ success: false, error: 'Document has no encryption details' });
+
+    // AES-GCM: a wrong IV or tampered file fails authentication instead of returning garbage.
+    const decrypted = decryptData(contents.toString('base64'), useIv);
+
+    await createAuditLog('cac_document_decrypted', { storagePath, identityRecordId: entryId }, 'user', userId, { userEmail, userRole });
+    res.status(200).json({ success: true, decrypted });
   } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error('❌ [Server Decrypt] Error decrypting document:', {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-      userEmail: req.user?.email || 'unknown',
-      userId: req.user?.uid || 'unknown',
-      durationMs: duration,
-      timestamp: new Date().toISOString()
-    });
-    res.status(500).json({
-      success: false,
-      error: 'Failed to decrypt document',
-      message: error instanceof Error ? error.message : 'Unknown error'
-    });
+    console.error('❌ [Server Decrypt] Error decrypting document:', error instanceof Error ? error.message : String(error));
+    res.status(500).json({ success: false, error: 'Failed to decrypt document' });
   }
 });
 

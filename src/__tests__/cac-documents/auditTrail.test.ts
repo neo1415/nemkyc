@@ -121,22 +121,22 @@ describe('CAC Document Audit Trail Integration Tests', () => {
       expect(mockAddDoc).toHaveBeenCalledTimes(4);
 
       // Verify each log entry
-      const uploadLog = mockAddDoc.mock.calls[0][1];
+      const uploadLog = mockAddDoc.mock.calls[0][1] as Record<string, any>;
       expect(uploadLog.action).toBe(DocumentAction.UPLOAD);
       expect(uploadLog.documentId).toBe(documentId);
       expect(uploadLog.result).toBe('success');
 
-      const viewLog = mockAddDoc.mock.calls[1][1];
+      const viewLog = mockAddDoc.mock.calls[1][1] as Record<string, any>;
       expect(viewLog.action).toBe(DocumentAction.VIEW);
       expect(viewLog.documentId).toBe(documentId);
       expect(viewLog.result).toBe('success');
 
-      const downloadLog = mockAddDoc.mock.calls[2][1];
+      const downloadLog = mockAddDoc.mock.calls[2][1] as Record<string, any>;
       expect(downloadLog.action).toBe(DocumentAction.DOWNLOAD);
       expect(downloadLog.documentId).toBe(documentId);
       expect(downloadLog.result).toBe('success');
 
-      const accessDeniedLog = mockAddDoc.mock.calls[3][1];
+      const accessDeniedLog = mockAddDoc.mock.calls[3][1] as Record<string, any>;
       expect(accessDeniedLog.action).toBe(DocumentAction.VIEW);
       expect(accessDeniedLog.documentId).toBe(documentId);
       expect(accessDeniedLog.result).toBe('failure');
@@ -187,7 +187,7 @@ describe('CAC Document Audit Trail Integration Tests', () => {
 
       // Verify all logs are for the same document
       mockAddDoc.mock.calls.forEach(call => {
-        const logEntry = call[1];
+        const logEntry = call[1] as Record<string, any>;
         expect(logEntry.documentId).toBe(documentId);
         expect(logEntry.action).toBe(DocumentAction.VIEW);
       });

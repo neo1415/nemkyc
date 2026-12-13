@@ -227,7 +227,7 @@ describe('Sidebar Navigation Tests', () => {
 
   describe('NFIU Items in Sidebar', () => {
     it('should display NFIU section in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -241,7 +241,7 @@ describe('Sidebar Navigation Tests', () => {
     });
 
     it('should display Individual NFIU link in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -256,7 +256,7 @@ describe('Sidebar Navigation Tests', () => {
     });
 
     it('should display Corporate NFIU link in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -271,7 +271,7 @@ describe('Sidebar Navigation Tests', () => {
     });
 
     it('should maintain existing KYC section in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -286,7 +286,7 @@ describe('Sidebar Navigation Tests', () => {
     });
 
     it('should maintain existing CDD section in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -299,7 +299,7 @@ describe('Sidebar Navigation Tests', () => {
     });
 
     it('should maintain existing Claims section in sidebar', async () => {
-      const Sidebar = (await import('@/components/layout/Sidebar')).default;
+      const Sidebar = (await import('@/components/layout/Sidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper>
@@ -320,7 +320,7 @@ describe('AdminSidebar Navigation Tests', () => {
 
   describe('NFIU Items in AdminSidebar', () => {
     it('should display NFIU Management section in admin sidebar', async () => {
-      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default;
+      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper isAdmin={true}>
@@ -334,7 +334,7 @@ describe('AdminSidebar Navigation Tests', () => {
     });
 
     it('should display Individual NFIU admin link', async () => {
-      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default;
+      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper isAdmin={true}>
@@ -349,7 +349,7 @@ describe('AdminSidebar Navigation Tests', () => {
     });
 
     it('should display Corporate NFIU admin link', async () => {
-      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default;
+      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper isAdmin={true}>
@@ -364,7 +364,7 @@ describe('AdminSidebar Navigation Tests', () => {
     });
 
     it('should maintain existing KYC Management section', async () => {
-      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default;
+      const AdminSidebar = (await import('@/components/layout/AdminSidebar')).default as unknown as React.ComponentType; // rendered without its open/onClose props on purpose
       
       render(
         <TestWrapper isAdmin={true}>

@@ -1,0 +1,33 @@
+{
+  "id": "cdd-chooser",
+  "title": "Customer Due Diligence (CDD) Forms",
+  "category": "cdd",
+  "audience": "any",
+  "route": "/cdd",
+  "collection": "(none - navigation page, writes nothing)",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "choices",
+      "title": "Customer Due Diligence (CDD) Forms",
+      "description": "Intro 'Complete your Customer Due Diligence verification to comply with regulatory requirements'. Amber 'Important Note:' 'All CDD forms must be completed accurately and all required documents must be uploaded. False or incomplete information may result in rejection of your application.' Each card: 'Copy Link' and 'Start <title>'. Clicking Corporate or Partners opens the 'NAICOM Approval Status' dialog: 'Are you NAICOM approved for this type of business?' -> 'Yes, I am NAICOM approved' (goes to /cdd/naicom-corporate or /cdd/naicom-partners) / 'No, I am not NAICOM approved' (goes to /cdd/corporate or /cdd/partners); footnote 'This information determines which form variant you need to complete.' Other cards navigate directly (window.location.href, full page load). 'Need Help?' block: Email: compliance@neminsurance.com, Phone: +234 1 448 9570, Hours: Monday - Friday, 8:00 AM - 5:00 PM; 'Documentation Requirements:' All documents must be clear and legible / File formats: PDF, JPG, PNG (max 3MB each) / Documents must be current and valid.",
+      "fields": [
+        { "key": "naicomApproved", "label": "Are you NAICOM approved for this type of business?", "type": "radio", "required": false, "options": [ { "value": "true", "label": "Yes, I am NAICOM approved" }, { "value": "false", "label": "No, I am not NAICOM approved" } ], "showWhen": { "field": "selectedForm", "op": "in", "value": ["corporate", "partners"] }, "verification": null, "helpText": "Not stored; only decides the route.", "sourceRef": "src/pages/cdd/CDDForms.tsx:100-115,211-250" },
+        { "key": "(link) /cdd/corporate", "label": "Corporate CDD", "type": "static", "required": false, "verification": null, "helpText": "'Customer Due Diligence form for corporate entities'. Requirements: Certificate of incorporation; Directors information; Business registration details; Bank account information.", "sourceRef": "src/pages/cdd/CDDForms.tsx:25-37" },
+        { "key": "(link) /cdd/partners", "label": "Partners CDD", "type": "static", "required": false, "verification": null, "helpText": "'Customer Due Diligence form for partnership entities'. Requirements: Partnership agreement; Partners information; Business registration; Tax clearance certificate.", "sourceRef": "src/pages/cdd/CDDForms.tsx:39-51" },
+        { "key": "(link) /cdd/individual", "label": "Individual CDD", "type": "static", "required": false, "verification": null, "helpText": "'Customer Due Diligence form for individual clients'. Requirements: Valid identification; Proof of address; Employment details; Bank account information.", "sourceRef": "src/pages/cdd/CDDForms.tsx:53-65" },
+        { "key": "(link) /cdd/agents", "label": "Agents CDD", "type": "static", "required": false, "verification": null, "helpText": "'Customer Due Diligence form for insurance agents'. Requirements: NAICOM license; Professional credentials; Business registration; Bank account details.", "sourceRef": "src/pages/cdd/CDDForms.tsx:67-79" },
+        { "key": "(link) /cdd/brokers", "label": "Brokers CDD", "type": "static", "required": false, "verification": null, "helpText": "'Customer Due Diligence form for insurance brokers'. Requirements: Brokerage license; Professional indemnity; Company registration; Financial statements.", "sourceRef": "src/pages/cdd/CDDForms.tsx:81-95" }
+      ]
+    }
+  ],
+  "postSubmit": { "emailToCustomer": false, "emailToAdmins": false, "pdfGenerated": false, "notes": "Navigation only." },
+  "sourceFiles": ["src/pages/cdd/CDDForms.tsx", "src/App.tsx"],
+  "discrepancies": [
+    "Help text says 'File formats: PDF, JPG, PNG (max 3MB each)' but the forms' document verifier allows 5 MB and the shared upload policy 10 MB (and DOC/DOCX/GIF on plain pickers).",
+    "Individual CDD card lists 'Proof of address' and 'Bank account information', but Individual CDD collects neither (only one means-of-identification upload, no bank fields).",
+    "Partners card lists 'Partnership agreement' and 'Tax clearance certificate'; Brokers card lists 'Professional indemnity' and 'Financial statements' - UNSURE whether those forms collect them; see the respective inventory files.",
+    "Contact email here is compliance@neminsurance.com while backend mail uses the nem-insurance.com domain (UNSURE which is correct).",
+    "Cards navigate with window.location.href (full reload) rather than router links."
+  ]
+}

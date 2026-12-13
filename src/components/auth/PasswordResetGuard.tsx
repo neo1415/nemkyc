@@ -9,10 +9,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../../firebase/config';
 import { useAuth } from '../../contexts/AuthContext';
-import { CircularProgress, Box } from '@mui/material';
+import LoadingSpinner from '../common/LoadingSpinner';
 
 interface PasswordResetGuardProps {
   children: React.ReactNode;
@@ -45,7 +43,12 @@ export function PasswordResetGuard({ children }: PasswordResetGuardProps) {
       }
 
       try {
-        // Check if user must change password
+        // Check if user must change password. Firestore loads here, only for signed-in users,
+        // so the landing page does not download it (audit P-01).
+        const [{ doc, getDoc }, { db }] = await Promise.all([
+          import('firebase/firestore'),
+          import('../../firebase/config'),
+        ]);
         const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
         
         if (userDoc.exists()) {
@@ -77,16 +80,9 @@ export function PasswordResetGuard({ children }: PasswordResetGuardProps) {
   // Show loading spinner while checking
   if (authLoading || checking) {
     return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '100vh',
-        }}
-      >
-        <CircularProgress />
-      </Box>
+      <div className="flex min-h-screen items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
     );
   }
 

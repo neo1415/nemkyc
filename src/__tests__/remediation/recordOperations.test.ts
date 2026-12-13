@@ -13,7 +13,11 @@
 
 import { describe, it, expect } from 'vitest';
 import * as fc from 'fast-check';
-import type { RemediationRecord, RemediationRecordStatus } from '../../types/remediation';
+import type { RemediationRecord as BaseRemediationRecord, RemediationRecordStatus } from '../../types/remediation';
+// The production RemediationRecord no longer exposes the raw token to the browser
+// (audit S-10); these in-memory simulations still model it, so extend the type.
+type RemediationRecord = BaseRemediationRecord & { token: string };
+
 import { generateSecureToken, isValidTokenFormat } from '../../utils/tokenUtils';
 
 // ========== Helper Functions for Testing ==========
@@ -46,6 +50,7 @@ function createMockRecord(
   
   return {
     id,
+    listId: 'batch-123',
     batchId: 'batch-123',
     customerName: `Customer ${id}`,
     email: `customer${id}@example.com`,
@@ -295,11 +300,11 @@ describe('Feature: identity-remediation, Property 16: Token Resend Invalidation'
           const { updatedRecord } = simulateTokenResend(record, expirationDays);
           
           // New expiration must be in the future
-          expect(updatedRecord.tokenExpiresAt.getTime()).toBeGreaterThan(now.getTime());
+          expect(updatedRecord.tokenExpiresAt!.getTime()).toBeGreaterThan(now.getTime());
           
           // Expiration should be approximately expirationDays from now
           const expectedMs = expirationDays * 24 * 60 * 60 * 1000;
-          const actualMs = updatedRecord.tokenExpiresAt.getTime() - now.getTime();
+          const actualMs = updatedRecord.tokenExpiresAt!.getTime() - now.getTime();
           // Allow 2 second tolerance for test execution time
           expect(Math.abs(actualMs - expectedMs)).toBeLessThan(2000);
         }

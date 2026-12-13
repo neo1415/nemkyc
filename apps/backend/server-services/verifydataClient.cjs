@@ -24,15 +24,18 @@ const { URL } = require('url');
 // Import rate limiter
 const { applyVerifydataRateLimit } = require('../server-utils/rateLimiter.cjs');
 const { safeJSONParse } = require('../server-utils/jsonParser.cjs');
+const { identityTariff } = require('../server-utils/costCalculator.cjs');
 
 // Note: API usage tracking is done in server.js to access Firestore db instance
 
 // Configuration
 const VERIFYDATA_API_URL = process.env.VERIFYDATA_API_URL || 'https://vd.villextra.com';
 const VERIFYDATA_SECRET_KEY = process.env.VERIFYDATA_SECRET_KEY;
-const REQUEST_TIMEOUT = 30000; // 30 seconds
+// Same knobs as dataproClient: production uses the defaults, the live-path test shortens them.
+const positiveInt = (value, fallback) => (Number.parseInt(value, 10) > 0 ? Number.parseInt(value, 10) : fallback);
+const REQUEST_TIMEOUT = positiveInt(process.env.IDENTITY_PROVIDER_TIMEOUT_MS, 30000); // 30 seconds
 const MAX_RETRIES = 3;
-const RETRY_DELAY_BASE = 1000; // 1 second base delay
+const RETRY_DELAY_BASE = positiveInt(process.env.IDENTITY_PROVIDER_RETRY_DELAY_MS, 1000); // 1 second base delay
 
 /**
  * Mask RC number for logging (show only first 4 chars)
@@ -108,6 +111,94 @@ function httpsPost(url, body, headers, timeout) {
   });
 }
 
+/** Turns "null"/"" into null. */
+function cleanValue(val) {
+  if (val === null || val === undefined || val === 'null' || val === '') return null;
+  return val;
+}
+
+const failure = (errorCode, error, details = {}) => ({ success: false, cost: 0, error, errorCode, details });
+
+/**
+ * VerifyData's account codes (vendor sample: HTTP 400 with statusCode FF/IB/BR/EE). They are
+ * checked whatever the HTTP status, so an account problem is never reported as "not found".
+ */
+const ACCOUNT_CODES = {
+  FF: ['CREDENTIALS_REJECTED', 'VerifyData rejected our credentials (check VERIFYDATA_SECRET_KEY).'],
+  IB: ['INSUFFICIENT_BALANCE', 'VerifyData account has insufficient balance.'],
+  BR: ['CONTACT_ADMINISTRATOR', 'VerifyData asks us to contact their administrator.'],
+  EE: ['NO_ACTIVE_SERVICE', 'VerifyData account has no active CAC service.'],
+};
+
+/**
+ * What one VerifyData HTTP answer means. Pure, so every branch is unit-tested against the fake
+ * provider's real-format bodies.
+ * @returns {{ result: object, retryable: boolean }}
+ */
+function interpretVerifydataResponse(statusCode, data, { rcNumber = '****', attempt = 1 } = {}) {
+  const done = (result, retryable = false) => ({ result, retryable });
+  const parseResult = safeJSONParse(data, { source: 'VerifydataClient', rcNumber, statusCode, responseLength: data ? data.length : 0 });
+  const parsedData = parseResult.success && parseResult.data && typeof parseResult.data === 'object' ? parseResult.data : null;
+  const accountCode = parsedData ? String(parsedData.statusCode ?? '').toUpperCase() : '';
+
+  if (ACCOUNT_CODES[accountCode]) {
+    const [errorCode, error] = ACCOUNT_CODES[accountCode];
+    return done(failure(errorCode, error, { statusCode, responseStatusCode: accountCode }));
+  }
+  if (statusCode === 401 || statusCode === 403) {
+    return done(failure('CREDENTIALS_REJECTED', 'VerifyData rejected our credentials (check VERIFYDATA_SECRET_KEY).', { statusCode }));
+  }
+  if (statusCode === 429) {
+    return done(failure('PROVIDER_RATE_LIMITED', 'VerifyData is limiting our requests. Please try again later.', { statusCode }), true);
+  }
+  if (statusCode >= 500 && statusCode <= 599) {
+    return done(failure('SERVER_ERROR', 'Network error. Please try again later.', { statusCode, attempt }), true);
+  }
+  if (statusCode === 400) {
+    return done(failure('BAD_REQUEST', 'Invalid RC number format. Please check and try again.', { statusCode, responseStatusCode: accountCode || undefined }));
+  }
+  if (statusCode !== 200) {
+    return done(failure('UNEXPECTED_STATUS', 'Unexpected error from verification service', { statusCode }));
+  }
+
+  if (!parseResult.success) {
+    console.error(`[VerifydataClient] ${parseResult.error}`);
+    if (parseResult.errorCode === 'EMPTY_RESPONSE') {
+      // Empty response usually means RC not found
+      return done(failure('CAC_NOT_FOUND', 'RC number not found in CAC database. Please verify the RC number and try again.', parseResult.details));
+    }
+    return done(failure(parseResult.errorCode || 'PARSE_ERROR', 'Invalid response from verification service', parseResult.details));
+  }
+  if (!parsedData) {
+    return done(failure('INVALID_RESPONSE', 'Invalid response structure from verification service'));
+  }
+
+  if (parsedData.success === true && parsedData.data && typeof parsedData.data === 'object') {
+    const record = parsedData.data;
+    return done({
+      success: true,
+      cost: identityTariff('CAC'), // price from costCalculator (the one place prices live)
+      data: {
+        name: cleanValue(record.name),
+        registrationNumber: cleanValue(record.registrationNumber),
+        companyStatus: cleanValue(record.companyStatus),
+        registrationDate: cleanValue(record.registrationDate),
+        typeOfEntity: cleanValue(record.typeOfEntity)
+      },
+      responseInfo: {
+        statusCode: parsedData.statusCode,
+        message: parsedData.message
+      }
+    });
+  }
+
+  // Success is false or data is missing
+  return done(failure('CAC_NOT_FOUND', parsedData.message || 'RC number not found in CAC database', {
+    statusCode: parsedData.statusCode,
+    message: parsedData.message
+  }));
+}
+
 /**
  * Verify CAC using VerifyData API
  * 
@@ -139,6 +230,14 @@ function httpsPost(url, body, headers, timeout) {
  * }
  */
 async function verifyCAC(rcNumber) {
+  // Count the HTTP requests actually sent, so usage tracking can tell a lookup that reached the
+  // provider from one refused here (bad input, not configured, our own rate limit).
+  const meter = { httpCalls: 0 };
+  const result = await runVerifyCAC(rcNumber, meter);
+  return { ...result, httpCalls: meter.httpCalls, reachedProvider: meter.httpCalls > 0 };
+}
+
+async function runVerifyCAC(rcNumber, meter) {
   // Validate input
   if (!rcNumber) {
     console.error('[VerifydataClient] RC number is required');
@@ -190,210 +289,11 @@ async function verifyCAC(rcNumber) {
   let lastError = null;
   
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    let response;
     try {
       console.log(`[VerifydataClient] Attempt ${attempt}/${MAX_RETRIES} for RC: ${maskRCNumber(rcNumber)}`);
-
-      const response = await httpsPost(url, requestBody, {}, REQUEST_TIMEOUT);
-      const { statusCode, data } = response;
-
-      console.log(`[VerifydataClient] Response status: ${statusCode} for RC: ${maskRCNumber(rcNumber)}`);
-      
-      // Log raw response payload for debugging
-      console.log(`[VerifydataClient] ===== RAW API RESPONSE START =====`);
-      console.log(`[VerifydataClient] Status Code: ${statusCode}`);
-      console.log(`[VerifydataClient] Response Length: ${data ? data.length : 0} bytes`);
-      console.log(`[VerifydataClient] Raw Payload:`, data);
-      console.log(`[VerifydataClient] ===== RAW API RESPONSE END =====`);
-
-      // Handle different status codes
-      if (statusCode === 200) {
-        // Parse response using safe JSON parser
-        const parseResult = safeJSONParse(data, {
-          source: 'VerifydataClient',
-          rcNumber: maskRCNumber(rcNumber),
-          statusCode,
-          responseLength: data ? data.length : 0
-        });
-
-        if (!parseResult.success) {
-          console.error(`[VerifydataClient] ${parseResult.error}`);
-          // Empty response usually means RC not found
-          if (parseResult.errorCode === 'EMPTY_RESPONSE') {
-            return {
-              success: false,
-              cost: 0, // Failed verifications cost ₦0
-              error: 'RC number not found in CAC database. Please verify the RC number and try again.',
-              errorCode: 'CAC_NOT_FOUND',
-              details: parseResult.details
-            };
-          }
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Invalid response from verification service',
-            errorCode: parseResult.errorCode,
-            details: parseResult.details
-          };
-        }
-
-        const parsedData = parseResult.data;
-        
-        // Log parsed data structure for debugging
-        console.log(`[VerifydataClient] ===== PARSED DATA STRUCTURE START =====`);
-        console.log(`[VerifydataClient] Parsed Data:`, JSON.stringify(parsedData, null, 2));
-        console.log(`[VerifydataClient] Success Field:`, parsedData.success);
-        console.log(`[VerifydataClient] Data Field:`, parsedData.data ? JSON.stringify(parsedData.data, null, 2) : 'null');
-        console.log(`[VerifydataClient] ===== PARSED DATA STRUCTURE END =====`);
-
-        // Check if success is true
-        if (parsedData.success === true && parsedData.data) {
-          // Success - extract relevant fields
-          console.log(`[VerifydataClient] Verification successful for RC: ${maskRCNumber(rcNumber)}`);
-          
-          // Log all available fields in the data object
-          console.log(`[VerifydataClient] ===== AVAILABLE FIELDS IN API RESPONSE =====`);
-          console.log(`[VerifydataClient] All fields:`, Object.keys(parsedData.data));
-          for (const [key, value] of Object.entries(parsedData.data)) {
-            console.log(`[VerifydataClient]   ${key}: ${JSON.stringify(value)}`);
-          }
-          console.log(`[VerifydataClient] ===== END AVAILABLE FIELDS =====`);
-          
-          // Helper to convert string "null" to actual null
-          const cleanValue = (val) => {
-            if (val === null || val === undefined || val === 'null' || val === '') return null;
-            return val;
-          };
-          
-          return {
-            success: true,
-            cost: 100, // Successful CAC verification costs ₦100
-            data: {
-              name: cleanValue(parsedData.data.name),
-              registrationNumber: cleanValue(parsedData.data.registrationNumber),
-              companyStatus: cleanValue(parsedData.data.companyStatus),
-              registrationDate: cleanValue(parsedData.data.registrationDate),
-              typeOfEntity: cleanValue(parsedData.data.typeOfEntity)
-            },
-            responseInfo: {
-              statusCode: parsedData.statusCode,
-              message: parsedData.message
-            }
-          };
-        } else {
-          // Success is false or data is missing
-          console.warn(`[VerifydataClient] Verification failed: ${parsedData.message || 'Unknown error'}`);
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: parsedData.message || 'RC number not found in CAC database',
-            errorCode: 'CAC_NOT_FOUND',
-            details: {
-              statusCode: parsedData.statusCode,
-              message: parsedData.message
-            }
-          };
-        }
-      } else if (statusCode === 400) {
-        // Parse response to check statusCode using safe JSON parser
-        const parseResult = safeJSONParse(data, {
-          source: 'VerifydataClient',
-          rcNumber: maskRCNumber(rcNumber),
-          statusCode,
-          responseLength: data ? data.length : 0
-        });
-
-        if (!parseResult.success) {
-          console.error(`[VerifydataClient] Failed to parse 400 response: ${parseResult.error}`);
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Invalid RC number format. Please check and try again.',
-            errorCode: 'BAD_REQUEST',
-            details: { statusCode: 400, ...parseResult.details }
-          };
-        }
-
-        const parsedData = parseResult.data;
-
-        // Check statusCode in response
-        const responseStatusCode = parsedData.statusCode;
-        
-        if (responseStatusCode === 'FF') {
-          console.error('[VerifydataClient] Invalid secret key (FF)');
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Verification service unavailable. Please contact support.',
-            errorCode: 'INVALID_SECRET_KEY',
-            details: { statusCode: 400, responseStatusCode: 'FF' }
-          };
-        } else if (responseStatusCode === 'IB') {
-          console.error('[VerifydataClient] Insufficient balance (IB)');
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Verification service unavailable. Please contact support.',
-            errorCode: 'INSUFFICIENT_BALANCE',
-            details: { statusCode: 400, responseStatusCode: 'IB' }
-          };
-        } else if (responseStatusCode === 'BR') {
-          console.error('[VerifydataClient] Contact administrator (BR)');
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Verification service unavailable. Please contact support.',
-            errorCode: 'CONTACT_ADMINISTRATOR',
-            details: { statusCode: 400, responseStatusCode: 'BR' }
-          };
-        } else if (responseStatusCode === 'EE') {
-          console.error('[VerifydataClient] No active service (EE)');
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Verification service unavailable. Please contact support.',
-            errorCode: 'NO_ACTIVE_SERVICE',
-            details: { statusCode: 400, responseStatusCode: 'EE' }
-          };
-        } else {
-          console.error(`[VerifydataClient] Bad request (400) with unknown statusCode: ${responseStatusCode}`);
-          return {
-            success: false,
-            cost: 0, // Failed verifications cost ₦0
-            error: 'Invalid RC number format. Please check and try again.',
-            errorCode: 'BAD_REQUEST',
-            details: { statusCode: 400, responseStatusCode }
-          };
-        }
-      } else if (statusCode === 500) {
-        console.error('[VerifydataClient] Server error (500)');
-        // This is retryable
-        lastError = {
-          success: false,
-          cost: 0, // Failed verifications cost ₦0
-          error: 'Network error. Please try again later.',
-          errorCode: 'SERVER_ERROR',
-          details: { statusCode: 500, attempt }
-        };
-        
-        // If not last attempt, retry with exponential backoff
-        if (attempt < MAX_RETRIES) {
-          const delay = RETRY_DELAY_BASE * Math.pow(2, attempt - 1);
-          console.log(`[VerifydataClient] Retrying after ${delay}ms...`);
-          await sleep(delay);
-          continue;
-        }
-        
-        return lastError;
-      } else {
-        console.error(`[VerifydataClient] Unexpected status code: ${statusCode}`);
-        return {
-          success: false,
-          cost: 0, // Failed verifications cost ₦0
-          error: 'Unexpected error from verification service',
-          errorCode: 'UNEXPECTED_STATUS',
-          details: { statusCode }
-        };
-      }
+      meter.httpCalls++;
+      response = await httpsPost(url, requestBody, {}, REQUEST_TIMEOUT);
     } catch (error) {
       console.error(`[VerifydataClient] Request error on attempt ${attempt}: ${error.message}`);
       lastError = {
@@ -407,15 +307,32 @@ async function verifyCAC(rcNumber) {
           isTimeout: error.message.includes('timeout')
         }
       };
-
-      // If not last attempt, retry with exponential backoff
       if (attempt < MAX_RETRIES) {
         const delay = RETRY_DELAY_BASE * Math.pow(2, attempt - 1);
         console.log(`[VerifydataClient] Retrying after ${delay}ms...`);
         await sleep(delay);
-        continue;
       }
+      continue;
     }
+
+    const { statusCode, data } = response;
+    // Status and size only: the body holds the company record (audit S-10, no registry data in logs).
+    console.log(`[VerifydataClient] Response status: ${statusCode} (${data ? data.length : 0} bytes) for RC: ${maskRCNumber(rcNumber)}`);
+    const result = interpretVerifydataResponse(statusCode, data, { rcNumber: maskRCNumber(rcNumber), attempt });
+
+    if (result.retryable && attempt < MAX_RETRIES) {
+      lastError = result.result;
+      const delay = RETRY_DELAY_BASE * Math.pow(2, attempt - 1);
+      console.log(`[VerifydataClient] ${result.result.errorCode} - retrying after ${delay}ms...`);
+      await sleep(delay);
+      continue;
+    }
+    if (result.result.success) {
+      console.log(`[VerifydataClient] Verification successful for RC: ${maskRCNumber(rcNumber)}`);
+    } else {
+      console.warn(`[VerifydataClient] Verification failed: ${result.result.errorCode} for RC: ${maskRCNumber(rcNumber)}`);
+    }
+    return result.result;
   }
 
   // All retries exhausted
@@ -445,10 +362,12 @@ function normalizeCompanyName(name) {
   
   // Normalize common company suffixes
   normalized = normalized
-    .replace(/\blimited\b/g, 'ltd')
+    // Multi-word forms first: replacing "limited" first turned "public limited company" into
+    // "public ltd company", so it never matched "PLC".
     .replace(/\bpublic limited company\b/g, 'plc')
     .replace(/\bprivate limited company\b/g, 'ltd')
     .replace(/\blimited liability company\b/g, 'llc')
+    .replace(/\blimited\b/g, 'ltd')
     .replace(/\bincorporated\b/g, 'inc');
   
   // Remove trailing punctuation
@@ -557,9 +476,6 @@ function parseDate(dateStr) {
  * }
  */
 function matchCACFields(apiData, excelData) {
-  console.log(`[VerifydataClient] ===== FIELD MATCHING DEBUG START =====`);
-  console.log(`[VerifydataClient] API Data received:`, JSON.stringify(apiData, null, 2));
-  console.log(`[VerifydataClient] Excel Data received:`, JSON.stringify(excelData, null, 2));
   
   const failedFields = [];
   const details = {};
@@ -644,11 +560,6 @@ function matchCACFields(apiData, excelData) {
   const validStatuses = ['active', 'inactive', 'verified', 'registered'];
   const statusValid = apiStatus && validStatuses.includes(apiStatus);
   
-  console.log(`[VerifydataClient] Company Status Validation:`);
-  console.log(`[VerifydataClient]   Raw API Status: "${apiData.companyStatus}"`);
-  console.log(`[VerifydataClient]   Normalized Status: "${apiStatus}"`);
-  console.log(`[VerifydataClient]   Is Valid: ${statusValid}`);
-  console.log(`[VerifydataClient]   Valid Statuses: ${validStatuses.join(', ')}`);
   
   details.companyStatus = {
     api: apiData.companyStatus,
@@ -667,7 +578,6 @@ function matchCACFields(apiData, excelData) {
   if (!matched) {
     console.log(`[VerifydataClient] Failed fields: ${failedFields.join(', ')}`);
   }
-  console.log(`[VerifydataClient] ===== FIELD MATCHING DEBUG END =====`);
   
   return {
     matched,
@@ -687,6 +597,9 @@ function getUserFriendlyError(errorCode, details = {}) {
     'INVALID_INPUT': 'RC number is required. Please provide a valid RC number.',
     'NOT_CONFIGURED': 'Verification service is not configured. Please contact support.',
     'INVALID_SECRET_KEY': 'Verification service unavailable. Please contact support.',
+    'CREDENTIALS_REJECTED': 'Verification service unavailable. Please contact support.',
+    'PROVIDER_RATE_LIMITED': 'Too many verification requests. Please try again later.',
+    'INVALID_RESPONSE': 'Invalid response from verification service. Please contact support.',
     'INSUFFICIENT_BALANCE': 'Verification service unavailable. Please contact support.',
     'CONTACT_ADMINISTRATOR': 'Verification service unavailable. Please contact support.',
     'NO_ACTIVE_SERVICE': 'Verification service unavailable. Please contact support.',
@@ -710,8 +623,20 @@ function getUserFriendlyError(errorCode, details = {}) {
  * @param {object} details - Additional error details
  * @returns {string} Technical error message
  */
+/** Plain words for staff on the account-side failures (shown in lists, logs and the health check). */
+const STAFF_EXPLANATIONS = {
+  CREDENTIALS_REJECTED: 'Provider rejected credentials: VerifyData refused our VERIFYDATA_SECRET_KEY',
+  INSUFFICIENT_BALANCE: 'VerifyData account balance is too low to run lookups',
+  NO_ACTIVE_SERVICE: 'VerifyData account has no active CAC service',
+  CONTACT_ADMINISTRATOR: 'VerifyData asks us to contact their administrator about the account',
+  NOT_CONFIGURED: 'VerifyData is not configured: VERIFYDATA_SECRET_KEY is not set',
+};
+
 function getTechnicalError(errorCode, details = {}) {
   let message = `Error Code: ${errorCode}`;
+  if (STAFF_EXPLANATIONS[errorCode]) {
+    message = `${STAFF_EXPLANATIONS[errorCode]} | ${message}`;
+  }
   
   if (details.statusCode) {
     message += ` | Status Code: ${details.statusCode}`;
@@ -738,6 +663,8 @@ function getTechnicalError(errorCode, details = {}) {
 
 module.exports = {
   verifyCAC,
+  interpretVerifydataResponse,
+  STAFF_EXPLANATIONS,
   maskRCNumber,
   normalizeCompanyName,
   normalizeRCNumber,

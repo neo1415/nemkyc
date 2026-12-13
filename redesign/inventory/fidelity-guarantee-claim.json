@@ -1,0 +1,115 @@
+{
+  "id": "fidelity-guarantee-claim",
+  "title": "Fidelity Guarantee Claim Form",
+  "category": "claims",
+  "audience": "corporate",
+  "route": "/claims/fidelity-guarantee",
+  "collection": "fidelity-guarantee-claims",
+  "storageFolder": "fidelity-guarantee-claims",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "policy-insured",
+      "title": "Policy & Insured Details",
+      "description": "Sub-headings 'Policy Information' and 'Insured Information'.",
+      "fields": [
+        { "key": "policyNumber", "label": "Policy Number", "type": "policyNumber", "required": true, "placeholder": "Enter policy number", "validation": { "message": "Policy number is required" }, "defaultValue": "", "verification": null, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:381" },
+        { "key": "periodOfCoverFrom", "label": "Period of Cover From", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:384" },
+        { "key": "periodOfCoverTo", "label": "Period of Cover To", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "message": "End date is required / Enter a valid end date" }, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:385" },
+        { "key": "companyName", "label": "Company Name", "type": "text", "required": true, "placeholder": "Enter company name", "validation": { "maxLength": 200, "message": "Company name is required (server: Company name too long >200)" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:392" },
+        { "key": "address", "label": "Address", "type": "textarea", "required": true, "placeholder": "Enter company address", "validation": { "message": "Address is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:394" },
+        { "key": "phone", "label": "Phone Number", "type": "phone", "required": true, "placeholder": "Enter phone number", "validation": { "pattern": "validatePhone: >=10 digits and ^(\\+\\d{1,4}|0)[\\d\\s\\-\\(\\)]{9,}$; keypress filter [0-9+\\-()\\s] (auto-applied because name contains 'phone')", "message": "Phone number is required / Phone number must contain at least 10 digits / Please enter a valid phone number (e.g., +234XXXXXXXXXX or 0XXXXXXXXXX)" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:397" },
+        { "key": "email", "label": "Email Address", "type": "email", "required": true, "placeholder": "Enter email address", "validation": { "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", "message": "Email is required / Please enter a valid email address" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:398" }
+      ]
+    },
+    {
+      "id": "defaulter-details",
+      "title": "Details of Defaulter",
+      "fields": [
+        { "key": "defaulterName", "label": "Name", "type": "text", "required": true, "placeholder": "Enter defaulter's name", "validation": { "message": "Defaulter name is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:412" },
+        { "key": "defaulterAge", "label": "Age", "type": "number", "required": true, "placeholder": "Enter age", "validation": { "min": 1, "message": "Defaulter age is required / Age must be positive (default 0 fails min(1))" }, "defaultValue": 0, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:413" },
+        { "key": "defaulterAddress", "label": "Present Address", "type": "textarea", "required": true, "placeholder": "Enter defaulter's current address", "validation": { "message": "Defaulter address is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:416" },
+        { "key": "defaulterOccupation", "label": "Occupation", "type": "text", "required": true, "placeholder": "Enter occupation", "validation": { "message": "Defaulter occupation is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:419" },
+        { "key": "dateOfDiscovery", "label": "Date of Discovery of Default", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:420" }
+      ]
+    },
+    {
+      "id": "default-employment",
+      "title": "Default Details & Employment Status",
+      "description": "Sub-headings 'Details of Default' and 'Employment Status'.",
+      "fields": [
+        { "key": "defaultDetails", "label": "How long, and in what manner, has the default been carried out and concealed?", "type": "textarea", "required": true, "placeholder": "Provide detailed explanation of the default", "validation": { "message": "Default details are required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:435" },
+        { "key": "defaultAmount", "label": "Amount of the Default (₦)", "type": "currency", "required": true, "placeholder": "0.00", "validation": { "min": 0, "message": "Default amount is required / Amount must be positive (default 0 passes)" }, "helpText": "step 0.01", "defaultValue": 0, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:443" },
+        { "key": "hasPreviousIrregularity", "label": "Previous irregularity in accounts?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:452" },
+        { "key": "previousIrregularityDetails", "label": "Please Explain", "type": "textarea", "required": false, "placeholder": "Provide details about previous irregularities", "showWhen": { "field": "hasPreviousIrregularity", "op": "eq", "value": true }, "requiredWhen": { "field": "hasPreviousIrregularity", "op": "eq", "value": true }, "validation": { "message": "Please explain the previous irregularity" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:454" },
+        { "key": "lastCorrectCheckDate", "label": "On what date was the account last checked and found correct?", "type": "date", "required": true, "placeholder": "DD/MM/YYYY", "validation": { "maxDate": "today", "message": "Start date is required / Start date cannot be in the future" }, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:464" },
+        { "key": "hasDefaulterProperty", "label": "Any property/furniture of the defaulter known?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:466" },
+        { "key": "defaulterPropertyDetails", "label": "Please Provide Details", "type": "textarea", "required": false, "placeholder": "Describe the property/furniture", "showWhen": { "field": "hasDefaulterProperty", "op": "eq", "value": true }, "requiredWhen": { "field": "hasDefaulterProperty", "op": "eq", "value": true }, "validation": { "message": "Please provide property details" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:468" },
+        { "key": "hasRemunerationDue", "label": "Any salary, commission or other remuneration due to defaulter?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:478" },
+        { "key": "remunerationDetails", "label": "Please Provide Details", "type": "textarea", "required": false, "placeholder": "Describe the remuneration due", "showWhen": { "field": "hasRemunerationDue", "op": "eq", "value": true }, "requiredWhen": { "field": "hasRemunerationDue", "op": "eq", "value": true }, "validation": { "message": "Please provide remuneration details" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:480" },
+        { "key": "hasOtherSecurity", "label": "Other security in addition to the guarantee?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:490" },
+        { "key": "otherSecurityDetails", "label": "Please Provide Details", "type": "textarea", "required": false, "placeholder": "Describe the other security", "showWhen": { "field": "hasOtherSecurity", "op": "eq", "value": true }, "requiredWhen": { "field": "hasOtherSecurity", "op": "eq", "value": true }, "validation": { "message": "Please provide other security details" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:492" },
+        { "key": "hasBeenDischarged", "label": "Has the defaulter been discharged?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:506" },
+        { "key": "dischargeDate", "label": "Date of Discharge", "type": "date", "required": false, "placeholder": "DD/MM/YYYY", "showWhen": { "field": "hasBeenDischarged", "op": "eq", "value": true }, "requiredWhen": { "field": "hasBeenDischarged", "op": "eq", "value": true }, "validation": { "message": "Please provide discharge date (yup.date; no past/future check)" }, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:508" },
+        { "key": "hasSettlementProposal", "label": "Has a proposal for settlement been put forward?", "type": "yesno", "required": false, "options": [ { "value": "true", "label": "Yes" }, { "value": "false", "label": "No" } ], "defaultValue": false, "helpText": "Asterisk shown but NOT in yup schema.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:512" },
+        { "key": "settlementProposalDetails", "label": "Please Provide Details", "type": "textarea", "required": false, "placeholder": "Describe the settlement proposal", "showWhen": { "field": "hasSettlementProposal", "op": "eq", "value": true }, "requiredWhen": { "field": "hasSettlementProposal", "op": "eq", "value": true }, "validation": { "message": "Please provide settlement proposal details" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:514" }
+      ]
+    },
+    {
+      "id": "declaration",
+      "title": "Declaration & Signature",
+      "fields": [
+        { "key": "agreeToDataPrivacy", "label": "I agree to the data privacy terms", "type": "checkbox", "required": true, "validation": { "message": "You must agree to data privacy" }, "defaultValue": false, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:543" },
+        { "key": "declarationTrue", "label": "I agree that statements are true", "type": "checkbox", "required": true, "validation": { "message": "You must confirm the declaration is true" }, "defaultValue": false, "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:574" },
+        { "key": "signature", "label": "Signature of policyholder (digital signature)", "type": "signature", "required": true, "placeholder": "Type your full name as signature", "validation": { "message": "Signature is required" }, "defaultValue": "", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:596" },
+        { "key": "place", "label": "Place", "type": "static", "required": false, "helpText": "Disabled input with value 'Nigeria'; not registered, NOT saved.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:599" },
+        { "key": "signatureDate", "label": "Date", "type": "static", "required": false, "helpText": "Disabled input with today's date (YYYY-MM-DD); not registered, NOT saved.", "sourceRef": "src/pages/claims/FidelityGuaranteeClaim.tsx:603" }
+      ]
+    }
+  ],
+  "declaration": {
+    "text": "Data Privacy\ni. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.\nii. Please note that your personal data will be treated with utmost respect and is well secured as required by Nigeria Data Protection Act 2023.\niii. Your personal data shall not be shared with or sold to any third-party without your consent unless we are compelled by law or regulator.\n\nDeclaration\n1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.\n2. I/We agree to provide additional information to NEM Insurance, if required.\n3. I/We agree to submit all required and requested for documents and NEM Insurance shall not be held responsible for any delay in settlement of claim due to non-fulfillment of requirements.",
+    "requiresSignature": true,
+    "requiresDate": false,
+    "checkboxes": ["I agree to the data privacy terms", "I agree that statements are true"]
+  },
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "Page h1 'Fidelity Guarantee Claim Form', subtitle 'Please provide accurate information about your fidelity guarantee claim', card title 'Fidelity Guarantee Claim'. Final button 'Submit Claim' -> full yup validation -> dialog 'Confirm Your Fidelity Guarantee Claim Submission' (Policy Number, Company Name, Defaulter Name, Default Amount, Email, Phone, Default Details, Important Notice, CompleteFormReview) -> 'Submit Claim' -> handleSubmitWithAuth(finalData, 'Fidelity Guarantee Claim') -> POST /api/submit-form (guest name+email or sign-in). Backend: collection 'fidelity-guarantee-claims', ticket prefix FID, unit GEN_ACCIDENT_UNIT; adds ticketId, timestamp, createdAt, submittedAt, submittedBy, userUid, submittedByUid, status 'pending', claim block, idempotencyKeyHash. Confirmation email greets formData.companyName; staff notification email. No PDF at submit. Draft key 'fidelityGuaranteeClaim'. SuccessModal 'Claim Submitted Successfully!' / 'Your fidelity guarantee claim has been submitted successfully. You will receive a confirmation email shortly.' Admin: /admin/fidelity-guarantee-claims (AdminUnifiedTable), legacy /admin/claims/fidelity-guarantee (AdminClaimsTable), detail /admin/form/fidelity-guarantee-claims/:id (FormViewer)."
+  },
+  "sourceFiles": [
+    "src/pages/claims/FidelityGuaranteeClaim.tsx",
+    "src/App.tsx",
+    "src/utils/validation.ts",
+    "src/components/common/DatePicker.tsx",
+    "src/components/common/MultiStepForm.tsx",
+    "src/hooks/useAuthRequiredSubmit.ts",
+    "src/hooks/useFormDraft.ts",
+    "apps/backend/src/routes/forms.cjs",
+    "apps/backend/src/middleware/validation.cjs",
+    "apps/backend/server-utils/customerFormPolicy.cjs",
+    "src/pages/admin/AdminFidelityGuaranteeClaimsTable.tsx",
+    "src/pages/admin/AdminUnifiedTable.tsx",
+    "src/pages/admin/AdminClaimsTable.tsx",
+    "src/pages/admin/FormViewer.tsx",
+    "src/config/formMappings.ts",
+    "src/components/pdf/DynamicPDFGenerator.tsx",
+    "src/utils/pdfFieldPolicy.ts"
+  ],
+  "discrepancies": [
+    "Six Yes/No questions (hasPreviousIrregularity, hasDefaulterProperty, hasRemunerationDue, hasOtherSecurity, hasBeenDischarged, hasSettlementProposal) show a red asterisk but are NOT in the yup schema at all; they default to false ('No' pre-ticked), so they are never actually required.",
+    "YesNoCheckbox quirk: unticking 'No' sets the value to TRUE (setValue(name, !checked)); unticking 'Yes' sets false.",
+    "defaulterAge defaults to 0 and min(1) rejects it, so the user must enter an age >= 1 (message 'Age must be positive'); defaultAmount defaults to 0 which passes (min 0).",
+    "Place ('Nigeria') and Date are disabled display inputs, not saved; yet formMappings lists 'signatureDate' (Signature Date), which will always be empty/N/A.",
+    "uploadedFiles state and upload loop (Storage 'fidelity-guarantee-claims/<timestamp>-<name>') are dead code: no FileUpload is rendered although it is imported.",
+    "formMappings conditionals compare to string 'true' while values are booleans: FormViewer NEVER shows previousIrregularityDetails, defaulterPropertyDetails, remunerationDetails, otherSecurityDetails, dischargeDate, settlementProposalDetails (PDF and admin table do).",
+    "FormViewer director-flattening bug hides 'email' in FormViewer.",
+    "Values saved from watch() (raw): edited numbers saved as strings.",
+    "Legacy AdminClaimsTable (/admin/claims/fidelity-guarantee) reads collection 'fidelityGuaranteeClaims' (camelCase), not 'fidelity-guarantee-claims', so fidelity claims never appear there; it also ignores its formType prop.",
+    "Admin labels differ (e.g. 'Name' -> 'Defaulter Name'; 'Present Address' -> 'Defaulter Present Address'; long default question -> 'Default Details & Concealment'; 'Any property/furniture of the defaulter known?' -> 'Is property/furniture of the defaulter known?'; 'Has a proposal for settlement been put forward?' -> 'Has a settlement proposal been made?').",
+    "audience set to 'corporate' because the insured is captured only as 'Company Name' (no individual name field); UNSURE whether individuals also use this form.",
+    "Server-side validation only checks generic formData.email/phone/companyName formats; no required checks."
+  ]
+}

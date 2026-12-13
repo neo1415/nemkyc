@@ -74,7 +74,8 @@ export class VerificationAPIClient {
     }
 
     // Create new AbortController for this request
-    this.abortController = new AbortController();
+    const abortController = new AbortController();
+    this.abortController = abortController;
     this.pendingRequest = true;
 
     try {
@@ -106,10 +107,10 @@ export class VerificationAPIClient {
             userName,
             userEmail
           }),
-          signal: this.abortController.signal
+          signal: abortController.signal
         }).then(async (response) => {
           // Check if request was aborted
-          if (this.abortController.signal.aborted) {
+          if (abortController.signal.aborted) {
             throw new Error('AbortError');
           }
           // Parse JSON immediately
@@ -123,10 +124,18 @@ export class VerificationAPIClient {
 
       // Check HTTP status
       if (!response.ok) {
+        // Ordinary accounts and guests get match-only checks (backend audit S-02), so a lookup
+        // on leaving the field is refused; the number is checked against the typed details on submit.
+        if (data.code === 'MATCH_DETAILS_REQUIRED') {
+          return {
+            success: false,
+            error: { code: 'VERIFY_AT_SUBMIT', message: "We'll check this number against your details when you submit." }
+          };
+        }
         return {
           success: false,
           error: {
-            code: data.errorCode || 'API_ERROR',
+            code: data.errorCode || data.code || 'API_ERROR',
             message: data.message || data.error || 'Verification failed'
           }
         };
@@ -258,7 +267,8 @@ export class VerificationAPIClient {
     }
 
     // Create new AbortController for this request
-    this.abortController = new AbortController();
+    const abortController = new AbortController();
+    this.abortController = abortController;
     this.pendingRequest = true;
 
     try {
@@ -289,10 +299,10 @@ export class VerificationAPIClient {
             userName,
             userEmail
           }),
-          signal: this.abortController.signal
+          signal: abortController.signal
         }).then(async (response) => {
           // Check if request was aborted
-          if (this.abortController.signal.aborted) {
+          if (abortController.signal.aborted) {
             throw new Error('AbortError');
           }
           // Parse JSON immediately
@@ -306,10 +316,18 @@ export class VerificationAPIClient {
 
       // Check HTTP status
       if (!response.ok) {
+        // Ordinary accounts and guests get match-only checks (backend audit S-02), so a lookup
+        // on leaving the field is refused; the number is checked against the typed details on submit.
+        if (data.code === 'MATCH_DETAILS_REQUIRED') {
+          return {
+            success: false,
+            error: { code: 'VERIFY_AT_SUBMIT', message: "We'll check this number against your details when you submit." }
+          };
+        }
         return {
           success: false,
           error: {
-            code: data.errorCode || 'API_ERROR',
+            code: data.errorCode || data.code || 'API_ERROR',
             message: data.message || data.error || 'Verification failed'
           }
         };

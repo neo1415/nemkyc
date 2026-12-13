@@ -5,11 +5,9 @@ import { BrowserRouter } from 'react-router-dom';
 import AdminAnalyticsDashboard from '../../pages/admin/AdminAnalyticsDashboard';
 import type { AnalyticsSummary, BrokerUsage, CostTrackingData } from '../../types/analytics';
 import * as useAnalyticsDashboardModule from '../../hooks/analytics/useAnalyticsDashboard';
-import * as useRealtimeUpdatesModule from '../../hooks/analytics/useRealtimeUpdates';
 
 // Mock the hooks
 vi.mock('../../hooks/analytics/useAnalyticsDashboard');
-vi.mock('../../hooks/analytics/useRealtimeUpdates');
 
 // Mock the auth hook
 vi.mock('../../contexts/AuthContext', () => ({
@@ -83,8 +81,13 @@ vi.mock('../../components/analytics/ConnectionStatus', () => ({
   },
 }));
 
+// The mocked hook results omit some fields (e.g. dailyUsage) the component tolerates.
+type HookResult = ReturnType<typeof useAnalyticsDashboardModule.useAnalyticsDashboard>;
+
 describe('AdminAnalyticsDashboard Integration Tests', () => {
-  const mockSummary: AnalyticsSummary = {
+  // NOTE: fixtures predate the current analytics types (Date vs 'YYYY-MM-DD' strings);
+  // the dashboard renders them identically, so they are cast at the boundary.
+  const mockSummary = {
     totalCalls: 1500,
     totalCost: 125000,
     successRate: 95.5,
@@ -93,20 +96,20 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     dataproCost: 50000,
     verifydataCalls: 500,
     verifydataCost: 75000,
-    periodStart: new Date('2024-01-01'),
-    periodEnd: new Date('2024-01-31'),
+    periodStart: '2024-01-01',
+    periodEnd: '2024-01-31',
     previousPeriodComparison: {
       callsChange: 12.5,
       costChange: -5.2,
       successRateChange: 2.1,
     },
-  };
+  } as unknown as AnalyticsSummary;
 
-  const mockBrokerUsage: BrokerUsage[] = [
+  const mockBrokerUsage = [
     {
       brokerId: 'broker-1',
-      brokerName: 'John Doe',
-      brokerEmail: 'john@test.com',
+      userName: 'John Doe',
+      userEmail: 'john@test.com',
       totalCalls: 500,
       dataproCalls: 300,
       verifydataCalls: 200,
@@ -116,8 +119,8 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     },
     {
       brokerId: 'broker-2',
-      brokerName: 'Jane Smith',
-      brokerEmail: 'jane@test.com',
+      userName: 'Jane Smith',
+      userEmail: 'jane@test.com',
       totalCalls: 300,
       dataproCalls: 200,
       verifydataCalls: 100,
@@ -125,7 +128,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       successRate: 94.5,
       lastActivity: new Date('2024-01-30'),
     },
-  ];
+  ] as unknown as BrokerUsage[];
 
   const mockCostTracking: CostTrackingData = {
     currentSpending: 125000,
@@ -143,6 +146,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     costTracking: mockCostTracking,
     loading: false,
     error: null,
+    lastUpdated: new Date(),
     refetch: vi.fn(),
   };
 
@@ -156,13 +160,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
   beforeEach(() => {
     mockConnectionStatus = true; // Reset to connected state
-    vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue(mockUseAnalyticsDashboard);
-    vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-      connected: true,
-      lastUpdate: new Date(),
-      isPaused: false,
-      refresh: vi.fn(),
-    });
+    vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue(mockUseAnalyticsDashboard as unknown as HookResult);
   });
 
   afterEach(() => {
@@ -174,7 +172,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       await waitFor(() => {
-        expect(screen.getByText('API Analytics & Cost Tracking')).toBeInTheDocument();
+        expect(screen.getByText('API analytics')).toBeInTheDocument();
       });
 
       // Check that all major components are rendered
@@ -189,8 +187,8 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     it('should display header with title and description', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      expect(screen.getByText('API Analytics & Cost Tracking')).toBeInTheDocument();
-      expect(screen.getByText('Monitor API usage, costs, and performance metrics')).toBeInTheDocument();
+      expect(screen.getByText('API analytics')).toBeInTheDocument();
+      expect(screen.getByText('Verification calls to Datapro and VerifyData: how many, what they cost and who made them.')).toBeInTheDocument();
     });
 
     it('should show connection status indicator', () => {
@@ -212,9 +210,9 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       expect(screen.getByText('Filters')).toBeInTheDocument();
-      expect(screen.getByText('Start Date')).toBeInTheDocument();
-      expect(screen.getByText('End Date')).toBeInTheDocument();
-      expect(screen.getByText('API Provider')).toBeInTheDocument();
+      expect(screen.getByText('Start date')).toBeInTheDocument();
+      expect(screen.getByText('End date')).toBeInTheDocument();
+      expect(screen.getByText('API provider')).toBeInTheDocument();
       expect(screen.getByText('Status')).toBeInTheDocument();
     });
 
@@ -230,14 +228,14 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       // Find and click provider select
       const providerSelects = screen.getAllByRole('combobox');
       const providerSelect = providerSelects.find(select => 
-        select.closest('[class*="space-y-2"]')?.querySelector('label')?.textContent === 'API Provider'
+        select.closest('[class*="space-y-2"]')?.querySelector('label')?.textContent === 'API provider'
       );
 
       if (providerSelect) {
@@ -274,13 +272,6 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
 
     it('should show disconnected status when connection is lost', () => {
       mockConnectionStatus = false;
-      vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-        connected: false,
-        lastUpdate: new Date(),
-        isPaused: false,
-        refresh: vi.fn(),
-      });
-
       renderWithRouter(<AdminAnalyticsDashboard />);
 
       expect(screen.getByText('Disconnected')).toBeInTheDocument();
@@ -291,7 +282,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -310,7 +301,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         loading: true,
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -322,7 +313,7 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
       vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
         ...mockUseAnalyticsDashboard,
         loading: true,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
@@ -337,11 +328,11 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         error: new Error('Failed to fetch analytics data'),
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      expect(screen.getByText('Error loading analytics dashboard')).toBeInTheDocument();
+      expect(screen.getByText('The analytics didn’t load')).toBeInTheDocument();
       expect(screen.getByText('Failed to fetch analytics data')).toBeInTheDocument();
     });
 
@@ -350,11 +341,11 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         ...mockUseAnalyticsDashboard,
         error: new Error('Network error'),
         summary: null,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const retryButton = screen.getByRole('button', { name: /retry/i });
+      const retryButton = screen.getByRole('button', { name: /try again/i });
       expect(retryButton).toBeInTheDocument();
     });
 
@@ -365,11 +356,11 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
         error: new Error('Network error'),
         summary: null,
         refetch: refetchMock,
-      });
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const retryButton = screen.getByRole('button', { name: /retry/i });
+      const retryButton = screen.getByRole('button', { name: /try again/i });
       fireEvent.click(retryButton);
 
       await waitFor(() => {
@@ -405,28 +396,27 @@ describe('AdminAnalyticsDashboard Integration Tests', () => {
     it('should render with responsive classes', () => {
       const { container } = renderWithRouter(<AdminAnalyticsDashboard />);
 
-      // Check for responsive padding classes on the main dashboard container
+      // The staff frame pads the page, so the dashboard adds no padding of its own
       const mainContainer = container.querySelector('.analytics-dashboard');
-      expect(mainContainer).toHaveClass('space-y-4', 'md:space-y-6', 'p-3', 'md:p-6');
+      expect(mainContainer).toHaveClass('space-y-6');
+      expect(mainContainer?.className).not.toMatch(/\bp-\d/);
     });
 
     it('should have responsive header layout', () => {
       renderWithRouter(<AdminAnalyticsDashboard />);
 
-      const header = screen.getByText('API Analytics & Cost Tracking').closest('div');
-      expect(header?.parentElement).toHaveClass('flex', 'flex-col', 'md:flex-row');
+      const header = screen.getByText('API analytics').closest('div');
+      expect(header?.parentElement).toHaveClass('flex', 'flex-col', 'sm:flex-row');
     });
   });
 
   describe('Last Update Timestamp', () => {
     it('should display last update timestamp when available', () => {
       const testDate = new Date('2024-01-31T10:30:00');
-      vi.mocked(useRealtimeUpdatesModule.useRealtimeUpdates).mockReturnValue({
-        connected: true,
-        lastUpdate: testDate,
-        isPaused: false,
-        refresh: vi.fn(),
-      });
+      vi.mocked(useAnalyticsDashboardModule.useAnalyticsDashboard).mockReturnValue({
+        ...mockUseAnalyticsDashboard,
+        lastUpdated: testDate,
+      } as unknown as HookResult);
 
       renderWithRouter(<AdminAnalyticsDashboard />);
 

@@ -15,6 +15,7 @@
 
 const admin = require('./firebaseAdminCompat.cjs');
 const { decryptData, isEncrypted } = require('./encryption.cjs');
+const { identityNumberOf } = require('./identityRedaction.cjs');
 
 // Cache for duplicate check results
 // Key: `${identityType}:${identityValue}` (decrypted value)
@@ -107,23 +108,19 @@ async function checkDuplicate(identityType, identityValue) {
     for (const doc of allVerifiedSnapshot.docs) {
       const entry = doc.data();
       
-      // Check both nested and top-level locations
-      let entryIdentityValue = entry.data?.[fieldPath] || entry[fieldPath];
-      
+      // The number is stored encrypted at the top level; the uploaded row holds only a mask
+      // (audit S-10). identityNumberOf also reads entries saved before that.
+      let entryIdentityValue;
+      try {
+        entryIdentityValue = identityNumberOf(entry, fieldPath, decryptData);
+      } catch (err) {
+        console.error(`Failed to decrypt ${identityType} for entry ${doc.id}:`, err.message);
+        continue;
+      }
       if (!entryIdentityValue) {
         continue;
       }
-      
-      // Decrypt if encrypted
-      if (isEncrypted(entryIdentityValue)) {
-        try {
-          entryIdentityValue = decryptData(entryIdentityValue.encrypted, entryIdentityValue.iv);
-        } catch (err) {
-          console.error(`Failed to decrypt ${identityType} for entry ${doc.id}:`, err.message);
-          continue;
-        }
-      }
-      
+
       // Compare decrypted values
       if (entryIdentityValue === decryptedValue) {
         // Found a duplicate!
@@ -249,22 +246,17 @@ async function batchCheckDuplicates(identities) {
       
       // Check all identity types
       for (const identityType of ['nin', 'bvn', 'cac']) {
-        let entryIdentityValue = entry.data?.[identityType] || entry[identityType];
-        
+        let entryIdentityValue;
+        try {
+          entryIdentityValue = identityNumberOf(entry, identityType, decryptData);
+        } catch (err) {
+          console.error(`Failed to decrypt ${identityType} for entry ${doc.id}:`, err.message);
+          continue;
+        }
         if (!entryIdentityValue) {
           continue;
         }
-        
-        // Decrypt if encrypted
-        if (isEncrypted(entryIdentityValue)) {
-          try {
-            entryIdentityValue = decryptData(entryIdentityValue.encrypted, entryIdentityValue.iv);
-          } catch (err) {
-            console.error(`Failed to decrypt ${identityType} for entry ${doc.id}:`, err.message);
-            continue;
-          }
-        }
-        
+
         const key = `${identityType.toUpperCase()}:${entryIdentityValue}`;
         
         // Store the first occurrence (most recent if ordered)

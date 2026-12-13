@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
 import { 
   DataGrid, 
   GridColDef, 
@@ -7,8 +8,6 @@ import {
   GridRowId
 } from '@mui/x-data-grid';
 import { 
-  ThemeProvider, 
-  createTheme,
   Button,
   Dialog,
   DialogTitle,
@@ -40,21 +39,9 @@ import {
   updateDoc
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
-
-// Custom theme with burgundy and gold
-const theme = createTheme({
-  palette: {
-    primary: {
-      main: '#800020', // Burgundy
-    },
-    secondary: {
-      main: '#FFD700', // Gold
-    },
-    background: {
-      default: '#ffffff',
-    },
-  },
-});
+import { cellText } from '../../utils/cellText';
+import { StaffTablePage, ExportCsvButton, statusSelectSx, RecordStatusPill } from '@/components/common/StaffTablePage';
+import { formatDisplayDate } from '../../utils/dateFormatter';
 
 interface FormData {
   id: string;
@@ -94,6 +81,7 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedFormId, setSelectedFormId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState('');
@@ -109,6 +97,7 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
 
   const fetchForms = async () => {
     try {
+      setLoadError(false);
       setLoading(true);
       const formsRef = collection(db, 'fishery-fish-farm-claims');
       const q = query(formsRef, orderBy('timestamp', 'desc'));
@@ -126,6 +115,7 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
 
       setForms(formsData);
     } catch (error) {
+      setLoadError(true);
       console.error('Error fetching forms:', error);
       toast({ title: 'Error fetching data', variant: 'destructive' });
     } finally {
@@ -168,41 +158,10 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
     }
   };
 
-  const formatDate = (timestamp: any): string => {
-    if (!timestamp) return 'N/A';
-    
-    try {
-      let dateObj: Date;
-      
-      if (timestamp.toDate && typeof timestamp.toDate === 'function') {
-        dateObj = timestamp.toDate();
-      } else if (typeof timestamp === 'string') {
-        if (/^\d{2}\/\d{2}\/\d{4}$/.test(timestamp)) {
-          return timestamp;
-        }
-        dateObj = new Date(timestamp);
-      } else if (timestamp instanceof Date) {
-        dateObj = timestamp;
-      } else {
-        return 'N/A';
-      }
-
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const year = String(dateObj.getFullYear());
-      
-      return `${day}/${month}/${year}`;
-    } catch (error) {
-      return 'N/A';
-    }
-  };
+  const formatDate = (timestamp: unknown): string => formatDisplayDate(timestamp, 'N/A');
 
   const getValue = (form: FormData, field: string): string => {
-    const value = form[field];
-    if (value === null || value === undefined || value === '') {
-      return 'N/A';
-    }
-    return String(value);
+    return cellText(form[field]);
   };
 
   const exportToCSV = () => {
@@ -381,33 +340,15 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
       headerName: 'Status',
       width: 150,
       renderCell: (params: any) => {
+        // A claim on the lifecycle moves only through its claim steps (open it to move it).
+        if (params.row.claim?.step) return <RecordStatusPill record={params.row} />;
         const status = params.row.status || 'pending';
-        const getStatusColor = (status: string) => {
-          switch (status?.toLowerCase()) {
-            case 'approved': return 'success';
-            case 'rejected': return 'error';
-            case 'processing': return 'info';
-            default: return 'warning';
-          }
-        };
         return (
           <FormControl size="small" fullWidth>
             <Select
               value={status}
               onChange={(e) => handleStatusUpdate(params.row.id, e.target.value)}
-              sx={{
-                backgroundColor: getStatusColor(status) === 'success' ? '#e8f5e8' : 
-                                getStatusColor(status) === 'error' ? '#ffeaea' : 
-                                getStatusColor(status) === 'info' ? '#e3f2fd' : '#fff3cd',
-                color: getStatusColor(status) === 'success' ? '#2e7d32' : 
-                       getStatusColor(status) === 'error' ? '#d32f2f' : 
-                       getStatusColor(status) === 'info' ? '#1976d2' : '#ed6c02',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                '& .MuiOutlinedInput-notchedOutline': {
-                  border: 'none'
-                }
-              }}
+              sx={statusSelectSx(status)}
             >
               <MenuItem value="pending">Pending</MenuItem>
               <MenuItem value="processing">Processing</MenuItem>
@@ -433,95 +374,82 @@ const AdminFisheryFishFarmClaimsTable: React.FC = () => {
   ];
 
   return (
-    <ThemeProvider theme={theme}>
-      <div className="p-6">
-        <div className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <Typography variant="h4" component="h1" gutterBottom>
-              Fishery & Fish Farm Claims Management
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={exportToCSV}
-            >
-              Export CSV
-            </Button>
-          </div>
-          
-          <Box display="flex" gap={2} mb={3} alignItems="center" flexWrap="wrap">
-            <TextField
-              label="Search (Policy Number, Name)"
-              variant="outlined"
-              size="small"
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              sx={{ minWidth: 300 }}
-            />
-            
-            <FormControl size="small" sx={{ minWidth: 120 }}>
-              <InputLabel>Status</InputLabel>
-              <Select
-                value={statusFilter}
-                label="Status"
-                onChange={(e) => setStatusFilter(e.target.value)}
-              >
-                <MenuItem value="all">All</MenuItem>
-                <MenuItem value="pending">Pending</MenuItem>
-                <MenuItem value="processing">Processing</MenuItem>
-                <MenuItem value="approved">Approved</MenuItem>
-                <MenuItem value="rejected">Rejected</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-        </div>
-
-        <div style={{ height: 600, width: '100%' }}>
-          <DataGrid
-            rows={filteredForms}
-            columns={columns}
-            loading={loading}
-            slots={{
-              toolbar: GridToolbar,
-            }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-              },
-            }}
-            initialState={{
-              pagination: {
-                paginationModel: { page: 0, pageSize: 50 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            checkboxSelection
-            disableRowSelectionOnClick
-            sx={{
-              '& .MuiDataGrid-row:hover': {
-                backgroundColor: 'rgba(128, 0, 32, 0.04)',
-              },
-            }}
+    <StaffTablePage
+      title="Fishery & Fish Farm claims"
+      count={forms.length}
+      shownCount={filteredForms.length}
+      loading={loading}
+      error={loadError}
+      onRetry={fetchForms}
+      noun="claim"
+      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
+      filters={
+        <>
+          <TextField
+            label="Search by policy number or name"
+            variant="outlined"
+            size="small"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            sx={{ minWidth: 300 }}
           />
-        </div>
-
-        <Dialog
-          open={deleteDialogOpen}
-          onClose={() => setDeleteDialogOpen(false)}
-        >
-          <DialogTitle>Confirm Delete</DialogTitle>
-          <DialogContent>
-            Are you sure you want to delete this form? This action cannot be undone.
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleDelete} color="error" variant="contained">
-              Delete
-            </Button>
-          </DialogActions>
-        </Dialog>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="pending">Pending</MenuItem>
+              <MenuItem value="processing">Processing</MenuItem>
+              <MenuItem value="approved">Approved</MenuItem>
+              <MenuItem value="rejected">Rejected</MenuItem>
+            </Select>
+          </FormControl>
+        </>
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid
+          rows={filteredForms}
+          columns={columns}
+          loading={loading}
+          slots={{
+            toolbar: GridToolbar,
+          }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+            },
+          }}
+          initialState={{
+            pagination: {
+              paginationModel: { page: 0, pageSize: 50 },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          checkboxSelection
+          disableRowSelectionOnClick
+        />
       </div>
-    </ThemeProvider>
+
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={() => setDeleteDialogOpen(false)}
+      >
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          Are you sure you want to delete this form? This action cannot be undone.
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeleteDialogOpen(false)}>Cancel</Button>
+          <Button onClick={handleDelete} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </StaffTablePage>
   );
 };
 

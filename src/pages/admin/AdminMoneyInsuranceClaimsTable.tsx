@@ -7,7 +7,7 @@ const AdminMoneyInsuranceClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="money-insurance-claims"
-      title="Money Insurance Claims Management"
+      title="Money Insurance claims"
       isClaim={true}
     />
   );

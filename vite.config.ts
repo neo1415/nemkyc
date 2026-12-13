@@ -6,7 +6,12 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
+  // Production builds drop console.log/info/debug: many print form answers or account details
+  // (audit S-24). console.warn and console.error stay for real problems.
+  esbuild: mode === 'production'
+    ? { pure: ['console.log', 'console.info', 'console.debug'], drop: ['debugger'] }
+    : undefined,
   server: {
     host: "localhost",
     port: 3000,

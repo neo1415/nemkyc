@@ -7,11 +7,14 @@ import { toast } from 'sonner';
 import { getCSRFToken } from '../utils/csrfToken';
 import { getGuestSessionHeaders } from '../utils/guestSession';
 import { secureStorageRemove } from '../utils/secureStorage';
+import { formDraftStorageKey, notifyFormDraftCleared } from '../utils/formDraft';
+import { removeCloudDraft } from '../services/cloudDrafts';
 import {
   describeReattachFields,
   readPendingFileFields,
   stripFilesFromPayload,
 } from '../utils/pendingSubmission';
+import { readTicketId } from '../utils/submissionTicket';
 import type { User as FirebaseUser } from 'firebase/auth';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
@@ -61,7 +64,11 @@ const markPendingForReview = () => {
 
 const clearDraftForFormType = (formType: string) => {
   const draftKey = CLAIM_DRAFT_KEYS[formType];
-  if (draftKey) secureStorageRemove(`formDraft_${draftKey}`);
+  if (draftKey) {
+    secureStorageRemove(formDraftStorageKey(draftKey));
+    void removeCloudDraft(draftKey);
+    notifyFormDraftCleared(draftKey);
+  }
 };
 
 const getSubmissionError = async (response: Response) => {
@@ -121,13 +128,15 @@ const makeAuthenticatedRequest = async (url: string, data: any, method: string =
 
 export const useAuthRequiredSubmit = (currentStep?: number) => {
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity } = useGuestIdentity();
+  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(null);
   const [showAuthDialog, setShowAuthDialog] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [shouldProcessSubmission, setShouldProcessSubmission] = useState(false);
+  // The reference the server gave the submission, shown in the success window.
+  const [ticketId, setTicketId] = useState<string | null>(null);
 
   // Check for pending submission on mount and process it
   useEffect(() => {
@@ -168,6 +177,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
               throw new Error(await getSubmissionError(response));
             }
 
+            setTicketId(await readTicketId(response));
             // Clear pending submission after successful submit
             sessionStorage.removeItem('pendingSubmission');
             sessionStorage.removeItem('pendingSubmissionKey');
@@ -198,7 +208,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
   ): Promise<boolean> => {
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
-      // Guests give a name and email instead of registering; the backend creates the account.
+      // Guests give a name and email and the claim is sent; no account is needed.
       const choice = await requestGuestIdentity({ formLabel: formType });
       if (!choice) return false;
       if (choice.kind === 'signed-in') {
@@ -227,26 +237,14 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
         ...(guestIdentity ? { guest: guestIdentity } : {}),
       }, 'POST', firebaseUser);
 
-      if (response.status === 409 && guestIdentity) {
-        const body = await response.clone().json().catch(() => null);
-        if (body?.code === 'ACCOUNT_EXISTS') {
-          const retry = await requestGuestIdentity({ formLabel: formType, accountExists: true, initialIdentity: guestIdentity });
-          if (retry?.kind === 'signed-in') {
-            savePendingSubmission(formData, formType, typeof currentStep === 'number' ? currentStep : 0);
-            setIsSubmitting(false);
-            toast.info('Signed in. Submitting your claim...');
-            return false;
-          }
-          throw new Error('This email already has an account. Sign in to submit, or use a different email.');
-        }
-      }
-
       if (!response.ok) {
         throw new Error(await getSubmissionError(response));
       }
 
+      setTicketId(await readTicketId(response));
       sessionStorage.removeItem('pendingSubmission');
       sessionStorage.removeItem('pendingSubmissionKey');
+      setLastGuest(guestIdentity);
       setIsSubmitting(false);
       setShowSuccess(true);
       toast.success('Form submitted successfully!');
@@ -288,6 +286,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
     handleSubmitWithAuth,
     showAuthDialog,
     showSuccess,
+    ticketId,
     setShowSuccess: closeSuccessModal,
     isSubmitting,
     proceedToSignup,

@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { matchCACData, matchNINData, normalizeNINVerificationData } from '../utils/verificationMatcher';
 import { getCSRFToken } from '../utils/csrfToken';
-import { getGuestSessionHeaders } from '../utils/guestSession';
+import { getGuestSessionHeaders, getStoredGuestSessionHeaders } from '../utils/guestSession';
 import {
   describeReattachFields,
   mergePendingFormData,
@@ -14,6 +14,7 @@ import {
   stripFilesFromPayload,
 } from '../utils/pendingSubmission';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { readTicketId } from '../utils/submissionTicket';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -41,6 +42,8 @@ interface UseEnhancedFormSubmitReturn {
   isSubmitting: boolean;
   showSummary: boolean;
   showSuccess: boolean;
+  /** The reference the server gave the submission (e.g. MOT-12345678), once it is sent. */
+  ticketId: string | null;
   showError: boolean;
   errorMessage: string;
   showLoading: boolean;
@@ -98,6 +101,9 @@ const makeAuthenticatedRequest = async (
 
   if (firebaseUser) {
     headers.Authorization = `Bearer ${await firebaseUser.getIdToken()}`;
+    // A guest session left from before signing in lets the server credit the lookups made then
+    // to this account. Never fetches a new one.
+    Object.assign(headers, getStoredGuestSessionHeaders());
   } else {
     Object.assign(headers, await getGuestSessionHeaders());
   }
@@ -124,7 +130,7 @@ const getResponseErrorMessage = async (response: Response, fallback: string): Pr
   return errorData.message || errorData.error || fallback;
 };
 
-type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[] };
+type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[]; inconclusive?: string[] };
 
 type IdentityCheckOutcome =
   | { kind: 'matched'; match: IdentityMatch; data?: any }
@@ -137,10 +143,21 @@ type IdentityCheckOutcome =
  * A picked date as the calendar day the customer chose ('YYYY-MM-DD'). Date pickers hold local
  * midnight, which serialises to the previous day in UTC for Nigerian customers.
  */
-const calendarDay = (value: unknown) => {
+const calendarDay = (value: unknown): string | Date | undefined => {
   const date = value instanceof Date ? value : typeof value === 'string' && /\dT\d/.test(value) ? new Date(value) : null;
-  if (!date || isNaN(date.getTime())) return value;
+  // Form date fields hold a Date or a string; anything else is passed on as it was.
+  if (!date || isNaN(date.getTime())) return value as string | Date | undefined;
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
+/** The email and name on the form, if any, for crediting a paid lookup (usage report only). */
+const contactForUsage = (formData: Record<string, unknown> | null | undefined): { email?: string; name?: string } => {
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+  const name = [text(formData?.firstName), text(formData?.lastName)].filter(Boolean).join(' ');
+  return {
+    email: text(formData?.email) || text(formData?.emailAddress),
+    name: name || text(formData?.insured) || text(formData?.companyName),
+  };
 };
 
 /** What the customer typed, in the shape the backend matcher expects. */
@@ -173,9 +190,12 @@ const checkIdentity = async (
     ? `${API_BASE_URL}/api/autofill/verify-nin`
     : `${API_BASE_URL}/api/autofill/verify-cac`;
   const entered = enteredIdentityDetails(formData, identityType);
+  // Who to credit the paid lookup to on the usage report, so a guest is not shown as "anonymous".
+  // Not used for the match itself.
+  const contact = contactForUsage(formData);
   const payload = identityType === 'NIN'
-    ? { nin: identityNumber, match: entered, formId: 'submission-check' }
-    : { rc_number: identityNumber, match: entered, formId: 'submission-check' };
+    ? { nin: identityNumber, match: entered, contact, formId: 'submission-check' }
+    : { rc_number: identityNumber, match: entered, contact, formId: 'submission-check' };
 
   let response: Response;
   try {
@@ -215,6 +235,11 @@ const checkIdentity = async (
         );
   }
   if (!match) return { kind: 'unavailable', reason: 'no verdict' };
+  // Nothing the customer typed is wrong, but a detail could not be compared (for example the
+  // registry holds no date). The form still goes in; the server marks it for manual review.
+  if (!match.matches && match.mismatches.length === 0) {
+    return { kind: 'unavailable', reason: (match.inconclusive || []).join(' ') || 'details could not be compared' };
+  }
   return match.matches ? { kind: 'matched', match, data: result.data } : { kind: 'mismatch', match };
 };
 
@@ -327,13 +352,14 @@ export const useEnhancedFormSubmit = (
 ): UseEnhancedFormSubmitReturn => {
   const { formType, onSuccess, onError, customValidation, verificationData } = options;
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity } = useGuestIdentity();
+  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   
   const [isValidating, setIsValidating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [ticketId, setTicketId] = useState<string | null>(null);
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [formData, setFormData] = useState<any>(null);
@@ -350,8 +376,9 @@ export const useEnhancedFormSubmit = (
   const isSubmittingRef = useRef(false);
 
   /**
-   * Runs the submit-time NIN/CAC check. Returns the payload to submit, or null when the customer
-   * has to correct a mismatch (the mismatch dialog is then showing).
+   * Runs the submit-time NIN/CAC check so the customer can correct a mismatch before submitting.
+   * Returns the payload to submit, or null when the mismatch dialog is showing. This check is for
+   * the customer's benefit only; the server repeats it and records the result.
    */
   const applyIdentityCheck = async (payload: any, identityNumber: string, identityType: 'NIN' | 'CAC') => {
     const outcome = await checkIdentity(identityNumber, identityType, payload, firebaseUser);
@@ -370,13 +397,14 @@ export const useEnhancedFormSubmit = (
       console.warn(`${identityType} check unavailable (${outcome.reason}); submitting for manual review`);
       return {
         ...payload,
-        verified: false,
         reviewRequired: true,
         reviewReasons: [...(payload.reviewReasons || []), `${identityType} check not completed (${outcome.reason})`],
       };
     }
     outcome.match.warnings.forEach((warning) => toast.warning(warning));
-    return { ...payload, ...(outcome.data ? { verificationData: outcome.data } : {}), verified: true };
+    // Nothing is added to say "verified": the server decides that itself when it saves the form
+    // (audit S-08), from the registry result it kept during this check.
+    return payload;
   };
 
   // Reset submission guard when summary dialog closes
@@ -477,6 +505,7 @@ export const useEnhancedFormSubmit = (
                 throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
               }
 
+              setTicketId(await readTicketId(response));
               // Clear pending submission after successful submit
               sessionStorage.removeItem('pendingSubmission');
               sessionStorage.removeItem('pendingSubmissionKey');
@@ -509,6 +538,7 @@ export const useEnhancedFormSubmit = (
                 throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
               }
 
+              setTicketId(await readTicketId(response));
               // Clear pending submission after successful submit
               sessionStorage.removeItem('pendingSubmission');
               sessionStorage.removeItem('pendingSubmissionKey');
@@ -623,13 +653,10 @@ export const useEnhancedFormSubmit = (
     // Mark as submitting immediately
     isSubmittingRef.current = true;
 
-    // Forms can be completed as a guest, but the final durable submission must
-    // belong to an authenticated account. Save the already-validated payload,
-    // redirect to authentication, and resume automatically on this form page.
+    // Nobody needs an account to submit. A guest gives a name and email and the form is sent;
+    // the "form sent" screen then offers an account as an optional extra.
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
-      // Guests are not sent to a registration page. They give a name and email; the backend creates
-      // the account, binds the submission to it and emails a set-your-password link.
       const choice = await requestGuestIdentity({ formLabel: formType });
       if (!choice) {
         isSubmittingRef.current = false;
@@ -653,12 +680,8 @@ export const useEnhancedFormSubmit = (
       return;
     }
 
-    /**
-     * Posts the submission for either an authenticated user or a guest. When the backend reports
-     * that the guest email already belongs to an account, the dialog asks for that account's
-     * password; a successful sign-in defers the submission to the resume effect.
-     */
-    const postSubmission = async (payloadFormData: any): Promise<{ deferred: boolean }> => {
+    /** Posts the submission for either a signed-in user or a guest. */
+    const postSubmission = async (payloadFormData: any): Promise<void> => {
       const response = await makeAuthenticatedRequest(`${API_BASE_URL}/api/submit-form`, {
         formData: payloadFormData,
         formType,
@@ -666,26 +689,11 @@ export const useEnhancedFormSubmit = (
         userUid: user?.uid,
         ...(guestIdentity ? { guest: guestIdentity } : {}),
       }, 'POST', false, firebaseUser);
-      if (response.ok) return { deferred: false };
-
-      if (response.status === 409 && guestIdentity) {
-        const body = await response.clone().json().catch(() => null);
-        if (body?.code === 'ACCOUNT_EXISTS') {
-          const retry = await requestGuestIdentity({
-            formLabel: formType,
-            accountExists: true,
-            initialIdentity: guestIdentity,
-          });
-          if (retry?.kind === 'signed-in') {
-            persistPendingSubmission(payloadFormData, formType);
-            setShowSummary(false);
-            toast.info('Signed in. Submitting your form...');
-            return { deferred: true };
-          }
-          throw new Error('This email already has an account. Sign in to submit, or use a different email.');
-        }
+      if (!response.ok) {
+        throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
       }
-      throw new Error(await getResponseErrorMessage(response, 'We could not submit your form. Please check your details and try again.'));
+      setTicketId(await readTicketId(response));
+      setLastGuest(guestIdentity);
     };
 
     // Preserve uploaded document URLs from the previous attempt while allowing
@@ -743,12 +751,7 @@ export const useEnhancedFormSubmit = (
         }
         // Now proceed with form submission
         setLoadingMessage('Submitting your form...');
-        const outcome = await postSubmission(enrichedFormData);
-        if (outcome.deferred) {
-          setIsSubmitting(false);
-          isSubmittingRef.current = false;
-          return;
-        }
+        await postSubmission(enrichedFormData);
 
         setIsSubmitting(false);
         isSubmittingRef.current = false; // Reset submission guard
@@ -773,12 +776,7 @@ export const useEnhancedFormSubmit = (
       setIsSubmitting(true);
 
       try {
-        const outcome = await postSubmission(submissionFormData);
-        if (outcome.deferred) {
-          setIsSubmitting(false);
-          isSubmittingRef.current = false;
-          return;
-        }
+        await postSubmission(submissionFormData);
 
         setIsSubmitting(false);
         isSubmittingRef.current = false; // Reset submission guard
@@ -828,6 +826,7 @@ export const useEnhancedFormSubmit = (
     isSubmitting,
     showSummary,
     showSuccess,
+    ticketId,
     showError,
     errorMessage,
     showLoading,

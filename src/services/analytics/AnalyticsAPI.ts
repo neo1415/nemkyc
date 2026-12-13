@@ -16,25 +16,40 @@ import type {
 } from '../../types/analytics';
 import { queryCache, generateCacheKey, queryBatcher } from './queryOptimization';
 import { API_BASE_URL } from '../../config/constants';
+import { auth } from '../../firebase/app';
+
+/** Screen filters the server applies: an exact date range plus provider and status (AN-01, AN-02). */
+export interface AnalyticsQuery {
+  startDate?: string;
+  endDate?: string;
+  provider?: string;
+  status?: string;
+}
+
+/** Query-string pairs for the set filters; 'all' means no filter. */
+function filterParams(query: AnalyticsQuery = {}): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value && value !== 'all') out[key] = value;
+  }
+  return out;
+}
 
 export class AnalyticsAPI {
   private baseURL = `${API_BASE_URL}/api/analytics`;
 
   /**
    * Gets headers for authenticated requests
-   * Includes Authorization header with session token from localStorage for localhost cross-port auth
+   * Sends a short-lived Firebase ID token where the session cookie is blocked (audit S-15).
    */
-  private getHeaders(): HeadersInit {
-    const headers: HeadersInit = {
+  private async getHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-
-    // For localhost cross-port authentication, send session token in Authorization header
-    const sessionToken = localStorage.getItem('__session');
-    if (sessionToken) {
-      headers['Authorization'] = `Bearer ${sessionToken}`;
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
+    if (idToken) {
+      headers['Authorization'] = `Bearer ${idToken}`;
     }
-
     return headers;
   }
 
@@ -46,8 +61,9 @@ export class AnalyticsAPI {
    * 
    * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6
    */
-  async fetchOverview(month?: string): Promise<AnalyticsSummary> {
-    const cacheKey = generateCacheKey('overview', { month: month || 'current' });
+  async fetchOverview(month?: string, query?: AnalyticsQuery): Promise<AnalyticsSummary> {
+    const search = new URLSearchParams({ ...(month ? { month } : {}), ...filterParams(query) }).toString();
+    const cacheKey = generateCacheKey('overview', { query: search || 'current' });
     
     // Check cache first
     const cached = queryCache.get<AnalyticsSummary>(cacheKey);
@@ -57,9 +73,9 @@ export class AnalyticsAPI {
 
     // Use query batcher to deduplicate concurrent requests
     return queryBatcher.execute(cacheKey, async () => {
-      const params = month ? `?month=${month}` : '';
+      const params = search ? `?${search}` : '';
       const response = await fetch(`${this.baseURL}/overview${params}`, {
-        headers: this.getHeaders(),
+        headers: await this.getHeaders(),
         credentials: 'include', // Include session cookie
       });
 
@@ -92,9 +108,11 @@ export class AnalyticsAPI {
     startDate: string,
     endDate: string,
     sortBy?: 'calls' | 'cost' | 'successRate' | 'role',
-    order?: 'asc' | 'desc'
+    order?: 'asc' | 'desc',
+    query?: AnalyticsQuery
   ): Promise<BrokerUsage[]> {
     const params = new URLSearchParams({
+      ...filterParams(query),
       startDate,
       endDate,
       ...(sortBy && { sortBy }),
@@ -102,7 +120,7 @@ export class AnalyticsAPI {
     });
 
     const response = await fetch(`${this.baseURL}/user-attribution?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -126,7 +144,7 @@ export class AnalyticsAPI {
   async fetchCostTracking(month?: string): Promise<CostTrackingData> {
     const params = month ? `?month=${month}` : '';
     const response = await fetch(`${this.baseURL}/cost-tracking${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -158,10 +176,10 @@ export class AnalyticsAPI {
    * 
    * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5
    */
-  async fetchDailyUsage(startDate: string, endDate: string): Promise<any[]> {
-    const params = new URLSearchParams({ startDate, endDate });
+  async fetchDailyUsage(startDate: string, endDate: string, query?: AnalyticsQuery): Promise<any[]> {
+    const params = new URLSearchParams({ ...filterParams(query), startDate, endDate });
     const response = await fetch(`${this.baseURL}/daily-usage?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -196,7 +214,7 @@ export class AnalyticsAPI {
    */
   async fetchBudgetConfig(): Promise<BudgetConfig> {
     const response = await fetch(`${this.baseURL}/budget-config`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -210,8 +228,8 @@ export class AnalyticsAPI {
     // Map backend response to frontend interface
     return {
       monthlyLimit: data.monthlyBudget || 100000,
-      warningThreshold: (data.warningThreshold || 0.8) * 100, // Convert 0.8 to 80
-      criticalThreshold: (data.criticalThreshold || 0.95) * 100, // Convert 0.95 to 95
+      warningThreshold: (data.warningThreshold ?? 0.8) * 100, // Convert 0.8 to 80
+      criticalThreshold: (data.criticalThreshold ?? 0.95) * 100, // Convert 0.95 to 95
       notificationEnabled: data.notificationEnabled !== false
     };
   }
@@ -234,11 +252,10 @@ export class AnalyticsAPI {
     console.log('🔧 Updating budget config:', backendConfig);
     console.log('📍 API URL:', `${this.baseURL}/budget-config`);
     console.log('🍪 Credentials:', 'include');
-    console.log('📋 Headers:', this.getHeaders());
     
     const response = await fetch(`${this.baseURL}/budget-config`, {
       method: 'POST',
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
       body: JSON.stringify(backendConfig),
     });
@@ -280,7 +297,7 @@ export class AnalyticsAPI {
     });
 
     const response = await fetch(`${this.baseURL}/export?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 
@@ -317,7 +334,7 @@ export class AnalyticsAPI {
     if (filters.limit) params.append('limit', filters.limit.toString());
 
     const response = await fetch(`${this.baseURL}/audit-logs?${params}`, {
-      headers: this.getHeaders(),
+      headers: await this.getHeaders(),
       credentials: 'include',
     });
 

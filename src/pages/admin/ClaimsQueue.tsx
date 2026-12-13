@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { formatDisplayDate } from '@/utils/dateFormatter';
 import { useNavigate } from 'react-router-dom';
 import { DataGrid, GridColDef, GridToolbar } from '@mui/x-data-grid';
-import { Box, Chip, FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
-import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
 import { collection as firestoreCollection, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { toDateSafe as toDate } from '@/utils/toDateSafe';
 import { CLAIM_NAV_ITEMS, canAccessClaimCollection, getClaimTypeLabel } from '@/config/claimAccessPolicy';
 import {
   ClaimStage,
@@ -17,13 +19,8 @@ import {
   daysSinceNotification,
   resolveClaimBlock,
 } from '@/lib/claimLifecycle';
-
-const theme = createTheme({
-  palette: {
-    primary: { main: '#800020' },
-    secondary: { main: '#FFD700' },
-  },
-});
+import { StaffTablePage } from '@/components/common/StaffTablePage';
+import { StatusPill } from '@/components/common/States';
 
 interface QueueRow {
   id: string;
@@ -41,19 +38,15 @@ interface QueueRow {
 
 const WAITING_LABELS: Record<WaitingOn, string> = { customer: 'Customer', nem: 'NEM', none: '—' };
 
-function toDate(value: unknown): Date | null {
-  if (!value) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value === 'number') return new Date(value);
-  if (typeof value === 'object' && value !== null && typeof (value as { toDate?: () => Date }).toDate === 'function') {
-    return (value as { toDate: () => Date }).toDate();
-  }
-  if (typeof value === 'object' && value !== null && 'seconds' in value) {
-    return new Date(Number((value as { seconds: number }).seconds) * 1000);
-  }
-  const parsed = Date.parse(String(value));
-  return Number.isNaN(parsed) ? null : new Date(parsed);
-}
+const STAGE_TONES: Record<ClaimStage, 'neutral' | 'success' | 'danger' | 'info'> = {
+  report: 'info',
+  submit: 'info',
+  review: 'info',
+  accept: 'info',
+  pay: 'success',
+  closed: 'neutral',
+  declined: 'danger',
+};
 
 function claimantName(data: Record<string, any>): string {
   const composite = [data.firstName, data.lastName].filter(Boolean).join(' ').trim();
@@ -100,6 +93,9 @@ const ClaimsQueue: React.FC = () => {
   const { toast } = useToast();
   const [rows, setRows] = useState<QueueRow[]>([]);
   const [loading, setLoading] = useState(true);
+  /** Claim types whose collection could not be read on the last load. */
+  const [failedCount, setFailedCount] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const [stageFilter, setStageFilter] = useState<'all' | ClaimStage>('all');
 
   const visibleCollections = useMemo(
@@ -116,6 +112,7 @@ const ClaimsQueue: React.FC = () => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      let failed = 0;
       const results = await Promise.all(
         visibleCollections.map(async (name) => {
           try {
@@ -123,6 +120,7 @@ const ClaimsQueue: React.FC = () => {
             return snapshot.docs.map((snap) => buildQueueRow(name, snap.id, snap.data()));
           } catch (error) {
             console.error(`ClaimsQueue: failed to load ${name}`, error);
+            failed += 1;
             return [];
           }
         }),
@@ -130,6 +128,7 @@ const ClaimsQueue: React.FC = () => {
       if (cancelled) return;
       const merged = results.flat().sort((a, b) => (b.days ?? -1) - (a.days ?? -1));
       setRows(merged);
+      setFailedCount(failed);
       setLoading(false);
       if (merged.length === 0 && visibleCollections.length === 0) {
         toast({ title: 'No claim types assigned', description: 'Ask an administrator to assign claim units to your account.' });
@@ -139,7 +138,7 @@ const ClaimsQueue: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user, isAdmin, navigate, visibleCollections, toast]);
+  }, [user, isAdmin, navigate, visibleCollections, toast, reloadKey]);
 
   const filteredRows = useMemo(
     () => (stageFilter === 'all' ? rows : rows.filter((row) => row.stage === stageFilter)),
@@ -156,12 +155,7 @@ const ClaimsQueue: React.FC = () => {
       width: 120,
       valueFormatter: (value: ClaimStage) => STAGE_LABELS[value] || value,
       renderCell: (params) => (
-        <Chip
-          size="small"
-          label={STAGE_LABELS[params.row.stage]}
-          color={params.row.stage === 'declined' ? 'error' : params.row.stage === 'closed' ? 'default' : 'primary'}
-          variant={params.row.stage === 'closed' ? 'outlined' : 'filled'}
-        />
+        <StatusPill tone={STAGE_TONES[params.row.stage] ?? 'neutral'}>{STAGE_LABELS[params.row.stage] ?? params.row.stage}</StatusPill>
       ),
     },
     { field: 'step', headerName: 'Step', width: 220 },
@@ -195,7 +189,7 @@ const ClaimsQueue: React.FC = () => {
       headerName: 'Last update',
       width: 140,
       type: 'date',
-      valueFormatter: (value: Date | null) => (value ? value.toLocaleDateString() : '—'),
+      valueFormatter: (value: Date | null) => formatDisplayDate(value),
     },
   ];
 
@@ -203,13 +197,27 @@ const ClaimsQueue: React.FC = () => {
     return null;
   }
 
+  const retry = () => setReloadKey((key) => key + 1);
+  const allFailed = failedCount > 0 && failedCount === visibleCollections.length;
+  const noClaimTypes = !loading && visibleCollections.length === 0;
+
   return (
-    <ThemeProvider theme={theme}>
-      <Box sx={{ p: { xs: 2, sm: 3 } }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2, flexWrap: 'wrap' }}>
-          <Typography variant="h4" component="h1" sx={{ flexGrow: 1 }}>
-            Claims Queue
-          </Typography>
+    <StaffTablePage
+      title="Claims queue"
+      count={rows.length}
+      shownCount={filteredRows.length}
+      loading={loading}
+      error={allFailed}
+      onRetry={retry}
+      noun="claim"
+      emptyTitle={noClaimTypes ? 'No claim types assigned' : 'No claims yet'}
+      emptyDescription={
+        noClaimTypes
+          ? 'Ask an administrator to assign claim units to your account.'
+          : `New claims for your ${visibleCollections.length.toLocaleString('en-NG')} claim type${visibleCollections.length === 1 ? '' : 's'} appear here as soon as customers send them.`
+      }
+      filters={
+        <>
           <FormControl size="small" sx={{ minWidth: 160 }}>
             <InputLabel id="claims-queue-stage-label">Stage</InputLabel>
             <Select
@@ -224,31 +232,48 @@ const ClaimsQueue: React.FC = () => {
               ))}
             </Select>
           </FormControl>
-        </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {visibleCollections.length} claim type{visibleCollections.length === 1 ? '' : 's'} · {filteredRows.length} claim{filteredRows.length === 1 ? '' : 's'}
-        </Typography>
-        <Box sx={{ height: 640, width: '100%' }}>
-          <DataGrid
-            rows={filteredRows}
-            columns={columns}
-            loading={loading}
-            slots={{ toolbar: GridToolbar }}
-            slotProps={{
-              toolbar: {
-                showQuickFilter: true,
-                quickFilterProps: { debounceMs: 300 },
-              },
-            }}
-            pageSizeOptions={[25, 50, 100]}
-            initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
-            onRowClick={(params) => navigate(`/admin/form/${params.row.collection}/${params.row.docId}`)}
-            disableRowSelectionOnClick
-            sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
-          />
-        </Box>
-      </Box>
-    </ThemeProvider>
+          <span className="text-sm text-[#5b5150]">
+            {visibleCollections.length.toLocaleString('en-NG')} claim type{visibleCollections.length === 1 ? '' : 's'}
+          </span>
+        </>
+      }
+    >
+      {failedCount > 0 && !allFailed && (
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#fedf89] bg-[#fffaeb] px-4 py-3 text-sm text-[#b54708]">
+          <span>
+            {failedCount.toLocaleString('en-NG')} claim type{failedCount === 1 ? '' : 's'} didn’t load, so some claims are missing from this list.
+          </span>
+          <button
+            type="button"
+            onClick={retry}
+            className="font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      <div style={{ height: 640, width: '100%' }}>
+        <StaffDataGrid
+          rows={filteredRows}
+          columns={columns}
+          loading={loading}
+          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
+          showToolbar
+          slots={{ toolbar: GridToolbar }}
+          slotProps={{
+            toolbar: {
+              showQuickFilter: true,
+              quickFilterProps: { debounceMs: 300 },
+            },
+          }}
+          pageSizeOptions={[25, 50, 100]}
+          initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
+          onRowClick={(params) => navigate(`/admin/form/${params.row.collection}/${params.row.docId}`)}
+          disableRowSelectionOnClick
+          sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
+        />
+      </div>
+    </StaffTablePage>
   );
 };
 

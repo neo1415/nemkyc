@@ -3,7 +3,8 @@
  * 
  * Shows all entries in a customer list with dynamic columns.
  * Features:
- * - Dynamic DataGrid showing ALL original columns + verification columns
+ * - Dynamic DataGrid showing the uploaded columns plus the identity columns that fit the list
+ *   (people: NIN; companies: CAC and CAC documents; mixed lists: both)
  * - Checkbox selection for entries
  * - "Request NIN" and "Request CAC" buttons
  * - Resend link functionality for individual entries
@@ -29,7 +30,6 @@ import {
   IconButton,
   Tooltip,
   Paper,
-  LinearProgress,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -63,7 +63,7 @@ import {
   PlayArrow as PlayArrowIcon,
   Close as CloseIcon,
 } from '@mui/icons-material';
-import { CheckCircle2, XCircle, AlertTriangle, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
 import { SendConfirmDialog } from '../../components/identity/SendConfirmDialog';
 import { VerificationDetailsDialog } from '../../components/identity/VerificationDetailsDialog';
@@ -73,12 +73,16 @@ import { CACDocumentPreview, useDocumentPreview } from '../../components/identit
 import { useBrokerTourV2 } from '../../hooks/useBrokerTourV2';
 import type { IdentityEntry, ListDetails, EntryStatus, VerificationType, ActivityLog, ActivityAction } from '../../types/remediation';
 import { isEncrypted } from '../../utils/encryption';
-import { formatDate, formatDateLong, formatDateTime } from '../../utils/dateFormatter';
+import { formatDateLong, formatDateTime } from '../../utils/dateFormatter';
 import { getDocumentsByIdentityRecord, getDocumentStatusSummary } from '../../services/cacMetadataService';
 import type { CACDocumentMetadata, DocumentStatusSummary } from '../../types/cacDocuments';
 import { collection, addDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../contexts/AuthContext';
+import { describeEntry, TONE_CLASSES } from '../../components/identity/entryStatus';
+import { identityColumnsFor, resolveListType } from '../../components/identity/listSummary';
+import { EmptyState, ErrorState, PageHeader, SkeletonRows } from '../../components/common/States';
+import { StatTile, StatTileGrid } from '../../components/common/StaffCards';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -230,7 +234,11 @@ export default function IdentityListDetail({
       ]);
 
       if (!listRes.ok || !entriesRes.ok) {
-        throw new Error('Failed to fetch data');
+        // Say why, in plain words (audit U-08 F7): a broker opening someone else's list got 403.
+        const statuses = [listRes.status, entriesRes.status];
+        if (statuses.includes(403)) throw new Error('You do not have access to this list. Lists can only be opened by the person who uploaded them or by an administrator.');
+        if (statuses.includes(404)) throw new Error('This list was not found. It may have been deleted.');
+        throw new Error('The list could not be loaded. Please try again.');
       }
 
       const listData = await listRes.json();
@@ -296,19 +304,19 @@ export default function IdentityListDetail({
   const getActivityIcon = (action: ActivityAction) => {
     switch (action) {
       case 'list_created':
-        return <AddIcon sx={{ color: '#800020' }} />;
+        return <AddIcon sx={{ color: '#9e3234' }} />;
       case 'list_deleted':
         return <DeleteIcon color="error" />;
       case 'links_sent':
-        return <EmailIcon sx={{ color: '#800020' }} />;
+        return <EmailIcon sx={{ color: '#9e3234' }} />;
       case 'link_resent':
-        return <ResendIcon sx={{ color: '#B8860B' }} />;
+        return <ResendIcon sx={{ color: '#9e3234' }} />;
       case 'verification_success':
         return <SuccessIcon color="success" />;
       case 'verification_failed':
         return <ErrorIcon color="error" />;
       case 'export_generated':
-        return <DownloadIcon sx={{ color: '#800020' }} />;
+        return <DownloadIcon sx={{ color: '#9e3234' }} />;
       default:
         return <HistoryIcon />;
     }
@@ -390,6 +398,30 @@ export default function IdentityListDetail({
     if (!list) return [];
 
     const columns: GridColDef[] = [];
+
+    columns.push({
+      field: 'status',
+      headerName: 'Status',
+      width: 260,
+      renderCell: (params) => {
+        const entry = params.row as IdentityEntry;
+        const d = describeEntry(entry);
+        const canExplain = d.tone === 'bad';
+        return (
+          <div className="flex h-full flex-col justify-center gap-0.5 py-1 leading-tight">
+            <span className={`w-fit rounded-full px-2.5 py-0.5 text-[13px] font-medium ${TONE_CLASSES[d.tone]}`}>{d.label}</span>
+            {canExplain ? (
+              <button type="button" className="w-fit text-left text-xs text-[#5b5150] underline underline-offset-2"
+                onClick={() => { setSelectedFailedEntry(entry); setFailureDetailsOpen(true); }}>
+                {d.detail}
+              </button>
+            ) : (
+              <span className="truncate text-xs text-[#5b5150]" title={d.detail}>{d.detail}</span>
+            )}
+          </div>
+        );
+      },
+    });
     
     // Reserved column names that we add as verification columns
     // Skip these from original data to prevent duplicates
@@ -436,23 +468,13 @@ export default function IdentityListDetail({
           return cellData;
         },
         renderCell: (params) => {
-          const isEmailCol = col === list.emailColumn;
           const isEncryptedData = params.value === '[Encrypted]';
-          
+
           return (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {isEmailCol && <span>📧</span>}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }} title={isEncryptedData ? undefined : String(params.value ?? '')}>
               {isEncryptedData ? (
                 <Tooltip title="This field contains encrypted data that can only be viewed by authorized personnel">
-                  <Chip 
-                    label="🔒 Encrypted" 
-                    size="small" 
-                    sx={{ 
-                      bgcolor: '#f5f5f5', 
-                      color: '#666',
-                      fontSize: '0.75rem'
-                    }} 
-                  />
+                  <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
                 </Tooltip>
               ) : (
                 params.value
@@ -463,161 +485,11 @@ export default function IdentityListDetail({
       });
     });
 
-    // Add verification status column
-    columns.push({
-      field: 'status',
-      headerName: 'Status',
-      width: 130,
-      renderCell: (params) => {
-        const status = params.value as EntryStatus;
-        const statusConfig: Record<EntryStatus, { bgcolor: string; color: string; label: string }> = {
-          pending: { bgcolor: '#f5f5f5', color: '#666', label: 'Pending' },
-          link_sent: { bgcolor: '#800020', color: 'white', label: 'Link Sent' },
-          verified: { bgcolor: '#2e7d32', color: 'white', label: 'Verified' },
-          verification_failed: { bgcolor: '#d32f2f', color: 'white', label: 'Verification Failed' },
-          failed: { bgcolor: '#d32f2f', color: 'white', label: 'Failed' },
-          email_failed: { bgcolor: '#B8860B', color: 'white', label: 'Email Failed' },
-        };
-        const config = statusConfig[status] || { bgcolor: '#f5f5f5', color: '#666', label: status };
-        
-        // Make verification_failed status clickable to show details
-        const isClickable = status === 'verification_failed';
-        
-        return (
-          <Chip 
-            label={config.label} 
-            size="small" 
-            sx={{ 
-              bgcolor: config.bgcolor, 
-              color: config.color,
-              cursor: isClickable ? 'pointer' : 'default',
-              '&:hover': isClickable ? { opacity: 0.8 } : {}
-            }}
-            onClick={isClickable ? () => {
-              setSelectedFailedEntry(params.row as IdentityEntry);
-              setFailureDetailsOpen(true);
-            } : undefined}
-          />
-        );
-      },
-    });
-
-    // Add Verification Details column
-    columns.push({
-      field: 'verificationDetails',
-      headerName: 'Verification Details',
-      width: 200,
-      renderCell: (params) => {
-        const entry = params.row as IdentityEntry;
-        const details = entry.verificationDetails;
-        const status = entry.status;
-
-        // Show nothing for pending or link_sent
-        if (status === 'pending' || status === 'link_sent') {
-          return <Typography variant="body2" color="textSecondary">-</Typography>;
-        }
-
-        // Show success indicator for verified
-        if (status === 'verified') {
-          const validatedFields = details?.fieldsValidated || [];
-          return (
-            <Tooltip title={
-              <Box>
-                <Typography variant="caption" fontWeight="bold">Validated Fields:</Typography>
-                {validatedFields.length > 0 ? (
-                  <ul style={{ margin: '4px 0', paddingLeft: '16px' }}>
-                    {validatedFields.map((field, idx) => (
-                      <li key={idx}>{field}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Typography variant="caption">All fields matched</Typography>
-                )}
-              </Box>
-            }>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#2e7d32' }}>
-                <CheckCircle2 size={16} />
-                <Typography variant="body2" fontWeight="medium">
-                  {validatedFields.length} fields matched
-                </Typography>
-              </Box>
-            </Tooltip>
-          );
-        }
-
-        // Show failure indicator for verification_failed
-        if (status === 'verification_failed') {
-          const failedFields = details?.failedFields || [];
-          const failureReason = details?.failureReason || 'Verification failed';
-          
-          return (
-            <Tooltip title={
-              <Box>
-                <Typography variant="caption" fontWeight="bold" color="error">Failed Fields:</Typography>
-                {failedFields.length > 0 ? (
-                  <ul style={{ margin: '4px 0', paddingLeft: '16px' }}>
-                    {failedFields.map((field, idx) => (
-                      <li key={idx}>{field}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Typography variant="caption">{failureReason}</Typography>
-                )}
-                <Typography variant="caption" sx={{ mt: 1, display: 'block', fontStyle: 'italic' }}>
-                  Click status for full details
-                </Typography>
-              </Box>
-            }>
-              <Box 
-                sx={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 0.5, 
-                  color: '#d32f2f',
-                  cursor: 'pointer',
-                  '&:hover': { opacity: 0.8 }
-                }}
-                onClick={() => {
-                  setSelectedFailedEntry(entry);
-                  setFailureDetailsOpen(true);
-                }}
-              >
-                <XCircle size={16} />
-                <Typography variant="body2" fontWeight="medium">
-                  {failedFields.length > 0 ? `${failedFields.length} fields failed` : 'Failed'}
-                </Typography>
-              </Box>
-            </Tooltip>
-          );
-        }
-
-        // Show warning for other failure states
-        return (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#B8860B' }}>
-            <AlertTriangle size={16} />
-            <Typography variant="body2">{status}</Typography>
-          </Box>
-        );
-      },
-    });
-
-    // Add Link Sent At column
-    columns.push({
-      field: 'linkSentAt',
-      headerName: 'Link Sent',
-      width: 150,
-      valueGetter: (value) => {
-        if (!value) return '-';
-        // Handle both Date objects and Firestore timestamps
-        const date = typeof value === 'object' && value !== null && 'toDate' in value 
-          ? (value as { toDate: () => Date }).toDate() 
-          : new Date(value as string | number | Date);
-        return formatDate(date);
-      },
-    });
+    // People lists show NIN, company lists CAC and the CAC documents; mixed lists show both.
+    const show = identityColumnsFor(resolveListType(list));
 
     // Add NIN column
-    columns.push({
+    if (show.nin) columns.push({
       field: 'nin',
       headerName: 'NIN',
       width: 130,
@@ -633,15 +505,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip 
-                label="🔒 Encrypted" 
-                size="small" 
-                sx={{ 
-                  bgcolor: '#f5f5f5', 
-                  color: '#666',
-                  fontSize: '0.75rem'
-                }} 
-              />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -650,7 +514,7 @@ export default function IdentityListDetail({
     });
 
     // Add CAC column
-    columns.push({
+    if (show.cac) columns.push({
       field: 'cac',
       headerName: 'CAC',
       width: 130,
@@ -666,15 +530,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip 
-                label="🔒 Encrypted" 
-                size="small" 
-                sx={{ 
-                  bgcolor: '#f5f5f5', 
-                  color: '#666',
-                  fontSize: '0.75rem'
-                }} 
-              />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -682,19 +538,20 @@ export default function IdentityListDetail({
       },
     });
 
-    // Add CAC Documents column
-    columns.push({
+    // Add CAC documents column
+    if (show.cac) columns.push({
       field: 'cacDocuments',
-      headerName: 'CAC Documents',
-      width: 150,
+      headerName: 'CAC documents',
+      width: 180,
       sortable: false,
       filterable: false,
+      display: 'flex',
       renderCell: (params) => {
         const entry = params.row as IdentityEntry;
         
         // Only show for CAC verification types
         if (entry.verificationType !== 'CAC') {
-          return <Typography variant="body2" color="textSecondary">N/A</Typography>;
+          return <Typography variant="body2" color="textSecondary" aria-label="Not a company">—</Typography>;
         }
 
         // Show status based on verification status
@@ -706,19 +563,9 @@ export default function IdentityListDetail({
                 variant="outlined"
                 startIcon={<FileText size={16} />}
                 onClick={() => handleViewCACDocuments(entry.id)}
-                sx={{
-                  fontSize: '0.75rem',
-                  py: 0.5,
-                  px: 1,
-                  borderColor: '#800020',
-                  color: '#800020',
-                  '&:hover': {
-                    borderColor: '#600018',
-                    bgcolor: 'rgba(128, 0, 32, 0.04)'
-                  }
-                }}
+                sx={{ minHeight: 32, px: 1.5 }}
               >
-                View Docs
+                View documents
               </Button>
             </Tooltip>
           );
@@ -732,69 +579,25 @@ export default function IdentityListDetail({
       },
     });
 
-    // Add verified at column
-    columns.push({
-      field: 'verifiedAt',
-      headerName: 'Verified At',
-      width: 150,
-      valueGetter: (value) => {
-        if (!value) return '-';
-        // Handle both Date objects and Firestore timestamps
-        const date = typeof value === 'object' && value !== null && 'toDate' in value 
-          ? (value as { toDate: () => Date }).toDate() 
-          : new Date(value as string | number | Date);
-        return formatDate(date);
-      },
-    });
-
-    // Add resend count column
-    columns.push({
-      field: 'resendCount',
-      headerName: 'Resends',
-      width: 80,
-      renderCell: (params) => {
-        const count = params.value || 0;
-        return (
-          <Chip 
-            label={count} 
-            size="small" 
-            color={count > 3 ? 'warning' : 'default'}
-            variant="outlined"
-          />
-        );
-      },
-    });
-
-    // Add actions column with resend button
-    columns.push({
+    // Row action: one button that says what it does.
+    columns.splice(1, 0, {
       field: 'actions',
-      headerName: 'Actions',
-      width: 100,
+      headerName: '',
+      width: 150,
       sortable: false,
       filterable: false,
       renderCell: (params) => {
         const entry = params.row as IdentityEntry;
-        const canResend = entry.status !== 'verified' && entry.verificationType;
-        
+        const d = describeEntry(entry);
+        if (!d.action || !entry.verificationType) return null;
         return (
-          <Tooltip title={
-            entry.status === 'verified' 
-              ? 'Already verified' 
-              : !entry.verificationType 
-                ? 'Send initial link first' 
-                : `Resend link (${entry.resendCount || 0} times sent)`
-          }>
-            <span>
-              <IconButton
-                size="small"
-                color="primary"
-                disabled={!canResend}
-                onClick={() => handleResendClick(entry)}
-              >
-                <ResendIcon />
-              </IconButton>
-            </span>
-          </Tooltip>
+          <button
+            type="button"
+            onClick={() => handleResendClick(entry)}
+            className="rounded-lg border border-[#d9cfcb] bg-white px-3 py-1.5 text-sm font-medium text-[#1f1a1a] hover:border-primary hover:text-primary"
+          >
+            {d.actionLabel}
+          </button>
         );
       },
     });
@@ -1307,64 +1110,79 @@ export default function IdentityListDetail({
   const progress = list ? Math.round((list.verifiedCount / list.totalEntries) * 100) : 0;
 
   if (loading && !list) {
+    return <SkeletonRows rows={6} label="Loading this list" />;
+  }
+
+  if (!list && error) {
+    const forbidden = error.startsWith('You do not have access');
+    const missing = error.startsWith('This list was not found');
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '50vh' }}>
-        <CircularProgress />
+      <Box sx={{ maxWidth: 720 }}>
+        <Box sx={{ mb: 2 }}>
+          <Button
+            startIcon={<BackIcon />}
+            onClick={() => (isEmbedded && onBack ? onBack() : navigate('/admin/identity'))}
+            sx={{ color: '#5b5150' }}
+          >
+            Back to customer lists
+          </Button>
+        </Box>
+        {forbidden || missing ? (
+          <EmptyState
+            title={forbidden ? 'You can’t open this list' : 'List not found'}
+            description={error}
+          />
+        ) : (
+          <ErrorState title="This list didn’t load" description={error} onRetry={fetchData} />
+        )}
       </Box>
     );
   }
 
-  return (
-    <Box sx={{ p: 3 }}>
-      {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-        <IconButton onClick={() => isEmbedded && onBack ? onBack() : navigate('/admin/identity')}>
-          <BackIcon />
-        </IconButton>
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h5">{list?.name || 'Customer List'}</Typography>
-          <Typography variant="body2" color="textSecondary">
-            {list?.originalFileName} • {list?.totalEntries} entries
-          </Typography>
-        </Box>
-        <Tooltip title="Refresh">
-          <IconButton onClick={fetchData}>
-            <RefreshIcon />
-          </IconButton>
-        </Tooltip>
-        <Button startIcon={<ExportIcon />} onClick={handleExport} data-tour="export-button">
-          Export
-        </Button>
-      </Box>
+  const listType = resolveListType(list);
+  const sendButtons: VerificationType[] = listType === 'individual' ? ['NIN'] : listType === 'corporate' ? ['CAC'] : ['NIN', 'CAC'];
+  const sendLabel = (type: VerificationType) => {
+    if (selectedCount === 0) return type === 'NIN' ? 'Select people to send NIN links' : 'Select companies to send CAC links';
+    return `Send ${type} link to ${selectedCount}`;
+  };
+  const backToLists = () => (isEmbedded && onBack ? onBack() : navigate('/admin/identity'));
 
-      {/* Progress Bar */}
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <button
+        type="button"
+        onClick={backToLists}
+        className="mb-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-[#5b5150] hover:text-[#9e3234] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3234]/40"
+      >
+        <BackIcon fontSize="small" aria-hidden /> Customer lists
+      </button>
+
+      <PageHeader
+        className="mb-6"
+        title={list?.name || 'Customer list'}
+        description={<span className="break-words">{list?.originalFileName} · {(list?.totalEntries ?? 0).toLocaleString('en-NG')} {list?.totalEntries === 1 ? 'entry' : 'entries'}</span>}
+        actions={
+          <>
+            <Button variant="outlined" startIcon={<RefreshIcon />} onClick={fetchData} aria-label="Refresh list">
+              Refresh
+            </Button>
+            <Button variant="outlined" startIcon={<ExportIcon />} onClick={handleExport} data-tour="export-button">
+              Export
+            </Button>
+          </>
+        }
+      />
+
+      {/* Progress */}
       {list && (
-        <Paper sx={{ p: 2, mb: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-            <Typography variant="body2">
-              Progress: {list.verifiedCount} of {list.totalEntries} verified
-            </Typography>
-            <Typography variant="body2" fontWeight="bold" sx={{ color: '#800020' }}>
-              {progress}%
-            </Typography>
-          </Box>
-          <LinearProgress 
-            variant="determinate" 
-            value={progress} 
-            sx={{ 
-              height: 8, 
-              borderRadius: 4,
-              bgcolor: '#f5f5f5',
-              '& .MuiLinearProgress-bar': {
-                bgcolor: '#800020'
-              }
-            }} 
-          />
-        </Paper>
+        <StatTileGrid className="mb-6 lg:grid-cols-2">
+          <StatTile label="Confirmed" value={`${list.verifiedCount.toLocaleString('en-NG')} of ${list.totalEntries.toLocaleString('en-NG')}`} hint={`${progress}% of the list`} />
+          <StatTile label="Didn't match" value={(list.failedCount || 0).toLocaleString('en-NG')} hint={list.failedCount ? 'Open a row to see why' : undefined} />
+        </StatTileGrid>
       )}
 
       {/* Error Alert */}
-      {error && (
+      {error && list && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError(null)}>
           {error}
         </Alert>
@@ -1378,182 +1196,78 @@ export default function IdentityListDetail({
       )}
 
       {/* Filters and Actions */}
-      <Box sx={{ display: 'flex', gap: 2, mb: 2, flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', gap: 1.5, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
         <TextField
           size="small"
-          placeholder="Search..."
+          placeholder="Search by name, email or policy"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          inputProps={{ 'aria-label': 'Search this list' }}
           InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} /> }}
-          sx={{ minWidth: 200 }}
+          sx={{ flex: { xs: '1 1 100%', sm: '0 1 300px' } }}
         />
-        <FormControl size="small" sx={{ minWidth: 150 }}>
-          <InputLabel>Status</InputLabel>
+        <FormControl size="small" sx={{ flex: { xs: '1 1 100%', sm: '0 0 200px' } }}>
+          <InputLabel id="identity-status-filter">Status</InputLabel>
           <Select
+            labelId="identity-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             label="Status"
           >
-            <MenuItem value="all">All</MenuItem>
-            <MenuItem value="pending">Pending</MenuItem>
-            <MenuItem value="link_sent">Link Sent</MenuItem>
-            <MenuItem value="verified">Verified</MenuItem>
-            <MenuItem value="verification_failed">Verification Failed</MenuItem>
-            <MenuItem value="failed">Failed</MenuItem>
-            <MenuItem value="email_failed">Email Failed</MenuItem>
+            <MenuItem value="all">Everyone</MenuItem>
+            <MenuItem value="pending">Not sent yet</MenuItem>
+            <MenuItem value="link_sent">Waiting for customer</MenuItem>
+            <MenuItem value="verified">Confirmed</MenuItem>
+            <MenuItem value="verification_failed">Didn't match</MenuItem>
+            <MenuItem value="failed">Didn't match (older lists)</MenuItem>
+            <MenuItem value="email_failed">Email didn't send</MenuItem>
           </Select>
         </FormControl>
-        <Box sx={{ flexGrow: 1 }} />
-        <Button
-          variant="outlined"
-          startIcon={analyzing ? <CircularProgress size={20} /> : bulkVerifying ? <CircularProgress size={20} /> : <RefreshIcon />}
-          disabled={analyzing || bulkVerifying || !list || list.totalEntries === 0}
-          onClick={handleBulkVerify}
-          sx={{ 
-            borderColor: '#800020',
-            color: '#800020',
-            '&:hover': { 
-              borderColor: '#600018',
-              bgcolor: 'rgba(128, 0, 32, 0.04)'
-            }
-          }}
-        >
-          {analyzing ? 'Analyzing...' : bulkVerifying ? `Verifying... ${bulkVerifyProgress}%` : 'Verify All Unverified'}
-        </Button>
-        
-        {/* Pause/Resume buttons for bulk verification */}
-        {bulkVerifying && bulkVerifyStatus === 'running' && (
+        <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
           <Button
             variant="outlined"
-            startIcon={<PauseIcon />}
-            onClick={handlePauseBulkVerify}
-            sx={{ 
-              borderColor: '#FFA500',
-              color: '#FFA500',
-              '&:hover': { 
-                borderColor: '#FF8C00',
-                bgcolor: 'rgba(255, 165, 0, 0.04)'
-              }
-            }}
+            startIcon={analyzing || bulkVerifying ? <CircularProgress size={18} /> : <RefreshIcon />}
+            disabled={analyzing || bulkVerifying || !list || list.totalEntries === 0}
+            onClick={handleBulkVerify}
+            sx={{ flex: { xs: '1 1 100%', sm: '0 0 auto' } }}
           >
-            Pause
+            {analyzing ? 'Working out the cost…' : bulkVerifying ? `Checking… ${bulkVerifyProgress}%` : 'Check numbers we already hold'}
           </Button>
-        )}
-        
-        {bulkVerifyStatus === 'paused' && (
-          <Button
-            variant="outlined"
-            startIcon={<PlayArrowIcon />}
-            onClick={handleResumeBulkVerify}
-            sx={{ 
-              borderColor: '#008000',
-              color: '#008000',
-              '&:hover': { 
-                borderColor: '#006400',
-                bgcolor: 'rgba(0, 128, 0, 0.04)'
-              }
-            }}
-          >
-            Resume
-          </Button>
-        )}
-        
-        <Box data-tour="request-buttons" sx={{ display: 'flex', gap: 1 }}>
-          {/* Determine list type - with intelligent fallback for legacy lists */}
-          {(() => {
-            // Get listType from database, or infer from list name for legacy lists
-            let listType = list?.listType;
-            
-            if (!listType && list?.name) {
-              // Infer from list name for backward compatibility
-              const nameLower = list.name.toLowerCase();
-              if (nameLower.includes('individual') || nameLower.includes('_individual_')) {
-                listType = 'individual';
-              } else if (nameLower.includes('corporate') || nameLower.includes('_corporate_')) {
-                listType = 'corporate';
-              } else {
-                listType = 'flexible';
-              }
-            } else if (!listType) {
-              listType = 'flexible';
-            }
-            
-            // Show Request NIN button only for individual lists
-            if (listType === 'individual') {
-              return (
-                <Button
-                  variant="contained"
-                  startIcon={<SendIcon />}
-                  disabled={selectedCount === 0}
-                  onClick={() => handleSendClick('NIN')}
-                  sx={{ 
-                    bgcolor: '#800020', 
-                    '&:hover': { bgcolor: '#600018' },
-                    color: 'white'
-                  }}
-                >
-                  Request NIN ({selectedCount})
-                </Button>
-              );
-            }
-            
-            // Show Request CAC button only for corporate lists
-            if (listType === 'corporate') {
-              return (
-                <Button
-                  variant="contained"
-                  startIcon={<SendIcon />}
-                  disabled={selectedCount === 0}
-                  onClick={() => handleSendClick('CAC')}
-                  sx={{ 
-                    bgcolor: '#B8860B', 
-                    '&:hover': { bgcolor: '#8B6914' },
-                    color: 'white'
-                  }}
-                >
-                  Request CAC ({selectedCount})
-                </Button>
-              );
-            }
-            
-            // Show both buttons for flexible lists or when listType is not set
-            return (
-              <>
-                <Button
-                  variant="contained"
-                  startIcon={<SendIcon />}
-                  disabled={selectedCount === 0}
-                  onClick={() => handleSendClick('NIN')}
-                  sx={{ 
-                    bgcolor: '#800020', 
-                    '&:hover': { bgcolor: '#600018' },
-                    color: 'white'
-                  }}
-                >
-                  Request NIN ({selectedCount})
-                </Button>
-                
-                <Button
-                  variant="contained"
-                  startIcon={<SendIcon />}
-                  disabled={selectedCount === 0}
-                  onClick={() => handleSendClick('CAC')}
-                  sx={{ 
-                    bgcolor: '#B8860B', 
-                    '&:hover': { bgcolor: '#8B6914' },
-                    color: 'white'
-                  }}
-                >
-                  Request CAC ({selectedCount})
-                </Button>
-              </>
-            );
-          })()}
+
+          {/* Pause/Resume buttons for bulk verification */}
+          {bulkVerifying && bulkVerifyStatus === 'running' && (
+            <Button variant="outlined" startIcon={<PauseIcon />} onClick={handlePauseBulkVerify}>
+              Pause
+            </Button>
+          )}
+
+          {bulkVerifyStatus === 'paused' && (
+            <Button variant="outlined" startIcon={<PlayArrowIcon />} onClick={handleResumeBulkVerify}>
+              Resume
+            </Button>
+          )}
+
+          <Box data-tour="request-buttons" sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', flex: { xs: '1 1 100%', sm: '0 0 auto' } }}>
+            {sendButtons.map((type) => (
+              <Button
+                key={type}
+                variant="contained"
+                color="primary"
+                startIcon={<SendIcon />}
+                disabled={selectedCount === 0}
+                onClick={() => handleSendClick(type)}
+                sx={{ flex: { xs: '1 1 100%', sm: '0 0 auto' } }}
+              >
+                {sendLabel(type)}
+              </Button>
+            ))}
+          </Box>
         </Box>
       </Box>
 
       {/* Data Grid */}
-      <Paper sx={{ height: 600 }} data-tour="select-entries">
+      <Box sx={{ height: 600, minWidth: 0 }} data-tour="select-entries">
         <DataGrid
           rows={entries}
           columns={buildColumns()}
@@ -1583,13 +1297,13 @@ export default function IdentityListDetail({
           disableRowSelectionOnClick
           sx={{
             '& .MuiDataGrid-row.verified-row': {
-              opacity: 0.6,
-              backgroundColor: '#f5f5f5',
+              backgroundColor: '#fbf8f6',
+              color: '#5b5150',
             },
           }}
           getRowClassName={(params) => params.row.status === 'verified' ? 'verified-row' : ''}
         />
-      </Paper>
+      </Box>
 
       {/* Send Confirmation Dialog */}
       <SendConfirmDialog
@@ -1632,7 +1346,7 @@ export default function IdentityListDetail({
         open={resendDialogOpen}
         onClose={() => !resending && setResendDialogOpen(false)}
       >
-        <DialogTitle>Resend Verification Link</DialogTitle>
+        <DialogTitle>Resend verification link</DialogTitle>
         <DialogContent>
           <DialogContentText>
             {resendEntry && (
@@ -1663,12 +1377,12 @@ export default function IdentityListDetail({
             disabled={resending}
             startIcon={resending ? <CircularProgress size={16} /> : <ResendIcon />}
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
-            {resending ? 'Sending...' : 'Resend Link'}
+            {resending ? 'Sending…' : 'Resend link'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1680,39 +1394,39 @@ export default function IdentityListDetail({
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Bulk Verification Complete</DialogTitle>
+        <DialogTitle>Check finished</DialogTitle>
         <DialogContent>
           {bulkVerifyResults && (
             <Box>
               <DialogContentText sx={{ mb: 2 }}>
-                The bulk verification process has completed. Here are the results:
+                Here is what the check found:
               </DialogContentText>
               
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body1">Processed:</Typography>
+                  <Typography variant="body1">Checked</Typography>
                   <Chip label={bulkVerifyResults.processed} color="primary" />
                 </Box>
                 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body1">Successfully Verified:</Typography>
+                  <Typography variant="body1">Confirmed</Typography>
                   <Chip label={bulkVerifyResults.verified} color="success" />
                 </Box>
                 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body1">Failed:</Typography>
+                  <Typography variant="body1">Didn't match</Typography>
                   <Chip label={bulkVerifyResults.failed} color="error" />
                 </Box>
                 
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body1">Skipped:</Typography>
+                  <Typography variant="body1">Skipped</Typography>
                   <Chip label={bulkVerifyResults.skipped} color="default" />
                 </Box>
               </Box>
               
               {bulkVerifyResults.verified > 0 && (
                 <Alert severity="success" sx={{ mt: 2 }}>
-                  {bulkVerifyResults.verified} {bulkVerifyResults.verified === 1 ? 'entry has' : 'entries have'} been successfully verified!
+                  {bulkVerifyResults.verified} {bulkVerifyResults.verified === 1 ? 'entry has' : 'entries have'} been confirmed.
                 </Alert>
               )}
               
@@ -1735,8 +1449,8 @@ export default function IdentityListDetail({
             onClick={() => setBulkVerifyDialogOpen(false)} 
             variant="contained"
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
@@ -1749,37 +1463,40 @@ export default function IdentityListDetail({
       <Accordion 
         expanded={activityExpanded} 
         onChange={(_, expanded) => setActivityExpanded(expanded)}
-        sx={{ mt: 3 }}
+        disableGutters
+        elevation={0}
+        sx={{ mt: 3, border: '1px solid #ece3df', borderRadius: '16px !important', '&::before': { display: 'none' } }}
       >
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <HistoryIcon sx={{ color: '#800020' }} />
-            <Typography variant="h6">Activity Log</Typography>
+            <HistoryIcon sx={{ color: '#9e3234' }} />
+            <Typography variant="h6" component="h2">Activity log</Typography>
           </Box>
         </AccordionSummary>
         <AccordionDetails>
           {/* Activity Filters */}
           <Box sx={{ display: 'flex', gap: 2, mb: 2, alignItems: 'center', flexWrap: 'wrap' }}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Filter by Action</InputLabel>
+              <InputLabel id="identity-activity-filter">Filter by action</InputLabel>
               <Select
                 value={activityFilter}
+                labelId="identity-activity-filter"
                 onChange={(e) => setActivityFilter(e.target.value)}
-                label="Filter by Action"
+                label="Filter by action"
               >
-                <MenuItem value="all">All Actions</MenuItem>
-                <MenuItem value="list_created">List Created</MenuItem>
-                <MenuItem value="links_sent">Links Sent</MenuItem>
-                <MenuItem value="link_resent">Link Resent</MenuItem>
-                <MenuItem value="verification_success">Verification Success</MenuItem>
-                <MenuItem value="verification_failed">Verification Failed</MenuItem>
-                <MenuItem value="export_generated">Export Generated</MenuItem>
+                <MenuItem value="all">All actions</MenuItem>
+                <MenuItem value="list_created">List created</MenuItem>
+                <MenuItem value="links_sent">Links sent</MenuItem>
+                <MenuItem value="link_resent">Link resent</MenuItem>
+                <MenuItem value="verification_success">Confirmed</MenuItem>
+                <MenuItem value="verification_failed">Didn't match</MenuItem>
+                <MenuItem value="export_generated">Exported</MenuItem>
               </Select>
             </FormControl>
             <TextField
               size="small"
               type="date"
-              label="Start Date"
+              label="From"
               value={activityStartDate}
               onChange={(e) => setActivityStartDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
@@ -1788,7 +1505,7 @@ export default function IdentityListDetail({
             <TextField
               size="small"
               type="date"
-              label="End Date"
+              label="To"
               value={activityEndDate}
               onChange={(e) => setActivityEndDate(e.target.value)}
               InputLabelProps={{ shrink: true }}
@@ -1804,10 +1521,10 @@ export default function IdentityListDetail({
                   setActivityEndDate('');
                 }}
               >
-                Clear Filters
+                Clear filters
               </Button>
             )}
-            <IconButton onClick={fetchActivityLogs} disabled={activityLoading}>
+            <IconButton onClick={fetchActivityLogs} disabled={activityLoading} aria-label="Refresh activity">
               <RefreshIcon />
             </IconButton>
           </Box>
@@ -1819,7 +1536,7 @@ export default function IdentityListDetail({
             </Box>
           ) : activityLogs.length === 0 ? (
             <Typography color="textSecondary" sx={{ p: 2, textAlign: 'center' }}>
-              No activity logs found
+              No activity yet
             </Typography>
           ) : (
             <List dense>
@@ -1884,7 +1601,7 @@ export default function IdentityListDetail({
         open={retryDialogOpen}
         onClose={() => !retrying && setRetryDialogOpen(false)}
       >
-        <DialogTitle>Retry Verification</DialogTitle>
+        <DialogTitle>Check again</DialogTitle>
         <DialogContent>
           <DialogContentText component="div">
             {retryEntry && (
@@ -1915,12 +1632,12 @@ export default function IdentityListDetail({
             disabled={retrying}
             startIcon={retrying ? <CircularProgress size={16} /> : <RefreshIcon />}
             sx={{ 
-              bgcolor: '#800020', 
-              '&:hover': { bgcolor: '#600018' },
+              bgcolor: '#9e3234', 
+              '&:hover': { bgcolor: '#7f2729' },
               color: 'white'
             }}
           >
-            {retrying ? 'Retrying...' : 'Retry Verification'}
+            {retrying ? 'Checking…' : 'Check again'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1934,8 +1651,8 @@ export default function IdentityListDetail({
       >
         <DialogTitle>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="h6">CAC Documents</Typography>
-            <IconButton onClick={() => setCacDocumentsDialogOpen(false)} disabled={loadingDocuments}>
+            <Typography variant="h6" component="span">CAC documents</Typography>
+            <IconButton onClick={() => setCacDocumentsDialogOpen(false)} disabled={loadingDocuments} aria-label="Close">
               <CloseIcon />
             </IconButton>
           </Box>
@@ -1971,13 +1688,13 @@ export default function IdentityListDetail({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <FileText size={24} color="#800020" />
+                    <FileText size={24} color="#9e3234" />
                     <Box>
                       <Typography variant="body1" fontWeight="medium">
                         {doc.documentType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                       </Typography>
                       <Typography variant="caption" color="textSecondary">
-                        {doc.filename} • {(doc.fileSize / 1024 / 1024).toFixed(2)} MB
+                        {doc.filename} · {(doc.fileSize / 1024 / 1024).toFixed(2)} MB
                       </Typography>
                       <Typography variant="caption" color="textSecondary" display="block">
                         Uploaded: {formatDateTime(doc.uploadedAt)}
@@ -1989,11 +1706,11 @@ export default function IdentityListDetail({
                     size="small"
                     onClick={() => openPreview(doc, list?.createdBy || '')}
                     sx={{
-                      borderColor: '#800020',
-                      color: '#800020',
+                      borderColor: '#9e3234',
+                      color: '#9e3234',
                       '&:hover': {
-                        borderColor: '#600018',
-                        bgcolor: 'rgba(128, 0, 32, 0.04)'
+                        borderColor: '#7f2729',
+                        bgcolor: '#f8e9e9'
                       }
                     }}
                   >

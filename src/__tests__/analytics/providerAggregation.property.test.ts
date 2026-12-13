@@ -151,7 +151,7 @@ describe('Feature: analytics-data-fixes, Property 10: Non-Zero Provider Counts',
       fc.property(
         fc.array(
           fc.record({
-            apiProvider: fc.constant('datapro'), // Only datapro calls
+            apiProvider: fc.constant<string>('datapro'), // Only datapro calls
             month: fc.constant('2024-02')
           }),
           { minLength: 1, maxLength: 100 }

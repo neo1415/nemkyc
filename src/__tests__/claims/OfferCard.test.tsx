@@ -10,6 +10,8 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('../../services/claimsApi', () => api);
+const downloads = vi.hoisted(() => ({ downloadClaimDocument: vi.fn(() => Promise.resolve()) }));
+vi.mock('../../services/secureDocumentService', () => downloads);
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -62,7 +64,10 @@ describe('OfferCard', () => {
     expect(screen.getByText('Repair estimate less betterment')).toBeInTheDocument();
     expect(screen.getByText('₦50,000.00')).toBeInTheDocument();
     expect(screen.getByText('Salvage')).toBeInTheDocument();
-    expect(screen.getByTestId('offer-dv-link')).toHaveAttribute('href', 'https://example.com/dv.pdf');
+    // The voucher is fetched through the backend's access check, never opened as a raw link.
+    expect(screen.getByTestId('offer-dv-link')).not.toHaveAttribute('href');
+    fireEvent.click(screen.getByTestId('offer-dv-link'));
+    expect(downloads.downloadClaimDocument).toHaveBeenCalledWith('motor-claims', 'claim-1', 'dv-2', 'Discharge voucher');
     expect(screen.getByText('Revised settlement offer')).toBeInTheDocument();
 
     // Previous offers are collapsed until toggled

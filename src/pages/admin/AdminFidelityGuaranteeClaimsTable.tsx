@@ -7,7 +7,7 @@ const AdminFidelityGuaranteeClaimsTable: React.FC = () => {
   return (
     <AdminUnifiedTable 
       collectionName="fidelity-guarantee-claims"
-      title="Fidelity Guarantee Claims Management"
+      title="Fidelity Guarantee claims"
       isClaim={true}
     />
   );

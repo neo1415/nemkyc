@@ -105,11 +105,14 @@ function getCommonAbbreviations(fieldName: string): string[] {
  * 
  * @param formElement - The form element to search within
  * @param fieldName - The field name to search for
+ * @param isFormField - Whether the form itself (react-hook-form) has a field by this name. A field
+ *   with no DOM input (a Select or a date picker) is only matched when this says so.
  * @returns The matching input element or null if not found
  */
 export function findFormField(
   formElement: HTMLFormElement,
-  fieldName: string
+  fieldName: string,
+  isFormField?: (name: string) => boolean
 ): HTMLInputElement | null {
   if (!formElement || !fieldName) {
     return null;
@@ -179,10 +182,12 @@ export function findFormField(
     return bestMatch as HTMLInputElement;
   }
 
-  // 6. For React Hook Form custom components (like Shadcn Select), create a virtual input
-  // This allows the mapping to proceed even if there's no actual input element
-  // The React Hook Form setValue will handle the actual value setting
-  console.log(`[findFormField] No DOM element found for "${fieldName}", creating virtual input for React Hook Form`);
+  // 6. A React Hook Form field without a DOM input (a Select, a date picker): stand in with a virtual
+  // input so setValue can fill it. Only for a field the form has; otherwise "dob", "birthstate" and
+  // the like were saved as stray keys and the real field was never tried (audit L-09).
+  if (!isFormField || !isFormField(fieldName)) {
+    return null;
+  }
   const virtualInput = document.createElement('input');
   virtualInput.setAttribute('name', fieldName);
   virtualInput.setAttribute('id', fieldName);

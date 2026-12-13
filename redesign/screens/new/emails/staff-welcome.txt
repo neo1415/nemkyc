@@ -1,0 +1,22 @@
+Subject: Welcome to NEM Forms - Your Account Has Been Created
+
+Your NEM Forms account is ready
+
+Hello Ifeoma Chukwu,
+
+A system administrator created a NEM Forms account for you. Sign in with these details:
+
+Email: ifeoma@nem-insurance.example
+Temporary password: tQ7#mP2!vX9a
+
+You will be asked to choose a new password when you first sign in. The temporary password expires in 7 days.
+
+Sign in: https://nemforms.com/signin
+
+NEM staff will never ask for your password. Delete this email once you have chosen a new one.
+
+If you did not expect this account, tell the support team at nemsupport@nem-insurance.com.
+
+--
+
+NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos

@@ -2,6 +2,8 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
+const { refreshBatchCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
+const { identityLinkEmail } = require('../../server-utils/emailTemplates.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -32,7 +34,8 @@ app.get('/api/remediation/batches', requireAuth, requireAdmin, async (req, res) 
       .orderBy('createdAt', 'desc')
       .get();
     
-    const batches = batchesSnapshot.docs.map(doc => {
+    // Deleted batches are kept (marked cancelled) for the audit trail but not listed.
+    const batches = batchesSnapshot.docs.filter(doc => doc.data().status !== 'cancelled').map(doc => {
       const data = doc.data();
       const totalRecords = data.totalRecords || 0;
       const verifiedCount = data.verifiedCount || 0;
@@ -65,7 +68,6 @@ app.get('/api/remediation/batches', requireAuth, requireAdmin, async (req, res) 
     console.error('❌ Error fetching remediation batches:', error);
     res.status(500).json({ 
       error: 'Failed to fetch batches',
-      message: error.message
     });
   }
 });
@@ -201,7 +203,6 @@ app.post('/api/remediation/batches', requireAuth, requireAdmin, async (req, res)
     console.error('❌ Error creating remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to create batch',
-      message: error.message
     });
   }
 });
@@ -253,7 +254,6 @@ app.get('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async (r
     console.error('❌ Error fetching remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to fetch batch',
-      message: error.message
     });
   }
 });
@@ -284,6 +284,19 @@ app.delete('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async
       deletedBy: req.user.uid,
       deletedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    // Links already emailed must stop working: expire every link that is still open.
+    const openRecords = await db.collection('remediation-records')
+      .where('batchId', '==', batchId)
+      .where('status', 'in', ['pending', 'email_sent', 'email_failed', 'link_expired', 'verification_failed'])
+      .get();
+    for (let i = 0; i < openRecords.docs.length; i += 400) {
+      const writes = db.batch();
+      for (const doc of openRecords.docs.slice(i, i + 400)) {
+        writes.update(doc.ref, { tokenExpiresAt: admin.firestore.Timestamp.now() });
+      }
+      await writes.commit();
+    }
     
     // Create audit log
     await createAuditLog(
@@ -309,7 +322,6 @@ app.delete('/api/remediation/batches/:batchId', requireAuth, requireAdmin, async
     console.error('❌ Error deleting remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to delete batch',
-      message: error.message
     });
   }
 });
@@ -416,7 +428,6 @@ app.get('/api/remediation/batches/:batchId/records', requireAuth, requireAdmin, 
     console.error('❌ Error fetching remediation records:', error);
     res.status(500).json({ 
       error: 'Failed to fetch records',
-      message: error.message
     });
   }
 });
@@ -488,29 +499,8 @@ app.patch('/api/remediation/records/:recordId', requireAuth, requireAdmin, async
     // Update the record
     await recordRef.update(updates);
     
-    // Update batch statistics if status changed
     if (status && status !== previousStatus) {
-      const batchRef = db.collection('remediation-batches').doc(currentRecord.batchId);
-      const batchDoc = await batchRef.get();
-      
-      if (batchDoc.exists) {
-        const batchUpdates = {};
-        
-        // Decrement old status count
-        const oldCountField = getStatusCountField(previousStatus);
-        if (oldCountField) {
-          batchUpdates[oldCountField] = admin.firestore.FieldValue.increment(-1);
-        }
-        
-        // Increment new status count
-        const newCountField = getStatusCountField(status);
-        if (newCountField) {
-          batchUpdates[newCountField] = admin.firestore.FieldValue.increment(1);
-        }
-        
-        batchUpdates.updatedAt = admin.firestore.FieldValue.serverTimestamp();
-        await batchRef.update(batchUpdates);
-      }
+      await refreshBatchCountsQuietly(db, currentRecord.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     }
     
     // Create audit log entry
@@ -555,26 +545,9 @@ app.patch('/api/remediation/records/:recordId', requireAuth, requireAdmin, async
     console.error('❌ Error updating remediation record:', error);
     res.status(500).json({
       error: 'Failed to update record',
-      message: error.message
     });
   }
 });
-
-/**
- * Helper function to map status to batch count field
- */
-const getStatusCountField = (status) => {
-  const statusToField = {
-    'pending': 'pendingCount',
-    'email_sent': 'emailSentCount',
-    'verified': 'verifiedCount',
-    'verification_failed': 'failedCount',
-    'review_required': 'reviewRequiredCount',
-    // Note: approved/rejected don't have dedicated count fields in the batch
-    // They are tracked via the records themselves
-  };
-  return statusToField[status] || null;
-};
 
 /**
  * POST /api/remediation/records/:recordId/resend
@@ -632,10 +605,14 @@ app.post('/api/remediation/records/:recordId/resend', requireAuth, requireAdmin,
       tokenUsedAt: admin.firestore.FieldValue.delete(), // Clear used timestamp
       resendCount: admin.firestore.FieldValue.increment(1),
       status: 'pending', // Reset status to pending for new email
+      // A new link gives the customer fresh tries; without this a customer who used all three
+      // got a link that was refused at once (same rule as identity lists, audit L-05).
+      verificationAttempts: 0,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
     
     await recordRef.update(updates);
+    await refreshBatchCountsQuietly(db, currentRecord.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create audit log entry
     await createRemediationAuditLog({
@@ -669,7 +646,6 @@ app.post('/api/remediation/records/:recordId/resend', requireAuth, requireAdmin,
     console.error('❌ Error resending verification link:', error);
     res.status(500).json({
       error: 'Failed to resend verification link',
-      message: error.message
     });
   }
 });
@@ -780,12 +756,13 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
         const expirationDate = formatDateLong(expiresAt);
         
         // Generate email content
-        const emailHtml = generateVerificationEmailHtml({
-          customerName: record.customerName,
+        const linkMail = identityLinkEmail({
+          recipientName: record.customerName,
           policyNumber: record.policyNumber,
           brokerName: record.brokerName,
-          verificationUrl: verificationUrl,
-          expirationDate: expirationDate
+          verificationUrl,
+          expirationDate,
+          verificationType: record.identityType === 'corporate' ? 'CAC' : 'NIN',
         });
         
         const emailSubject = sanitizeEmailSubject(`Action Required: Identity Verification for Policy ${record.policyNumber} - NEM Insurance`);
@@ -802,7 +779,8 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
           from: '"NEM Insurance" <kyc@nem-insurance.com>',
           to: sanitizedEmail,
           subject: emailSubject,
-          html: emailHtml
+          html: linkMail.html,
+          text: linkMail.text
         });
         
         // Update record status to email_sent
@@ -884,17 +862,13 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
     
-    if (sentCount > 0) {
-      batchUpdates.emailSentCount = admin.firestore.FieldValue.increment(sentCount);
-      batchUpdates.pendingCount = admin.firestore.FieldValue.increment(-sentCount);
-    }
-    
     // Update batch status to in_progress if it was pending
     if (batchData.status === 'pending') {
       batchUpdates.status = 'in_progress';
     }
     
     await batchRef.update(batchUpdates);
+    await refreshBatchCountsQuietly(db, batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     console.log(`📧 Email sending complete: ${sentCount} sent, ${failedCount} failed`);
     
@@ -908,191 +882,10 @@ app.post('/api/remediation/batches/:batchId/send-emails', requireAuth, requireAd
     console.error('❌ Error sending batch emails:', error);
     res.status(500).json({
       error: 'Failed to send emails',
-      message: error.message
     });
   }
 });
 
-/**
- * Helper function to generate verification email HTML
- * This is a server-side version of the email template
- * 
- * @param {Object} data - Email data
- * @param {string} data.customerName - Customer's name
- * @param {string} data.policyNumber - Policy number
- * @param {string} data.brokerName - Broker's name
- * @param {string} data.verificationUrl - Verification URL
- * @param {string} data.expirationDate - Formatted expiration date
- * @returns {string} HTML email content
- */
-function generateVerificationEmailHtml(data) {
-  const { customerName, policyNumber, brokerName, verificationUrl, expirationDate } = data;
-  
-  // Escape HTML to prevent XSS
-  const escapeHtml = (text) => {
-    const htmlEntities = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    };
-    return String(text).replace(/[&<>"']/g, (char) => htmlEntities[char] || char);
-  };
-  
-  const BRAND_COLORS = {
-    primary: '#800020',
-    secondary: '#FFD700',
-    background: '#f9f9f9',
-    text: '#333333',
-    lightText: '#666666',
-    border: '#dddddd',
-  };
-  
-  return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Identity Verification Required - NEM Insurance</title>
-</head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
-    <tr>
-      <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-          
-          <!-- Header with NEM Insurance Branding -->
-          <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td>
-                    <h1 style="color: ${BRAND_COLORS.secondary}; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Main Content -->
-          <tr>
-            <td style="padding: 40px;">
-              <!-- Greeting -->
-              <p style="color: ${BRAND_COLORS.text}; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                Dear <strong>${escapeHtml(customerName)}</strong>,
-              </p>
-              
-              <!-- Introduction -->
-              <p style="color: ${BRAND_COLORS.text}; font-size: 16px; line-height: 1.6; margin: 0 0 20px 0;">
-                As part of our ongoing commitment to regulatory compliance and the security of your insurance policy, 
-                we need to verify your identity information on file.
-              </p>
-              
-              <!-- Policy Information Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND_COLORS.background}; border-radius: 6px; margin: 25px 0;">
-                <tr>
-                  <td style="padding: 20px;">
-                    <p style="color: ${BRAND_COLORS.lightText}; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px 0;">Policy Details</p>
-                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-                      <tr>
-                        <td style="padding: 5px 0;">
-                          <span style="color: ${BRAND_COLORS.lightText}; font-size: 14px;">Policy Number:</span>
-                        </td>
-                        <td style="padding: 5px 0 5px 15px;">
-                          <strong style="color: ${BRAND_COLORS.text}; font-size: 14px;">${escapeHtml(policyNumber)}</strong>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 5px 0;">
-                          <span style="color: ${BRAND_COLORS.lightText}; font-size: 14px;">Broker:</span>
-                        </td>
-                        <td style="padding: 5px 0 5px 15px;">
-                          <strong style="color: ${BRAND_COLORS.text}; font-size: 14px;">${escapeHtml(brokerName)}</strong>
-                        </td>
-                      </tr>
-                    </table>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Broker Authorization Statement -->
-              <p style="color: ${BRAND_COLORS.text}; font-size: 16px; line-height: 1.6; margin: 0 0 25px 0;">
-                This verification request has been authorized by your broker, <strong>${escapeHtml(brokerName)}</strong>, 
-                in accordance with regulatory requirements.
-              </p>
-              
-              <!-- CTA Button -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr>
-                  <td align="center" style="padding: 10px 0 25px 0;">
-                    <a href="${escapeHtml(verificationUrl)}" 
-                       style="display: inline-block; background-color: ${BRAND_COLORS.primary}; color: ${BRAND_COLORS.secondary}; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                      Verify My Identity
-                    </a>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Expiration Warning -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff8e6; border-left: 4px solid #f0ad4e; border-radius: 0 4px 4px 0; margin: 20px 0;">
-                <tr>
-                  <td style="padding: 15px 20px;">
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
-                      <strong>⏰ Important:</strong> This verification link will expire on <strong>${escapeHtml(expirationDate)}</strong>. 
-                      Please complete your verification before this date.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-              
-              <!-- Alternative Link -->
-              <p style="color: ${BRAND_COLORS.lightText}; font-size: 13px; line-height: 1.6; margin: 25px 0 0 0;">
-                If the button above doesn't work, copy and paste this link into your browser:
-              </p>
-              <p style="color: ${BRAND_COLORS.primary}; font-size: 13px; word-break: break-all; margin: 5px 0 25px 0;">
-                <a href="${escapeHtml(verificationUrl)}" style="color: ${BRAND_COLORS.primary};">${escapeHtml(verificationUrl)}</a>
-              </p>
-              
-              <!-- Security Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-top: 1px solid ${BRAND_COLORS.border}; margin-top: 25px;">
-                <tr>
-                  <td style="padding-top: 20px;">
-                    <p style="color: ${BRAND_COLORS.lightText}; font-size: 13px; line-height: 1.6; margin: 0;">
-                      <strong>🔒 Security Notice:</strong> This is a secure, one-time verification link unique to you. 
-                      Do not share this link with anyone. NEM Insurance will never ask for your password or PIN via email.
-                    </p>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          
-          <!-- Footer -->
-          <tr>
-            <td style="background-color: ${BRAND_COLORS.background}; padding: 25px 40px; border-radius: 0 0 8px 8px;">
-              <p style="color: ${BRAND_COLORS.lightText}; font-size: 13px; line-height: 1.6; margin: 0 0 10px 0;">
-                If you have any questions or need assistance, please contact your broker or reach out to us at:
-              </p>
-              <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 0;">
-                📧 <a href="mailto:kyc@nem-insurance.com" style="color: ${BRAND_COLORS.primary};">kyc@nem-insurance.com</a>
-              </p>
-              <p style="color: ${BRAND_COLORS.lightText}; font-size: 12px; margin: 20px 0 0 0;">
-                © ${new Date().getFullYear()} NEM Insurance. All rights reserved.
-              </p>
-            </td>
-          </tr>
-          
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>
-  `.trim();
-}
 
 /**
  * GET /api/remediation/verify/:token
@@ -1163,6 +956,7 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
           status: 'link_expired',
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
+        await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
       }
       
       return res.status(200).json({
@@ -1176,12 +970,18 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
     // Token is valid - return public record info
     console.log('✅ Token validated successfully');
     
+    // Links get forwarded, so the link shows only what the customer needs to recognise it: a
+    // person's first name (a company's name in full) and the policy's last four characters
+    // (audit S-18, same rule as identity links).
+    const name = String(record.customerName || '').trim();
+    const policy = String(record.policyNumber || '');
     res.status(200).json({
       valid: true,
       record: {
-        customerName: record.customerName,
-        policyNumber: record.policyNumber,
+        customerName: record.identityType === 'corporate' ? name : name.split(/\s+/)[0],
+        policyEnding: policy ? policy.slice(-4) : null,
         brokerName: record.brokerName,
+        attemptsRemaining: Math.max(0, 3 - (record.verificationAttempts || 0)),
         identityType: record.identityType,
         expiresAt: expiresAt.toISOString()
       }
@@ -1205,7 +1005,6 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
  * Body:
  * - identityNumber: NIN/BVN (11 digits) for individuals, or CAC/RC number for corporates
  * - companyName: Required for corporate identity type
- * - demoMode: Optional - if true, uses mock verification (for testing)
  * 
  * Requirements: 4.3, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 7.3
  */
@@ -1213,7 +1012,6 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
   try {
     const { token } = req.params;
     const { identityNumber, companyName } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
     console.log(`🔐 Verification submission received`);
     
@@ -1323,22 +1121,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
       
       if (record.identityType === 'individual') {
         // BVN/NIN verification
-        if (demoMode) {
-          // Demo mode - simulate successful verification
-          console.log('🎭 DEMO MODE: Simulating BVN verification');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          verificationResult = {
-            status: true,
-            data: {
-              first_name: 'JOHN',
-              last_name: 'DOE',
-              middle_name: 'DEMO',
-              dob: '1990-01-15'
-            }
-          };
-          verificationSuccess = true;
-          verifiedName = `${verificationResult.data.first_name} ${verificationResult.data.middle_name || ''} ${verificationResult.data.last_name}`.trim();
-        } else {
+        {
           // Real Paystack verification
           const response = await fetch(`https://api.paystack.co/bank/resolve_bvn/${identityNumber}`, {
             method: 'GET',
@@ -1358,21 +1141,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
         }
       } else {
         // CAC verification
-        if (demoMode) {
-          // Demo mode - simulate successful verification
-          console.log('🎭 DEMO MODE: Simulating CAC verification');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          verificationResult = {
-            status: true,
-            data: {
-              company_name: companyName.toUpperCase(),
-              rc_number: identityNumber,
-              status: 'ACTIVE'
-            }
-          };
-          verificationSuccess = true;
-          verifiedName = verificationResult.data.company_name;
-        } else {
+        {
           // Real Paystack CAC verification
           const response = await fetch('https://api.paystack.co/identity/cac', {
             method: 'POST',
@@ -1441,13 +1210,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
           lastAttemptError: verificationResult?.message || 'Verification failed',
           updatedAt: admin.firestore.FieldValue.serverTimestamp()
         });
-        
-        // Update batch statistics
-        const batchRef = db.collection('remediation-batches').doc(record.batchId);
-        await batchRef.update({
-          failedCount: admin.firestore.FieldValue.increment(1),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
+        await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
       } else {
         await recordDoc.ref.update({
           lastAttemptError: verificationResult?.message || 'Verification failed',
@@ -1520,26 +1283,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
     
     await recordDoc.ref.update(updateData);
     
-    // Update batch statistics
-    const batchRef = db.collection('remediation-batches').doc(record.batchId);
-    const batchUpdates = {
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    };
-    
-    if (finalStatus === 'verified') {
-      batchUpdates.verifiedCount = admin.firestore.FieldValue.increment(1);
-    } else if (finalStatus === 'review_required') {
-      batchUpdates.reviewRequiredCount = admin.firestore.FieldValue.increment(1);
-    }
-    
-    // Decrement the previous status count
-    const previousStatus = record.status;
-    const prevCountField = getStatusCountField(previousStatus);
-    if (prevCountField) {
-      batchUpdates[prevCountField] = admin.firestore.FieldValue.increment(-1);
-    }
-    
-    await batchRef.update(batchUpdates);
+    await refreshBatchCountsQuietly(db, record.batchId, () => admin.firestore.FieldValue.serverTimestamp());
     
     // Create audit log for successful verification
     await createRemediationAuditLog({
@@ -1794,7 +1538,6 @@ app.get('/api/remediation/audit-logs', requireAuth, requireAdmin, async (req, re
     console.error('❌ Error fetching remediation audit logs:', error);
     res.status(500).json({
       error: 'Failed to fetch audit logs',
-      message: error.message
     });
   }
 });
@@ -1954,7 +1697,6 @@ app.get('/api/remediation/batches/:batchId/export', requireAuth, requireAdmin, a
     console.error('❌ Error exporting remediation batch:', error);
     res.status(500).json({ 
       error: 'Failed to export batch',
-      message: error.message
     });
   }
 });

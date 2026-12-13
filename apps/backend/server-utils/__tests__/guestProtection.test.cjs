@@ -9,7 +9,7 @@ const { matchNINData, matchCACData } = require('../../src/lib/identityMatch.cjs'
 const mockProviders = require('../../src/lib/mockIdentityProviders.cjs');
 const { createGuestProtection, GUEST_SESSION_HEADER } = require('../../src/middleware/guestProtection.cjs');
 
-const REGISTRY_NIN = { firstName: 'Adaeze', middleName: 'Ngozi', lastName: 'Okafor', birthdate: '21-05-1990', gender: 'F' };
+const REGISTRY_NIN = { firstName: 'Adaeze', middleName: 'Ngozi', lastName: 'Okafor', birthdate: '21-05-1990', gender: 'F', phoneNumber: '08030000000', birthstate: 'Anambra', birthlga: 'Onitsha' };
 
 /** Starts an app on an ephemeral port; `build(app)` registers routes. Returns { url, close }. */
 async function serve(build, { user } = {}) {
@@ -109,14 +109,55 @@ test('guests must send what they typed before any (paid) lookup runs', async () 
   }
 });
 
-test('signed-in users keep the record for auto-fill', async () => {
+test('an ordinary signed-in account is treated like a guest: verdict only (audit S-02)', async () => {
+  for (const role of ['default', 'user', 'claims', undefined]) {
+    const protection = createGuestProtection({ rateLimit, secret: 's' });
+    const srv = await serve(lookupApp(protection, 'NIN'), { user: { uid: 'u1', email: 'a@b.c', role } });
+    try {
+      const refused = await post(`${srv.url}/lookup`, { nin: '12345678901' });
+      assert.equal(refused.status, 400, `role ${role} must send match details`);
+      assert.equal(refused.body.code, 'MATCH_DETAILS_REQUIRED');
+      const ok = await post(`${srv.url}/lookup`, { nin: '12345678901', match: { firstName: 'Adaeze', lastName: 'Okafor', dateOfBirth: '1990-05-21' } });
+      assert.equal(ok.body.match.matches, true);
+      // Audit S-08: a name alone is not a match; the date of birth must be compared too.
+      const noDob = await post(`${srv.url}/lookup`, { nin: '12345678901', match: { firstName: 'Adaeze', lastName: 'Okafor' } });
+      assert.equal(noDob.body.match.matches, false);
+      assert.equal(ok.body.data, undefined);
+      assert.ok(!JSON.stringify(ok.body).includes('0803'), 'no phone number');
+    } finally {
+      await srv.close();
+    }
+  }
+});
+
+test('staff and approved brokers get the record for auto-fill, but never phone or birthplace', async () => {
+  for (const role of ['broker', 'compliance', 'admin', 'super admin', 'superAdmin']) {
+    const protection = createGuestProtection({ rateLimit, secret: 's' });
+    const srv = await serve(lookupApp(protection, 'NIN'), { user: { uid: 'u1', email: 'a@b.c', role } });
+    try {
+      const res = await post(`${srv.url}/lookup`, { nin: '12345678901' });
+      assert.equal(res.body.data.firstName, 'Adaeze', role);
+      assert.equal(res.body.data.phoneNumber, undefined);
+      assert.equal(res.body.data.birthstate, undefined);
+      assert.equal(res.body.data.birthlga, undefined);
+    } finally {
+      await srv.close();
+    }
+  }
+});
+
+test('ordinary accounts share the per-number limit; brokers do not', async () => {
   const protection = createGuestProtection({ rateLimit, secret: 's' });
-  const srv = await serve(lookupApp(protection, 'NIN'), { user: { uid: 'u1', email: 'a@b.c' } });
+  const asUser = await serve((app) => app.post('/lookup', protection.perIdentityLimiter('nin'), (_req, res) => res.json({ ok: true })), { user: { uid: 'u1', role: 'default' } });
+  const asBroker = await serve((app) => app.post('/lookup', protection.perIdentityLimiter('nin'), (_req, res) => res.json({ ok: true })), { user: { uid: 'b1', role: 'broker' } });
   try {
-    const res = await post(`${srv.url}/lookup`, { nin: '12345678901' });
-    assert.equal(res.body.data.firstName, 'Adaeze');
+    const statuses = [];
+    for (let i = 0; i < 8; i++) statuses.push((await post(`${asUser.url}/lookup`, { nin: '33333333333' })).status);
+    assert.deepEqual(statuses.slice(-2), [429, 429]);
+    assert.equal((await post(`${asBroker.url}/lookup`, { nin: '33333333333' })).status, 200);
   } finally {
-    await srv.close();
+    await asUser.close();
+    await asBroker.close();
   }
 });
 
@@ -209,4 +250,31 @@ test('a date picked in Lagos matches every registry date format (no day-early UT
   }
   assert.equal(matchNINData({ firstName: 'Ada', lastName: 'Obi', dateOfBirth: picked }, { firstName: 'Ada', lastName: 'Obi', birthdate: '23-05-1990' }).matches, false);
   assert.equal(matchNINData({ firstName: 'Ada', lastName: 'Obi', dateOfBirth: '1990-05-22' }, { firstName: 'Ada', lastName: 'Obi', birthdate: '21-05-1990' }).matches, false);
+});
+
+// Audit S-23: one shared daily count for paid document reads by guests and ordinary accounts.
+test('S-23 document reading stops for the day after the shared cap, staff are not counted', async () => {
+  const previous = process.env.GUEST_DAILY_DOCUMENT_CAP;
+  process.env.GUEST_DAILY_DOCUMENT_CAP = '2';
+  try {
+    const protection = createGuestProtection({ rateLimit, secret: 's' });
+    const build = (app) => app.post('/read', protection.documentDailyCap, (_req, res) => res.json({ ok: true }));
+    const guest = await serve(build);
+    const staff = await serve(build, { user: { uid: 'c1', role: 'compliance' } });
+    try {
+      assert.equal((await post(`${guest.url}/read`, {})).status, 200);
+      assert.equal((await post(`${guest.url}/read`, {})).status, 200);
+      const refused = await post(`${guest.url}/read`, {});
+      assert.equal(refused.status, 429);
+      assert.equal(refused.body.code, 'DAILY_CAP_REACHED');
+      // The browser shows this and lets the customer continue; it must not read as a rejection of the file.
+      assert.ok(!/invalid|unsupported|format|too large|corrupt|could not read|unreadable/i.test(refused.body.message));
+      assert.equal((await post(`${staff.url}/read`, {})).status, 200);
+    } finally {
+      await guest.close();
+      await staff.close();
+    }
+  } finally {
+    if (previous === undefined) delete process.env.GUEST_DAILY_DOCUMENT_CAP; else process.env.GUEST_DAILY_DOCUMENT_CAP = previous;
+  }
 });

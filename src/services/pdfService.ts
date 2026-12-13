@@ -2,6 +2,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatDate } from '../utils/dateFormatter';
+import { isSerialNumberField } from '../utils/serialNumberField';
 
 export interface PDFOptions {
   title: string;
@@ -100,10 +101,7 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
         if (EXCLUDED_FIELDS.includes(field.key) || 
             FILE_FIELDS.includes(field.key) || 
             field.type === 'file' ||
-            field.key.toLowerCase().includes('sn') ||
-            field.key.toLowerCase().includes('serial') ||
-            field.label?.toLowerCase().includes('s/n') ||
-            field.label?.toLowerCase().includes('serial')) {
+            isSerialNumberField(field)) {
           return;
         }
         
@@ -223,13 +221,13 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
       if (Array.isArray(value)) {
         // Handle arrays (like witnesses, items, etc.)
         const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-        pdf.setFont(undefined, 'bold');
+        pdf.setFont(pdf.getFont().fontName, 'bold');
         pdf.text(`${label}:`, 15, yPosition);
         yPosition += 8;
         
         value.forEach((item, index) => {
           if (typeof item === 'object' && item !== null) {
-            pdf.setFont(undefined, 'normal');
+            pdf.setFont(pdf.getFont().fontName, 'normal');
             pdf.text(`${index + 1}.`, 20, yPosition);
             yPosition += 6;
             
@@ -260,14 +258,14 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
       } else if (typeof value === 'object' && value !== null) {
         // Handle objects
         const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-        pdf.setFont(undefined, 'bold');
+        pdf.setFont(pdf.getFont().fontName, 'bold');
         pdf.text(`${label}:`, 15, yPosition);
         yPosition += 8;
         
         Object.entries(value).forEach(([objKey, objValue]) => {
           if (objValue !== undefined && objValue !== null && objValue !== '') {
             const objLabel = objKey.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-            pdf.setFont(undefined, 'normal');
+            pdf.setFont(pdf.getFont().fontName, 'normal');
             pdf.text(`   ${objLabel}: ${String(objValue)}`, 20, yPosition);
             yPosition += 6;
           }

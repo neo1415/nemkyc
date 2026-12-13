@@ -2,19 +2,38 @@
 
 // Node's crypto module: the `crypto` global is WebCrypto and has no randomBytes/createHash.
 const crypto = require('crypto');
-const { escapeHtml } = require('../../server-utils/emailTemplates.cjs');
+const { sharedCounters } = require('../../server-utils/sharedRateLimit.cjs');
+const {
+  generateAccountLinkEmail,
+  submissionConfirmationEmail,
+  staffSubmissionEmail,
+  formStatusEmail,
+} = require('../../server-utils/emailTemplates.cjs');
+const { recipientOf, formLabel } = require('../../server-utils/decisionEmail.cjs');
+const { verifiedFileType } = require('../../server-utils/fileSignature.cjs');
+const { createIdentityCache } = require('../lib/identityCache.cjs');
+const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
+const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
+const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
+const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
+const { checkDecisionReason } = require('../lib/decisionReason.cjs');
+const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
+const claimEvidence = require('../../server-utils/claimEvidence.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
  *
  * Two registration points, because Express registration order is behaviour (checked against
  * scripts/route-table.baseline.jsonl) and the auth + verification routes sit between them:
- *   register(app, ctx)   retired /submit-* routes, register-user, download, sample events,
- *                        public upload and /api/submit-form with guest provisioning
+ *   register(app, ctx)   retired /submit-* routes,
+ *                        public upload, /api/submit-form (guests included) and the optional
+ *                        "create an account" link for guests
  *   dataRoutes(app, ctx) form listing/detail/document download, status update (with the claim
  *                        lifecycle and events modules registered in their original positions),
  *                        multi-collection listing, deletion and PDF download logging
  */
+
+const { isCmsSubmissionCollection } = require('../../server-utils/cmsSubmissions.cjs');
 
 /** Storage folders customers upload into (and the only ones a customer may download from). */
 function customerUploadRoots(getAllClaimCollections) {
@@ -28,6 +47,8 @@ function customerUploadRoots(getAllClaimCollections) {
     'money-insurance-claims', 'employers-liability-claims', 'public-liability-claims',
     'professional-indemnity-claims', 'fidelity-guarantee-claims', 'contractors-claims',
     'group-personal-accident-claims', 'rent-assurance-claims',
+    // Stand-alone Form CMS forms (for example ones imported from a document).
+    'cms-forms',
     // Keep uploads aligned with the canonical claims registry so new and existing
     // Smart, Home, and agricultural claim forms cannot fail at the upload boundary.
     ...getAllClaimCollections()
@@ -42,7 +63,6 @@ module.exports = function register(app, ctx) {
     buildCustomerDashboardLink,
     claimLifecycle,
     db,
-    generateSetPasswordEmail,
     generateResetPasswordLinkEmail,
     generateTicketId,
     getAllAdminEmails,
@@ -53,7 +73,10 @@ module.exports = function register(app, ctx) {
     normalizeNotificationEmails,
     getLocationFromIP,
     getUserDetailsForLogging,
+    guestAccountLimiter,
     guestProvisionLimiter,
+    forgotPasswordLimiter,
+    guestSubmissions,
     isClaimFormType,
     logAction,
     logAuditSecurityEvent,
@@ -69,12 +92,12 @@ module.exports = function register(app, ctx) {
     resolveClaimNotificationEmails,
     sanitizeHtmlFields,
     sendEmail,
-    sendEmailToAdmins,
     upload,
     uuidv4,
     validateCollectionName,
     validateFormSubmission,
   } = ctx;
+  const identityCache = createIdentityCache(ctx);
 
 // Legacy getFormData function - kept for backward compatibility
 async function getFormData(req, res, collectionName){
@@ -96,469 +119,90 @@ async function getFormData(req, res, collectionName){
 // ✅ PROTECTED: Requires authentication, users can view their own or admins can view all
 // NOTE: GET /api/forms/:collection/:id is defined once, further below, with an ownership check.
 
-// ✅ KYC Form Submissions with EVENT LOGGING
+// Retired submission routes. Old browser tabs may still post here, so they get a
+// 410 that tells the person to refresh, not a bare 404.
 const rejectDeprecatedSubmissionRoute = (_req, res) => res.status(410).json({
   error: 'This submission endpoint has been retired',
   message: 'Please refresh the application and submit the form again.'
 });
 
-app.post('/submit-kyc-individual', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Individual KYC form submission received');
-  await handleFormSubmission(req, res, 'Individual KYC', 'kyc-individual', req.body.submittedByUid);
-});
-
-app.post('/submit-kyc-corporate', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Corporate KYC form submission received');
-  await handleFormSubmission(req, res, 'Corporate KYC', 'kyc-corporate', req.body.submittedByUid);
-});
-
-// ✅ CDD Form Submissions with EVENT LOGGING
-app.post('/submit-cdd-individual', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Individual CDD form submission received');
-  await handleFormSubmission(req, res, 'Individual CDD', 'cdd-individual', req.body.submittedByUid);
-});
-
-app.post('/submit-cdd-corporate', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Corporate CDD form submission received');
-  await handleFormSubmission(req, res, 'Corporate CDD', 'cdd-corporate', req.body.submittedByUid);
-});
-
-app.post('/submit-cdd-agents', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Agents CDD form submission received');
-  await handleFormSubmission(req, res, 'Agents CDD', 'cdd-agents', req.body.submittedByUid);
-});
-
-app.post('/submit-cdd-brokers', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Brokers CDD form submission received');
-  await handleFormSubmission(req, res, 'Brokers CDD', 'cdd-brokers', req.body.submittedByUid);
-});
-
-app.post('/submit-cdd-partners', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Partners CDD form submission received');
-  await handleFormSubmission(req, res, 'Partners CDD', 'cdd-partners', req.body.submittedByUid);
-});
-
-// ✅ Claims Submissions with EVENT LOGGING
-app.post('/submit-claim-motor', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Motor claim form submission received');
-  await handleFormSubmission(req, res, 'Motor Claim', 'claims-motor', req.body.submittedByUid);
-});
-
-app.post('/submit-claim-fire', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Fire & Special Perils claim submission received');
-  await handleFormSubmission(req, res, 'Fire & Special Perils Claim', 'claims-fire-special-perils', req.body.submittedByUid);
-});
-
-app.post('/submit-claim-burglary', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 Burglary claim form submission received');
-  await handleFormSubmission(req, res, 'Burglary Claim', 'claims-burglary', req.body.submittedByUid);
-});
-
-app.post('/submit-claim-all-risk', rejectDeprecatedSubmissionRoute, async (req, res) => {
-  console.log('📝 All Risk claim form submission received');
-  await handleFormSubmission(req, res, 'All Risk Claim', 'claims-all-risk', req.body.submittedByUid);
-});
-
-// ✅ User Registration with EVENT LOGGING
-app.post('/api/register-user', requireAuth, requireSuperAdmin, async (req, res) => {
-  try {
-    const { email, displayName, role = 'user' } = req.body;
-    
-    if (!email || !displayName) {
-      return res.status(400).json({ error: 'Email and displayName are required' });
-    }
-    
-    // Create user in Firebase Auth (this is a simplified version)
-    // In practice, you'd use proper user creation methods
-    
-    // 📝 LOG THE REGISTRATION EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'register',
-      actorUid: null, // New user, no UID yet
-      actorDisplayName: displayName,
-      actorEmail: email,
-      actorRole: role,
-      targetType: 'user',
-      targetId: email, // Use email as temporary ID
-      details: {
-        registrationMethod: 'admin-created',
-        assignedRole: role
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        registrationTimestamp: new Date().toISOString()
-      }
-    });
-    
-    res.status(201).json({ 
-      message: 'User registration logged successfully',
-      email,
-      displayName,
-      role 
-    });
-    
-  } catch (error) {
-    console.error('Error in user registration:', error);
-    res.status(500).json({ error: 'Registration failed' });
-  }
-});
-
-// ✅ File Download Tracking with EVENT LOGGING
-app.get('/api/download/:fileType/:documentId', requireAuth, requireCompliance, async (req, res) => {
-  try {
-    const { fileType, documentId } = req.params;
-    const { downloaderUid, fileName } = req.query;
-    
-    // Get downloader details if UID provided
-    let downloaderDetails = { displayName: null, email: null, role: null };
-    if (downloaderUid) {
-      downloaderDetails = await getUserDetailsForLogging(downloaderUid);
-    }
-    
-    // 📝 LOG THE FILE DOWNLOAD EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'file-download',
-      actorUid: downloaderUid || null,
-      actorDisplayName: downloaderDetails.displayName,
-      actorEmail: downloaderDetails.email,
-      actorRole: downloaderDetails.role,
-      targetType: 'file',
-      targetId: documentId,
-      details: {
-        fileType: fileType,
-        fileName: fileName || `${fileType}-${documentId}`,
-        downloadMethod: 'direct-link'
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        downloadTimestamp: new Date().toISOString(),
-        fileSize: 'unknown' // Could be calculated if needed
-      }
-    });
-    
-    // In a real implementation, you'd serve the actual file here
-    res.json({ 
-      message: `File download logged: ${fileName || fileType}`,
-      documentId,
-      fileType
-    });
-    
-  } catch (error) {
-    console.error('Error logging file download:', error);
-    res.status(500).json({ error: 'File download logging failed' });
-  }
-});
-
-// ✅ Generate Sample Events for Testing (DEVELOPMENT ONLY)
-app.post('/api/generate-sample-events', requireAuth, requireSuperAdmin, async (req, res) => {
-  try {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(403).json({ error: 'Sample events can only be generated in development' });
-    }
-    
-    const sampleEvents = [
-      {
-        action: 'submit',
-        actorDisplayName: 'John Doe',
-        actorEmail: 'john.doe@example.com',
-        actorRole: 'user',
-        targetType: 'kyc-form',
-        targetId: 'sample-kyc-123',
-        details: { formType: 'Individual KYC', status: 'processing' }
-      },
-      {
-        action: 'approve',
-        actorDisplayName: 'Admin User',
-        actorEmail: 'admin@nem-insurance.com',
-        actorRole: 'admin',
-        targetType: 'claim',
-        targetId: 'sample-claim-456',
-        details: { from: { status: 'pending' }, to: { status: 'approved' } }
-      },
-      {
-        action: 'view',
-        actorDisplayName: 'Jane Smith',
-        actorEmail: 'jane.smith@nem-insurance.com',
-        actorRole: 'compliance',
-        targetType: 'cdd-form',
-        targetId: 'sample-cdd-789',
-        details: { viewType: 'form-detail' }
-      },
-      {
-        action: 'login',
-        actorDisplayName: 'Bob Wilson',
-        actorEmail: 'bob.wilson@example.com',
-        actorRole: 'user',
-        targetType: 'user',
-        targetId: 'user-123',
-        details: { loginMethod: 'email-password', success: true }
-      }
-    ];
-    
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    
-    for (const event of sampleEvents) {
-      await logAction({
-        ...event,
-        actorUid: `sample-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        ipMasked: req.ipData?.masked || '192.168.1.***',
-        ipHash: req.ipData?.hash || 'sample-hash',
-        rawIP: req.ipData?.raw || '192.168.1.100',
-        location: location,
-        userAgent: req.headers['user-agent'] || 'Sample Browser',
-        meta: { 
-          sampleEvent: true,
-          generatedAt: new Date().toISOString()
-        }
-      });
-    }
-    
-    console.log('✅ Generated sample events for testing');
-    res.json({ 
-      message: 'Sample events generated successfully',
-      eventsGenerated: sampleEvents.length
-    });
-    
-  } catch (error) {
-    console.error('Error generating sample events:', error);
-    res.status(500).json({ error: 'Failed to generate sample events' });
-  }
-});
-
-// Enhanced form submission function with EVENT LOGGING and TICKET ID
-async function handleFormSubmission(req, res, formType, collectionName, userUid = null) {
-  const formData = req.body;
-
-  // Perform validation as needed here...
-
-  try {
-    const docId = uuidv4();
-    
-    // Generate unique ticket ID for this submission
-    // Requirements: 3.1, 3.2, 3.3, 3.4
-    let ticketIdResult;
-    try {
-      ticketIdResult = await generateTicketId(formType);
-      logger.info(`Generated ticket ID ${ticketIdResult.ticketId} for ${formType} submission`);
-    } catch (ticketError) {
-      // Fallback: use UUID-based ID if ticket generation fails
-      logger.error('Failed to generate ticket ID, using fallback:', ticketError.message);
-      ticketIdResult = {
-        ticketId: `GEN-${Date.now().toString().slice(-8)}`,
-        prefix: 'GEN',
-        number: Date.now().toString().slice(-8)
-      };
-    }
-
-    // Add form to the Firestore collection with ticket ID
-    await admin.firestore().collection(collectionName).doc(docId).set({
-      ...formData,
-      ticketId: ticketIdResult.ticketId, // Store the ticket ID
-      status: 'processing',   
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      submittedBy: userUid, // Track who submitted it
-    });
-
-    // 📝 LOG THE FORM SUBMISSION EVENT
-    let userDetails = { displayName: null, email: null, role: null };
-    if (userUid) {
-      userDetails = await getUserDetailsForLogging(userUid);
-    }
-    
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'submit',
-      actorUid: userUid,
-      actorDisplayName: userDetails.displayName || formData?.name || formData?.companyName,
-      actorEmail: userDetails.email || formData?.email,
-      actorRole: userDetails.role,
-      targetType: collectionName.replace(/s$/, ''), // Remove 's' from collection name (e.g., 'claims' -> 'claim')
-      targetId: docId,
-      details: {
-        formType: formType,
-        ticketId: ticketIdResult.ticketId, // Include ticket ID in log
-        status: 'processing',
-        submitterName: formData?.name || formData?.companyName || 'Unknown',
-        submitterEmail: formData?.email || 'Unknown'
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        formType: formType,
-        ticketId: ticketIdResult.ticketId, // Include ticket ID in meta
-        collectionName: collectionName,
-        submissionId: docId
-      }
-    });
-
-    // Fetch admin emails
-    const adminEmails = await getAllAdminEmails();
-
-    // Send email to admins if found
-    if (adminEmails.length > 0) {
-      await sendEmailToAdmins(adminEmails, formType, formData);
-      
-      // 📝 LOG THE EMAIL NOTIFICATION EVENT
-      await logAction({
-        action: 'email-sent',
-        actorUid: 'system',
-        actorDisplayName: 'System',
-        actorEmail: 'system@nem-insurance.com',
-        actorRole: 'system',
-        targetType: 'email',
-        targetId: adminEmails.join(','),
-        details: {
-          emailType: 'admin-notification',
-          formType: formType,
-          recipients: adminEmails
-        },
-        ipMasked: req.ipData?.masked,
-        ipHash: req.ipData?.hash,
-        rawIP: req.ipData?.raw,
-        location: location,
-        userAgent: req.headers['user-agent'] || 'Unknown',
-        meta: {
-          relatedSubmission: docId,
-          adminCount: adminEmails.length
-        }
-      });
-    }
-
-    // Fetch document and format created date
-    const doc = await admin.firestore().collection(collectionName).doc(docId).get();
-    const createdAtTimestamp = doc.data().timestamp;
-    const createdAtDate = createdAtTimestamp.toDate();
-    const formattedDate = `${String(createdAtDate.getDate()).padStart(2, '0')}/${String(createdAtDate.getMonth() + 1).padStart(2, '0')}/${String(createdAtDate.getFullYear())}`;
-
-    // Update the document with formatted date
-    await admin.firestore().collection(collectionName).doc(docId).update({
-      createdAt: formattedDate,
-    });
-
-    res.status(201).json({ 
-      message: 'Form submitted successfully',
-      documentId: docId,
-      ticketId: ticketIdResult.ticketId // Return ticket ID in response (Requirements: 3.4)
-    });
-  } catch (err) {
-    console.error('Error during form submission:', err);
-    res.status(500).json({ error: 'Form submission failed' });
-  }
+for (const retiredPath of [
+  '/submit-kyc-individual', '/submit-kyc-corporate',
+  '/submit-cdd-individual', '/submit-cdd-corporate', '/submit-cdd-agents', '/submit-cdd-brokers', '/submit-cdd-partners',
+  '/submit-claim-motor', '/submit-claim-fire', '/submit-claim-burglary', '/submit-claim-all-risk',
+]) {
+  app.post(retiredPath, rejectDeprecatedSubmissionRoute);
 }
 
 // ============= FORM SUBMISSION BACKEND ENDPOINTS =============
 
 /**
- * Creates the account behind a guest submission: a Firebase user with an unguessable password
- * that is never disclosed, plus the `users` and `userroles` profiles. The person receives a
- * set-your-password link by email, so no credential ever travels in mail.
- * Throws { code: 'ACCOUNT_EXISTS' } when the email already belongs to a user.
+ * Firebase "set your password" link. `newAccount` makes the page also ask for the date of birth
+ * (accountSetup=1) and continue to the dashboard; otherwise it continues to the sign-in page.
  */
-async function provisionGuestAccount(guest, req) {
-  const email = String(guest.email).trim().toLowerCase();
-  const name = String(guest.name).trim();
-
-  try {
-    await admin.auth().getUserByEmail(email);
-    const exists = new Error('An account already exists for this email');
-    exists.code = 'ACCOUNT_EXISTS';
-    throw exists;
-  } catch (error) {
-    if (error.code !== 'auth/user-not-found') throw error;
-  }
-
-  const userRecord = await admin.auth().createUser({
-    email,
-    displayName: name,
-    password: crypto.randomBytes(32).toString('base64url'),
-    emailVerified: false
-  });
-  const uid = userRecord.uid;
-  const now = admin.firestore.FieldValue.serverTimestamp();
-
-  const batch = db.batch();
-  batch.set(db.collection('users').doc(uid), {
-    uid,
-    email,
-    name,
-    displayName: name,
-    role: 'default',
-    provisionedBy: 'guest-submission',
-    mustChangePassword: false,
-    createdAt: now,
-    updatedAt: now
-  });
-  batch.set(db.collection('userroles').doc(uid), {
-    uid,
-    email,
-    name,
-    role: 'default',
-    provisionedBy: 'guest-submission',
-    dateCreated: now,
-    dateModified: now
-  });
-  batch.set(db.collection('loginMetadata').doc(uid), {
-    loginCount: 0,
-    createdAt: now
-  });
-  await batch.commit();
-
-  await logAuditSecurityEvent({
-    eventType: 'guest_account_provisioned',
-    severity: 'low',
-    description: 'Account created automatically from a customer form submission',
-    userId: uid,
-    ipAddress: req.ip || 'unknown',
-    metadata: { email }
-  }).catch(() => {});
-
-  return { uid, email, name, role: 'default' };
-}
-
-/**
- * Builds the single-use, one-hour Firebase "set your password" link that lands on the
- * frontend's /resetpassword page and then continues to the dashboard.
- */
-async function buildSetPasswordLink(email) {
+async function buildSetPasswordLink(email, { newAccount }) {
   const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  // accountSetup=1 tells the set-password page this is a new account, so it also asks for the
-  // date of birth (an ordinary forgot-password reset does not).
   return admin.auth().generatePasswordResetLink(email, {
-    url: `${frontendUrl}/dashboard?accountSetup=1`,
+    url: newAccount ? `${frontendUrl}/dashboard?accountSetup=1` : `${frontendUrl}/auth/signin`,
     handleCodeInApp: false
   });
 }
 
 const ALLOWED_PUBLIC_UPLOAD_ROOTS = customerUploadRoots(getAllClaimCollections);
 
-// Lets the submit dialog ask for the email first and then either the password (existing account)
-// or the name (new account). /api/submit-form already answers 409 ACCOUNT_EXISTS for the same
-// question, so this discloses nothing new; it carries the same per-IP limit and human check.
-app.post('/api/public/account-status', guestProvisionLimiter, guestProtection.requireHumanCheck, async (req, res) => {
+// Optional account for a guest, asked for on the "form sent" screen. We email a one-time link to the
+// address on their form; the account is made only when that link is opened, so nobody gets an
+// account they did not ask for. The reply is the same whether or not anything was sent.
+app.post('/api/public/guest-account', guestAccountLimiter, guestProtection.requireHumanCheck, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
+  const name = String(req.body?.name || '').trim().slice(0, 100);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   try {
-    await admin.auth().getUserByEmail(email);
-    return res.json({ exists: true });
+    const token = await guestSubmissions.requestAccountLink({ email, name });
+    if (token) {
+      const frontendUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
+      const linkUrl = `${frontendUrl}/account/confirm?token=${encodeURIComponent(token)}`;
+      await sendEmail(email, 'Create your NEM Forms account', generateAccountLinkEmail({ fullName: name, linkUrl }));
+    }
+    return res.json({ success: true, message: 'Check your email for a link to create your account.' });
   } catch (error) {
-    if (error.code === 'auth/user-not-found') return res.json({ exists: false });
-    console.error('Account status lookup failed:', error.message);
-    return res.status(503).json({ error: 'We could not check this email right now.' });
+    console.error('Guest account link failed:', error.message);
+    return res.status(503).json({ error: 'We could not send the link right now. Please try again later.' });
+  }
+});
+
+// The person opened the emailed link. This is the only place a customer account is created for a
+// guest, and the only place (besides a verified sign-in) their guest forms get an owner.
+app.post('/api/public/guest-account/confirm', guestAccountLimiter, async (req, res) => {
+  try {
+    const result = await guestSubmissions.confirmAccountLink(req.body?.token);
+    if (result.status === 'invalid') {
+      return res.status(400).json({
+        error: 'Link not valid',
+        code: 'LINK_INVALID',
+        message: 'This link has expired or was already used.'
+      });
+    }
+    if (result.status === 'linked') return res.json({ next: 'sign-in' });
+
+    const newAccount = result.status === 'created';
+    if (newAccount) {
+      await logAuditSecurityEvent({
+        eventType: 'guest_account_created',
+        severity: 'low',
+        description: 'Customer account created from an emailed link the guest asked for',
+        userId: result.uid,
+        ipAddress: req.ip || 'unknown',
+        metadata: { email: result.email }
+      }).catch(() => {});
+    }
+    const setPasswordUrl = await buildSetPasswordLink(result.email, { newAccount });
+    return res.json({ next: 'set-password', setPasswordUrl });
+  } catch (error) {
+    console.error('Guest account confirmation failed:', error.message);
+    return res.status(503).json({ error: 'We could not set up your account right now. Please try again later.' });
   }
 });
 
@@ -566,12 +210,21 @@ app.post('/api/public/account-status', guestProvisionLimiter, guestProtection.re
 // noreply@<project>.firebaseapp.com, which the nem-insurance.com mail filter can quarantine, and it
 // leaves no trace here. Every request is logged; the reply is identical whether or not the account
 // exists. A 503 tells the page to fall back to Firebase's own email.
-app.post('/api/public/forgot-password', guestProvisionLimiter, guestProtection.requireHumanCheck, async (req, res) => {
+app.post('/api/public/forgot-password', forgotPasswordLimiter, guestProtection.requireHumanCheck, async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   const sent = { success: true, message: 'If an account exists for this email, a reset link is on its way.' };
+
+  // At most a few reset emails an hour to one address, however many networks ask. Over it the
+  // answer is the same as always and nothing is sent, so it reveals nothing about the account.
+  const perAddressKey = `forgot-password:${crypto.createHash('sha256').update(email).digest('hex')}`;
+  const { count: perAddress } = await sharedCounters.hit(perAddressKey, { windowMs: 60 * 60 * 1000 });
+  if (perAddress > Number(process.env.FORGOT_PASSWORD_PER_EMAIL_HOURLY || 3)) {
+    console.warn('Forgot password: hourly limit for one address reached; nothing sent');
+    return res.json(sent);
+  }
 
   let user;
   try {
@@ -640,6 +293,12 @@ app.post('/api/public/upload', publicUploadLimiter, guestProtection.requireHuman
       return res.status(400).json({ error: 'Unsupported document category' });
     }
 
+    // Trust the file's first bytes, not the type the browser declared (audit S-22).
+    const contentType = verifiedFileType(req.file.buffer, req.file.mimetype);
+    if (!contentType) {
+      return res.status(400).json({ error: 'This file does not look like a PDF, Word document or image. Please choose another file.' });
+    }
+
     const safeName = String(req.file.originalname || 'document')
       .normalize('NFKC')
       .replace(/[^a-zA-Z0-9._-]/g, '_')
@@ -651,7 +310,7 @@ app.post('/api/public/upload', publicUploadLimiter, guestProtection.requireHuman
       resumable: false,
       validation: 'crc32c',
       metadata: {
-        contentType: req.file.mimetype,
+        contentType,
         cacheControl: 'private, max-age=0, no-store'
       }
     });
@@ -680,27 +339,10 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
   try {
     const { formData, formType, userEmail } = req.body;
 
-    // Guest submission: create the account first so the submission is bound to a real uid.
-    let provisionedGuest = null;
-    if (!req.user && req.body.guest) {
-      try {
-        provisionedGuest = await provisionGuestAccount(req.body.guest, req);
-        req.user = { ...provisionedGuest, displayName: provisionedGuest.name };
-      } catch (provisionError) {
-        if (provisionError.code === 'ACCOUNT_EXISTS') {
-          return res.status(409).json({
-            error: 'Account exists',
-            code: 'ACCOUNT_EXISTS',
-            message: 'This email already has an account. Please sign in to submit.'
-          });
-        }
-        console.error('❌ Guest account provisioning failed:', provisionError.message);
-        return res.status(500).json({
-          error: 'Account creation failed',
-          message: 'We could not create your account. Please try again or sign in.'
-        });
-      }
-    }
+    // A guest never gets an account here and is never refused because one exists (audit L-01).
+    // Their record is stored without an owner until the email is proven (src/lib/guestSubmissions.cjs).
+    const guest = !req.user && req.body.guest ? req.body.guest : null;
+    const guestOwner = guest ? guestOwnerFields(guest) : null;
 
     const userUid = req.user?.uid || null;
     
@@ -708,6 +350,25 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
     
     if (!formData || !formType) {
       return res.status(400).json({ error: 'Missing formData or formType' });
+    }
+
+    // Forms drawn from the Form CMS (the Smart claims): every question the customer page marks
+    // required must be answered, judged by the schema that page shows (formCms.cjs). Presence
+    // only; if the check itself can't run, the submission goes through as before.
+    if (ctx.formCms && typeof ctx.formCms.missingRequired === 'function') {
+      let check = null;
+      try {
+        check = await ctx.formCms.missingRequired(formType, formData);
+      } catch (e) {
+        console.warn('Form CMS required-answer check skipped:', e && e.message);
+      }
+      if (check && check.missing.length) {
+        return res.status(422).json({
+          error: 'Some required answers are missing',
+          message: `Please answer: ${check.missing.map(m => m.label).join(', ')}. If you can't see these questions, the form was updated while you were filling it in: reload the page and your answers will still be there.`,
+          missing: check.missing.map(m => m.path),
+        });
+      }
     }
 
     // Get user details for logging if UID provided
@@ -728,24 +389,58 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
 
     // Get the submitter's email (prioritize userEmail, then userDetails, then formData)
     // Normalize to lowercase for consistent querying
-    const rawEmail = req.user?.email || userDetails.email || userEmail || formData?.email || formData?.emailAddress;
+    const rawEmail = req.user?.email || userDetails.email || guestOwner?.guestEmail || userEmail || formData?.email || formData?.emailAddress;
     const submitterEmail = rawEmail ? rawEmail.toLowerCase().trim() : null;
-    const personalName = [formData?.firstName, formData?.lastName].filter(Boolean).join(' ').trim();
-    const submitterName = formData?.name || formData?.insuredFirstName || formData?.companyName || personalName || userDetails.displayName || 'Valued Customer';
+    // Staff see the name on the form; the confirmation greets the account or guest it goes to (L-14).
+    // getUserDetailsForLogging falls back to the email prefix or 'Unknown', which is not a name.
+    const accountName = [undefined, null, 'Unknown', submitterEmail?.split('@')[0]].includes(userDetails.displayName)
+      ? '' : userDetails.displayName;
+    const submitterName = formNameOf(formData) || accountName || guestOwner?.guestName || 'Valued Customer';
+    const recipientName = recipientNameOf({ accountName, guestName: guestOwner?.guestName, formData });
+
+    // Audit S-08: the server decides "verified". Whatever the browser claimed is dropped, and the
+    // submitted details are compared with the registry result held for this NIN / RC number.
+    const identityCheck = await checkSubmissionIdentity({
+      formType,
+      formData,
+      findRegistryRecord: async (kind, number) => (await identityCache.find(kind, number))?.verificationData || null,
+    });
+    // `claim` is the staff workflow block; only the server writes it (claim forms, below).
+    // `evidenceFiles` (claim photos and videos) is rebuilt from the uploaded objects themselves.
+    const { claim: _clientClaim, evidenceFiles: clientEvidence, ...answers } = withServerIdentityDecision(formData, identityCheck);
+    const isClaimSubmission = isClaimFormType(formType, collectionName);
+    let evidenceFiles = [];
+    if (isClaimSubmission && clientEvidence !== undefined && clientEvidence !== null) {
+      try {
+        evidenceFiles = await claimEvidence.resolveEvidenceList(clientEvidence, {
+          bucket: bucket,
+          max: claimEvidence.EVIDENCE_MAX_PER_SUBMISSION,
+          addedBy: 'customer',
+        });
+      } catch (error) {
+        if (!error.userMessage) throw error;
+        return res.status(400).json({ error: 'Photos and videos not accepted', message: error.userMessage });
+      }
+    }
 
     // Add metadata to form data
     const submissionData = {
-      ...formData,
+      ...answers,
       ticketId: ticketId,
       formType: formType,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: new Date().toLocaleDateString('en-GB'),
+      createdAt: admin.firestore.FieldValue.serverTimestamp(), // one date format: Timestamp (L-07)
       submittedAt: admin.firestore.FieldValue.serverTimestamp(),
       submittedBy: submitterEmail,
       userUid,
       submittedByUid: userUid,
       status: 'pending',
-      ...(isClaimFormType(formType, collectionName) ? { claim: claimLifecycle.initialClaimBlock() } : {})
+      // Forms show today's date beside the signature but never sent it, so the admin "Signature
+      // Date" was always empty (L-14). The day it was signed is the day it was submitted.
+      ...(answers.signature && !answers.signatureDate ? { signatureDate: admin.firestore.FieldValue.serverTimestamp() } : {}),
+      ...(guestOwner || {}),
+      ...(isClaimSubmission ? { claim: claimLifecycle.initialClaimBlock() } : {}),
+      ...(evidenceFiles.length ? { evidenceFiles: evidenceFiles.map((f) => ({ ...f, byUid: userUid })) } : {})
     };
 
     // Submit atomically with an idempotency record so retries cannot create duplicates.
@@ -776,6 +471,10 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
         formType,
         createdAt: admin.firestore.FieldValue.serverTimestamp()
       });
+      if (guest) {
+        transaction.set(guestSubmissions.indexRef(collectionName, docRef.id),
+          guestSubmissions.indexEntry(guest, collectionName, docRef.id));
+      }
     });
 
     if (duplicateSubmission) {
@@ -806,6 +505,24 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       requestId
     });
 
+    // Paid lookups this browser made while filling the form (NIN/CAC checks, document reads) now
+    // get a name: the guest's typed name, email and company, or the account if signed in
+    // (server-utils/usageAttribution.cjs). Never blocks or fails the submission.
+    const guestSessionId = guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null;
+    if (guestSessionId) {
+      await linkGuestUsage(db, {
+        guestSessionId,
+        uid: userUid,
+        userName: accountName || null,
+        userEmail: req.user?.email || null,
+        subject: {
+          subjectName: formNameOf(formData) || guestOwner?.guestName || null,
+          subjectEmail: guestOwner?.guestEmail || submitterEmail,
+          subjectCompany: formData?.insured || formData?.companyName || null,
+        },
+      });
+    }
+
     // Audit enrichment is non-critical. A geolocation or logging outage must never
     // turn a durable Firestore write into a customer-visible submission failure.
     let location = null;
@@ -823,7 +540,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
           formType,
           ticketId,
           status: 'pending',
-          submitterName: formData?.name || formData?.companyName || 'Unknown',
+          submitterName: formNameOf(formData) || 'Unknown',
           submitterEmail: formData?.email || formData?.emailAddress || userEmail || 'Unknown'
         },
         ipMasked: req.ipData?.masked,
@@ -846,30 +563,14 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       
       // Send user confirmation email with ticket ID
       if (submitterEmail) {
-        await sendEmail(submitterEmail, 
-          `${formType} Submission Confirmation - Ticket #${ticketId}`, 
-          generateConfirmationEmailHTML(formType, ticketId, submitterName));
+        const confirmation = submissionConfirmationEmail({
+          formType,
+          ticketId,
+          name: recipientName,
+          trackUrl: buildCustomerDashboardLink(process.env.FRONTEND_URL || 'https://nemforms.com'),
+        });
+        await sendEmail(submitterEmail, confirmation.subject, confirmation);
         console.log('📧 User confirmation email sent to:', submitterEmail);
-      }
-
-      // New guest account: send the set-your-password link as a separate message so the
-      // credential never sits next to the submission details.
-      if (provisionedGuest) {
-        try {
-          const setPasswordUrl = await buildSetPasswordLink(provisionedGuest.email);
-          await sendEmail(provisionedGuest.email,
-            'Your NEM Forms account - set your password',
-            generateSetPasswordEmail({
-              fullName: provisionedGuest.name,
-              email: provisionedGuest.email,
-              setPasswordUrl,
-              ticketId,
-              formType
-            }));
-          console.log('📧 Set-password email sent to new guest account');
-        } catch (accountEmailError) {
-          console.error('❌ Failed to send set-password email:', accountEmailError.message);
-        }
       }
 
       const claimRouting = resolveClaimFormConfig(formType, collectionName);
@@ -877,31 +578,31 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
 
       // Claims: the unit's shared mailbox plus every account whose role/assignment covers this
       // collection (admins, super admins, assigned claims officers). Compliance: role-based.
+      // Staff who turned this email off on their settings page are left out; the unit's shared
+      // mailbox is not a person and always gets it (server-utils/staffNotificationPrefs.cjs).
+      const preference = isClaimsForm ? 'newClaim' : 'newComplianceSubmission';
       let notificationEmails = [];
       if (isClaimsForm) {
         const unitMailbox = claimRouting ? normalizeNotificationEmails([claimRouting.unitRecipientEmail]) : [];
-        const staff = await getClaimStaffEmails(collectionName);
+        const staff = await withoutOptedOut(db, await getClaimStaffEmails(collectionName), preference);
         notificationEmails = normalizeNotificationEmails([...unitMailbox, ...staff]);
       }
       if (notificationEmails.length === 0) {
         const adminRoles = isClaimsForm ? ['claims'] : ['compliance'];
-        notificationEmails = await getEmailsByRoles(adminRoles);
+        notificationEmails = await withoutOptedOut(db, await getEmailsByRoles(adminRoles), preference);
       }
 
       if (notificationEmails.length > 0) {
-        await sendEmail(
-          notificationEmails,
-          `New ${formType} Submission - Ticket #${ticketId} - Review Required`,
-          generateAdminNotificationHTML(
-            formType,
-            formData,
-            docRef.id,
-            ticketId,
-            submitterName,
-            submitterEmail,
-            collectionName
-          )
-        );
+        const staffAlert = staffSubmissionEmail({
+          formType,
+          ticketId,
+          submitterName,
+          submitterEmail,
+          phone: formData?.phone || formData?.phoneNumber || '',
+          documentId: docRef.id,
+          reviewUrl: buildAdminSubmissionDeepLink(collectionName, docRef.id, process.env.FRONTEND_URL || 'https://nemforms.com'),
+        });
+        await sendEmail(notificationEmails, staffAlert.subject, staffAlert);
         console.log('📧 Staff notification email sent to:', notificationEmails);
       } else {
         console.warn('⚠️ No notification recipients found for submission:', { formType, collectionName });
@@ -1048,114 +749,6 @@ const getFirestoreCollection = (formType) => {
   return validateCollectionName(collection);
 };
 
-// Helper functions for email HTML generation
-const generateConfirmationEmailHTML = (rawFormType, ticketId, rawUserName = 'Valued Customer') => {
-  // Name and form type come from the request body; escape so a submission cannot inject markup
-  // (phishing links) into mail sent from NEM's own address.
-  const formType = escapeHtml(rawFormType);
-  const userName = escapeHtml(rawUserName);
-  const dashboardUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  const customerDashboardLink = buildCustomerDashboardLink(dashboardUrl);
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-      </div>
-      <div style="padding: 20px; background: #f9f9f9;">
-        <h2 style="color: #800020;">Thank you for your submission!</h2>
-        <p>Dear ${userName},</p>
-        <p>We have successfully received your <strong>${formType}</strong> form.</p>
-        
-        <div style="background: #fff; border: 2px solid #800020; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; color: #666;">Your Ticket ID</p>
-          <h2 style="margin: 10px 0; color: #800020; font-size: 28px; letter-spacing: 2px;">${ticketId}</h2>
-          <p style="margin: 0; font-size: 12px; color: #666;">Please reference this ID in all future correspondence</p>
-        </div>
-        
-        <p>Our team will review your submission and get back to you shortly.</p>
-        <p>You can track your submission status by logging into your dashboard:</p>
-        
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${customerDashboardLink}" style="background: #800020; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
-            View or Track Submission
-          </a>
-        </div>
-        
-        <p>We will notify you via email once your submission has been reviewed.</p>
-        
-        <hr style="border: 1px solid #ddd; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          This is an automated email. Please do not reply to this message.<br>
-          If you have any questions, please contact our support team.
-        </p>
-        <p>Best regards,<br><strong>NEM Insurance Team</strong></p>
-      </div>
-    </div>
-  `;
-};
-
-const generateAdminNotificationHTML = (rawFormType, formData, documentId, ticketId, rawSubmitterName, rawSubmitterEmail, collectionName) => {
-  const formType = escapeHtml(rawFormType);
-  const submitterName = rawSubmitterName ? escapeHtml(rawSubmitterName) : '';
-  const submitterEmail = rawSubmitterEmail ? escapeHtml(rawSubmitterEmail) : '';
-  const phone = escapeHtml(formData?.phone || formData?.phoneNumber || 'N/A');
-  const adminDashboardUrl = process.env.FRONTEND_URL || 'https://nemforms.com';
-  const reviewUrl = buildAdminSubmissionDeepLink(collectionName, documentId, adminDashboardUrl);
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 20px; text-align: center;">
-        <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-      </div>
-      <div style="padding: 20px; background: #f9f9f9;">
-        <h2 style="color: #800020;">New ${formType} Submission</h2>
-        <p>A new <strong>${formType}</strong> form has been submitted and requires review.</p>
-        
-        <div style="background: #fff; border: 2px solid #800020; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; color: #666;">Ticket ID</p>
-          <h2 style="margin: 10px 0; color: #800020; font-size: 24px; letter-spacing: 2px;">${ticketId}</h2>
-        </div>
-        
-        <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Submitter Name:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${submitterName || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Email:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${submitterEmail || 'N/A'}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Document ID:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-family: monospace;">${documentId}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd; font-weight: bold; color: #666;">Phone:</td>
-            <td style="padding: 8px; border-bottom: 1px solid #ddd;">${phone}</td>
-          </tr>
-        </table>
-        
-        <div style="margin: 20px 0; padding: 15px; background: #fff3cd; border-left: 4px solid #DAA520; border-radius: 4px;">
-          <p style="margin: 0; color: #856404;"><strong>⚠️ Action Required:</strong> Please review this submission in the admin dashboard.</p>
-        </div>
-        
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${reviewUrl}" style="background: #800020; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block; font-weight: bold;">
-            Review Submission Securely
-          </a>
-        </div>
-        <p style="color: #666; font-size: 12px; text-align: center;">
-          Sign in to view the full submission, uploaded documents, and download the PDF from the platform.
-        </p>
-        
-        <hr style="border: 1px solid #ddd; margin: 20px 0;">
-        <p style="color: #666; font-size: 12px;">
-          This is an automated notification from NEM Forms System. Sensitive details are not attached to this email.
-        </p>
-        <p>Best regards,<br><strong>NEM Forms System</strong></p>
-      </div>
-    </div>
-  `;
-};
 };
 
 module.exports.dataRoutes = function dataRoutes(app, ctx) {
@@ -1166,17 +759,21 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
     getLocationFromIP,
     getStorage,
     getUserDetailsForLogging,
-    isClaimsOrAdminOrCompliance,
     logAction,
+    requireAdmin,
     requireAuth,
     requireClaims,
-    resolveAssignedClaimCollections,
-    resolveClaimFormConfig,
     sanitizeHtmlFields,
     sendEmail,
     validateCollectionName,
     validateFormStatusUpdate,
   } = ctx;
+
+// Role and claim-assignment scope for staff (audit S-06): claims officers see only their assigned
+// claim collections, compliance only KYC/CDD/NFIU, admins everything.
+const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
+const { createPdfDownloadHandler } = require('../lib/pdfDownloadLog.cjs');
+const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
 
 // ============= DATA RETRIEVAL BACKEND ENDPOINTS =============
 
@@ -1187,6 +784,7 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
     const { collection } = req.params;
     const { page = 1, limit = 50 } = req.query;
     validateCollectionName(collection);
+    if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
     const viewerUid = req.user.uid;
     
     console.log(`📊 Forms data request for collection: ${collection}`);
@@ -1221,9 +819,8 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
       ...doc.data(),
     }));
 
-    // Get total count for pagination
-    const totalSnapshot = await db.collection(collection).get();
-    const totalCount = totalSnapshot.size;
+    // Total for pagination: a count() aggregate instead of downloading the collection (P-02).
+    const totalCount = (await db.collection(collection).count().get()).data().count;
 
     // 📝 LOG THE DATA RETRIEVAL EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1265,11 +862,12 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
 
   } catch (error) {
     console.error(`Error fetching forms data from ${req.params.collection}:`, error);
-    res.status(500).json({ error: 'Failed to fetch forms data', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch forms data' });
   }
 });
 
-const ALLOWED_PUBLIC_UPLOAD_ROOTS = customerUploadRoots(getAllClaimCollections);
+// Downloads may also come from the claim photos and videos folder (uploaded through its own route).
+const ALLOWED_PUBLIC_UPLOAD_ROOTS = new Set([...customerUploadRoots(getAllClaimCollections), claimEvidence.EVIDENCE_ROOT]);
 
 const resolveManagedStorageObject = (storedValue, expectedBucketName) => {
   const rawValue = typeof storedValue === 'string' ? storedValue : storedValue?.url;
@@ -1312,17 +910,8 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
       return res.status(400).json({ error: 'Invalid document field' });
     }
 
-    const claimConfig = resolveClaimFormConfig(null, collection);
-    const staffRoles = new Set(['claims', 'compliance', 'admin', 'super admin']);
-    if (req.user.role === 'claims') {
-      if (!claimConfig) {
-        return res.status(403).json({ error: 'You do not have access to this document' });
-      }
-      const assignments = resolveAssignedClaimCollections(req.user);
-      if (assignments !== null && !assignments.includes(collection)) {
-        return res.status(403).json({ error: 'You do not have access to this claim type' });
-      }
-    }
+    // Staff outside their scope are treated like any other account: owners only.
+    const staffAccess = staffCanAccessCollection(req.user, collection);
 
     const submission = await db.collection(collection).doc(id).get();
     if (!submission.exists) {
@@ -1330,57 +919,98 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
     }
 
     const submissionData = submission.data();
-    if (!staffRoles.has(req.user.role)) {
-      const ownerIds = [submissionData.userUid, submissionData.userId, submissionData.uid,
-        submissionData.submittedByUid, submissionData.submittedBy].filter(Boolean);
-      const ownerEmails = [submissionData.userEmail, submissionData.email, submissionData.emailAddress,
-        submissionData.submittedByEmail, submissionData.submittedBy]
-        .filter(Boolean)
-        .map((value) => String(value).trim().toLowerCase());
-      const isOwner = ownerIds.includes(req.user.uid)
-        || ownerEmails.includes(String(req.user.email || '').trim().toLowerCase());
-      if (!isOwner) {
+    if (!staffAccess) {
+      if (!customerOwnsSubmission(req.user, submissionData)) {
         return res.status(403).json({ error: 'You do not have access to this document' });
       }
     }
 
-    const bucket = getStorage().bucket();
-    const objectName = resolveManagedStorageObject(submissionData[field], bucket.name);
-    if (!objectName || objectName.includes('\0')) {
-      return res.status(404).json({ error: 'Document not found' });
+    // Form CMS records keep the customer's answers under `answers`.
+    // A multi-file question stores a list; ?index= picks one file from it.
+    let stored = submissionData[field] !== undefined ? submissionData[field] : (isCmsSubmissionCollection(collection) && submissionData.answers ? submissionData.answers[field] : undefined);
+    if (Array.isArray(stored) && isCmsSubmissionCollection(collection)) {
+      const index = Number.parseInt(String(req.query.index ?? '0'), 10);
+      stored = Number.isInteger(index) && index >= 0 ? stored[index] : undefined;
     }
-    // formData is stored as the customer sent it, so a customer could plant any gs:// path in their
-    // own submission. Customers may only fetch objects under the customer upload folders.
-    const objectRoot = objectName.split('/')[0].trim().toLowerCase();
-    if (!staffRoles.has(req.user.role) && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
-      return res.status(404).json({ error: 'Document not found' });
-    }
-
-    const storageFile = bucket.file(objectName);
-    const [exists] = await storageFile.exists();
-    if (!exists) {
-      return res.status(404).json({ error: 'Document not found' });
-    }
-
-    const [metadata] = await storageFile.getMetadata();
-    const safeName = (objectName.split('/').pop() || 'document')
-      .replace(/[\r\n"\\]/g, '_')
-      .slice(0, 180);
-    res.set({
-      'Content-Type': metadata.contentType || 'application/octet-stream',
-      'Content-Disposition': `attachment; filename="${safeName}"`,
-      'Cache-Control': 'private, no-store, max-age=0',
-      'X-Content-Type-Options': 'nosniff'
-    });
-    storageFile.createReadStream()
-      .on('error', (error) => {
-        console.error('Secure document stream failed:', error.message);
-        if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
-        else res.destroy(error);
-      })
-      .pipe(res);
+    return streamSubmissionObject(res, stored, staffAccess);
   } catch (error) {
     console.error('Secure document download failed:', error.message);
+    if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
+  }
+});
+
+// Streams one stored file to the browser. Customers may only fetch objects under the customer
+// upload folders, because formData is stored as the customer sent it and could name any path.
+async function streamSubmissionObject(res, storedValue, staffAccess) {
+  const bucket = getStorage().bucket();
+  const objectName = resolveManagedStorageObject(storedValue, bucket.name);
+  if (!objectName || objectName.includes('\0')) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+  const objectRoot = objectName.split('/')[0].trim().toLowerCase();
+  if (!staffAccess && !ALLOWED_PUBLIC_UPLOAD_ROOTS.has(objectRoot)) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  const storageFile = bucket.file(objectName);
+  const [exists] = await storageFile.exists();
+  if (!exists) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+
+  const [metadata] = await storageFile.getMetadata();
+  const safeName = (objectName.split('/').pop() || 'document')
+    .replace(/[\r\n"\\]/g, '_')
+    .slice(0, 180);
+  res.set({
+    'Content-Type': metadata.contentType || 'application/octet-stream',
+    'Content-Disposition': `attachment; filename="${safeName}"`,
+    'Cache-Control': 'private, no-store, max-age=0',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  storageFile.createReadStream()
+    .on('error', (error) => {
+      console.error('Secure document stream failed:', error.message);
+      if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
+      else res.destroy(error);
+    })
+    .pipe(res);
+}
+
+// A document the customer sent after staff asked for it (claim.outstandingDocuments[].url), or
+// the discharge voucher on an offer (claim.offers[].dvUrl, key "dv-<version>").
+app.get('/api/forms/:collection/:id/claim-documents/:key', requireAuth, async (req, res) => {
+  try {
+    const { collection, id, key } = req.params;
+    validateCollectionName(collection);
+    if (!/^[A-Za-z0-9_.-]{1,120}$/.test(key)) {
+      return res.status(400).json({ error: 'Invalid document key' });
+    }
+    const staffAccess = staffCanAccessCollection(req.user, collection);
+    const submission = await db.collection(collection).doc(id).get();
+    if (!submission.exists) {
+      return res.status(404).json({ error: 'Submission not found' });
+    }
+    const submissionData = submission.data();
+    if (!staffAccess && !customerOwnsSubmission(req.user, submissionData)) {
+      return res.status(403).json({ error: 'You do not have access to this document' });
+    }
+    const block = submissionData.claim || {};
+    let storedValue = null;
+    const dvMatch = /^dv-(\d+)$/.exec(key);
+    if (dvMatch) {
+      const offer = (block.offers || []).find((o) => String(o.version) === dvMatch[1]);
+      storedValue = offer?.dvUrl || null;
+    } else if (claimEvidence.EVIDENCE_KEY.test(key)) {
+      // A claim photo or video: the list is written by the server alone (claimEvidence.cjs).
+      const list = Array.isArray(submissionData.evidenceFiles) ? submissionData.evidenceFiles : [];
+      storedValue = list.find((f) => f.key === key)?.url || null;
+    } else {
+      storedValue = (block.outstandingDocuments || []).find((d) => d.key === key)?.url || null;
+    }
+    return streamSubmissionObject(res, storedValue, staffAccess);
+  } catch (error) {
+    console.error('Secure claim document download failed:', error.message);
     if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
   }
 });
@@ -1409,13 +1039,8 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       ...doc.data()
     };
 
-    if (!isClaimsOrAdminOrCompliance(req.user.role)) {
-      const ownerIds = [data.userUid, data.userId, data.uid, data.submittedBy].filter(Boolean);
-      const ownerEmails = [data.userEmail, data.email, data.emailAddress, data.submittedByEmail]
-        .filter(Boolean)
-        .map(value => String(value).trim().toLowerCase());
-      const isOwner = ownerIds.includes(req.user.uid) || ownerEmails.includes(String(req.user.email).toLowerCase());
-      if (!isOwner) {
+    if (!staffCanAccessCollection(req.user, collection)) {
+      if (!customerOwnsSubmission(req.user, data)) {
         return res.status(403).json({ error: 'You do not have access to this submission' });
       }
     }
@@ -1449,7 +1074,7 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
 
   } catch (error) {
     console.error(`Error fetching document ${req.params.id} from ${req.params.collection}:`, error);
-    res.status(500).json({ error: 'Failed to fetch document', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch document' });
   }
 });
 
@@ -1463,8 +1088,18 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
   try {
     const { collection, id } = req.params;
     validateCollectionName(collection);
-    const { status, comment, userEmail, formType } = req.body;
+    if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
+    // The customer's address and the form's name come from the stored submission, never from
+    // the request (audit S-20).
+    const { status, comment } = req.body;
     const updaterUid = req.user.uid;
+    // A rejection needs a written reason, checked here like POST .../decision (decisions.cjs).
+    let rejectionReason = null;
+    if (status === 'rejected') {
+      const checked = checkDecisionReason(req.body.reason ?? comment);
+      if (!checked.ok) return res.status(400).json({ error: checked.error });
+      rejectionReason = checked.reason;
+    }
     
     console.log('👤 Status update by:', req.user.email, 'Role:', req.user.role);
 
@@ -1490,8 +1125,22 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     if (comment) {
       updateData.updateComment = comment;
     }
+    const decisionEntry = {
+      status,
+      reason: rejectionReason,
+      byUid: updaterUid,
+      byName: updaterDetails.displayName || updaterDetails.email || req.user.email || 'Staff',
+      byRole: updaterDetails.role || null,
+      at: new Date().toISOString(),
+    };
+    updateData.decision = decisionEntry;
+    updateData.decisionHistory = [...(Array.isArray(beforeData.decisionHistory) ? beforeData.decisionHistory : []), decisionEntry].slice(-100);
     
     await db.collection(collection).doc(id).update(updateData);
+
+    const userEmail = recipientOf(docBefore.data()).email;
+    // Form CMS records name their own form; the others are named after the collection.
+    const formType = isCmsSubmissionCollection(collection) && beforeData.formTitle ? String(beforeData.formTitle) : formLabel(collection);
 
     // 📝 LOG THE STATUS UPDATE EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1522,44 +1171,24 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
       }
     });
 
-    // Send status update email if user email provided
-    if (userEmail && formType) {
+    // Email the customer at the address on the submission, for a decision only.
+    // null: no decision email was due; true/false: whether it went.
+    let emailSent = null;
+    if (userEmail && (status === 'approved' || status === 'rejected')) {
+      emailSent = false;
       try {
-        const isApproved = status === 'approved';
-        const statusText = isApproved ? 'approved' : (status === 'rejected' ? 'rejected' : 'updated');
-        const statusColor = isApproved ? '#22c55e' : (status === 'rejected' ? '#ef4444' : '#f59e0b');
-        const statusEmoji = isApproved ? '🎉' : (status === 'rejected' ? '❌' : '📝');
-
-        const subject = `${formType} Status Update - ${statusText.charAt(0).toUpperCase() + statusText.slice(1)}`;
-        
-        const html = `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-            <div style="background: linear-gradient(90deg, #8B4513, #DAA520); padding: 20px; text-align: center;">
-              <h1 style="color: white; margin: 0;">NEM Insurance</h1>
-            </div>
-            <div style="padding: 20px; background: #f9f9f9;">
-              <h2 style="color: ${statusColor};">Your ${formType} has been ${statusText}! ${statusEmoji}</h2>
-              
-              <p>Dear Valued Customer,</p>
-              
-              <p>We wanted to update you on the status of your <strong>${formType}</strong> submission.</p>
-              
-              <div style="background: #f0f8ff; padding: 15px; border-left: 4px solid ${statusColor}; margin: 20px 0;">
-                <p style="margin: 0;"><strong>New Status:</strong> ${status.charAt(0).toUpperCase() + status.slice(1)}</p>
-                <p style="margin: 5px 0 0 0;"><strong>Reference ID:</strong> ${id}</p>
-                ${comment ? `<p style="margin: 5px 0 0 0;"><strong>Notes:</strong> ${comment}</p>` : ''}
-              </div>
-              
-              <p>
-                <a href="https://nemforms.com/signin" style="display: inline-block; padding: 10px 20px; background-color: #800020; color: #FFD700; text-decoration: none; border-radius: 5%;">View Your Dashboard</a>
-              </p>
-              
-              <p>Best regards,<br/>NEM Insurance Team</p>
-            </div>
-          </div>
-        `;
-
-        await sendEmail(userEmail, subject, html);
+        const decision = formStatusEmail({
+          formType,
+          status,
+          // Form CMS customers were given a ticket reference, so the email quotes it.
+          reference: isCmsSubmissionCollection(collection) && beforeData.ticketId ? String(beforeData.ticketId) : id,
+          comment,
+          reason: rejectionReason,
+          dashboardUrl: `${String(process.env.FRONTEND_URL || 'https://nemforms.com').replace(/\/+$/, '')}/signin`,
+        });
+        const subject = decision.subject;
+        await sendEmail(userEmail, subject, decision);
+        emailSent = true;
         
         // 📝 LOG EMAIL SENT EVENT
         await logAction({
@@ -1595,13 +1224,14 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     res.json({
       success: true,
       message: `Status updated to ${status}`,
+      emailSent,
       updatedBy: updaterDetails.displayName || updaterDetails.email,
       timestamp: new Date().toISOString()
     });
 
   } catch (error) {
     console.error('Error updating form status:', error);
-    res.status(500).json({ error: 'Failed to update status', details: error.message });
+    res.status(500).json({ error: 'Failed to update status' });
   }
 });
 
@@ -1630,20 +1260,10 @@ app.post('/api/forms/multiple', requireAuth, requireClaims, async (req, res) => 
       return res.status(400).json({ error: 'Choose between 1 and 25 collections' });
     }
     collections.forEach(validateCollectionName);
+    if (!collections.every((name) => staffCanAccessCollection(req.user, name))) return denyCollection(res);
     
-    // Get user details for logging
-    let userDetails = { displayName: null, email: null, role: null, uid: null };
-    const userAuth = req.headers.authorization;
-    if (userAuth && userAuth.startsWith('Bearer ')) {
-      const token = userAuth.split(' ')[1];
-      try {
-        const decodedToken = await admin.auth().verifyIdToken(token);
-        userDetails = await getUserDetailsForLogging(decodedToken.uid);
-        userDetails.uid = decodedToken.uid;
-      } catch (err) {
-        console.warn('Invalid token for multiple forms fetch:', err);
-      }
-    }
+    // The actor is the authenticated caller (cookie or Bearer), never re-derived from a header.
+    const userDetails = { ...(await getUserDetailsForLogging(req.user.uid)), uid: req.user.uid };
     
     console.log(`📊 Fetching forms from multiple collections: ${collections.join(', ')}`);
     
@@ -1724,24 +1344,14 @@ app.post('/api/forms/multiple', requireAuth, requireClaims, async (req, res) => 
 // Update form status with event logging
 
 // Delete form with event logging
-app.delete('/api/forms/:collectionName/:formId', requireAuth, requireClaims, async (req, res) => {
+// Hard delete is for admins and super admins only (audit S-06); the Admin SDK bypasses the rules,
+// so this route is the only gate.
+app.delete('/api/forms/:collectionName/:formId', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { collectionName, formId } = req.params;
     validateCollectionName(collectionName);
     
-    // Get user details for logging
-    let userDetails = { displayName: null, email: null, role: null, uid: null };
-    const userAuth = req.headers.authorization;
-    if (userAuth && userAuth.startsWith('Bearer ')) {
-      const token = userAuth.split(' ')[1];
-      try {
-        const decodedToken = await admin.auth().verifyIdToken(token);
-        userDetails = await getUserDetailsForLogging(decodedToken.uid);
-        userDetails.uid = decodedToken.uid;
-      } catch (err) {
-        console.warn('Invalid token for form deletion:', err);
-      }
-    }
+    const userDetails = { ...(await getUserDetailsForLogging(req.user.uid)), uid: req.user.uid };
     
     // Get current form data for logging
     const formDoc = await db.collection(collectionName).doc(formId).get();
@@ -1796,50 +1406,7 @@ app.delete('/api/forms/:collectionName/:formId', requireAuth, requireClaims, asy
 // ✅ NEW: Update form status with EVENT LOGGING
 
 // ✅ NEW: Download PDF with EVENT LOGGING
-app.post('/api/pdf/download', requireAuth, requireClaims, async (req, res) => {
-  try {
-    const { formData, formType, fileName } = req.body;
-    const downloaderUid = req.user.uid;
-    
-    // Get downloader details for logging
-    const downloaderDetails = await getUserDetailsForLogging(downloaderUid);
-
-    // 📝 LOG THE PDF DOWNLOAD EVENT
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'download',
-      actorUid: downloaderUid,
-      actorDisplayName: downloaderDetails.displayName,
-      actorEmail: downloaderDetails.email,
-      actorRole: downloaderDetails.role,
-      targetType: 'pdf',
-      targetId: formData.id || 'unknown',
-      details: {
-        downloadType: 'pdf-form',
-        formType: formType,
-        fileName: fileName,
-        formSubmitterEmail: formData.email
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: {
-        formId: formData.id,
-        timestamp: new Date().toISOString(),
-        downloadContext: 'admin-panel'
-      }
-    });
-
-    // Return success - actual PDF generation will be handled by frontend
-    res.status(200).json({ 
-      message: 'PDF download logged successfully',
-      allowDownload: true 
-    });
-  } catch (error) {
-    console.error('Error logging PDF download:', error);
-    res.status(500).json({ error: 'Failed to log PDF download' });
-  }
-});
+// Staff downloads are logged as before; a customer may log a download of their own submission.
+// The downloader is req.user.uid, never a value from the body (see lib/pdfDownloadLog.cjs).
+app.post('/api/pdf/download', requireAuth, createPdfDownloadHandler({ db, logAction, getUserDetailsForLogging, getLocationFromIP, validateCollectionName }));
 };

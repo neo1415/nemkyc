@@ -164,18 +164,18 @@ describe('SimpleVerificationMatcher - Nigerian NIN Name Matching', () => {
 
   describe('CAC registration number matching', () => {
     test('uses the CDD companyName and rcNumber aliases', async () => {
-      const result = await matcher.verifyCACDocument({ companyName: 'NEM INSURANCE PLC', rcNumber: 'RC6971' }, {
+      const result = await matcher.verifyCACDocument({ companyName: 'NEM INSURANCE PLC', rcNumber: 'RC6971' } as CACData, {
         companyName: 'NEM Insurance Plc',
         rcNumber: '6971',
       });
       expect(result.isMatch).toBe(true);
     });
     test('matches equivalent RC formats from Document AI and the form', async () => {
-      const extractedData: CACData = {
+      const extractedData = {
         companyName: 'NEM INSURANCE PLC',
         rcNumber: 'RC6971',
         registrationDate: '01/04/1970'
-      };
+      } as CACData; // fixture omits address
 
       const result = await matcher.verifyCACDocument(extractedData, {
         insured: 'NEM Insurance Plc',
@@ -189,7 +189,7 @@ describe('SimpleVerificationMatcher - Nigerian NIN Name Matching', () => {
     });
 
     test('still rejects genuinely different registration numbers', async () => {
-      const result = await matcher.verifyCACDocument({ rcNumber: 'RC6971' }, {
+      const result = await matcher.verifyCACDocument({ rcNumber: 'RC6971' } as CACData, {
         cacNumber: 'RC6972'
       });
 
@@ -202,12 +202,12 @@ describe('SimpleVerificationMatcher - Nigerian NIN Name Matching', () => {
 
   describe('NAICOM certificate matching', () => {
     test('matches the licensed company name', async () => {
-      const result = await matcher.verifyNAICOMDocument({ companyName: 'NEM INSURANCE PLC' }, { companyName: 'NEM Insurance Plc' });
+      const result = await matcher.verifyNAICOMDocument({ companyName: 'NEM INSURANCE PLC' } as CACData, { companyName: 'NEM Insurance Plc' });
       expect(result.isMatch).toBe(true);
     });
 
     test('rejects a certificate issued to another company', async () => {
-      const result = await matcher.verifyNAICOMDocument({ companyName: 'OTHER INSURANCE PLC' }, { companyName: 'NEM Insurance Plc' });
+      const result = await matcher.verifyNAICOMDocument({ companyName: 'OTHER INSURANCE PLC' } as CACData, { companyName: 'NEM Insurance Plc' });
       expect(result.isMatch).toBe(false);
       expect(result.mismatches[0].field).toBe('companyName');
     });

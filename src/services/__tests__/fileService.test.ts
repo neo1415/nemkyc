@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { uploadFile } from '../fileService';
 
 // The guest session is a separate request; these tests count upload calls only.
-vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 describe('shared customer document upload', () => {
   afterEach(() => {
@@ -53,7 +53,7 @@ describe('shared customer document upload', () => {
   it('shares one CSRF token request across parallel first-time uploads', async () => {
     let releaseToken: ((value: unknown) => void) | undefined;
     const tokenResponse = new Promise(resolve => { releaseToken = resolve; });
-    const fetchMock = vi.fn((url: string) => {
+    const fetchMock = vi.fn((url: string, _options?: RequestInit) => {
       if (url.includes('/csrf-token')) return tokenResponse;
       return Promise.resolve({
         ok: true,
@@ -75,7 +75,7 @@ describe('shared customer document upload', () => {
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('/csrf-token'))).toHaveLength(1);
     const uploads = fetchMock.mock.calls.filter(([url]) => String(url).includes('/api/public/upload'));
     expect(uploads).toHaveLength(2);
-    expect(uploads.every(([, options]) => options.headers['CSRF-Token'] === 'shared-token')).toBe(true);
+    expect(uploads.every(([, options]) => (options!.headers as Record<string, string>)['CSRF-Token'] === 'shared-token')).toBe(true);
   });
 
   it('refreshes and retries once when an upload token is rejected', async () => {

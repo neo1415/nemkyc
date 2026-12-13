@@ -1,0 +1,639 @@
+{
+  "id": "claims-forms-index",
+  "title": "Claims Forms",
+  "category": "other",
+  "audience": "any",
+  "route": "/claims",
+  "collection": "(none - navigation page, writes nothing)",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "header",
+      "title": "Claims Forms",
+      "description": "Submit your insurance claims quickly and securely. Choose the appropriate form type below to get started.",
+      "fields": [
+        {
+          "key": "importantNote",
+          "label": "Important Note:",
+          "type": "static",
+          "required": false,
+          "helpText": "All claims forms must be completed accurately and all required documents must be uploaded. False or incomplete information may result in rejection of your application.",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:218-227"
+        }
+      ]
+    },
+    {
+      "id": "core-claims",
+      "title": "Claims (lines 24-121)",
+      "description": "Each card shows icon, title, description, a bullet list of features, a 'Copy Link' button (copies window.location.origin + path; label changes to 'Link Copied' for 3s) and a 'Start Claim Form' button linking to the path. No visible group headings on the page; groups come from code comments only.",
+      "fields": [
+        {
+          "key": "motor",
+          "label": "Motor Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/motor",
+            "description": "Submit a claim for vehicle damage, accidents, or theft",
+            "features": [
+              "Vehicle damage assessment",
+              "Third-party liability",
+              "Police report filing"
+            ],
+            "icon": "Car",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Submit a claim for vehicle damage, accidents, or theft",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:25"
+        },
+        {
+          "key": "professional-indemnity",
+          "label": "Professional Indemnity Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/professional-indemnity",
+            "description": "Professional liability and errors & omissions claims",
+            "features": [
+              "Professional liability",
+              "Contract disputes",
+              "Client claims"
+            ],
+            "icon": "Shield",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Professional liability and errors & omissions claims",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:32"
+        },
+        {
+          "key": "public-liability",
+          "label": "Public Liability Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/public-liability",
+            "description": "Claims for public accidents and third-party injuries",
+            "features": [
+              "Public accidents",
+              "Property damage",
+              "Personal injury"
+            ],
+            "icon": "Users",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for public accidents and third-party injuries",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:39"
+        },
+        {
+          "key": "employers-liability",
+          "label": "Employers Liability Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/employers-liability",
+            "description": "Employee injury and workplace accident claims",
+            "features": [
+              "Workplace injuries",
+              "Employee accidents",
+              "Compensation claims"
+            ],
+            "icon": "Building",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Employee injury and workplace accident claims",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:46"
+        },
+        {
+          "key": "combined-gpa-employers-liability",
+          "label": "Combined GPA & Employers Liability Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/combined-gpa-employers-liability",
+            "description": "Combined General Personal Accident and Employers Liability claims",
+            "features": [
+              "Combined coverage",
+              "Personal accidents",
+              "Employer responsibilities"
+            ],
+            "icon": "UserCheck",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Combined General Personal Accident and Employers Liability claims",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:53"
+        },
+        {
+          "key": "burglary",
+          "label": "Burglary, Housebreaking and Larceny Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/burglary",
+            "description": "Claims for burglary, housebreaking, and theft incidents",
+            "features": [
+              "Property theft",
+              "Burglary incidents",
+              "Security breaches"
+            ],
+            "icon": "Home",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for burglary, housebreaking, and theft incidents",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:60"
+        },
+        {
+          "key": "group-personal-accident",
+          "label": "Group Personal Accident Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/group-personal-accident",
+            "description": "Submit claims for group personal accident insurance",
+            "features": [
+              "Group accidents",
+              "Personal injury",
+              "Medical expenses"
+            ],
+            "icon": "Users",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Submit claims for group personal accident insurance",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:67"
+        },
+        {
+          "key": "fire-special-perils",
+          "label": "Fire and Special Perils Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/fire-special-perils",
+            "description": "Claims for fire damage and special perils coverage",
+            "features": [
+              "Fire damage",
+              "Special perils",
+              "Property coverage"
+            ],
+            "icon": "Flame",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for fire damage and special perils coverage",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:74"
+        },
+        {
+          "key": "rent-assurance",
+          "label": "Rent Assurance Policy Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/rent-assurance",
+            "description": "Submit claims for rent assurance policy coverage",
+            "features": [
+              "Rent defaults",
+              "Tenant protection",
+              "Landlord coverage"
+            ],
+            "icon": "Building",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Submit claims for rent assurance policy coverage",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:81"
+        },
+        {
+          "key": "money-insurance",
+          "label": "Money Insurance Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/money-insurance",
+            "description": "Claims for money insurance coverage and cash-in-transit",
+            "features": [
+              "Cash-in-transit",
+              "Safe robbery",
+              "Money loss"
+            ],
+            "icon": "DollarSign",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for money insurance coverage and cash-in-transit",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:88"
+        },
+        {
+          "key": "goods-in-transit",
+          "label": "Goods-in-Transit Insurance Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/goods-in-transit",
+            "description": "Submit claims for goods damaged or lost during transit",
+            "features": [
+              "Transit damage",
+              "Cargo loss",
+              "Transportation risks"
+            ],
+            "icon": "Truck",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Submit claims for goods damaged or lost during transit",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:95"
+        },
+        {
+          "key": "contractors-plant-machinery",
+          "label": "Contractors, Plant and Machinery Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/contractors-plant-machinery",
+            "description": "Claims for contractors equipment and machinery damage",
+            "features": [
+              "Equipment damage",
+              "Machinery theft",
+              "Construction risks"
+            ],
+            "icon": "Wrench",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for contractors equipment and machinery damage",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:102"
+        },
+        {
+          "key": "all-risk",
+          "label": "All Risk Insurance Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/all-risk",
+            "description": "Comprehensive all-risk insurance coverage claims",
+            "features": [
+              "Comprehensive coverage",
+              "Property protection",
+              "Multiple perils"
+            ],
+            "icon": "Shield",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Comprehensive all-risk insurance coverage claims",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:109"
+        },
+        {
+          "key": "fidelity-guarantee",
+          "label": "Fidelity Guarantee Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/fidelity-guarantee",
+            "description": "Claims for employee dishonesty and fidelity coverage",
+            "features": [
+              "Employee dishonesty",
+              "Fraud protection",
+              "Financial loss coverage"
+            ],
+            "icon": "FileText",
+            "iconColor": "text-red-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for employee dishonesty and fidelity coverage",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:116"
+        }
+      ]
+    },
+    {
+      "id": "smart-protection",
+      "title": "NEM Smart Protection Claims (code comment line 122)",
+      "description": "Each card shows icon, title, description, a bullet list of features, a 'Copy Link' button (copies window.location.origin + path; label changes to 'Link Copied' for 3s) and a 'Start Claim Form' button linking to the path. No visible group headings on the page; groups come from code comments only.",
+      "fields": [
+        {
+          "key": "smart-motorist-protection",
+          "label": "Smart Motorist Protection Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/smart-motorist-protection",
+            "description": "Personal accident coverage for motorists and drivers",
+            "features": [
+              "Motorist accidents",
+              "Driving injuries",
+              "Vehicle-related incidents"
+            ],
+            "icon": "Car",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Personal accident coverage for motorists and drivers",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:124"
+        },
+        {
+          "key": "smart-students-protection",
+          "label": "Smart Students Protection Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/smart-students-protection",
+            "description": "Personal accident coverage for students and educational activities",
+            "features": [
+              "Student accidents",
+              "Campus incidents",
+              "Educational activities"
+            ],
+            "icon": "GraduationCap",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Personal accident coverage for students and educational activities",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:131"
+        },
+        {
+          "key": "smart-traveller-protection",
+          "label": "Smart Traveller Protection Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/smart-traveller-protection",
+            "description": "Personal accident coverage for travelers and tourists",
+            "features": [
+              "Travel accidents",
+              "International coverage",
+              "Emergency medical"
+            ],
+            "icon": "Plane",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Personal accident coverage for travelers and tourists",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:138"
+        },
+        {
+          "key": "smart-artisan-protection",
+          "label": "Smart Artisan Protection Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/smart-artisan-protection",
+            "description": "Personal accident coverage for artisans and craftspeople",
+            "features": [
+              "Workplace injuries",
+              "Tool-related accidents",
+              "Craft activities"
+            ],
+            "icon": "Wrench",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Personal accident coverage for artisans and craftspeople",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:145"
+        },
+        {
+          "key": "smart-generation-z-protection",
+          "label": "Smart Generation Z Protection Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/smart-generation-z-protection",
+            "description": "Personal accident coverage tailored for young adults",
+            "features": [
+              "Lifestyle activities",
+              "Sports injuries",
+              "Tech-related incidents"
+            ],
+            "icon": "Zap",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Personal accident coverage tailored for young adults",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:152"
+        },
+        {
+          "key": "nem-home-protection",
+          "label": "NEM Home Protection Policy Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/nem-home-protection",
+            "description": "Property damage coverage for homes and residential properties",
+            "features": [
+              "Property damage",
+              "Home contents",
+              "Multiple perils coverage"
+            ],
+            "icon": "Home",
+            "iconColor": "text-blue-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Property damage coverage for homes and residential properties",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:159"
+        }
+      ]
+    },
+    {
+      "id": "agricultural",
+      "title": "Agricultural Claims (code comment line 165)",
+      "description": "Each card shows icon, title, description, a bullet list of features, a 'Copy Link' button (copies window.location.origin + path; label changes to 'Link Copied' for 3s) and a 'Start Claim Form' button linking to the path. No visible group headings on the page; groups come from code comments only.",
+      "fields": [
+        {
+          "key": "livestock",
+          "label": "Livestock Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/livestock",
+            "description": "Insurance claims for livestock death or loss",
+            "features": [
+              "Livestock mortality",
+              "Disease coverage",
+              "Accident protection"
+            ],
+            "icon": "Beef",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Insurance claims for livestock death or loss",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:167"
+        },
+        {
+          "key": "farm-property-produce",
+          "label": "Farm Property & Produce Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/farm-property-produce",
+            "description": "Claims for farm property damage and produce loss",
+            "features": [
+              "Property damage",
+              "Crop loss",
+              "Farm equipment"
+            ],
+            "icon": "Wheat",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for farm property damage and produce loss",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:174"
+        },
+        {
+          "key": "poultry",
+          "label": "Poultry Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/poultry",
+            "description": "Insurance claims for poultry mortality and loss",
+            "features": [
+              "Poultry mortality",
+              "Disease outbreak",
+              "Farm protection"
+            ],
+            "icon": "Bird",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Insurance claims for poultry mortality and loss",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:181"
+        },
+        {
+          "key": "fishery-fish-farm",
+          "label": "Fishery & Fish Farm Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/fishery-fish-farm",
+            "description": "Claims for fishery and fish farm losses",
+            "features": [
+              "Fish mortality",
+              "Pond damage",
+              "Disease coverage"
+            ],
+            "icon": "Fish",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for fishery and fish farm losses",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:188"
+        },
+        {
+          "key": "yield-index-insurance",
+          "label": "Yield Index Insurance Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/yield-index-insurance",
+            "description": "Claims for crop yield shortfall based on index",
+            "features": [
+              "Yield index coverage",
+              "Crop loss protection",
+              "Weather-based claims"
+            ],
+            "icon": "Wheat",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Claims for crop yield shortfall based on index",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:195"
+        },
+        {
+          "key": "multi-perils-crop",
+          "label": "Multi-Perils Crop Insurance Claim",
+          "type": "static",
+          "required": false,
+          "defaultValue": {
+            "link": "/claims/multi-perils-crop",
+            "description": "Comprehensive crop insurance for multiple perils",
+            "features": [
+              "Multiple peril coverage",
+              "Crop damage",
+              "Natural disaster protection"
+            ],
+            "icon": "Wheat",
+            "iconColor": "text-green-600",
+            "routeExistsInApp": true
+          },
+          "helpText": "Comprehensive crop insurance for multiple perils",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:202"
+        }
+      ]
+    },
+    {
+      "id": "need-help",
+      "title": "Need Help?",
+      "description": "If you're unsure which form to use or need assistance with your claim, our support team is here to help.",
+      "fields": [
+        {
+          "key": "contactSupportButton",
+          "label": "Contact Support",
+          "type": "static",
+          "required": false,
+          "helpText": "Button with no onClick/link - does nothing",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:292-294"
+        },
+        {
+          "key": "downloadFormsPdfButton",
+          "label": "Download Forms (PDF)",
+          "type": "static",
+          "required": false,
+          "helpText": "Button with no onClick/link - does nothing",
+          "verification": null,
+          "sourceRef": "src/pages/claims/ClaimsForms.tsx:295-297"
+        }
+      ]
+    }
+  ],
+  "postSubmit": {
+    "emailToCustomer": false,
+    "emailToAdmins": false,
+    "pdfGenerated": false,
+    "notes": "Navigation-only page; nothing is submitted."
+  },
+  "sourceFiles": [
+    "src/pages/claims/ClaimsForms.tsx",
+    "src/App.tsx",
+    "apps/backend/server-utils/customerFormPolicy.cjs"
+  ],
+  "discrepancies": [
+    "All 26 card links resolve to routes declared in src/App.tsx (lines 242-271); no claim route in App.tsx is missing from the chooser.",
+    "'Contact Support' and 'Download Forms (PDF)' buttons have no handler or link (dead buttons).",
+    "Card titles differ from the stored formType / backend config names: e.g. 'Burglary, Housebreaking and Larceny Claim' vs formType 'Burglary Claim'; 'Rent Assurance Policy Claim' vs 'Rent Assurance Claim'; 'Goods-in-Transit Insurance Claim' vs 'Goods In Transit Claim'; 'Contractors, Plant and Machinery Claim' vs 'Contractors Plant & Machinery Claim'; 'All Risk Insurance Claim' vs 'All Risk Claim'; 'Combined GPA & Employers Liability Claim' vs 'Combined GPA Employers Liability Claim'; 'Livestock Claim' vs 'Livestock Insurance Claim'; 'Farm Property & Produce Claim' vs 'Farm Property and Produce Insurance Claim'; 'Fishery & Fish Farm Claim' vs 'Fishery and Fish Farm Insurance Claim'; 'NEM Home Protection Policy Claim' vs 'NEM Home Protection Claim'.",
+    "Combined GPA card description expands GPA as 'General Personal Accident'; elsewhere GPA is 'Group Personal Accident' (backend policyRisk 'Combined GPA and Employer Liability', sibling card 'Group Personal Accident Claim').",
+    "Two cards use the same 'Users' icon (Public Liability, Group Personal Accident), two use 'Shield' (Professional Indemnity, All Risk), two use 'Building' (Employers Liability, Rent Assurance), two 'Home' (Burglary, NEM Home), two 'Car', two 'Wrench', three 'Wheat'.",
+    "Important Note says 'all required documents must be uploaded', but several claim forms (e.g. Multi-Perils Crop, Poultry, NEM Home Protection) have no upload fields.",
+    "Page is public (no auth); the 'Copy Link' uses window.location.origin, so links copied on a staging host point to staging."
+  ]
+}

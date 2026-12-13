@@ -1,0 +1,215 @@
+{
+  "id": "customer-verification",
+  "title": "Identity Verification Portal",
+  "category": "identity-remediation",
+  "audience": "any",
+  "route": "/verify/:token",
+  "collection": "identity-entries (updates the entry found by token; legacy fallback: remediation-records)",
+  "storageFolder": "cac-documents/<entryId>/<documentType>/ (CAC only)",
+  "authRequired": false,
+  "sections": [
+    {
+      "id": "status",
+      "title": "Link status screens",
+      "description": "Loading: 'Validating your verification link...'. GET /api/identity/verify/:token first; if it is not ok, throws, or returns valid:false without expired/used, falls back to GET /api/remediation/verify/:token. Screens: 'Link Expired' (identity message hard-coded 'This verification link has expired. Please contact your insurance provider for a new link.'; legacy also shows 'Please contact your broker <brokerName> to request a new verification link.'), 'Already Verified' (identity message hard-coded 'Your information has already been submitted. Thank you.'), 'Invalid Link' (error text + 'If you believe this is an error, please contact your insurance provider for assistance.'), and 'Verification Successful!' / 'Your identity has been verified successfully. Thank you for completing this process.' with Name / Policy Number / Broker. Tokens are created with a 7-day expiry.",
+      "showWhen": null,
+      "fields": []
+    },
+    {
+      "id": "details",
+      "title": "Individual Client Information / Corporate Client Information",
+      "description": "Read-only card from the token record. Banner 'Regulatory Compliance' + 'NIN Verification Required' / 'CAC Verification Required' with CBN/MLPPA or NAICOM/CAMA text. 'Verifying identity for <name>' + 'Please ensure this name matches your NIN|CAC registration'. NIN shows First Name, Last Name, Email, Date of Birth; CAC shows Company Name, Registration Number, Registration Date; both show Policy Number, Broker, Verification Type badge. If no name: 'No name information available. Please ensure you are the intended recipient of this verification request.' Notice: 'Your NIN will be validated against the information shown above. Please ensure your NIN matches these details.' (CAC variant analogous). Trust tiles: 'Bank-Grade Security', 'CBN Regulated'/'NAICOM Regulated', 'NIMC Verified'/'CAC Verified'.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "verificationType",
+          "label": "Verification Type",
+          "type": "static",
+          "required": false,
+          "verification": null,
+          "helpText": "'NIN' or 'CAC', set by the token record (legacy: identityType 'individual' -> NIN, else CAC). Drives which inputs show.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:46,143-156,186-192,633-638"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "Verify Your Identity / Verify Your Company",
+      "description": "Sub-text 'Enter your 11-digit National Identification Number (NIN)' or 'Enter your CAC registration details'. In mock mode only (verificationConfig.mode==='mock') a 'Demo Mode (simulated verification)' toggle appears; backend honours demoMode only outside production.",
+      "showWhen": null,
+      "fields": [
+        {
+          "key": "identityNumber",
+          "label": "National Identification Number (NIN)",
+          "type": "nin",
+          "required": true,
+          "requiredWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "NIN"
+          },
+          "showWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "NIN"
+          },
+          "placeholder": "Enter your 11-digit NIN",
+          "validation": {
+            "pattern": "^\\d{11}$",
+            "minLength": 11,
+            "maxLength": 11,
+            "message": "Please enter a valid 11-digit NIN."
+          },
+          "verification": "nin",
+          "helpText": "Input strips non-digits, max 11; counter '<n>/11 digits'. Always shows 'Test NIN: 22222222221'. Note 'Only your NIN is required. We will validate it against the information shown above.' Verified on button 'Verify NIN' only (button disabled until 11 digits): POST /api/identity/verify/:token {identityNumber, demoMode}. Backend: rejects a NIN already verified on another entry (entry marked 'failed', duplicate message), increments attempts (max 3), calls the provider and compares the registry record with the uploaded list data (firstName, lastName, dateOfBirth, gender, and BVN if present). Match -> entry status 'verified', NIN stored encrypted, list verifiedCount+1. Mismatch/provider error -> entry status 'verification_failed', customer + staff error emails, response error text + attemptsRemaining.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:216-228,269-279,716-741"
+        },
+        {
+          "key": "identityNumber",
+          "label": "CAC/RC Registration Number",
+          "type": "cac",
+          "required": true,
+          "requiredWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "showWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "placeholder": "e.g., RC123456 or BN1234567",
+          "validation": {
+            "pattern": "^[A-Z0-9]{1,15}$",
+            "maxLength": 15,
+            "message": "Please enter a valid CAC number."
+          },
+          "verification": "cac",
+          "helpText": "Input strips non-alphanumerics and uppercases, max 15. Button 'Verify CAC' disabled until a number and all three documents are present. Same POST as NIN with documentIds; backend compares registry data with list data companyName, registrationNumber, registrationDate, businessAddress.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:221-233,280-289,744-760"
+        },
+        {
+          "key": "certificate_of_incorporation",
+          "label": "1. Certificate of Incorporation *",
+          "type": "file",
+          "required": true,
+          "requiredWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "showWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 10,
+            "message": "Shared file policy reason (isAllowedFile) shown under the input; toast 'Please upload all three required CAC documents.'"
+          },
+          "verification": null,
+          "helpText": "Hint 'Accepted: PDF, JPEG, PNG (Max 10MB)'; after selection shows '<name> (<size> MB)'. Uploaded one by one when 'Verify CAC' is pressed: POST /api/identity/verify/:token/upload-document (documentType + token), backend re-checks mime (pdf/jpeg/png) and 10 MB, AES-256-GCM encrypts, stores at cac-documents/<entryId>/<documentType>/<documentId>_<originalName> and writes metadata to 'cac-document-metadata'. The returned documentIds are sent with the verify call but the backend verify handler never reads them: documents are stored, not checked.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:773-802"
+        },
+        {
+          "key": "particulars_of_directors",
+          "label": "2. Particulars of Directors *",
+          "type": "file",
+          "required": true,
+          "requiredWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "showWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 10,
+            "message": "Shared file policy reason (isAllowedFile) shown under the input; toast 'Please upload all three required CAC documents.'"
+          },
+          "verification": null,
+          "helpText": "Hint 'Accepted: PDF, JPEG, PNG (Max 10MB)'; after selection shows '<name> (<size> MB)'. Uploaded one by one when 'Verify CAC' is pressed: POST /api/identity/verify/:token/upload-document (documentType + token), backend re-checks mime (pdf/jpeg/png) and 10 MB, AES-256-GCM encrypts, stores at cac-documents/<entryId>/<documentType>/<documentId>_<originalName> and writes metadata to 'cac-document-metadata'. The returned documentIds are sent with the verify call but the backend verify handler never reads them: documents are stored, not checked.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:804-833"
+        },
+        {
+          "key": "share_allotment",
+          "label": "3. Share Allotment (Status Update) *",
+          "type": "file",
+          "required": true,
+          "requiredWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "showWhen": {
+            "field": "verificationType",
+            "op": "eq",
+            "value": "CAC"
+          },
+          "validation": {
+            "accept": [
+              ".pdf",
+              ".jpg",
+              ".jpeg",
+              ".png"
+            ],
+            "maxSizeMB": 10,
+            "message": "Shared file policy reason (isAllowedFile) shown under the input; toast 'Please upload all three required CAC documents.'"
+          },
+          "verification": null,
+          "helpText": "Hint 'Accepted: PDF, JPEG, PNG (Max 10MB)'; after selection shows '<name> (<size> MB)'. Uploaded one by one when 'Verify CAC' is pressed: POST /api/identity/verify/:token/upload-document (documentType + token), backend re-checks mime (pdf/jpeg/png) and 10 MB, AES-256-GCM encrypts, stores at cac-documents/<entryId>/<documentType>/<documentId>_<originalName> and writes metadata to 'cac-document-metadata'. The returned documentIds are sent with the verify call but the backend verify handler never reads them: documents are stored, not checked.",
+          "sourceRef": "src/pages/public/CustomerVerificationPage.tsx:835-864"
+        }
+      ]
+    },
+    {
+      "id": "failure",
+      "title": "Verification Failed",
+      "description": "Red alert 'Verification Failed' + server message + 'Attempts remaining: <n>'. At 0: 'Need Help?' 'Please contact your broker or NEM Insurance support:' Broker, 'Email: nemsupport@nem-insurance.com', 'Phone: 0201-4489570-2', button disabled, amber 'Maximum verification attempts reached. Please contact your insurance provider for assistance.' After any failure an outlined 'Contact Support' button opens mailto:nemsupport@nem-insurance.com?subject=Verification Assistance Required. Footer 'Why do we need this information?' + CBN/NAICOM text; 'Your data is encrypted and processed securely.'",
+      "showWhen": null,
+      "fields": []
+    }
+  ],
+  "postSubmit": {
+    "emailToCustomer": true,
+    "emailToAdmins": true,
+    "pdfGenerated": false,
+    "notes": "No form submission document is created; the existing identity-entries record (found by token) is updated: verificationAttempts, lastAttemptAt; on success status 'verified', verifiedAt, verificationDetails, encrypted nin/cac, cacCompanyName, identity-lists verifiedCount +1, activity log. On failure status 'verification_failed', lastAttemptError, verificationDetails (customer/staff messages); sendCustomerErrorNotification + sendStaffErrorNotification emails; at max attempts identity-lists failedCount +1. UNSURE whether a success email is sent (not seen in the handler portion read). POST is rate-limited (30 requests / 15 min per IP). Admin view: /admin/identity -> IdentityListsDashboard, /admin/identity/:listId -> IdentityListDetail."
+  },
+  "sourceFiles": [
+    "src/pages/public/CustomerVerificationPage.tsx",
+    "src/App.tsx",
+    "src/config/filePolicy.ts",
+    "src/config/verificationConfig.ts",
+    "apps/backend/src/routes/identity.cjs",
+    "apps/backend/src/routes/remediation.cjs",
+    "apps/backend/server-utils/securityMiddleware.cjs",
+    "src/pages/admin/IdentityListsDashboard.tsx",
+    "src/pages/admin/IdentityListDetail.tsx"
+  ],
+  "discrepancies": [
+    "'Test NIN: 22222222221' is rendered unconditionally under the NIN input, including in production.",
+    "The three CAC documents are uploaded and stored (encrypted) before verification but the backend verify handler never reads documentIds; they are not checked. They are uploaded again on every retry, and upload-document has no rate limit or status check.",
+    "Legacy remediation path: POST /api/remediation/verify requires companyName for corporate records, but the page never sends it (companyName state is declared and unused), so legacy CAC links always fail with 'Please enter your registered company name.'. Legacy CAC links also require the three document uploads, which go to the identity endpoint and fail with 'Invalid verification link'.",
+    "Identity GET returns 200 {valid:false, error} for an unknown token; the page ignores it and falls through to the legacy remediation API, so the displayed message comes from the legacy system.",
+    "For an entry whose status is 'failed' (duplicate NIN/CAC), the backend message is 'Maximum verification attempts exceeded. Please contact your insurance provider.' but the page replaces it with 'Your information has already been submitted. Thank you.' under 'Already Verified' - wrong for that case. After 3 failed attempts the status is 'verification_failed', which GET does not treat as used, so the form reappears with a client-side counter reset to 3 until the next POST returns attemptsRemaining 0.",
+    "Uses sonner toasts and a separate visual style (gradients, own header/footer) unlike the rest of the forms; Date of Birth / Registration Date are displayed as raw strings from the list upload.",
+    "Not a FormSchema-style form: there is no declaration, no signature and no admin form table/viewer/PDF; results appear only in the identity list admin pages."
+  ]
+}

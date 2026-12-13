@@ -33,3 +33,40 @@ describe('pdfFieldPolicy', () => {
     expect(labels.some((label) => label.includes('firebasestorage'))).toBe(false);
   });
 });
+
+describe('describeValue', () => {
+  it('never prints [object Object] for nested answers', async () => {
+    const { describeValue } = await import('../components/pdf/DynamicPDFGenerator');
+    expect(describeValue({ status: 'verified', type: 'NIN' })).toBe('status: verified; type: NIN');
+    expect(describeValue([{ a: 1 }, 'x'])).toBe('a: 1, x');
+    expect(describeValue('Lagos')).toBe('Lagos');
+  });
+});
+
+describe('PDF layout helpers', () => {
+  it('names generic PDFs after the form', async () => {
+    const { genericPdfTitle } = await import('../components/pdf/DynamicPDFGenerator');
+    expect(genericPdfTitle({ collection: 'agentsCDD' })).toBe('Agents CDD');
+    expect(genericPdfTitle({ formType: 'Partners CDD', collection: 'x' })).toBe('Partners CDD');
+    expect(genericPdfTitle({ collection: 'unknown' })).toBe('NEM Insurance Form');
+  });
+
+  it('only uses a table for a few columns', async () => {
+    const { tableColumnCount, MAX_TABLE_COLUMNS } = await import('../components/pdf/DynamicPDFGenerator');
+    const director = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`field${i}`, 'x']));
+    expect(tableColumnCount([director])).toBeGreaterThan(MAX_TABLE_COLUMNS);
+    expect(tableColumnCount([{ item: 'Car', value: 10 }])).toBe(2);
+  });
+});
+
+describe('PDF labels from answer keys', () => {
+  it('keeps acronyms together', async () => {
+    const { formatPdfLabel } = await import('../components/pdf/DynamicPDFGenerator');
+    expect(formatPdfLabel('BVNNumber')).toBe('BVN Number');
+    expect(formatPdfLabel('NINNumber')).toBe('NIN Number');
+    expect(formatPdfLabel('GSMno')).toBe('GSM No');
+    expect(formatPdfLabel('taxIDNumber')).toBe('Tax ID Number');
+    expect(formatPdfLabel('dateOfBirth')).toBe('Date Of Birth');
+    expect(formatPdfLabel('policyNumber')).toBe('Policy Number');
+  });
+});
