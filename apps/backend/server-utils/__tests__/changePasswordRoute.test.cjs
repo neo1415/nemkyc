@@ -1,6 +1,6 @@
 'use strict';
 // POST /api/users/change-password: passwords are taken exactly as typed (no trimming), and the
-// strength rule (12+ characters, upper, lower, number, symbol) is enforced on the server.
+// strength rule (8+ characters with a letter and a number) is enforced on the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');

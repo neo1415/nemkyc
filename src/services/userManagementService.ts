@@ -9,6 +9,7 @@ import axios, { AxiosError } from 'axios';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../firebase/app';
 import { exchangeToken } from './authService';
+import { reportSecondStepRequired } from './mfa/mfaRequiredSignal';
 
 /**
  * The server changes the password with the Admin SDK, which ends this browser's Firebase sign-in
@@ -21,7 +22,9 @@ async function signInAgainWithNewPassword(newPassword: string): Promise<void> {
   if (!email) return;
   try {
     const credential = await signInWithEmailAndPassword(auth, email, newPassword);
-    await exchangeToken(await credential.user.getIdToken(true));
+    const response = await exchangeToken(await credential.user.getIdToken(true));
+    // Normally the server carries the emailed-code pass over; if it asks again, show the code screen.
+    if (response.secondStepRequired) reportSecondStepRequired();
   } catch (error) {
     console.warn('Could not sign in again after the password change:', (error as { code?: string })?.code);
   }

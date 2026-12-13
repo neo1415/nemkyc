@@ -32,6 +32,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import AuthRequiredSubmit from '@/components/common/AuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 // Combined GPA & Employers Liability Claim Schema
 const combinedGPAEmployersLiabilityClaimSchema = yup.object().shape({
@@ -1172,7 +1173,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               </div>
               <div className="bg-[#f3ece9] p-4 rounded-lg text-sm">
                 <p className="font-semibold mb-2">For claim status and inquiries:</p>
-                <p>Email: claims@nem-insurance.com</p>
+                <p>Email: <a href={CONTACTS.claimsEmail.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsEmail.label}</a></p>
                 <p>Phone: +234 1 280 0000</p>
                 <p>Address: 32 Adeola Odeku Street, Victoria Island, Lagos</p>
               </div>

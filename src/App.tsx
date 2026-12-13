@@ -68,6 +68,7 @@ const FormCmsList = lazy(() => import('./pages/admin/cms/FormCmsList'));
 const FormCmsEditor = lazy(() => import('./pages/admin/cms/FormCmsEditor'));
 const CmsPublicForm = lazy(() => import('./pages/public/CmsPublicForm'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
+const AdminHelp = lazy(() => import('./pages/admin/AdminHelp'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
@@ -199,11 +200,13 @@ const AdminAnalyticsDashboard = lazy(() => import('./pages/admin/AdminAnalyticsD
 // Support tickets: the public report form, a customer's own request, and the staff screens
 const ReportProblem = lazy(() => import('./pages/support/ReportProblem'));
 const SupportRequest = lazy(() => import('./pages/support/SupportRequest'));
+const SupportFile = lazy(() => import('./pages/support/SupportFile'));
 const AdminSupportTickets = lazy(() => import('./pages/admin/AdminSupportTickets'));
 const AdminSupportTicket = lazy(() => import('./pages/admin/AdminSupportTicket'));
 
 // Public Verification Page (no auth required)
 const CustomerVerificationPage = lazy(() => import('./pages/public/CustomerVerificationPage'));
+const InfoRequestResponse = lazy(() => import('./pages/public/InfoRequestResponse'));
 
 // Loading component for lazy-loaded pages
 const PageLoader = () => (
@@ -272,6 +275,16 @@ function App() {
             {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
                 minimal header so the customer sees only the task. */}
             <Route path="verify/:token" element={<CustomerVerificationPage />} />
+            {/* "We need more information" link from staff (no sign-in), and the same page for the
+                signed-in owner from their dashboard. Own minimal header, like the identity link. */}
+            <Route path="respond/:token" element={<InfoRequestResponse />} />
+            <Route path="dashboard/requests/:requestId" element={
+              <PasswordResetGuard>
+                <ProtectedRoute>
+                  <InfoRequestResponse />
+                </ProtectedRoute>
+              </PasswordResetGuard>
+            } />
             <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
               <Route path="signin" element={<SignIn />} />
@@ -381,6 +394,11 @@ function App() {
            <Route path="admin/profile" element={
              <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <AdminProfile />
+             </RoleProtectedRoute>
+           } />
+           <Route path="admin/help" element={
+             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
+               <AdminHelp />
              </RoleProtectedRoute>
            } />
            <Route path="admin/settings" element={
@@ -725,6 +743,7 @@ function App() {
              {FormPreview && <Route path="dev/forms/:formId" element={<FormPreview />} />}
              {/* Support tickets: anyone can report a problem; a signed-in person sees their own requests */}
              <Route path="support" element={<ReportProblem />} />
+             <Route path="support/file/:token" element={<SupportFile />} />
              <Route path="support/requests/:ref" element={
                <ProtectedRoute>
                  <SupportRequest />

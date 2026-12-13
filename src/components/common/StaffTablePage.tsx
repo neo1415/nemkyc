@@ -76,9 +76,26 @@ export function recordStatus(record: { claim?: unknown; status?: unknown } | nul
 }
 
 /** `recordStatus` as a pill. */
-export const RecordStatusPill: React.FC<{ record: { claim?: unknown; status?: unknown } | null | undefined; fallback?: string }> = ({ record, fallback }) => {
+type InfoRequestSummary = { status?: unknown; seenAt?: unknown } | null | undefined;
+
+/** The "asked the customer for more information" badge: waiting, or answered and not yet seen by staff. */
+export function infoRequestBadge(summary: InfoRequestSummary): { label: string; tone: 'warning' | 'info' } | null {
+  if (!summary || typeof summary !== 'object') return null;
+  if (summary.status === 'waiting') return { label: 'Waiting for customer', tone: 'warning' };
+  if (summary.status === 'answered' && !summary.seenAt) return { label: 'Information received', tone: 'info' };
+  return null;
+}
+
+export const RecordStatusPill: React.FC<{ record: { claim?: unknown; status?: unknown; infoRequest?: InfoRequestSummary } | null | undefined; fallback?: string }> = ({ record, fallback }) => {
   const { label, tone } = recordStatus(record, fallback);
-  return <StatusPill tone={tone}>{label}</StatusPill>;
+  const badge = infoRequestBadge(record?.infoRequest);
+  if (!badge) return <StatusPill tone={tone}>{label}</StatusPill>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <StatusPill tone={tone}>{label}</StatusPill>
+      <StatusPill tone={badge.tone}>{badge.label}</StatusPill>
+    </span>
+  );
 };
 
 /** "1 submission", "1,204 submissions". */

@@ -1,12 +1,13 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CLOUD_VALUES_MAX,
-  fromCloudDocument,
+  fromDraftResponse,
   pickNewerDraft,
   titleFromDraftKey,
-  toCloudDocument,
+  toDraftRequest,
+  toDraftSummary,
   type StoredDraft,
 } from '../services/cloudDrafts';
 import { buildStoredDraft } from '../utils/formDraft';
@@ -20,7 +21,11 @@ const mocks = vi.hoisted(() => ({
     loading: false,
   },
   listCloudDrafts: vi.fn(),
+  firebaseAuth: { currentUser: null as null | { uid: string; isAnonymous: boolean; getIdToken: () => Promise<string> } },
 }));
+
+vi.mock('../firebase/app', () => ({ auth: mocks.firebaseAuth }));
+vi.mock('../utils/csrfToken', () => ({ getCSRFToken: async () => 'csrf-1' }));
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => mocks.auth }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => mocks.auth }));
@@ -29,6 +34,7 @@ vi.mock('@/services/cloudDrafts', async importOriginal => ({
   listCloudDrafts: mocks.listCloudDrafts,
 }));
 
+const cloud = await import('../services/cloudDrafts');
 const { useFormDraft } = await import('../hooks/useFormDraft');
 const { default: UnfinishedForms } = await import('../components/dashboard/customer/UnfinishedForms');
 
@@ -40,28 +46,35 @@ const stored = (savedAt: number, values: Record<string, unknown> = { firstName: 
   meta: { title: 'Motor Insurance Claim', path: '/claims/motor', step: 2, steps: 5, ownerUid },
 });
 
-describe('cloud draft documents', () => {
-  it('stores the answers as JSON with the form name, page and step, and never a file', () => {
+describe('what is sent to and read from /api/drafts', () => {
+  it('sends the answers with the form name, page and step, and never a file', () => {
     const draft = { ...buildStoredDraft({ firstName: 'Ada', photo: new Blob(['x']), lossDate: new Date('2026-03-01') }, false, 1000), meta: stored(0).meta };
-    const doc = toCloudDocument('uid1', 'motorClaim', draft)!;
-    expect(doc).toMatchObject({ ownerUid: 'uid1', draftKey: 'motorClaim', title: 'Motor Insurance Claim', path: '/claims/motor', savedAt: 1000, step: 2, steps: 5, hadFiles: true, version: 2 });
-    expect(JSON.parse(doc.values as string)).toEqual({ firstName: 'Ada', lossDate: { __draftDate: '2026-03-01T00:00:00.000Z' } });
-    expect(Object.keys(doc).sort()).toEqual(['draftKey', 'hadFiles', 'ownerUid', 'path', 'savedAt', 'step', 'steps', 'title', 'values', 'version']);
+    const body = toDraftRequest('motorClaim', draft)!;
+    expect(body).toMatchObject({ version: 2, savedAt: 1000, hadFiles: true, meta: { title: 'Motor Insurance Claim', path: '/claims/motor', step: 2, steps: 5 } });
+    expect(body.values).toEqual({ firstName: 'Ada', lossDate: { __draftDate: '2026-03-01T00:00:00.000Z' } });
+    // The owner is never sent: the backend takes it from the verified sign-in.
+    expect(Object.keys(body).sort()).toEqual(['hadFiles', 'meta', 'savedAt', 'values', 'version']);
+    expect(body.meta).not.toHaveProperty('ownerUid');
   });
 
-  it('refuses keys and paths the rules would refuse, and answers too large to store', () => {
-    expect(toCloudDocument('uid1', 'motor_claim', stored(1))).toBeNull();
-    expect(toCloudDocument('uid1', 'motorClaim', { ...stored(1), meta: { ...stored(1).meta!, path: 'https://evil.example/x' } })).toBeNull();
-    expect(toCloudDocument('uid1', 'motorClaim', stored(1, { notes: 'x'.repeat(CLOUD_VALUES_MAX) }))).toBeNull();
-    expect(toCloudDocument('', 'motorClaim', stored(1))).toBeNull();
+  it('does not send keys or pages the backend would refuse, or answers too large to keep', () => {
+    expect(toDraftRequest('motor_claim', stored(1))).toBeNull();
+    expect(toDraftRequest('motorClaim', { ...stored(1), meta: { ...stored(1).meta!, path: 'https://evil.example/x' } })).toBeNull();
+    expect(toDraftRequest('motorClaim', stored(1, { notes: 'x'.repeat(CLOUD_VALUES_MAX) }))).toBeNull();
   });
 
-  it('reads back what it stored, and ignores anything malformed', () => {
-    const doc = toCloudDocument('uid1', 'motorClaim', stored(5, { a: 1 }))!;
-    expect(fromCloudDocument(doc)).toMatchObject({ version: 2, savedAt: 5, values: { a: 1 }, meta: { path: '/claims/motor', step: 2, steps: 5, ownerUid: 'uid1' } });
-    expect(fromCloudDocument({ ...doc, values: '{not json' })).toBeNull();
-    expect(fromCloudDocument({ ...doc, values: '[1]' })).toBeNull();
-    expect(fromCloudDocument(null)).toBeNull();
+  it('reads back the decrypted draft, and ignores anything malformed', () => {
+    const response = { version: 2, savedAt: 5, hadFiles: false, values: { a: 1 }, meta: { title: 'Motor', path: '/claims/motor', step: 2, steps: 5, ownerUid: 'uid1' } };
+    expect(fromDraftResponse(response)).toMatchObject({ version: 2, savedAt: 5, values: { a: 1 }, meta: { path: '/claims/motor', step: 2, steps: 5, ownerUid: 'uid1' } });
+    expect(fromDraftResponse({ ...response, values: '{"a":1}' })).toBeNull();
+    expect(fromDraftResponse({ ...response, values: [1] })).toBeNull();
+    expect(fromDraftResponse(null)).toBeNull();
+  });
+
+  it('keeps only well-formed dashboard rows', () => {
+    expect(toDraftSummary({ draftKey: 'motorClaim', title: '', path: '//evil', savedAt: 1, step: 2, steps: 5, hadFiles: false }))
+      .toEqual({ draftKey: 'motorClaim', title: 'Motor claim', path: '/dashboard', savedAt: 1, step: 2, steps: 5, hadFiles: false });
+    expect(toDraftSummary({ draftKey: '../x', savedAt: 1 })).toBeNull();
   });
 
   it('keeps the newer copy, whichever side it is on', () => {
@@ -143,11 +156,11 @@ describe('carrying on from the dashboard', () => {
     }
   });
 
-  it('lists unfinished forms with Continue and a two-step Discard', async () => {
-    mocks.listCloudDrafts.mockResolvedValue([
+  it('lists unfinished forms with Continue and a two-step Discard, and says how long they are kept', async () => {
+    mocks.listCloudDrafts.mockResolvedValue({ keptForDays: 30, drafts: [
       { draftKey: 'motorClaim', title: 'Motor Insurance Claim', path: '/claims/motor', savedAt: Date.now() - 5 * 60000, step: 2, steps: 5, hadFiles: true },
       { draftKey: 'individualKYC', title: 'Individual KYC', path: '/kyc/individual', savedAt: Date.now() - 60 * 60000, step: 0, steps: 0, hadFiles: false },
-    ]);
+    ] });
     render(<MemoryRouter><UnfinishedForms /></MemoryRouter>);
 
     const rows = await screen.findAllByTestId('draft-row');
@@ -156,7 +169,8 @@ describe('carrying on from the dashboard', () => {
     expect(rows[0]).toHaveTextContent('Last saved 5 min ago · Step 2 of 5');
     expect(rows[0]).toHaveTextContent('Files are not saved');
     expect(screen.getAllByTestId('draft-continue')[0]).toHaveAttribute('href', '/claims/motor');
-    expect(mocks.listCloudDrafts).toHaveBeenCalledWith('uid1');
+    expect(mocks.listCloudDrafts).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('drafts-retention')).toHaveTextContent('Unfinished forms are kept for 30 days.');
 
     fireEvent.click(screen.getAllByTestId('draft-discard')[0]);
     expect(mocks.auth.clearFormDraft).not.toHaveBeenCalled();
@@ -170,5 +184,71 @@ describe('carrying on from the dashboard', () => {
     const { container } = render(<MemoryRouter><UnfinishedForms /></MemoryRouter>);
     expect(container).toBeEmptyDOMElement();
     expect(mocks.listCloudDrafts).not.toHaveBeenCalled();
+  });
+});
+
+describe('the account copy goes through the backend, never Firestore', () => {
+  const user = (uid: string) => ({ uid, isAnonymous: false, getIdToken: async () => `token-${uid}` });
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mocks.firebaseAuth.currentUser = user('uid1');
+    fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('saves spaced out, as one PUT with the sign-in token and the CSRF token', async () => {
+    await cloud.queueCloudDraftSave('motorClaim', stored(1, { NIN: '12345678901' }));
+    await cloud.queueCloudDraftSave('motorClaim', stored(2, { NIN: '12345678901', firstName: 'Ada' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(cloud.CLOUD_SAVE_DELAY_MS + 10);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/drafts\/motorClaim$/);
+    expect(init.method).toBe('PUT');
+    expect(init.headers).toMatchObject({ Authorization: 'Bearer token-uid1', 'CSRF-Token': 'csrf-1' });
+    expect(JSON.parse(String(init.body))).toMatchObject({ savedAt: 2, values: { firstName: 'Ada' } });
+  });
+
+  it('never sends a save queued for one account after another signs in', async () => {
+    await cloud.queueCloudDraftSave('motorClaim', stored(1));
+    mocks.firebaseAuth.currentUser = user('uid2');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await vi.advanceTimersByTimeAsync(cloud.CLOUD_SAVE_DELAY_MS + 10);
+    expect(fetchMock).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('reads with GET and keeps the newer copy; deletes with DELETE', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ draft: { version: 2, savedAt: 500, hadFiles: false, values: { a: 'cloud' }, meta: { title: 't', path: '/claims/motor', step: 1, steps: 2 } } }), { status: 200 }));
+    const draft = await cloud.resolveDraft('motorClaim', stored(100, { a: 'device' }, 'uid1')) as StoredDraft;
+    expect(draft.values).toEqual({ a: 'cloud' });
+    expect((fetchMock.mock.calls[0] as [string, RequestInit])[1].method).toBe('GET');
+    await cloud.removeCloudDraft('motorClaim');
+    const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(url).toMatch(/\/api\/drafts\/motorClaim$/);
+    expect(init.method).toBe('DELETE');
+    // The backend refuses a change without a JSON content type (contentTypePolicy.cjs).
+    expect(init.headers).toMatchObject({ 'Content-Type': 'application/json', 'CSRF-Token': 'csrf-1' });
+  });
+
+  it('uses the device copy when the account copy cannot be reached', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    const draft = await cloud.resolveDraft('motorClaim', stored(100, { a: 'device' }, 'uid1')) as StoredDraft;
+    expect(draft.values).toEqual({ a: 'device' });
+  });
+
+  it('a guest never calls the backend', async () => {
+    mocks.firebaseAuth.currentUser = null;
+    const local = stored(100);
+    expect(await cloud.resolveDraft('motorClaim', local)).toBe(local);
+    await cloud.queueCloudDraftSave('motorClaim', local);
+    await vi.advanceTimersByTimeAsync(cloud.CLOUD_SAVE_DELAY_MS + 10);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

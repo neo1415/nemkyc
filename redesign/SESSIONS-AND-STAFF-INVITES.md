@@ -51,6 +51,11 @@
   password is never logged and never returned by the API.
 - It works once and for 72 hours. An expired one gets no session (`TEMPORARY_PASSWORD_EXPIRED`).
   "Resend invite" / "Send new password" issues a new one.
+- Order on the first sign-in: the emailed sign-in code (staff two-step, on by default) first,
+  then "Choose your own password", then everything else. Choosing the password forgets remembered
+  devices; the browser then signs in again with the new password and keeps the code it just
+  passed (for 10 minutes after the change, in the same browser session), so no second code is
+  emailed. The emailed-code pass lasts 12 hours, the same as the longest server session.
 - Until they choose their own password (8+ characters with a letter and a number), the server
   refuses every request except `POST /api/users/change-password` (`PASSWORD_CHANGE_REQUIRED`), and
   Firestore and Storage rules treat them as having no role.

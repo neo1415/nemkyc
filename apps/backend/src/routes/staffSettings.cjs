@@ -8,11 +8,16 @@
  *   PUT  /api/staff/settings/notifications   { newClaim?, newComplianceSubmission? }   true or false
  *   GET  /api/staff/settings/system          super admin only: what is switched on, as yes/no
  *
+ * `twoStep` in the settings says whether the emailed sign-in code is on for this person; "Forget
+ * remembered devices" is POST /api/staff/settings/two-step/forget-devices and the on/off switch is
+ * PUT /api/staff/settings/two-step (routes/secondStep.cjs).
+ *
  * Password changes reuse POST /api/users/change-password. The system view never returns a key,
  * password, address or id: only whether something is set (`systemSettingsSummary`).
  */
 const prefs = require('../../server-utils/staffNotificationPrefs.cjs');
 const { parseRequiredRoles } = require('../lib/mfaPolicy.cjs');
+const { isSwitchOn } = require('../lib/staffEmailTwoStep.cjs');
 
 const NAME_PATTERN = /^[\p{L}][\p{L}\p{M} .'()-]{1,79}$/u;
 const PHONE_PATTERN = /^\+?[0-9][0-9 ()-]{6,19}$/;
@@ -57,6 +62,7 @@ function systemSettingsSummary(env = process.env, normalizeRole = (r) => r) {
       humanCheck: set(env.TURNSTILE_SECRET_KEY),
     },
     twoStepSignInRoles: [...parseRequiredRoles(env.MFA_REQUIRED_ROLES, normalizeRole)],
+    staffEmailCodes: isSwitchOn(env),
     eventsLog: env.ENABLE_EVENTS_LOGGING === 'true',
     ipLocation: env.ENABLE_IP_GEOLOCATION === 'true',
     sharedRateLimits: env.SHARED_RATE_LIMITS === 'true' || env.NODE_ENV === 'production',
@@ -64,7 +70,7 @@ function systemSettingsSummary(env = process.env, normalizeRole = (r) => r) {
 }
 
 function register(app, ctx) {
-  const { admin, db, requireAuth, requireClaims, requireSuperAdmin, sensitiveOperationLimiter, normalizeRole } = ctx;
+  const { admin, db, requireAuth, requireClaims, requireSuperAdmin, sensitiveOperationLimiter, normalizeRole, staffEmailTwoStep } = ctx;
   const roleOf = (req) => normalizeRole(req.user.role);
 
   async function loadSettings(req) {
@@ -75,6 +81,9 @@ function register(app, ctx) {
     const profile = roleSnap.exists ? roleSnap.data() : {};
     const role = roleOf(req);
     const stored = settingsSnap.exists ? settingsSnap.data().notifications : {};
+    const storedTwoStep = settingsSnap.exists ? settingsSnap.data().twoStep || {} : {};
+    const turnedOff = storedTwoStep.emailOff === true;
+    const switchedOn = Boolean(staffEmailTwoStep?.enabled);
     const all = prefs.withDefaults(stored);
     const keys = prefs.notificationKeysFor(role);
     return {
@@ -86,6 +95,13 @@ function register(app, ctx) {
       },
       notifications: Object.fromEntries(keys.map((key) => [key, all[key]])),
       notificationOptions: keys.map((key) => ({ key, label: prefs.NOTIFICATIONS[key].label })),
+      twoStep: {
+        on: switchedOn && !turnedOff,
+        method: 'email',
+        // Off for everyone (STAFF_EMAIL_2FA=off), or for this person by themselves or a super admin.
+        offReason: !switchedOn ? 'switched-off' : turnedOff ? (storedTwoStep.changedBySelf === true ? 'turned-off-by-user' : 'turned-off-by-admin') : null,
+        rememberedDevices: staffEmailTwoStep ? await staffEmailTwoStep.countDevices(req.user.uid).catch(() => 0) : 0,
+      },
     };
   }
 

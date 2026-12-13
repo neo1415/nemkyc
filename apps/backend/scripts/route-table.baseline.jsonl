@@ -60,6 +60,10 @@
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/profile","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/notifications","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/staff/settings/system","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/drafts","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/evidence-upload","handlers":["<anonymous>","requireHumanCheck","receiveFile","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/evidence","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/send-claim-approval-email","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
@@ -92,8 +96,16 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/upload","handlers":["<anonymous>","requireHumanCheck","multerMiddleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/submit-form","handlers":["<anonymous>","<anonymous>","requireAuthOrGuest","requireHumanCheck","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/logout","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/auth-events","handlers":["<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/exchange-token","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/second-step","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/start","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/resend","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/verify","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/staff/settings/two-step/forget-devices","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/two-step","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/email-two-step","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["allowMissingSecondFactor","requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/verify/cac","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-nin","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-cac","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}

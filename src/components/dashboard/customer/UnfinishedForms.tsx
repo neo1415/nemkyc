@@ -2,26 +2,33 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { listCloudDrafts, type CloudDraftSummary } from '@/services/cloudDrafts';
+import { CLOUD_DRAFT_KEEP_DAYS, listCloudDrafts, type CloudDraftSummary } from '@/services/cloudDrafts';
 import { describeSavedAt } from '@/utils/formDraft';
 
 /**
  * The signed-in customer's unfinished forms, saved in their account as they type
- * (services/cloudDrafts.ts). "Continue" opens the form with the answers filled in, on any
- * device; "Discard" deletes the saved answers after a second press.
+ * (services/cloudDrafts.ts; the answers are encrypted by the backend). "Continue" opens the form
+ * with the answers filled in, on any device; "Discard" deletes the saved answers after a second
+ * press. Drafts are deleted 30 days after the last save, and the list says so.
  */
 export default function UnfinishedForms() {
   const { firebaseUser, clearFormDraft } = useAuth();
   const uid = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser.uid : null;
   const [drafts, setDrafts] = useState<CloudDraftSummary[]>([]);
+  const [keptForDays, setKeptForDays] = useState(CLOUD_DRAFT_KEEP_DAYS);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!uid) return;
     let live = true;
-    listCloudDrafts(uid)
-      .then(rows => { if (live) { setDrafts(rows); setNow(Date.now()); } })
+    listCloudDrafts()
+      .then(result => {
+        if (!live) return;
+        setDrafts(result.drafts);
+        setKeptForDays(result.keptForDays);
+        setNow(Date.now());
+      })
       // Not being able to list drafts must not get in the way of the rest of the page.
       .catch(error => console.warn('Could not load your unfinished forms', error));
     return () => { live = false; };
@@ -38,7 +45,10 @@ export default function UnfinishedForms() {
   return (
     <section aria-labelledby="drafts-heading" data-testid="unfinished-forms">
       <h2 id="drafts-heading" className="text-xl font-semibold">Unfinished forms</h2>
-      <p className="mt-1 text-[15px] text-[#5b5150]">Saved to your account as you typed. Carry on here or on another device.</p>
+      <p className="mt-1 text-[15px] text-[#5b5150]">
+        Saved to your account as you typed. Carry on here or on another device.{' '}
+        <span data-testid="drafts-retention">Unfinished forms are kept for {keptForDays} days.</span>
+      </p>
       <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
         {drafts.map(draft => {
           const asking = confirming === draft.draftKey;

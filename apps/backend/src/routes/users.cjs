@@ -22,6 +22,7 @@ const {
   describeSendFailure,
   toMillis,
 } = staffInvites;
+const { AUTH_ACTIONS, authEvent } = require('../../server-utils/authEvents.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -47,6 +48,7 @@ module.exports = function register(app, ctx) {
     requireSuperAdmin,
     revokeUserAccess,
     sendEmailWithRetry,
+    staffEmailTwoStep,
     userCreationRateLimit,
     validatePasswordComplexity,
     validationResult,
@@ -174,6 +176,10 @@ async function issueTemporaryPassword(uid, { issuedBy }) {
   const temporaryPassword = generateTemporaryPassword();
   const record = buildTemporaryPasswordRecord(temporaryPassword, { issuedBy });
   await admin.auth().updateUser(uid, { password: temporaryPassword });
+  // A new password forgets every remembered device (emailed sign-in code).
+  await staffEmailTwoStep?.forgetDevices(uid, { reason: 'temporary password issued', by: issuedBy }).catch((err) => {
+    console.error('Temporary password: could not forget remembered devices:', err.message);
+  });
   const batch = db.batch();
   batch.set(invites().doc(uid), { ...record, status: 'pending', emailStatus: 'sending', emailError: null }, { merge: true });
   batch.set(db.collection('users').doc(uid), {
@@ -210,6 +216,14 @@ app.get('/api/users', requireAuth, requireAdmin, async (req, res) => {
       invites().get().catch(() => ({ docs: [] })),
       uidsWithSecondFactor(),
     ]);
+    // Staff whose emailed sign-in code a super admin turned off (staff-settings, server-only).
+    const emailTwoStepOff = new Set();
+    try {
+      const settingsSnapshot = await db.collection('staff-settings').get();
+      settingsSnapshot.docs.forEach((d) => { if (d.data()?.twoStep?.emailOff === true) emailTwoStepOff.add(d.id); });
+    } catch (error) {
+      console.error('Could not read two-step settings:', error.message);
+    }
     const inviteById = new Map(inviteSnapshot.docs.map((d) => [d.id, d.data()]));
     const now = Date.now();
     const users = usersSnapshot.docs
@@ -221,6 +235,7 @@ app.get('/api/users', requireAuth, requireAdmin, async (req, res) => {
           lastActivity: undefined,
           // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
           mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
+          emailTwoStepOff: emailTwoStepOff.has(doc.id),
           invite: data.mustChangePassword === true ? inviteSummary(inviteById.get(doc.id), now) : null,
           canManage: doc.id !== authUid && (viewerIsSuperAdmin || canManageStaffRole(req.user.role, data.role)),
         };
@@ -678,6 +693,14 @@ async function resendTemporaryPassword(req, res) {
     const { temporaryPassword, expiresAt } = await issueTemporaryPassword(userId, { issuedBy: req.user.uid });
     await revokeUserAccess(userId);
     logStaffEvent(req, wasPending ? 'staff-invite-resent' : 'staff-password-reset', { uid: userId, email: target.email }, { role: targetRole, expiresAt: new Date(expiresAt).toISOString() });
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_RESET_BY_ADMIN,
+      req,
+      user: { uid: req.user.uid, email: req.user.email, name: req.user.name, role: req.user.role },
+      target: { uid: userId, email: target.email },
+      details: { temporaryPasswordExpires: new Date(expiresAt).toISOString() },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
     await logAuditSecurityEvent({
       eventType: 'PASSWORD_RESET_BY_ADMIN', severity: 'info', description: `Temporary password sent to ${target.email}`,
       userId, metadata: { performedBy: req.user.uid, performedByEmail: req.user.email, temporaryPasswordExpires: new Date(expiresAt).toISOString() },
@@ -1092,12 +1115,26 @@ app.post('/api/users/change-password', requireAuth, [
       logStaffEvent(req, 'staff-first-password-set', { uid: userId, email: userEmail }, { role: req.user.role });
     }
 
+    // A new password forgets every remembered device, so the emailed code is asked for again.
+    await staffEmailTwoStep?.forgetDevices(userId, { reason: 'password changed' }).catch((err) => {
+      console.error('Password change: could not forget remembered devices:', err.message);
+    });
+
     // Sign out everywhere else: a session opened with the old password must not outlive it.
     await destroyOtherSessions(userId, req.cookies?.__session).catch((err) => {
       console.error('Password change: could not end other sessions:', err.message);
     });
 
     console.log(`✅ Password changed successfully for: ${userEmail}`);
+
+    req.skipGeneralLogging = true; // the explicit "Password changed" row below replaces it
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_CHANGED,
+      req,
+      user: { uid: userId, email: userEmail, name: req.user.name, role: req.user.role },
+      details: { firstTimeChange: req.user.mustChangePassword || false },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
 
     // Log audit event
     await logAuditSecurityEvent({

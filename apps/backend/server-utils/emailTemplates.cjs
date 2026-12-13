@@ -16,10 +16,12 @@
 
 const { escapeHtml, formatWatDate, renderEmail } = require('./emailLayout.cjs');
 
-const SUPPORT_EMAIL = 'nemsupport@nem-insurance.com';
+const { NEM_CONTACTS } = require('./nemContacts.cjs');
+
+const SUPPORT_EMAIL = NEM_CONTACTS.supportEmail;
 const KYC_EMAIL = 'kyc@nem-insurance.com';
-const CLAIMS_LINE = '+234 811 793 5563';
-const SUPPORT_PHONE = '0201 448 9560';
+const CLAIMS_LINE = NEM_CONTACTS.claimsPhone;
+const SUPPORT_PHONE = NEM_CONTACTS.frontDeskPhone;
 
 const clean = (value) => String(value === null || value === undefined ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
 const firstOr = (value, fallback) => clean(value) || fallback;

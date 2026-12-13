@@ -83,6 +83,50 @@ async function api(method, route, token, body) {
 }
 const exchange = (token) => api('POST', '/api/exchange-token', null, { idToken: token });
 
+// ---- Staff two-step sign-in by emailed code (STAFF_EMAIL_2FA, on by default) ----
+const codeMails = (address) => mailTo(address).filter((m) => /Sign-in code: \d{6}/.test(m.text));
+async function newCode(address, before, timeout = 20000) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    const mails = codeMails(address);
+    if (mails.length > before) return (mails[mails.length - 1].text.match(/Sign-in code: (\d{6})/) || [])[1];
+    await sleep(300);
+  }
+  return null;
+}
+/** An ID token whose sign-in has passed the emailed code when the backend asks for one. */
+async function staffToken(email, password) {
+  const before = codeMails(email).length;
+  const token = await clientToken(email, password);
+  const ex = await exchange(token);
+  if (ex.body?.secondStepRequired) {
+    const code = await newCode(email, before);
+    const v = await api('POST', '/api/auth/second-step/verify', token, { code, remember: false });
+    if (v.status !== 200) throw new Error(`second step refused (${v.status} ${v.body?.code})`);
+  }
+  return token;
+}
+/** After pressing Sign in: enters the emailed code if the code screen shows. 'code' or 'none'. */
+async function passCodeScreen(page, email, before) {
+  const heading = page.getByRole('heading', { name: 'Check your email' });
+  const until = Date.now() + 30000;
+  while (Date.now() < until) {
+    if (await heading.isVisible().catch(() => false)) {
+      const code = await newCode(email, before);
+      await page.getByLabel('Code').fill(code || '');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await heading.waitFor({ state: 'hidden', timeout: 15000 });
+      return 'code';
+    }
+    if (!/\/auth\/signin/.test(new URL(page.url()).pathname)) {
+      await sleep(800);
+      if (!(await heading.isVisible().catch(() => false))) return 'none';
+    }
+    await sleep(250);
+  }
+  return 'none';
+}
+
 /** Every captured message to this address, oldest first, decoded. */
 function mailTo(address) {
   const out = [];
@@ -138,11 +182,13 @@ async function newPage(browser, options = DESKTOP) {
   if (process.env.DEBUG) page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`  (console ${m.type()}: ${m.text().slice(0, 200)})`); });
   return page;
 }
-async function signInPage(page, email, password) {
+async function signInPage(page, email, password, { code = true } = {}) {
+  const before = codeMails(email).length;
   await page.goto(`${SITE}/auth/signin`);
   await page.fill('#email', email);
   await page.fill('#password', password);
   await page.getByRole('button', { name: /^sign in$/i }).first().click();
+  return code ? passCodeScreen(page, email, before) : 'none';
 }
 const shot = async (page, name) => {
   if (!SHOTS) return;
@@ -225,9 +271,17 @@ async function staffInvite(browser) {
   check('the plain temporary password is in no document or log', (await containsAnywhere(temp, user.uid)).length === 0);
 
   // The server refuses everything but the password change until it is done.
+  const codesBefore = codeMails(email).length;
   const token = await clientToken(email, temp);
   const ex = await exchange(token);
   check('signing in with it opens a session that must change the password', ex.status === 200 && ex.body.mustChangePassword === true, `${ex.status}`);
+  if (ex.body.secondStepRequired) {
+    const first = await api('POST', '/api/users/change-password', token, { currentPassword: temp, newPassword: 'Not-Yet-12345' });
+    check('on a temporary password the emailed code still comes first', first.status === 403 && first.body.code === 'SECOND_STEP_REQUIRED', `${first.status} ${first.body.code}`);
+    const code = await newCode(email, codesBefore);
+    const v = await api('POST', '/api/auth/second-step/verify', token, { code, remember: false });
+    check('the code is accepted', v.status === 200, `${v.status}`);
+  }
   const blocked = await api('GET', '/api/users', token);
   check('the backend refuses other calls until the password is changed', blocked.status === 403 && blocked.body.code === 'PASSWORD_CHANGE_REQUIRED', `${blocked.status} ${blocked.body.code}`);
   const shortPw = await api('POST', '/api/users/change-password', token, { currentPassword: temp, newPassword: 'short1' });
@@ -235,7 +289,10 @@ async function staffInvite(browser) {
 
   // In the browser.
   const staff = await newPage(browser);
-  await signInPage(staff, email, temp);
+  // The API sign-in above just sent a code; a new one may be sent 30 seconds later.
+  await sleep(31000);
+  const staffCodeScreen = await signInPage(staff, email, temp);
+  if (process.env.EXPECT_EMAIL_CODE !== 'off') check('the new staff member gets the emailed code before the password page', staffCodeScreen === 'code', staffCodeScreen);
   await staff.waitForURL((u) => u.pathname === '/auth/password-reset', { timeout: 60000 });
   await staff.locator('#newPassword').waitFor({ timeout: 30000 });
   check('first sign-in goes straight to choosing a password', true);
@@ -257,6 +314,7 @@ async function staffInvite(browser) {
   await staff.locator('#newPassword').fill(newPassword);
   await staff.locator('#confirmPassword').fill(newPassword);
   await staff.getByRole('button', { name: 'Save password and continue' }).click();
+  const codesAtChange = codeMails(email).length;
   await staff.waitForURL((u) => u.pathname === '/admin', { timeout: 60000 }).catch(async (e) => {
     console.log(`  (still on ${staff.url()}: ${(await staff.locator('main, body').first().innerText()).slice(0, 300).replace(/\s+/g, ' ')})`);
     throw e;
@@ -270,6 +328,7 @@ async function staffInvite(browser) {
   await staff.reload();
   await sleep(2500);
   check('they are still signed in after a reload (signed in again with the new password)', new URL(staff.url()).pathname === '/admin');
+  check('no second code is asked for after the password change', codeMails(email).length === codesAtChange && !(await staff.getByRole('heading', { name: 'Check your email' }).isVisible().catch(() => false)));
 
   const after = (await db.collection('userroles').doc(user.uid).get()).data() || {};
   const inviteAfter = (await db.collection('staffInvites').doc(user.uid).get()).data() || {};
@@ -289,7 +348,7 @@ async function expiredPassword(browser) {
   console.log('\n# Expired temporary password');
   const email = `musa.danjuma.${TAG}@example.com`;
   created.push(email);
-  const superToken = await clientToken(USERS.superAdmin, SEED_PASSWORD);
+  const superToken = await staffToken(USERS.superAdmin, SEED_PASSWORD);
   const add = await api('POST', '/api/users/create', superToken, { fullName: 'Musa Danjuma (TEST)', email, role: 'compliance', department: 'Compliance' });
   check('the API adds a staff member', add.status === 201 && add.body.emailSent === true, `${add.status} ${JSON.stringify(add.body).slice(0, 120)}`);
   if (add.status !== 201) throw new Error(`could not add the staff member (${add.status})`);
@@ -302,7 +361,7 @@ async function expiredPassword(browser) {
   const ex = await exchange(await clientToken(email, temp));
   check('an expired temporary password gets no session', ex.status === 403 && ex.body.code === 'TEMPORARY_PASSWORD_EXPIRED', `${ex.status} ${ex.body.code}`);
   const page = await newPage(browser);
-  await signInPage(page, email, temp);
+  await signInPage(page, email, temp, { code: false });
   await page.getByText(/temporary password has expired/i).waitFor({ timeout: 30000 });
   check('the sign-in page says it expired and to ask an admin', /Ask an admin/i.test(await page.locator('body').innerText()));
   check('and they are not left signed in', new URL(page.url()).pathname === '/auth/signin');
@@ -328,7 +387,7 @@ async function expiredPassword(browser) {
 
 async function rolePolicy(browser) {
   console.log('\n# Role policy');
-  const adminToken = await clientToken(USERS.admin, SEED_PASSWORD);
+  const adminToken = await staffToken(USERS.admin, SEED_PASSWORD);
   for (const role of ['super admin', 'admin']) {
     const email = `not.allowed.${role.replace(' ', '')}.${TAG}@example.com`;
     const r = await api('POST', '/api/users/create', adminToken, { fullName: 'Not Allowed (TEST)', email, role, department: 'Management' });
@@ -336,6 +395,7 @@ async function rolePolicy(browser) {
     check(`an admin cannot add a ${role}`, r.status === 403 && r.body.code === 'ROLE_NOT_ALLOWED' && !exists, `${r.status} ${r.body.code}`);
   }
   const page = await newPage(browser);
+  await sleep(31000); // a new sign-in code may be sent 30 seconds after the last
   await signInPage(page, USERS.admin, SEED_PASSWORD);
   await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 60000 });
   await page.goto(`${SITE}/admin/users`);
@@ -507,9 +567,12 @@ async function idleSession(browser) {
 
   await page.getByRole('button', { name: 'Continue' }).click();
   const reg = page.locator('input[name="registrationNumber"]').first();
-  await reg.waitFor({ timeout: 15000 });
+  await reg.waitFor({ timeout: 15000 }).catch(async (e) => {
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'debug-idle.png'), fullPage: true });
+    throw e;
+  });
   await reg.fill('LAG-123-AB');
-  await page.getByText(/Saved on this device/).first().waitFor({ timeout: 15000 });
+  await page.getByText(/Saved (on this device|to your account)/).first().waitFor({ timeout: 15000 });
 
   // Away: the warning comes 2 minutes before the limit.
   await page.clock.fastForward('58:10');
@@ -570,11 +633,14 @@ async function cleanUp() {
 }
 
 (async () => {
-  // Each run adds about four staff members; the hourly "10 accounts per admin" limit is kept in
-  // Firestore, so it is reset here (emulator only) to let the script run more than twice an hour.
+  // Each run adds about four staff members and signs the seeded admins in a few times; the hourly
+  // "10 accounts per admin" limit and the sign-in code send window are kept in Firestore, so they
+  // are reset here (emulator only) to let the script run back to back.
   for (const email of Object.values(USERS)) {
     const u = await getAuth().getUserByEmail(email);
     await db.collection('rateLimits').doc(u.uid).delete();
+    // Likewise the sign-in code send window (5 codes per 15 minutes per person).
+    await db.collection('staff-second-step-codes').doc(u.uid).delete();
   }
   const browser = await chromium.launch();
   const only = process.argv.slice(3);

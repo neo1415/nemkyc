@@ -17,6 +17,8 @@ export const API_ENDPOINTS = {
   CSRF_TOKEN: '/csrf-token',
   EXCHANGE_TOKEN: '/api/exchange-token',
   REGISTER: '/api/register',
+  /** Failed sign-ins and finished password resets, which only the browser sees. */
+  AUTH_EVENTS: '/api/public/auth-events',
   
   // Forms
   SUBMIT_FORM: '/api/submit-form',

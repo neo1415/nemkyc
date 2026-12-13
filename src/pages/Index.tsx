@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, Phone } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import Footer from '../components/layout/Footer';
+import { CONTACTS } from '../components/layout/siteLinks';
+import { ContactList } from '../components/common/ContactHelp';
 import { LANDING_PHOTOS, type LandingPhoto } from './landing/photos';
 
 /**
@@ -158,7 +160,7 @@ const Index = () => {
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden /></span>
             <span className="text-sm leading-snug">
               <span className="block text-[#5b5150]">Need help with a claim?</span>
-              <a href="tel:+2348117935563" className="font-semibold hover:text-primary">+234 811 793 5563</a>
+              <a href={CONTACTS.claimsPhone.href} className="font-semibold hover:text-primary">{CONTACTS.claimsPhone.label}</a>
             </span>
           </div>
         </div>
@@ -267,24 +269,7 @@ const Index = () => {
           <div className="p-8 sm:p-12">
             <h2 id="help-heading" className="text-3xl font-semibold tracking-tight">Talk to a person</h2>
             <p className="mt-3 text-lg text-[#5b5150]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
-            <dl className="mt-8 grid gap-6 sm:grid-cols-2">
-              <div>
-                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Claims</dt>
-                <dd className="mt-1"><a href="tel:+2348117935563" className="text-lg font-semibold hover:text-primary">+234 811 793 5563</a></dd>
-              </div>
-              <div>
-                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Phone className="h-4 w-4" aria-hidden /> Head office</dt>
-                <dd className="mt-1"><a href="tel:+2342014489560" className="text-lg font-semibold hover:text-primary">0201 448 9560</a></dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><Mail className="h-4 w-4" aria-hidden /> Email</dt>
-                <dd className="mt-1"><a href="mailto:nemsupport@nem-insurance.com" className="break-words text-lg font-semibold hover:text-primary">nemsupport@nem-insurance.com</a></dd>
-              </div>
-              <div>
-                <dt className="flex items-center gap-2 text-sm text-[#5b5150]"><MapPin className="h-4 w-4" aria-hidden /> Office</dt>
-                <dd className="mt-1 font-medium leading-snug">199 Ikorodu Road, Obanikoro, Lagos</dd>
-              </div>
-            </dl>
+            <ContactList className="mt-8" />
             <p className="mt-8 border-t border-[#ece3df] pt-6 text-[15px] text-[#5b5150]">
               Something on this website not working?{' '}
               <Link to="/support" className="font-semibold text-primary underline-offset-2 hover:underline">Report a problem</Link>

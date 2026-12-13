@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { CONTACTS, REPORT_PROBLEM_LINK, SECTION_LINKS, accountPath } from './siteLinks';
+import { CONTACTS, CONTACT_LIST, REPORT_PROBLEM_LINK, SECTION_LINKS, accountPath } from './siteLinks';
 
 const link = 'inline-flex min-h-[44px] items-center hover:text-[#f2c94c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c]';
 
@@ -23,19 +23,21 @@ const Footer = () => {
         </div>
 
         <dl className="grid content-start gap-x-8 gap-y-5 text-[15px] sm:grid-cols-2">
-          <div>
-            <dt className="text-white/60">Claims</dt>
-            <dd><a href={CONTACTS.claimsPhone.href} className={`${link} font-semibold`}>{CONTACTS.claimsPhone.label}</a></dd>
-          </div>
-          <div>
-            <dt className="text-white/60">Head office</dt>
-            <dd><a href={CONTACTS.frontDeskPhone.href} className={`${link} font-semibold`}>{CONTACTS.frontDeskPhone.label}</a></dd>
-          </div>
-          <div>
-            <dt className="text-white/60">Email</dt>
-            <dd><a href={CONTACTS.email.href} className={`${link} break-all font-semibold`}>{CONTACTS.email.label}</a></dd>
-          </div>
-          <div>
+          {CONTACT_LIST.map(c => (
+            <div key={c.id} className="min-w-0">
+              <dt className="text-white/60">{c.title}</dt>
+              <dd>
+                <a
+                  href={c.link.href}
+                  {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  className={`${link} break-all font-semibold`}
+                >
+                  {c.link.label}
+                </a>
+              </dd>
+            </div>
+          ))}
+          <div className="sm:col-span-2">
             <dt className="text-white/60">Office</dt>
             <dd className="mt-2.5 font-semibold leading-snug">{CONTACTS.address}</dd>
           </div>

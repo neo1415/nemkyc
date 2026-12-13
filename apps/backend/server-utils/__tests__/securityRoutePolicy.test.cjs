@@ -52,6 +52,14 @@ test('sensitive routes require server-side authorization', () => {
   assertPolicy('PATCH', '/api/users/:userId/role', { roles: ['super admin'] });
   assertPolicy('POST', '/api/forms/multiple', { roles: ['claims'] });
   assertPolicy('PUT', '/api/forms/:collection/:id/status', { roles: ['claims'] });
+  // Information requests: staff routes need a staff role; the handler checks the submission type.
+  assertPolicy('GET', '/api/info-requests/:collection/:id/fields', { roles: ['claims'] });
+  assertPolicy('POST', '/api/info-requests/:collection/:id', { roles: ['claims'] });
+  assertPolicy('POST', '/api/info-requests/item/:requestId/cancel', { roles: ['claims'] });
+  assertPolicy('POST', '/api/info-requests/item/:requestId/remind', { roles: ['claims'] });
+  assertPolicy('GET', '/api/info-requests/item/:requestId/files/:fileId', { roles: ['claims'] });
+  assertPolicy('GET', '/api/my-info-requests/:requestId');
+  assertPolicy('POST', '/api/my-info-requests/:requestId');
   assertPolicy('DELETE', '/api/forms/:collectionName/:formId', { roles: ['admin', 'super admin'] });
   // Customers may log their own downloads; the handler checks ownership (pdfDownloadLog.test.cjs).
   assertPolicy('POST', '/api/pdf/download');

@@ -26,6 +26,10 @@ vi.mock('@/services/formCmsApi', () => ({
 }));
 vi.mock('@/services/dynamicPdfService', () => ({ downloadDynamicPDF: (...a: unknown[]) => downloadDynamicPDF(...a) }));
 vi.mock('@/services/secureDocumentService', () => ({ downloadSubmissionDocument: vi.fn() }));
+vi.mock('@/services/infoRequestsApi', () => ({
+  InfoRequestError: class InfoRequestError extends Error {},
+  infoRequestsApi: { fields: vi.fn(() => new Promise(() => {})), markSeen: vi.fn(() => Promise.resolve({})) },
+}));
 
 import CmsSubmissionViewer from '../CmsSubmissionViewer';
 
@@ -45,8 +49,8 @@ const record = {
   answers: { fullName: 'Ada Obi', email: 'ada@example.com', photo: { name: 'car.jpg', url: 'gs://b/cms-forms/x/car.jpg' } },
 };
 
-const show = (mode: 'staff' | 'customer') => render(
-  <MemoryRouter initialEntries={['/x/cms-claim-submissions/r1']}>
+const show = (mode: 'staff' | 'customer', collection = 'cms-claim-submissions') => render(
+  <MemoryRouter initialEntries={[`/x/${collection}/r1`]}>
     <Routes><Route path="/x/:collection/:id" element={<CmsSubmissionViewer mode={mode} />} /></Routes>
   </MemoryRouter>,
 );
@@ -70,24 +74,36 @@ describe('Form CMS record viewer', () => {
     expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument();
   });
 
-  it('lets claims staff decide; the server saves it and emails the customer', async () => {
-    api.setSubmissionStatus.mockResolvedValue({ success: true, emailSent: true });
+  it('moves a claim through the claim steps, not approve or reject', async () => {
     show('staff');
+    expect(await screen.findByTestId('claim-status-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('claim-current-step')).toHaveTextContent('Claim registered');
+    expect(screen.queryByRole('button', { name: 'Approved' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    expect(await screen.findByRole('dialog', { name: 'Change claim status' })).toBeInTheDocument();
+    expect(api.setSubmissionStatus).not.toHaveBeenCalled();
+  });
+
+  it('lets compliance decide a CMS KYC form; the server saves it and emails the customer', async () => {
+    role = 'compliance';
+    api.setSubmissionStatus.mockResolvedValue({ success: true, emailSent: true });
+    show('staff', 'cms-compliance-submissions');
     fireEvent.click(await screen.findByRole('button', { name: 'Approved' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-claim-submissions', 'r1', 'approved', undefined));
+    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-compliance-submissions', 'r1', 'approved', undefined));
     await waitFor(() => expect(screen.getByTestId('submission-status')).toHaveTextContent('approved'));
   });
 
   it('needs a reason to reject and sends it to the server', async () => {
+    role = 'compliance';
     api.setSubmissionStatus.mockResolvedValue({ success: true, emailSent: true });
-    show('staff');
+    show('staff', 'cms-compliance-submissions');
     fireEvent.click(await screen.findByRole('button', { name: 'Rejected' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
     expect(api.setSubmissionStatus).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'The photos do not show the damaged car.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-claim-submissions', 'r1', 'rejected', 'The photos do not show the damaged car.'));
+    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-compliance-submissions', 'r1', 'rejected', 'The photos do not show the damaged car.'));
   });
 
   it('prints the PDF from the schema', async () => {
@@ -105,7 +121,10 @@ describe('Form CMS record viewer', () => {
     show('customer');
     expect(await screen.findByText('Ada Obi')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Approved' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Change status' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Download PDF' })).toBeInTheDocument();
+    // A claim shows the customer its progress and history.
+    expect(screen.getByTestId('claim-tracker')).toBeInTheDocument();
   });
 
   it('says so when the account may not open the record', async () => {

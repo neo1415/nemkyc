@@ -7,6 +7,10 @@
  * (src/formEngine/seed/smart-*-protection-claim.json, the same files the pages bundle) to the
  * backend, which deploys without src/. The server uses them as the key baseline for publishing
  * and for the required-answer check while nothing is published.
+ *
+ * And writes every bundled schema (all 37 forms) to apps/backend/src/lib/formSchemas.generated.json,
+ * so the "request more information" flow can list a submission's questions and check the answers
+ * with the same rules as the form (server-utils/infoRequests.cjs).
  */
 import { build } from 'vite';
 import fs from 'node:fs';
@@ -31,7 +35,16 @@ for (const file of fs.readdirSync(seedDir).filter(f => /^smart-.*-protection-cla
 }
 const baselineJson = `${JSON.stringify(baseline, null, 1)}\n`;
 
-const outputs = [[outfile, code, 'node scripts/build-form-engine-cjs.mjs'], [baselineFile, baselineJson, 'node scripts/build-form-engine-cjs.mjs']];
+// Every bundled schema, without the audit-only source references and legacy validation notes.
+const allSchemasFile = 'apps/backend/src/lib/formSchemas.generated.json';
+const allSchemas = {};
+for (const file of fs.readdirSync(seedDir).filter(f => f.endsWith('.json') && f !== 'index.json').sort()) {
+  const rev = JSON.parse(fs.readFileSync(`${seedDir}/${file}`, 'utf8'));
+  allSchemas[rev.formId] = JSON.parse(JSON.stringify(rev.schema, (k, v) => (k === 'sourceRef' || k === 'message' ? undefined : v)));
+}
+const allSchemasJson = `${JSON.stringify(allSchemas)}\n`;
+
+const outputs = [[outfile, code, 'node scripts/build-form-engine-cjs.mjs'], [baselineFile, baselineJson, 'node scripts/build-form-engine-cjs.mjs'], [allSchemasFile, allSchemasJson, 'node scripts/build-form-engine-cjs.mjs']];
 if (process.argv.includes('--check')) {
   let stale = false;
   for (const [file, content, fix] of outputs) {

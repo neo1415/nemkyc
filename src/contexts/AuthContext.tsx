@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { API_BASE_URL } from '@/config/constants';
 import { 
   User as FirebaseUser, 
@@ -19,13 +19,21 @@ import { auth } from '../firebase/app';
 import { User } from '../types';
 import { normalizeRole, isAdminRole, rolesMatch } from '../utils/roleNormalization';
 import { resolveAssignedClaimCollections } from '../config/claimAccessPolicy';
-import { exchangeToken } from '../services/authService';
+import { exchangeToken, reportAuthEvent } from '../services/authService';
 import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
 import { DRAFT_MAX_AGE_DAYS, formDraftStorageKey } from '../utils/formDraft';
 import { queueCloudDraftSave, removeCloudDraft, resolveDraft } from '../services/cloudDrafts';
 import { signInWithTotp } from '../services/mfa/totp';
-import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
+import { installMfaRequiredWatch, onMfaRequired, onSecondStepRequired } from '../services/mfa/mfaRequiredSignal';
+import {
+  emailCodeRequired,
+  startEmailCode,
+  stateFromExchange,
+  verifyEmailCode,
+  type EmailCodeResult,
+  type EmailCodeState,
+} from '../services/mfa/emailCode';
 import { forgetTemporaryPassword, holdTemporaryPassword } from '../utils/temporaryPasswordHandoff';
 
 /**
@@ -69,8 +77,10 @@ async function backendRequiresMfaSetup(firebaseUser: FirebaseUser, role: string)
     const response = await fetch(`${API_BASE_URL}/api/auth/mfa-status/${firebaseUser.uid}`, {
       headers: { Authorization: `Bearer ${token.token}` },
     });
-    if (response.status !== 403) return false;
-    return (await response.json())?.code === 'MFA_REQUIRED';
+    // The backend answers 200 with mfaRequired; older servers answered 403 MFA_REQUIRED.
+    if (response.status !== 200 && response.status !== 403) return false;
+    const body = await response.json().catch(() => null);
+    return body?.mfaRequired === true || body?.code === 'MFA_REQUIRED';
   } catch {
     return false; // Offline: the backend still refuses staff APIs, and the page will say so.
   }
@@ -84,6 +94,11 @@ interface AuthContextType {
   mfaRequired: boolean;
   /** Signed in, but the backend wants two-step sign-in set up before anything else. */
   mfaEnrollmentRequired: boolean;
+  /** Staff: password accepted; waiting for the 6-digit code we emailed (null otherwise). */
+  emailCode: EmailCodeState | null;
+  verifyEmailCode: (code: string, remember: boolean) => Promise<EmailCodeResult>;
+  /** "Send a new code". */
+  resendEmailCode: () => Promise<EmailCodeResult>;
   emailVerificationRequired: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, notificationPreference: 'email' | 'sms', phone?: string) => Promise<void>;
@@ -141,15 +156,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
   const [mfaEnrollmentRequired, setMfaEnrollmentRequired] = useState(false);
   const [emailVerificationRequired, setEmailVerificationRequired] = useState(false); // Never set today
+  const [emailCode, setEmailCode] = useState<EmailCodeState | null>(null);
   const mfaRequired = mfaResolver !== null;
+  /** The email typed at the password step, for the events log if the two-step code is wrong. */
+  const mfaEmailRef = useRef('');
+
+  const emailCodeShown = useRef(false);
+  const emailCodeStarting = useRef(false);
+  useEffect(() => { emailCodeShown.current = emailCode !== null; }, [emailCode]);
+
+  /** Shows the code screen: a code is sent unless one is waiting or this browser is remembered. */
+  const beginEmailCode = useCallback(async (): Promise<boolean> => {
+    if (emailCodeStarting.current) return true;
+    emailCodeStarting.current = true;
+    try {
+      const result = await startEmailCode(false);
+      if (result.done) {
+        setEmailCode(null);
+        return false;
+      }
+      setEmailCode(result.state ?? { emailHint: '', sent: false, retryAfterSeconds: 0, error: result.error });
+      return true;
+    } finally {
+      emailCodeStarting.current = false;
+    }
+  }, []);
 
   // Any staff API call refused with MFA_REQUIRED sends a signed-in user to the set-up screen.
   useEffect(() => {
     installMfaRequiredWatch();
-    return onMfaRequired(() => {
+    const stopMfa = onMfaRequired(() => {
       if (auth.currentUser) setMfaEnrollmentRequired(true);
     });
-  }, []);
+    // Any API call refused with SECOND_STEP_REQUIRED brings back the code screen.
+    const stopSecondStep = onSecondStepRequired(() => {
+      if (auth.currentUser && !emailCodeShown.current) void beginEmailCode();
+    });
+    return () => { stopMfa(); stopSecondStep(); };
+  }, [beginEmailCode]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -185,6 +229,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             console.log('✅ Auth: Setting user with role:', userRole, 'for email:', firebaseUser.email);
             if (await backendRequiresMfaSetup(firebaseUser, userRole)) {
               setMfaEnrollmentRequired(true);
+            } else if (STAFF_ROLES.includes(userRole) && (await emailCodeRequired())) {
+              // A staff sign-in that has not entered its emailed code yet (e.g. after a reload).
+              await beginEmailCode();
             }
             
             setUser(buildUserState({
@@ -304,19 +351,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setFirebaseUser(null);
         setMfaEnrollmentRequired(false);
+        setEmailCode(null);
       }
       setLoading(false);
     });
 
     return unsubscribe;
-  }, []);
+  }, [beginEmailCode]);
 
   const signIn = async (email: string, password: string) => {
     try {
       setLoading(true);
       
-      // Use Firebase client auth for login
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      // Use Firebase client auth for login. Firebase checks the password here, in the browser, so
+      // a wrong one is reported to the backend for the events log (email and reason code only).
+      const userCredential = await signInWithEmailAndPassword(auth, email, password).catch((error) => {
+        if (error?.code !== 'auth/multi-factor-auth-required') {
+          void reportAuthEvent({ type: 'sign-in-failed', email, code: error?.code, method: 'password' });
+        }
+        throw error;
+      });
       const idToken = await userCredential.user.getIdToken();
       
       const response = await exchangeToken(idToken);
@@ -333,6 +387,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Kept in memory only, so the "choose your own password" page does not ask for it again.
         holdTemporaryPassword(email, password);
         setUser((current) => (current ? { ...current, mustChangePassword: true } : current));
+      }
+      if (response.secondStepRequired) {
+        // Staff: the code screen replaces the app until the emailed code is entered. Firebase stays
+        // signed in (the session is pending), so this comes before the sign-out below.
+        setEmailCode(stateFromExchange(response.secondStep));
+        return;
       }
       if (!response.success) {
         // No server session: do not stay half signed in (Firebase only), which made the next
@@ -367,6 +427,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Password accepted and the account has two-step sign-in: ask for the app's code next.
       if (error.code === 'auth/multi-factor-auth-required') {
+        mfaEmailRef.current = email;
         setMfaResolver(getMultiFactorResolver(auth, error as MultiFactorError));
         return;
       }
@@ -374,6 +435,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Reset all MFA/verification flags on other errors
       setMfaResolver(null);
       setMfaEnrollmentRequired(false);
+      setEmailCode(null);
       setEmailVerificationRequired(false);
       setFirebaseUser(null);
       
@@ -452,6 +514,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           dateModified: new Date()
         });
       }
+
+      // Like a password sign-in: open the server session, which also writes the "Signed in" row.
+      const response = await exchangeToken(await user.getIdToken());
+      if (response.requireMFAEnrollment) {
+        setMfaEnrollmentRequired(true);
+        return;
+      }
+      if (!response.success) throw new Error(response.error || 'Authentication failed');
     } catch (error: any) {
       console.error('Google sign in error:', error);
       if (error.code === 'auth/popup-closed-by-user') {
@@ -505,13 +575,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /** Second step of sign-in: check the authenticator code, then open a two-step session. */
   const completeMfaSignIn = async (code: string) => {
     if (!mfaResolver) throw Object.assign(new Error('No sign-in in progress'), { code: 'auth/missing-multi-factor-session' });
-    const credential = await signInWithTotp(mfaResolver, code);
+    const credential = await signInWithTotp(mfaResolver, code).catch((error) => {
+      if (error?.code === 'auth/invalid-verification-code') {
+        void reportAuthEvent({ type: 'sign-in-failed', email: mfaEmailRef.current, code: error.code, method: 'two-step' });
+      }
+      throw error;
+    });
     const response = await exchangeToken(await credential.user.getIdToken());
     if (!response.success) throw new Error(response.error || 'Authentication failed');
     setMfaResolver(null);
   };
 
   const cancelMfaSignIn = () => setMfaResolver(null);
+
+  const submitEmailCode = useCallback(async (code: string, remember: boolean) => {
+    const result = await verifyEmailCode(code, remember);
+    if (result.ok) setEmailCode(null);
+    return result;
+  }, []);
+
+  const resendEmailCode = useCallback(async () => {
+    const result = await startEmailCode(true);
+    if (result.done) setEmailCode(null);
+    else if (result.state) setEmailCode((current) => ({ ...(current ?? result.state!), ...result.state!, emailHint: result.state!.emailHint || current?.emailHint || '' }));
+    return result;
+  }, []);
 
   const completeMfaEnrollment = async (): Promise<'signed-in' | 'sign-in-again'> => {
     const current = auth.currentUser;
@@ -543,6 +631,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setMfaResolver(null);
     setMfaEnrollmentRequired(false);
     setEmailVerificationRequired(false);
+    setEmailCode(null);
     
     // CRITICAL FIX: Preserve tour state in BOTH localStorage AND sessionStorage
     console.log('🔍 Logout: Preserving tour state before clearing storage');
@@ -694,6 +783,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loading,
     mfaRequired,
     mfaEnrollmentRequired,
+    emailCode,
+    verifyEmailCode: submitEmailCode,
+    resendEmailCode,
     emailVerificationRequired,
     signIn,
     signUp,

@@ -374,10 +374,34 @@ test('the forced first change checks the temporary password on the server and re
 
 test('until the password is changed, the server answers only the password change', () => {
   assert.equal(passwordChangeGate({ mustChangePassword: true }, { originalUrl: '/api/users/change-password' }), 'allowed');
+  assert.equal(passwordChangeGate({ mustChangePassword: true }, { originalUrl: '/api/auth/second-step/verify' }), 'allowed', 'the emailed code comes first');
   for (const url of ['/api/users', '/api/forms/motor-claims', '/api/staff-settings', '/api/users/change-password/../x']) {
     assert.equal(passwordChangeGate({ mustChangePassword: true }, { originalUrl: url }), 'blocked', url);
   }
   assert.equal(passwordChangeGate({ role: 'compliance' }, { originalUrl: '/api/users' }), 'none');
+});
+
+test('order on sign-in: the emailed code first, then the forced password change', async () => {
+  const profile = { email: 'ada@example.com', role: 'compliance', mustChangePassword: true };
+  const db = { collection: () => ({ doc: () => ({ get: async () => ({ exists: false, data: () => ({}) }), set: async () => {}, update: async () => {} }) }) };
+  const realDb = { collection: (name) => (name === 'userroles' || name === 'users'
+    ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ ...profile }) }) }) }
+    : db.collection(name)) };
+  const admin = { auth: () => ({ verifyIdToken: async () => ({ uid: 'u1', email: 'ada@example.com', auth_time: 1, firebase: {} }) }) };
+  const { requireAuth } = createAuthMiddleware({
+    db: realDb, admin, logger: console, logAuditSecurityEvent: async () => {}, logSecurityEvent: async () => {},
+    sessions: { resolveSession: async () => null, destroyUserSessions: async () => 0 },
+    env: {},
+  });
+  const run = async (url) => {
+    const req = { cookies: {}, headers: { authorization: 'Bearer token' }, originalUrl: url };
+    const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    let passed = false;
+    await requireAuth(req, res, () => { passed = true; });
+    return { passed, status: res.statusCode, code: res.body?.code };
+  };
+  assert.equal((await run('/api/forms/Individual-kyc-form')).code, 'SECOND_STEP_REQUIRED');
+  assert.equal((await run('/api/users/change-password')).code, 'SECOND_STEP_REQUIRED', 'a staff member on a temporary password still gets the emailed code first');
 });
 
 test('requireAuth refuses a staff ID token still on a temporary password, but lets it change the password', async () => {
@@ -387,7 +411,7 @@ test('requireAuth refuses a staff ID token still on a temporary password, but le
   const { requireAuth } = createAuthMiddleware({
     db, admin, logger: console, logAuditSecurityEvent: async () => {}, logSecurityEvent: async () => {},
     sessions: { resolveSession: async () => null, destroyUserSessions: async () => 0 },
-    env: { MFA_REQUIRED_ROLES: 'compliance' },
+    env: { MFA_REQUIRED_ROLES: 'compliance', STAFF_EMAIL_2FA: 'off' },
   });
   const run = async (url) => {
     const req = { cookies: {}, headers: { authorization: 'Bearer token' }, originalUrl: url };

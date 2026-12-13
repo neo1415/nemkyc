@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ErrorState, PageHeader, StatusPill } from '@/components/common/States';
 import { formatDisplayDateTime } from '../../utils/dateFormatter';
+import { eventLabel, eventSummary, eventTone } from './eventLabels';
 
 interface EventLog {
   id: string;
@@ -22,6 +23,8 @@ interface EventLog {
   actorRole?: string;
   targetType: string;
   targetId: string;
+  targetName?: string | null;
+  responseStatus?: number | null;
   details: any;
   ipMasked?: string;
   ipHash?: string;
@@ -29,18 +32,6 @@ interface EventLog {
   userAgent?: string;
   meta?: any;
 }
-
-/** Action words are not statuses, so most are neutral; only clear outcomes get a colour. */
-const actionTone = (action: string): 'success' | 'danger' | 'neutral' => {
-  if (action === 'approve') return 'success';
-  if (action === 'reject' || action === 'delete' || action === 'failed-login') return 'danger';
-  return 'neutral';
-};
-
-const actionLabel = (action: string) => {
-  const text = String(action || '').replace(/[-_]+/g, ' ');
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : '—';
-};
 
 const inputClass = 'h-10 rounded-lg border-[#d9cfcb] bg-white text-[15px]';
 
@@ -142,16 +133,7 @@ const EventsLogPage: React.FC = () => {
 
   const formatDate = (timestamp: unknown): string => formatDisplayDateTime(timestamp, 'N/A');
 
-  const formatTargetSummary = (event: EventLog): string => {
-    const { targetType, targetId, details } = event;
-    if (targetType === 'email') {
-      return `Email to ${targetId}`;
-    }
-    if (details?.formType) {
-      return `${details.formType}`;
-    }
-    return `${targetType}: ${targetId.substring(0, 12)}...`;
-  };
+  const formatTargetSummary = (event: EventLog): string => eventSummary(event);
 
   const getLocationDisplay = (event: EventLog): string => {
     if (event.location && event.location !== 'Location Unknown') {
@@ -173,7 +155,7 @@ const EventsLogPage: React.FC = () => {
     const headers = ['Timestamp', 'Action', 'Actor', 'Target', 'IP Address', 'Location', 'User Agent'];
     const csvData = events.map(event => [
       formatDate(event.ts),
-      event.action,
+      eventLabel(event),
       event.actorDisplayName || 'System',
       formatTargetSummary(event),
       event.ipMasked || 'N/A',
@@ -213,8 +195,8 @@ const EventsLogPage: React.FC = () => {
     {
       field: 'action',
       headerName: 'Action',
-      width: 140,
-      renderCell: (params: GridRenderCellParams) => <StatusPill tone={actionTone(params.value)}>{actionLabel(params.value)}</StatusPill>,
+      width: 170,
+      renderCell: (params: GridRenderCellParams) => <StatusPill tone={eventTone(params.row as EventLog)}>{eventLabel(params.row as EventLog)}</StatusPill>,
     },
     {
       field: 'actorInfo',
@@ -366,7 +348,7 @@ const EventsLogPage: React.FC = () => {
                 <dd className="text-[#1f1a1a]">{formatDate(event.ts)}</dd>
                 <dt className="text-sm text-[#5b5150]">Action</dt>
                 <dd>
-                  <StatusPill tone={actionTone(event.action)}>{actionLabel(event.action)}</StatusPill>
+                  <StatusPill tone={eventTone(event)}>{eventLabel(event)}</StatusPill>
                 </dd>
                 <dt className="text-sm text-[#5b5150]">Who</dt>
                 <dd className="text-[#1f1a1a]">

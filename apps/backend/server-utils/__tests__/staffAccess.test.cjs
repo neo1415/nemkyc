@@ -156,6 +156,9 @@ function fakeAuthDeps({ profile = { role: 'claims', email: 'a@b.c' }, sessionSto
   const middleware = createAuthMiddleware({
     db,
     admin,
+    // These tests are about credentials (S-05); the emailed staff code has its own tests
+    // (staffEmailTwoStep.test.cjs).
+    env: { STAFF_EMAIL_2FA: 'off' },
     logger: { info() {}, warn() {}, error() {} },
     logAuditSecurityEvent: async () => {},
     logSecurityEvent: async () => {},

@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { accountPath } from '@/components/layout/siteLinks';
 import { ReplyBox, StatusPill, TicketConversation } from '@/components/support/TicketConversation';
 import { supportApi, SupportApiError, type Ticket } from '@/services/supportApi';
-import { whenInSentence } from '@/utils/supportTickets';
+import { CATEGORY_LABELS, whenInSentence } from '@/utils/supportTickets';
 
 /** A signed-in person's own support request: the conversation with NEM and a box to answer. */
 const SupportRequest: React.FC = () => {
@@ -24,7 +24,7 @@ const SupportRequest: React.FC = () => {
     return () => { live = false; };
   }, [ref]);
 
-  const answer = async (text: string) => setTicket((await supportApi.answer(ref, text)).ticket);
+  const answer = async (text: string, files: File[]) => setTicket((await supportApi.answer(ref, text, files)).ticket);
 
   return (
     <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
@@ -52,10 +52,10 @@ const SupportRequest: React.FC = () => {
           <>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Support request <span className="font-mono">{ticket.ref}</span></h1>
-              <StatusPill status={ticket.status} />
+              <StatusPill status={ticket.status} viewer="customer" />
             </div>
             <p className="mt-1 text-sm text-[#5b5150]">
-              Sent {whenInSentence(ticket.createdAt)}{ticket.page ? ` · about ${ticket.page}` : ''}
+              {CATEGORY_LABELS[ticket.category] ?? 'Other'} · sent {whenInSentence(ticket.createdAt)}{ticket.page ? ` · about ${ticket.page}` : ''}
             </p>
 
             <div className="mt-6"><TicketConversation messages={ticket.messages ?? []} viewer="customer" /></div>

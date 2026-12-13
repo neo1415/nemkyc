@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   ListChecks,
   Settings,
+  Phone,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -25,6 +26,25 @@ import { canOpen } from '../../config/staffAccess';
 import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
 import { CMS_SUBMISSION_AREAS, canOpenCmsArea, cmsListPath } from '../../config/cmsSubmissions';
 import logoImage from '../../assets/nem-logo-small.webp';
+import { supportApi } from '../../services/supportApi';
+
+/**
+ * Tickets not yet resolved, for the Support badge. Refreshed on each page change, when a ticket
+ * changes on this screen, and every two minutes. Null until known (or when it cannot be loaded).
+ */
+export function useOpenSupportCount(enabled: boolean, pathname: string): number | null {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let live = true;
+    const load = () => supportApi.summary().then((s) => { if (live) setCount(s.unresolved); }).catch(() => {});
+    load();
+    const timer = window.setInterval(load, 120_000);
+    window.addEventListener('support-tickets-changed', load);
+    return () => { live = false; window.clearInterval(timer); window.removeEventListener('support-tickets-changed', load); };
+  }, [enabled, pathname]);
+  return enabled ? count : null;
+}
 
 /**
  * Sidebar sections per role. 'admin' and 'super admin' see everything; 'claims' sees only the
@@ -55,6 +75,9 @@ interface LinkItem {
   name: string;
   href: string;
   icon?: LucideIcon;
+  /** A count shown at the end of the link, e.g. open support tickets. */
+  badge?: number | null;
+  badgeLabel?: string;
 }
 
 const linkClass = (isActive: boolean, nested = false) =>
@@ -71,6 +94,11 @@ const SideLink: React.FC<{ item: LinkItem; nested?: boolean; onNavigate: () => v
     <NavLink to={item.href} end={item.href === '/admin'} onClick={onNavigate} className={({ isActive }) => linkClass(isActive, nested)}>
       {Icon && <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />}
       <span className="truncate">{item.name}</span>
+      {item.badge ? (
+        <span className="ml-auto rounded-full bg-[#9e3234] px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-badge">
+          {item.badge > 99 ? '99+' : item.badge}<span className="sr-only"> {item.badgeLabel}</span>
+        </span>
+      ) : null}
     </NavLink>
   );
 };
@@ -150,6 +178,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const access = resolveSidebarAccess(user?.role);
+  const openTickets = useOpenSupportCount(access.canViewSupport, pathname);
   const cmsOn = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
   const claimsItems: LinkItem[] = filterAccessibleClaimNavItems(user);
   // Answers to forms made in the Form CMS, one list per area the account may open.
@@ -218,7 +247,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewIdentityCollection && <SideLink item={{ name: 'Customer lists', href: '/admin/identity', icon: IdCard }} onNavigate={onClose} />}
               {/* The remediation pages had no link anywhere (audit U-09). */}
               {access.canViewRemediation && <SideLink item={{ name: 'Remediation', href: '/admin/remediation', icon: ListChecks }} onNavigate={onClose} />}
-              {access.canViewSupport && <SideLink item={{ name: 'Support', href: '/admin/support', icon: LifeBuoy }} onNavigate={onClose} />}
+              {access.canViewSupport && (
+                <SideLink
+                  item={{ name: 'Support', href: '/admin/support', icon: LifeBuoy, badge: openTickets, badgeLabel: openTickets === 1 ? 'open ticket' : 'open tickets' }}
+                  onNavigate={onClose}
+                />
+              )}
             </Section>
           )}
 
@@ -231,6 +265,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
             </Section>
           )}
           {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}
+
+          <div className="mt-4 border-t border-[#ece3df] pt-3">
+            <SideLink item={{ name: 'Help and contacts', href: '/admin/help', icon: Phone }} onNavigate={onClose} />
+          </div>
         </nav>
 
         <div className="shrink-0 border-t border-[#ece3df] p-3">

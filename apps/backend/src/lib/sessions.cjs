@@ -31,13 +31,17 @@ function hashSessionId(sessionId) {
  * can never be replayed as a credential, and a bare uid is never accepted as a session again.
  * `secondFactor` is the ID token's `firebase.sign_in_second_factor` (e.g. 'totp'), or null for a
  * password-only sign-in; the auth middleware enforces two-step sign-in from it (audit S-04).
+ * `authTime` is the ID token's `auth_time` (the password sign-in it came from) and `secondStep`
+ * is 'pending' while a staff user still owes the emailed code (src/lib/staffEmailTwoStep.cjs).
  */
-async function createSession(uid, req, { secondFactor = null } = {}) {
+async function createSession(uid, req, { secondFactor = null, authTime = null, secondStep = null } = {}) {
   const sessionId = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
   await db.collection('sessions').doc(hashSessionId(sessionId)).set({
     uid,
     secondFactor: secondFactor || null,
+    authTime: authTime || null,
+    secondStep: secondStep || null,
     createdAt: now,
     expiresAt: now + SESSION_TTL_MS,
     userAgent: String(req?.headers?.['user-agent'] || '').slice(0, 200),
@@ -46,7 +50,7 @@ async function createSession(uid, req, { secondFactor = null } = {}) {
   return sessionId;
 }
 
-/** Returns `{ uid, secondFactor }` for a live session, or null. */
+/** Returns `{ uid, secondFactor, authTime, secondStep }` for a live session, or null. */
 async function resolveSession(sessionId) {
   if (typeof sessionId !== 'string' || !SESSION_ID_PATTERN.test(sessionId)) return null;
   const doc = await db.collection('sessions').doc(hashSessionId(sessionId)).get();
@@ -58,7 +62,13 @@ async function resolveSession(sessionId) {
   }
   const extended = slidingExpiry(data);
   if (extended) doc.ref.update({ expiresAt: extended }).catch(() => {});
-  return { uid: data.uid, secondFactor: data.secondFactor || null };
+  return { uid: data.uid, secondFactor: data.secondFactor || null, authTime: data.authTime || null, secondStep: data.secondStep || null };
+}
+
+/** Records on a session that its sign-in code was entered (the pass record is what is enforced). */
+async function markSecondStepPassed(sessionId) {
+  if (typeof sessionId !== 'string' || !SESSION_ID_PATTERN.test(sessionId)) return;
+  await db.collection('sessions').doc(hashSessionId(sessionId)).update({ secondStep: 'passed' }).catch(() => {});
 }
 
 async function destroySession(sessionId) {
@@ -84,7 +94,7 @@ async function destroyOtherSessions(uid, keepSessionId) {
   return others.length;
 }
 
-  return { hashSessionId, createSession, resolveSession, destroySession, destroyUserSessions, destroyOtherSessions };
+  return { hashSessionId, createSession, resolveSession, markSecondStepPassed, destroySession, destroyUserSessions, destroyOtherSessions };
 }
 
 module.exports = { createSessionStore, slidingExpiry, SESSION_TTL_MS, SESSION_MAX_AGE_MS };
