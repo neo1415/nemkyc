@@ -581,7 +581,7 @@ const UserFormViewer: React.FC = () => {
                   id={id}
                   files={evidenceFilesOf(formData)}
                   allowAdd
-                  onAdded={files => setFormData((prev: any) => (prev ? { ...prev, evidenceFiles: files } : prev))}
+                  onAdded={files => setFormData((prev: typeof formData) => (prev ? { ...prev, evidenceFiles: files } : prev))}
                 />
               </section>
             </>

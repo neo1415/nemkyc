@@ -55,6 +55,13 @@
 {"kind":"use","mounts":[],"mount":"^\\/api\\/?(?=\\/|$)","handler":"<anonymous>"}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/guest-session","handlers":["<anonymous>","guestSessionHandler"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/csrf-token","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/forms/:collection/:id/decision","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/staff/settings","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/profile","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/notifications","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/staff/settings/system","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/evidence-upload","handlers":["<anonymous>","requireHumanCheck","receiveFile","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/evidence","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/send-claim-approval-email","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/users","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/role","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","updateUserRole"]}
@@ -92,14 +99,15 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/register","handlers":["middleware","middleware","middleware","middleware","middleware","handleValidationErrors","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id/documents/:field","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id/claim-documents/:key","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/transition","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/offer/:version/accept","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/offer/:version/query","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/documents/:key","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/forms/:collection/:id/status","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/events-logs","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/events-logs/:id","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/events-logs","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/events-logs/:id","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/cleanup-expired-ips","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/admin/rate-limit/reset","handlers":["requireAuth","requireRole(super admin)","middleware","middleware","handleValidationErrors","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/generate-test-events","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}

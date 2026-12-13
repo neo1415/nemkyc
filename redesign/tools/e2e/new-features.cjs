@@ -173,11 +173,13 @@ async function settings(browser) {
   check('a claims officer does not see the system card', !(await page.getByText('System', { exact: true }).isVisible()));
   await shot(page, 'settings-1-claims-officer');
   await page.getByLabel('Name').fill('Ngozi Adeyemi (TEST)');
-  await page.getByLabel(/Phone/).fill('+234 803 555 0101');
+  // A new number each run, so Save is enabled however often the script runs.
+  const newPhone = `+234 803 555 ${TAG.slice(-4)}`;
+  await page.getByLabel(/Phone/).fill(newPhone);
   await page.getByRole('button', { name: 'Save details' }).click();
   await page.getByText('Saved', { exact: true }).waitFor({ timeout: 15000 });
   const roleDoc = (await db.collection('userroles').doc(claims.uid).get()).data();
-  check('saving details stores the name and phone on the account', roleDoc.phoneNumber === '+234 803 555 0101', roleDoc.phoneNumber);
+  check('saving details stores the name and phone on the account', roleDoc.phoneNumber === newPhone, roleDoc.phoneNumber);
   await page.getByLabel('A new claim for a unit I work on').click();
   await page.getByText(/You will not get this email/).waitFor({ timeout: 15000 });
   await shot(page, 'settings-2-email-turned-off');
