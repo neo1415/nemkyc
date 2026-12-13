@@ -60,6 +60,10 @@
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/profile","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/notifications","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/staff/settings/system","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/drafts","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["DELETE"],"path":"/api/drafts/:draftKey","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/evidence-upload","handlers":["<anonymous>","requireHumanCheck","receiveFile","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/evidence","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/send-claim-approval-email","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}

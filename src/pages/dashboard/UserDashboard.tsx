@@ -11,7 +11,6 @@ import { formatDate } from '../../formEngine';
 import AccountPanel from '../../components/dashboard/customer/AccountPanel';
 import YourSupportRequests from '../../components/support/YourSupportRequests';
 import UnfinishedForms from '../../components/dashboard/customer/UnfinishedForms';
-import { CLOUD_DRAFTS_ENABLED } from '../../services/cloudDrafts';
 import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
 
 // Brokers manage identity collection lists from their dashboard.
@@ -198,7 +197,7 @@ const UserDashboard: React.FC = () => {
               </div>
             )}
 
-            {CLOUD_DRAFTS_ENABLED && <UnfinishedForms />}
+            <UnfinishedForms />
 
             {nothingYet && (
               <section className="rounded-3xl border border-[#ece3df] bg-white px-6 py-12 text-center sm:px-12">

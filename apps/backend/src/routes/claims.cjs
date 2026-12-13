@@ -11,6 +11,7 @@
 const lifecycle = require('../lib/claimLifecycle.cjs');
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
+const uploadRegistry = require('../../server-utils/uploadRegistry.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -32,6 +33,7 @@ module.exports = function register(app, ctx) {
     generateClaimStageEmail,
     sensitiveOperationLimiter,
   } = ctx;
+  const bucketName = () => { try { return ctx.bucket && ctx.bucket.name; } catch { return null; } };
 
   const frontendUrl = () => process.env.FRONTEND_URL || 'https://nemforms.com';
 
@@ -273,6 +275,7 @@ module.exports = function register(app, ctx) {
       let updatedClaim = null;
       await db.runTransaction(async (transaction) => {
         const fresh = await transaction.get(claimDoc.ref);
+        const attachUploads = await uploadRegistry.prepareAttach(transaction, db, uploadRegistry.referencedObjects(url, bucketName()));
         const current = fresh.data() || {};
         const block = current.claim;
         if (!block || !Array.isArray(block.outstandingDocuments)) {
@@ -298,6 +301,7 @@ module.exports = function register(app, ctx) {
           ],
         };
         transaction.update(claimDoc.ref, { claim: updatedClaim, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        attachUploads({ collection: claimDoc.collection, id: claimDoc.ref.id }, admin.firestore.FieldValue);
       });
       res.json({ success: true, claim: updatedClaim, status: claimDoc.data.status || 'pending' });
     } catch (error) {
