@@ -23,6 +23,7 @@
  */
 
 const policy = require('../../server-utils/formCmsPolicy.cjs');
+const claimLifecycle = require('../lib/claimLifecycle.cjs');
 
 const { ROLE_SETS } = require('../middleware/roleSets.cjs');
 const STAFF = ROLE_SETS.claims;
@@ -299,6 +300,8 @@ module.exports = function register(app, ctx) {
         formId, formTitle: schema.title, formType: schema.title, category: f.def.category, cmsRevision: f.published.revision,
         answers: clean, email: cms.emailFromAnswers(schema, clean), ticketId, status: 'pending',
         submittedAt: stamp(), createdAt: stamp(), timestamp: stamp(), ...owner,
+        // A claim form made in the CMS moves through the same claim steps as every other claim.
+        ...(collection === cms.CMS_COLLECTION_BY_AREA.claims ? { claim: claimLifecycle.initialClaimBlock() } : {}),
       });
       res.status(201).json({ ok: true, id: ref.id, ticketId, collection, revision: f.published.revision });
     } catch (e) {

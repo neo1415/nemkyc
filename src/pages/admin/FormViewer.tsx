@@ -7,21 +7,20 @@ import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { Button, TextField } from '@mui/material';
-import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Download, Pencil, Save, X, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
+import ClaimStatusPanel from '../../components/admin/ClaimStatusPanel';
+import InfoRequestsSection from '../../components/admin/infoRequests/InfoRequestsSection';
 import SubmissionStatusControls, { recordHasEmail } from '../../components/admin/SubmissionStatusControls';
 import ClaimEvidenceGallery from '../../components/claims/ClaimEvidenceGallery';
 import { evidenceFilesOf } from '@/config/evidencePolicy';
 import DecisionHistory from '../../components/admin/DecisionHistory';
 import {
   ClaimBlock,
-  CUSTOMER_STAGES,
+  ClaimStep,
   LegacyStatus,
-  STAGE_LABELS,
   STEPS,
-  daysSinceNotification,
   resolveClaimBlock,
-  stageIndex,
 } from '../../lib/claimLifecycle';
 import { useToast } from '../../hooks/use-toast';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
@@ -79,16 +78,29 @@ const FormViewer: React.FC = () => {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [status, setStatus] = useState<string>('processing');
   const [transitionOpen, setTransitionOpen] = useState(false);
+  const [initialStep, setInitialStep] = useState<ClaimStep | undefined>(undefined);
+  const openTransition = (step?: ClaimStep) => {
+    setInitialStep(step);
+    setTransitionOpen(true);
+  };
 
   const isClaim = Boolean(collection) && (
     SUBMISSION_COLLECTIONS.some((entry) => entry.collection === collection && entry.category === 'claim') ||
     isClaimCollection(collection as string)
   );
 
-  const handleClaimUpdated = (claim: ClaimBlock, newStatus: LegacyStatus) => {
+  const handleClaimUpdated = (claim: ClaimBlock, newStatus: LegacyStatus, emailSent?: boolean | null) => {
     setFormData((prev: any) => (prev ? { ...prev, claim, status: newStatus } : prev));
     setStatus(newStatus);
-    toast({ title: 'Claim moved', description: STEPS[claim.step].label });
+    if (emailSent === false) {
+      toast({
+        title: 'Status saved, but the customer was not emailed',
+        description: `${STEPS[claim.step].label}. The email did not send. The customer still sees the change on their dashboard.`,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'Claim status changed', description: STEPS[claim.step].label });
+    }
   };
 
   useEffect(() => {
@@ -847,14 +859,11 @@ const FormViewer: React.FC = () => {
     <div className="space-y-3">{identityVerifiedNote}{manualReviewAlert}</div>
   ) : null;
 
-  // Read-only claim lifecycle panel (claims only). Transitions go through ClaimTransitionDialog.
+  // Claim status (current step, next steps, history) and the claim's documents, offers and payment.
+  // Status changes go through ClaimTransitionDialog.
   const claimBlock = isClaim ? resolveClaimBlock(formData) : null;
-  const claimDays = claimBlock ? daysSinceNotification(claimBlock) : null;
   const formatMillis = (value?: number | null) => formatDisplayDate(value, 'N/A');
   const formatNaira = (value?: number | null) => (value === null || value === undefined ? 'N/A' : `₦${value.toLocaleString()}`);
-  const waitingOnLabel = claimBlock
-    ? claimBlock.waitingOn === 'customer' ? 'Customer' : claimBlock.waitingOn === 'nem' ? 'NEM' : '—'
-    : '';
   const offerTone = (offerStatus: string) =>
     offerStatus === 'accepted' ? 'success' : offerStatus === 'queried' ? 'warning' : offerStatus === 'offered' ? 'info' : 'neutral';
   // Optional photos and videos the customer (or staff) added to the claim, with previews.
@@ -865,40 +874,9 @@ const FormViewer: React.FC = () => {
   ) : null;
 
   const claimPanel = claimBlock ? (
-    <AnswerSection title="Claim progress" className="scroll-mt-4" id="claim-progress">
+    <AnswerSection title="Documents, offers and payment" className="scroll-mt-4" id="claim-progress">
       <div data-testid="claim-lifecycle-panel" className="space-y-5">
-        <ol className="flex flex-wrap gap-2" aria-label="Claim stages">
-          {CUSTOMER_STAGES.map((stage, index) => {
-            const currentIndex = stageIndex(claimBlock.stage);
-            const active = claimBlock.stage === stage;
-            const done = currentIndex > index;
-            return (
-              <li key={stage} aria-current={active ? 'step' : undefined}>
-                <StatusPill tone={active ? 'info' : done ? 'success' : 'neutral'}>
-                  {`${index + 1}. ${STAGE_LABELS[stage]}`}
-                </StatusPill>
-              </li>
-            );
-          })}
-          {claimBlock.stage === 'closed' && <li><StatusPill>Closed</StatusPill></li>}
-          {claimBlock.stage === 'declined' && <li><StatusPill tone="danger">Declined</StatusPill></li>}
-        </ol>
-
-        <AnswerList className="lg:grid-cols-4">
-          <Answer label="Current step" value={STEPS[claimBlock.step].label} />
-          <Answer label="Waiting on" value={waitingOnLabel} />
-          <Answer
-            label="Days since notification"
-            value={claimDays === null ? null : (
-              <span className={claimDays > 45 ? 'text-[#b42318]' : undefined} style={{ fontWeight: claimDays > 60 ? 700 : 500 }}>
-                {claimDays}
-              </span>
-            )}
-          />
-          <Answer label="Target date" value={formatMillis(claimBlock.targetDate)} />
-        </AnswerList>
-
-        <div className="border-t border-[#ece3df] pt-4">
+        <div>
           <h3 className="mb-2 text-[15px] font-semibold">Outstanding documents</h3>
           {claimBlock.outstandingDocuments.length === 0 ? (
             <p className="text-sm text-[#5b5150]">None requested.</p>
@@ -974,6 +952,14 @@ const FormViewer: React.FC = () => {
       </div>
     </AnswerSection>
   ) : null;
+  const claimStatusPanel = claimBlock ? (
+    <ClaimStatusPanel claim={claimBlock} onChangeStatus={openTransition} />
+  ) : null;
+
+  // Ask the customer for corrected or extra information (every staff viewer).
+  const requestsSection = collection && id ? (
+    <InfoRequestsSection collection={collection} id={id} record={formData} onChanged={fetchFormData} />
+  ) : null;
 
   // Processing / Approved / Rejected for KYC, CDD and NFIU forms (claims move through the claim steps).
   const statusControls = !isClaim && collection && id ? (
@@ -1003,6 +989,7 @@ const FormViewer: React.FC = () => {
           statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1018,6 +1005,7 @@ const FormViewer: React.FC = () => {
           statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1033,6 +1021,7 @@ const FormViewer: React.FC = () => {
           statusControls={statusControls}
           onClose={() => navigate(-1)}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1050,6 +1039,7 @@ const FormViewer: React.FC = () => {
           submissionId={id}
           onClose={() => navigate(-1)}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1067,6 +1057,7 @@ const FormViewer: React.FC = () => {
           submissionId={id}
           onClose={() => navigate(-1)}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1083,6 +1074,7 @@ const FormViewer: React.FC = () => {
           collection={collection}
           submissionId={id}
         />
+        {requestsSection}
       </div>
     );
   }
@@ -1124,14 +1116,6 @@ const FormViewer: React.FC = () => {
             >
               {isGeneratingPDF ? 'Generating…' : 'Download PDF'}
             </HeaderButton>
-            {isClaim && (
-              <HeaderButton
-                onClick={() => setTransitionOpen(true)}
-                icon={<ArrowRightCircle className="h-4 w-4" aria-hidden />}
-              >
-                Move claim
-              </HeaderButton>
-            )}
             {statusControls}
           </>
         }
@@ -1141,9 +1125,13 @@ const FormViewer: React.FC = () => {
 
       {decisionHistory}
 
+      {claimStatusPanel}
+
       {claimPanel}
 
       {evidencePanel}
+
+      {requestsSection}
 
       {Object.keys(organizedFields).length === 0 && (
         <AnswerSection title="Answers">
@@ -1193,6 +1181,7 @@ const FormViewer: React.FC = () => {
           collection={collection}
           id={id}
           doc={formData}
+          initialStep={initialStep}
           onUpdated={handleClaimUpdated}
         />
       )}

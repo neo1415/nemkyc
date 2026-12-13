@@ -40,3 +40,16 @@ test('accepts JSON requests and bodyless methods', () => {
   }), null);
   assert.equal(validateRequestContentType({ method: 'GET', path: '/health' }), null);
 });
+
+test('accepts multipart bodies on the "request more information" uploads, and only there', () => {
+  const token = 'A'.repeat(43);
+  for (const p of [`/api/public/info-requests/${token}/files`, '/api/my-info-requests/req123/files']) {
+    assert.equal(validateRequestContentType({ method: 'POST', path: p, contentType: 'multipart/form-data; boundary=b' }), null);
+  }
+  assert.match(validateRequestContentType({
+    method: 'POST', path: `/api/public/info-requests/${token}`, contentType: 'multipart/form-data; boundary=b',
+  }).message, /application\/json/);
+  assert.match(validateRequestContentType({
+    method: 'POST', path: '/api/public/info-requests/short/files', contentType: 'multipart/form-data; boundary=b',
+  }).message, /application\/json/);
+});

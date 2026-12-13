@@ -462,6 +462,12 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // Files sent back through an information request: stored and served by the backend only
+    // (apps/backend/src/routes/infoRequests.cjs), which checks the link or who is asking.
+    match /info-requests/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     // ========== Deny Everything Else ==========
     match /{allPaths=**} {
       allow read, write: if false;

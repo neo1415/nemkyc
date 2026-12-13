@@ -80,12 +80,20 @@ async function post(route, token, body) {
   check('a claims officer cannot email about KYC forms', r.status === 403, String(r.status));
 
   // The status PUT also emails; it must use the stored address, not one in the request.
-  const putId = (await db.collection('motor-claims').add({ status: 'pending', submittedBy: `customer.${tag}@example.com` })).id;
-  const put = await fetch(`${API}/api/forms/motor-claims/${putId}/status`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${claims}` },
+  const putId = (await db.collection('individual-kyc').add({ status: 'pending', submittedBy: `customer.${tag}@example.com` })).id;
+  const put = await fetch(`${API}/api/forms/individual-kyc/${putId}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${compliance}` },
     body: JSON.stringify({ status: 'approved', updaterUid: 'ignored', userEmail: 'victim@example.com', formType: '<img src=x onerror=alert(1)>' }),
   });
   check('the status PUT still works', put.status === 200, String(put.status));
+  // Claims move only through the claim steps (POST /api/claims/:collection/:id/transition).
+  const claimPutId = (await db.collection('motor-claims').add({ status: 'pending', submittedBy: `customer.${tag}@example.com` })).id;
+  const claimPut = await fetch(`${API}/api/forms/motor-claims/${claimPutId}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${claims}` },
+    body: JSON.stringify({ status: 'approved', updaterUid: 'ignored' }),
+  });
+  check('the status PUT refuses claims (they use the claim steps)', claimPut.status === 400
+    && (await db.collection('motor-claims').doc(claimPutId).get()).data().status === 'pending', String(claimPut.status));
   const logs = (await db.collection('eventLogs').where('targetId', '==', putId).get()).docs.map((d) => d.data());
   const logged = logs.map((l) => l.meta?.userEmail || l.metadata?.userEmail).filter(Boolean);
   check('S-20 the status PUT emails the stored address, not the one sent', logged.length > 0 && logged.every((e) => e === `customer.${tag}@example.com`), JSON.stringify(logged));
@@ -125,9 +133,9 @@ async function post(route, token, body) {
     !(await denied(updateDoc(doc(stores[compliance], 'Individual-kyc-form', toReject), { firstName: 'Adaeze' }))));
 
   // The status PUT also needs a reason to reject.
-  const putReject = await fetch(`${API}/api/forms/motor-claims/${putId}/status`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${claims}` },
-    body: JSON.stringify({ status: 'rejected' }),
+  const putReject = await fetch(`${API}/api/forms/individual-kyc/${putId}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Origin: ORIGIN, Authorization: `Bearer ${compliance}` },
+    body: JSON.stringify({ status: 'rejected', updaterUid: 'ignored' }),
   });
   check('the status PUT refuses a rejection without a reason', putReject.status === 400, String(putReject.status));
 

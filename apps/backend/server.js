@@ -1554,8 +1554,10 @@ app.use((req, res, next) => {
   // The public upload and guest-session endpoints never read a cookie or token, so there is no
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
+  // The information-request link carries its own single-use token in the path and reads no cookie.
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path);
+    && (['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path)
+      || /^\/api\/public\/info-requests\/[A-Za-z0-9_-]{43}(\/files)?$/.test(req.path));
 
   if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -2226,6 +2228,7 @@ require('./src/routes/decisions.cjs')(app, ctx);
 require('./src/routes/staffSettings.cjs')(app, ctx);
 require('./src/routes/claimEvidence.cjs')(app, ctx);
 require('./src/routes/email.cjs')(app, ctx);
+require('./src/routes/infoRequests.cjs')(app, ctx);
 
 require('./src/routes/users.cjs')(app, ctx);
 

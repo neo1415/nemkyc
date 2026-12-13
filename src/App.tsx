@@ -188,6 +188,7 @@ const AdminSupportTicket = lazy(() => import('./pages/admin/AdminSupportTicket')
 
 // Public Verification Page (no auth required)
 const CustomerVerificationPage = lazy(() => import('./pages/public/CustomerVerificationPage'));
+const InfoRequestResponse = lazy(() => import('./pages/public/InfoRequestResponse'));
 
 // Loading component for lazy-loaded pages
 const PageLoader = () => (
@@ -255,6 +256,16 @@ function App() {
             {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
                 minimal header so the customer sees only the task. */}
             <Route path="verify/:token" element={<CustomerVerificationPage />} />
+            {/* "We need more information" link from staff (no sign-in), and the same page for the
+                signed-in owner from their dashboard. Own minimal header, like the identity link. */}
+            <Route path="respond/:token" element={<InfoRequestResponse />} />
+            <Route path="dashboard/requests/:requestId" element={
+              <PasswordResetGuard>
+                <ProtectedRoute>
+                  <InfoRequestResponse />
+                </ProtectedRoute>
+              </PasswordResetGuard>
+            } />
             <Route path="/" element={<Layout />}>
               <Route index element={<Index />} />
               <Route path="signin" element={<SignIn />} />

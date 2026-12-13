@@ -11,6 +11,7 @@ import { formatDate } from '../../formEngine';
 import AccountPanel from '../../components/dashboard/customer/AccountPanel';
 import YourSupportRequests from '../../components/support/YourSupportRequests';
 import UnfinishedForms from '../../components/dashboard/customer/UnfinishedForms';
+import InfoRequestsDue from '../../components/dashboard/customer/InfoRequestsDue';
 import { CLOUD_DRAFTS_ENABLED } from '../../services/cloudDrafts';
 import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
 
@@ -197,6 +198,8 @@ const UserDashboard: React.FC = () => {
                 {[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#efe7e3]" />)}
               </div>
             )}
+
+            <InfoRequestsDue />
 
             {CLOUD_DRAFTS_ENABLED && <UnfinishedForms />}
 

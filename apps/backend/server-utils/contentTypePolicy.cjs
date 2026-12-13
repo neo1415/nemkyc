@@ -6,7 +6,10 @@ const CONTENT_TYPE_EXEMPT_PATHS = new Set(['/health', '/csrf-token']);
 function isMultipartUploadPath(requestPath) {
   return requestPath === '/api/public/upload' || requestPath === '/api/public/evidence-upload' ||
     requestPath === '/api/form-cms/import' ||
-    /^\/api\/identity\/verify\/[^/]+\/upload-document$/.test(requestPath);
+    /^\/api\/identity\/verify\/[^/]+\/upload-document$/.test(requestPath) ||
+    // "Request more information" uploads, by the emailed link or from the owner's dashboard.
+    /^\/api\/public\/info-requests\/[A-Za-z0-9_-]{43}\/files$/.test(requestPath) ||
+    /^\/api\/my-info-requests\/[A-Za-z0-9_-]{1,128}\/files$/.test(requestPath);
 }
 
 function validateRequestContentType({ method, path, contentType }) {

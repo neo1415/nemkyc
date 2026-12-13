@@ -17,6 +17,12 @@ import { formCmsApi, FormCmsError } from '@/services/formCmsApi';
 import { downloadDynamicPDF } from '@/services/dynamicPdfService';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
 import SubmissionStatusControls from '@/components/admin/SubmissionStatusControls';
+import ClaimStatusPanel from '@/components/admin/ClaimStatusPanel';
+import ClaimTransitionDialog from '@/components/admin/ClaimTransitionDialog';
+import InfoRequestsSection, { type InfoRequestsSectionProps } from '@/components/admin/infoRequests/InfoRequestsSection';
+import ClaimProgress from '@/components/claims/ClaimProgress';
+import ClaimTimeline from '@/components/claims/ClaimTimeline';
+import { STEPS, resolveClaimBlock, type ClaimBlock, type ClaimStep, type LegacyStatus } from '@/lib/claimLifecycle';
 import {
   Answer,
   AnswerGroupTitle,
@@ -87,6 +93,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
   const [load, setLoad] = useState<Load>({ phase: 'loading' });
   const [busyPdf, setBusyPdf] = useState(false);
   const [busyDoc, setBusyDoc] = useState<string | null>(null);
+  const [transition, setTransition] = useState<{ open: boolean; step?: ClaimStep }>({ open: false });
   const area = cmsAreaByCollection(collection);
 
   const fetchRecord = useCallback(async () => {
@@ -130,6 +137,15 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
   const fieldsByKey = new Map(allFields(schema).map(({ field }) => [field.key, field]));
   const documents = cmsDocuments(schema, answers);
   const title = record.formTitle || schema.title;
+  // Claim forms made in the CMS move through the same claim steps as every other claim.
+  const claim: ClaimBlock | null = area?.area === 'claims' ? resolveClaimBlock(record) : null;
+
+  const claimUpdated = (next: ClaimBlock, status: LegacyStatus, emailSent?: boolean | null) => {
+    setLoad((prev) => (prev.phase === 'ready' ? { ...prev, record: { ...prev.record, claim: next, status } } : prev));
+    toast(emailSent === false
+      ? { title: 'Status saved, but the customer was not emailed', description: `${STEPS[next.step].label}. The email did not send. The customer still sees the change on their dashboard.`, variant: 'destructive' }
+      : { title: 'Claim status changed', description: STEPS[next.step].label });
+  };
 
   const downloadPdf = async () => {
     setBusyPdf(true);
@@ -177,6 +193,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
         ticketId={record.ticketId}
         submittedAt={formatSubmittedDate(record.submittedAt ?? record.createdAt ?? record.timestamp)}
         status={record.status || 'pending'}
+        claim={claim}
         actions={pdfButton}
       />
       <span className="sr-only" data-testid="submission-status">Status: {String(record.status || 'pending')}</span>
@@ -184,7 +201,23 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
         <p className="-mt-3 text-sm text-[#5b5150]">Quote your ticket number whenever you contact us about this.</p>
       )}
 
-      {staff && (
+      {staff && claim && (
+        <ClaimStatusPanel claim={claim} onChangeStatus={(step) => setTransition({ open: true, step })} />
+      )}
+
+      {!staff && claim && (
+        <>
+          <section className="rounded-2xl border border-[#ece3df] bg-white" data-testid="claim-tracker">
+            <h2 className="border-b border-[#ece3df] px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
+            <div className="px-5 py-5 sm:px-6">
+              <ClaimProgress doc={record as Parameters<typeof ClaimProgress>[0]['doc']} />
+            </div>
+          </section>
+          <ClaimTimeline claim={claim} />
+        </>
+      )}
+
+      {staff && !claim && (
         <AnswerSection title="Status" description={record.email || record.submittedBy ? 'Approving or rejecting emails the customer.' : 'No email address was given, so the customer is not emailed.'}>
           <SubmissionStatusControls
             collection={collection}
@@ -224,6 +257,22 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
             ))}
           </DocumentList>
         </AnswerSection>
+      )}
+
+      {staff && (
+        <InfoRequestsSection collection={collection} id={id} record={record as InfoRequestsSectionProps['record']} onChanged={fetchRecord} />
+      )}
+
+      {staff && claim && (
+        <ClaimTransitionDialog
+          open={transition.open}
+          onClose={() => setTransition({ open: false })}
+          collection={collection}
+          id={id}
+          doc={record}
+          initialStep={transition.step}
+          onUpdated={claimUpdated}
+        />
       )}
 
       {staff && (

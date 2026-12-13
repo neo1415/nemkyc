@@ -11,6 +11,7 @@
 const lifecycle = require('../lib/claimLifecycle.cjs');
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
+const { CMS_COLLECTION_BY_AREA } = require('../../server-utils/cmsSubmissions.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -48,7 +49,8 @@ module.exports = function register(app, ctx) {
       badRequest(res, 'Unknown collection');
       return null;
     }
-    if (!isClaimFormType('', collection)) {
+    // Form CMS claim forms keep their answers in one collection and move through the same steps.
+    if (!isClaimFormType('', collection) && collection !== CMS_COLLECTION_BY_AREA.claims) {
       badRequest(res, 'This is not a claim collection');
       return null;
     }
@@ -83,6 +85,16 @@ module.exports = function register(app, ctx) {
         ? current.claim
         : { ...lifecycle.initialClaimBlock(now), step: lifecycle.stepFromLegacyStatus(current.status), history: [] };
       if (!current.claim) currentBlock.stage = lifecycle.STEPS[currentBlock.step].stage;
+      // The browser says which step and how many history lines it saw. If the claim has moved
+      // since (another officer, or a second click), nothing is changed and nobody is emailed twice.
+      const seenStep = input.expectedStep;
+      const seenHistory = input.expectedHistory;
+      if ((seenStep !== undefined && seenStep !== currentBlock.step)
+        || (Number.isInteger(seenHistory) && current.claim && seenHistory !== (currentBlock.history || []).length)) {
+        const err = new Error('This claim has changed since you opened it. Reload the page to see its current status, then try again.');
+        err.code = 'STALE_CLAIM';
+        throw err;
+      }
       outcome = lifecycle.applyTransition(currentBlock, input, actor, now);
       transaction.update(claimDoc.ref, {
         claim: outcome.claim,
@@ -112,16 +124,17 @@ module.exports = function register(app, ctx) {
     return outcome;
   }
 
+  /** Emails the customer about a staff step. Resolves true (sent), false (failed) or null (no address). */
   async function notifyCustomer(claimDoc, outcome, input) {
     const data = claimDoc.data;
     const to = data.submittedBy || data.guestEmail || data.userEmail || data.email || data.emailAddress;
-    if (!to) return;
+    if (!to) return null;
     const step = lifecycle.STEPS[input.step];
     const latestOffer = outcome.claim.offers[outcome.claim.offers.length - 1] || null;
     try {
-      await sendEmail(
+      const info = await sendEmail(
         to,
-        `${data.formType || 'Claim'} ${data.ticketId ? `#${data.ticketId} ` : ''}- ${step.label}`,
+        `${data.formType || data.formTitle || 'Claim'} ${data.ticketId ? `#${data.ticketId} ` : ''}- ${step.label}`,
         generateClaimStageEmail({
           fullName: data.name || data.insuredFirstName || data.companyName || [data.firstName, data.lastName].filter(Boolean).join(' ') || 'Valued Customer',
           ticketId: data.ticketId || claimDoc.id,
@@ -136,8 +149,10 @@ module.exports = function register(app, ctx) {
           link: buildCustomerDashboardLink(frontendUrl()),
         })
       );
+      return !(info && info.suppressed);
     } catch (error) {
       console.error('Failed to send claim stage email:', error.message);
+      return false;
     }
   }
 
@@ -172,7 +187,7 @@ module.exports = function register(app, ctx) {
   }
 
   function transitionErrorResponse(res, error) {
-    if (error.code === 'INVALID_TRANSITION' || error.code === 'MISSING_PAYLOAD' || error.code === 'FORBIDDEN_ACTOR') {
+    if (error.code === 'INVALID_TRANSITION' || error.code === 'MISSING_PAYLOAD' || error.code === 'FORBIDDEN_ACTOR' || error.code === 'STALE_CLAIM') {
       return res.status(error.code === 'FORBIDDEN_ACTOR' ? 403 : 409).json({
         error: error.code,
         code: error.code,
@@ -212,13 +227,33 @@ module.exports = function register(app, ctx) {
         offer: req.body.offer && typeof req.body.offer === 'object' && Number.isFinite(Number(req.body.offer.amount)) ? req.body.offer : undefined,
         reason: declineReason,
         payment: req.body.payment && typeof req.body.payment === 'object' && req.body.payment.reference ? req.body.payment : undefined,
+        expectedStep: typeof req.body.expectedStep === 'string' ? req.body.expectedStep : undefined,
+        expectedHistory: Number.isInteger(req.body.expectedHistory) ? req.body.expectedHistory : undefined,
       };
       const details = await getUserDetailsForLogging(req.user.uid).catch(() => ({}));
       const actor = { kind: 'staff', uid: req.user.uid, email: req.user.email, name: details.displayName || req.user.name || req.user.email, role: normalizeRole(req.user.role) };
 
       const outcome = await persistTransition(claimDoc, input, actor, req);
-      res.json({ success: true, claim: outcome.claim, status: outcome.status });
-      notifyCustomer(claimDoc, outcome, input);
+      // The step is saved either way; the reply says whether the customer's email went, so the
+      // officer sees a failure instead of it being lost in the server log.
+      const emailSent = await notifyCustomer(claimDoc, outcome, input);
+      if (emailSent !== null) {
+        logAction({
+          action: emailSent ? 'email-sent' : 'email-failed',
+          actorUid: actor.uid,
+          actorDisplayName: actor.name,
+          actorEmail: actor.email,
+          actorRole: actor.role,
+          targetType: claimDoc.collection,
+          targetId: claimDoc.id,
+          details: { emailType: `claim-${input.step}`, step: input.step },
+          ipMasked: req.ipData?.masked || 'unknown',
+          ipHash: req.ipData?.hash || 'unknown',
+          rawIP: req.ipData?.raw || null,
+          userAgent: req.headers['user-agent'] || 'unknown',
+        }).catch(() => {});
+      }
+      res.json({ success: true, claim: outcome.claim, status: outcome.status, emailSent });
     } catch (error) {
       return transitionErrorResponse(res, error);
     }

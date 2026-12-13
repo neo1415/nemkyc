@@ -33,7 +33,7 @@ const claimEvidence = require('../../server-utils/claimEvidence.cjs');
  *                        multi-collection listing, deletion and PDF download logging
  */
 
-const { isCmsSubmissionCollection } = require('../../server-utils/cmsSubmissions.cjs');
+const { isCmsSubmissionCollection, CMS_COLLECTION_BY_AREA } = require('../../server-utils/cmsSubmissions.cjs');
 
 /** Storage folders customers upload into (and the only ones a customer may download from). */
 function customerUploadRoots(getAllClaimCollections) {
@@ -771,7 +771,7 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
 
 // Role and claim-assignment scope for staff (audit S-06): claims officers see only their assigned
 // claim collections, compliance only KYC/CDD/NFIU, admins everything.
-const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
+const { staffCanAccessCollection, customerOwnsSubmission, CLAIM_COLLECTIONS } = require('../lib/formAccess.cjs');
 const { createPdfDownloadHandler } = require('../lib/pdfDownloadLog.cjs');
 const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
 
@@ -867,7 +867,9 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
 });
 
 // Downloads may also come from the claim photos and videos folder (uploaded through its own route).
-const ALLOWED_PUBLIC_UPLOAD_ROOTS = new Set([...customerUploadRoots(getAllClaimCollections), claimEvidence.EVIDENCE_ROOT]);
+// Files a customer sent back through an information request (infoRequests.cjs) may replace an
+// upload answer, so the owner can download them like any other upload.
+const ALLOWED_PUBLIC_UPLOAD_ROOTS = new Set([...customerUploadRoots(getAllClaimCollections), claimEvidence.EVIDENCE_ROOT, 'info-requests']);
 
 const resolveManagedStorageObject = (storedValue, expectedBucketName) => {
   const rawValue = typeof storedValue === 'string' ? storedValue : storedValue?.url;
@@ -1089,6 +1091,11 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     const { collection, id } = req.params;
     validateCollectionName(collection);
     if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
+    // Claims, including Form CMS claim forms, move only through the claim steps (claims.cjs), so
+    // every claim has the same steps, reasons, history and customer emails.
+    if (CLAIM_COLLECTIONS.has(collection) || collection === CMS_COLLECTION_BY_AREA.claims) {
+      return res.status(400).json({ error: 'Claims move through the claim steps. Use "Change claim status" on the claim.' });
+    }
     // The customer's address and the form's name come from the stored submission, never from
     // the request (audit S-20).
     const { status, comment } = req.body;
