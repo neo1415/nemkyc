@@ -40,6 +40,7 @@ module.exports = function register(app, ctx) {
     getUserQueueItems,
     isEncrypted,
     isValidEmail,
+    logAPICall,
     logAuditSecurityEvent,
     logBulkOperation,
     logVerificationAttempt,
@@ -2410,8 +2411,31 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // One record per lookup: logVerificationComplete below writes the usage row and the
-          // audit row. (A separate 'api_call' audit row used to be written here as 'anonymous'.)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
+          try {
+            await logAPICall({
+              apiName: 'Datapro',
+              endpoint: '/verifynin',
+              method: 'GET',
+              requestData: { nin: decryptedNIN }, // masked by logAPICall
+              statusCode: dataproResult.success ? 200 : 400,
+              responseData: dataproResult, // masked by logAPICall
+              duration: apiDuration,
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
+              ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
+              metadata: {
+                listId: entry.listId,
+                entryId: entryDoc.id,
+                cost: dataproResult.cost || 0
+              }
+            });
+          } catch (logError) {
+            console.error('Failed to log API call:', logError);
+          }
           
           if (dataproResult.success) {
             // Perform field-level validation using Datapro's matchFields function
@@ -2564,8 +2588,31 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // One record per lookup: logVerificationComplete below writes the usage row and the
-          // audit row. (A separate 'api_call' audit row used to be written here as 'anonymous'.)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
+          try {
+            await logAPICall({
+              apiName: 'VerifyData',
+              endpoint: '/api/ValidateRcNumber/Initiate',
+              method: 'POST',
+              requestData: { rcNumber: decryptedCAC }, // masked by logAPICall
+              statusCode: verifydataResult.success ? 200 : 400,
+              responseData: verifydataResult, // masked by logAPICall
+              duration: apiDuration,
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
+              ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
+              metadata: {
+                listId: entry.listId,
+                entryId: entryDoc.id,
+                cost: verifydataResult.cost || 0
+              }
+            });
+          } catch (logError) {
+            console.error('Failed to log API call:', logError);
+          }
           
           if (verifydataResult.success) {
             // Perform field-level validation using VerifyData's matchCACFields function
