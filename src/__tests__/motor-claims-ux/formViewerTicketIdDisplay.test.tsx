@@ -162,7 +162,7 @@ describe('Property 8: Integration with Form Data', () => {
     ticketId: ticketIdArbitrary,
     formType: fc.string(),
     status: fc.constantFrom('processing', 'approved', 'rejected'),
-    submittedAt: fc.date(),
+    submittedAt: fc.date({ noInvalidDate: true }),
   });
 
   it('should extract and display ticket ID from form data', () => {

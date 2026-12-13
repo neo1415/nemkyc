@@ -107,7 +107,7 @@ describe('Property 13: Date and Time Formatting', () => {
   it('should format Date objects as human-readable strings', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           const formatted = formatDate(date);
           
@@ -133,7 +133,7 @@ describe('Property 13: Date and Time Formatting', () => {
   it('should format Firestore Timestamp-like objects as human-readable strings', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           const timestamp = new MockTimestamp(date);
           const formatted = formatDate(timestamp);
@@ -160,7 +160,7 @@ describe('Property 13: Date and Time Formatting', () => {
   it('should format ISO date strings as human-readable strings', () => {
     fc.assert(
       fc.property(
-        fc.date().filter(d => !isNaN(d.getTime())), // Filter out invalid dates
+        fc.date({ noInvalidDate: true }).filter(d => !isNaN(d.getTime())), // Filter out invalid dates
         (date) => {
           const isoString = date.toISOString();
           const formatted = formatDate(isoString);
@@ -194,11 +194,11 @@ describe('Property 13: Date and Time Formatting', () => {
             fc.integer({ min: 0, max: 59 })
           ).map(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`),
           // Date object
-          fc.date(),
+          fc.date({ noInvalidDate: true }),
           // ISO string
-          fc.date().map(d => d.toISOString()),
+          fc.date({ noInvalidDate: true }).map(d => d.toISOString()),
           // Timestamp-like
-          fc.date().map(d => new MockTimestamp(d))
+          fc.date({ noInvalidDate: true }).map(d => new MockTimestamp(d))
         ),
         (time) => {
           const formatted = formatTime(time);
@@ -268,7 +268,7 @@ describe('Property 13: Date and Time Formatting', () => {
   it('should format time consistently across different input types', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           // Create different representations of the same time
           const isoString = date.toISOString();

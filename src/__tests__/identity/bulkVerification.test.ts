@@ -110,8 +110,8 @@ const identityEntryArbitrary = fc.record({
   }),
   resendCount: fc.nat(10),
   verificationAttempts: fc.nat(5),
-  createdAt: fc.date(),
-  updatedAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
+  updatedAt: fc.date({ noInvalidDate: true }),
 }).map(entry => ({
   ...entry,
   nin: entry.data.nin || entry.data.NIN,
@@ -137,8 +137,8 @@ const processableEntryArbitrary = fc.record({
   ),
   resendCount: fc.nat(10),
   verificationAttempts: fc.nat(5),
-  createdAt: fc.date(),
-  updatedAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
+  updatedAt: fc.date({ noInvalidDate: true }),
 }) as fc.Arbitrary<IdentityEntry>;
 
 /**
@@ -154,11 +154,11 @@ const verifiedEntryArbitrary = fc.record({
     nin: fc.option(fc.stringMatching(/^\d{11}$/), { nil: undefined }),
   }),
   nin: fc.stringMatching(/^\d{11}$/),
-  verifiedAt: fc.date(),
+  verifiedAt: fc.date({ noInvalidDate: true }),
   resendCount: fc.nat(10),
   verificationAttempts: fc.nat(5),
-  createdAt: fc.date(),
-  updatedAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
+  updatedAt: fc.date({ noInvalidDate: true }),
 }) as fc.Arbitrary<IdentityEntry>;
 
 /**
@@ -176,8 +176,8 @@ const noIdentityDataEntryArbitrary = fc.record({
   }),
   resendCount: fc.nat(10),
   verificationAttempts: fc.nat(5),
-  createdAt: fc.date(),
-  updatedAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
+  updatedAt: fc.date({ noInvalidDate: true }),
 }) as fc.Arbitrary<IdentityEntry>;
 
 // ========== Property Tests ==========
@@ -371,8 +371,8 @@ describe('Feature: identity-remediation, Property 22: Bulk Verification Selectiv
               }),
               resendCount: fc.nat(10),
               verificationAttempts: fc.nat(5),
-              createdAt: fc.date(),
-              updatedAt: fc.date(),
+              createdAt: fc.date({ noInvalidDate: true }),
+              updatedAt: fc.date({ noInvalidDate: true }),
             }) as fc.Arbitrary<IdentityEntry>,
             { minLength: 1, maxLength: 50 }
           ),

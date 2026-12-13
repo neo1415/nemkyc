@@ -199,7 +199,7 @@ const verificationUrlArbitrary = fc.tuple(
 /**
  * Arbitrary for generating valid expiration dates
  */
-const expirationDateArbitrary = fc.date({
+const expirationDateArbitrary = fc.date({ noInvalidDate: true,
   min: new Date(),
   max: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
 }).map(date => date.toLocaleDateString('en-US', {

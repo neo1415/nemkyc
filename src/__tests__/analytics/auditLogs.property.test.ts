@@ -4,7 +4,7 @@ import type { AuditLogEntry } from '../../types/analytics';
 
 const auditLogArbitrary = fc.record({
   id: fc.uuid(),
-  timestamp: fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
+  timestamp: fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
   userId: fc.uuid(),
   userName: fc.string({ minLength: 3, maxLength: 50 }),
   provider: fc.constantFrom('datapro' as const, 'verifydata' as const),

@@ -128,7 +128,7 @@ describe('Property 3: Universal Column Editability', () => {
           fc.record({
             Name: fc.string(),
             Email: fc.emailAddress(),
-            DOB: fc.date().map((d) => d.toISOString().split('T')[0]),
+            DOB: fc.date({ noInvalidDate: true }).map((d) => d.toISOString().split('T')[0]),
             NIN: fc.string({ minLength: 11, maxLength: 11 }),
             BVN: fc.string({ minLength: 11, maxLength: 11 }),
             Phone: fc.string(),

@@ -18,7 +18,7 @@ describe('Property 5: Save Triggers State Update and Validation', () => {
         fc.record({
           Name: fc.string({ minLength: 1, maxLength: 50 }),
           Email: fc.emailAddress(),
-          DOB: fc.date({ min: new Date('1900-01-01'), max: new Date('2005-01-01') })
+          DOB: fc.date({ noInvalidDate: true, min: new Date('1900-01-01'), max: new Date('2005-01-01') })
             .map((d) => d.toISOString().split('T')[0]),
           NIN: fc.string({ minLength: 11, maxLength: 11 }),
         }),
@@ -60,7 +60,7 @@ describe('Property 5: Save Triggers State Update and Validation', () => {
           Name: fc.string(),
           Email: fc.emailAddress(),
           DOB: fc.oneof(
-            fc.date({ min: new Date('1900-01-01'), max: new Date('2005-01-01') })
+            fc.date({ noInvalidDate: true, min: new Date('1900-01-01'), max: new Date('2005-01-01') })
               .map((d) => d.toISOString().split('T')[0]),
             fc.constant('invalid-date'),
             fc.constant('2020-01-01') // Under 18
@@ -99,7 +99,7 @@ describe('Property 5: Save Triggers State Update and Validation', () => {
         fc.record({
           Name: fc.string(),
           Email: fc.emailAddress(),
-          DOB: fc.date({ min: new Date('1900-01-01'), max: new Date('2005-01-01') })
+          DOB: fc.date({ noInvalidDate: true, min: new Date('1900-01-01'), max: new Date('2005-01-01') })
             .map((d) => d.toISOString().split('T')[0]),
           NIN: fc.string({ minLength: 5, maxLength: 10 }), // Invalid initially
         }),
@@ -134,7 +134,7 @@ describe('Property 5: Save Triggers State Update and Validation', () => {
         fc.record({
           Name: fc.string(),
           Email: fc.emailAddress(),
-          DOB: fc.date({ min: new Date('1900-01-01'), max: new Date('2005-01-01') })
+          DOB: fc.date({ noInvalidDate: true, min: new Date('1900-01-01'), max: new Date('2005-01-01') })
             .map((d) => d.toISOString().split('T')[0]),
           NIN: fc.string({ minLength: 11, maxLength: 11 }),
           BVN: fc.string({ minLength: 11, maxLength: 11 }),

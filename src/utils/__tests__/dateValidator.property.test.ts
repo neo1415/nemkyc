@@ -96,7 +96,7 @@ describe('Date Validator Property Tests', () => {
   test('Property 1: Valid Date objects are correctly identified and normalized', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (validDate) => {
           expect(isValidDate(validDate)).toBe(true);
           
@@ -117,7 +117,7 @@ describe('Date Validator Property Tests', () => {
   test('Property 1: Valid ISO strings are correctly identified and normalized', () => {
     fc.assert(
       fc.property(
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (date) => {
           const isoString = date.toISOString();
           
@@ -159,7 +159,7 @@ describe('Date Validator Property Tests', () => {
   test('Property 1: Firestore Timestamp-like objects are correctly normalized', () => {
     fc.assert(
       fc.property(
-        fc.date().filter(date => !isNaN(date.getTime())), // Only use valid dates
+        fc.date({ noInvalidDate: true }).filter(date => !isNaN(date.getTime())), // Only use valid dates
         (date) => {
           // Create a Firestore Timestamp-like object
           const firestoreTimestamp = {

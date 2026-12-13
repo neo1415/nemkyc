@@ -25,13 +25,13 @@ describe('Feature: api-analytics-dashboard, Property 7: Date Range Filtering', (
       fc.property(
         fc.array(
           fc.record({
-            date: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+            date: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
             value: fc.nat(),
           }),
           { minLength: 10, maxLength: 100 }
         ),
-        fc.date({ min: new Date('2020-01-01'), max: new Date('2029-12-31') }),
-        fc.date({ min: new Date('2020-01-02'), max: new Date('2030-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2029-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-02'), max: new Date('2030-12-31') }),
         (data, start, end) => {
           // Ensure start <= end
           if (start > end) [start, end] = [end, start];
@@ -215,7 +215,7 @@ describe('Feature: api-analytics-dashboard, Property 11: Filter Reset Completene
       fc.property(
         fc.array(
           fc.record({
-            timestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
+            timestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-31') }),
             provider: fc.constantFrom('datapro', 'verifydata'),
             status: fc.constantFrom('success', 'failure'),
             value: fc.nat(),
@@ -245,8 +245,8 @@ describe('Feature: api-analytics-dashboard, Property 13: Date Range Validation',
   it('rejects ranges where start_date > end_date', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2020-01-02'), max: new Date('2030-12-31') }),
-        fc.date({ min: new Date('2020-01-01'), max: new Date('2030-12-30') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-02'), max: new Date('2030-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2030-12-30') }),
         (date1, date2) => {
           // Ensure date1 > date2
           const start = date1 > date2 ? date1 : date2;
@@ -266,8 +266,8 @@ describe('Feature: api-analytics-dashboard, Property 13: Date Range Validation',
   it('accepts valid date ranges where start <= end', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2020-01-01'), max: new Date('2024-12-31') }),
-        fc.date({ min: new Date('2020-01-02'), max: new Date('2025-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2024-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2020-01-02'), max: new Date('2025-12-31') }),
         (date1, date2) => {
           // Ensure date1 <= date2
           const start = date1 < date2 ? date1 : date2;

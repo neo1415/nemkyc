@@ -116,7 +116,7 @@ describe('Date Formatter Property Tests', () => {
   test('Property 6: Firestore Timestamp-like objects are successfully formatted', () => {
     fc.assert(
       fc.property(
-        fc.date().filter(date => !isNaN(date.getTime())),
+        fc.date({ noInvalidDate: true }).filter(date => !isNaN(date.getTime())),
         (date) => {
           // Create a Firestore Timestamp-like object
           const firestoreTimestamp = {

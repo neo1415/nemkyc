@@ -221,7 +221,7 @@ describe('Property 11: Field Mapping Correctness', () => {
           incidentTime: fc.oneof(
             fc.tuple(fc.integer({ min: 0, max: 23 }), fc.integer({ min: 0, max: 59 }))
               .map(([h, m]) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`),
-            fc.date().map(d => d.toISOString())
+            fc.date({ noInvalidDate: true }).map(d => d.toISOString())
           )
         }),
         (mockData) => {

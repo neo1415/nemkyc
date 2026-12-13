@@ -33,7 +33,7 @@ const submissionCardArbitrary = fc.record({
     'All Risk Claim',
     'Goods In Transit Claim'
   ),
-  submittedAt: fc.date({ min: new Date('2020-01-01'), max: new Date() }).filter(d => !isNaN(d.getTime())),
+  submittedAt: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date() }).filter(d => !isNaN(d.getTime())),
   status: fc.constantFrom('processing', 'approved', 'rejected', 'pending') as fc.Arbitrary<'processing' | 'approved' | 'rejected' | 'pending'>,
   collection: fc.constantFrom(
     'motor-claims',

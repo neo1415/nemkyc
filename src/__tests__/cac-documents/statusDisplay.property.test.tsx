@@ -30,9 +30,9 @@ const documentStatusSummaryArbitrary = fc.record({
   certificateOfIncorporation: documentStatusArbitrary,
   particularsOfDirectors: documentStatusArbitrary,
   shareAllotment: documentStatusArbitrary,
-  certificateTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
-  directorsTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
-  shareAllotmentTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') })
+  certificateTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
+  directorsTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
+  shareAllotmentTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') })
 }).map((data) => {
   const uploadTimestamps: { [key in CACDocumentType]?: Date } = {};
   
@@ -190,9 +190,9 @@ describe('Property-Based Tests: Document Status Display', () => {
       certificateOfIncorporation: documentStatusArbitrary,
       particularsOfDirectors: documentStatusArbitrary,
       shareAllotment: documentStatusArbitrary,
-      certificateTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
-      directorsTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
-      shareAllotmentTimestamp: fc.date({ min: new Date('2020-01-01'), max: new Date('2025-12-31') })
+      certificateTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
+      directorsTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') }),
+      shareAllotmentTimestamp: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date('2025-12-31') })
     }).filter((data) => {
       // Ensure at least one is uploaded and at least one is missing
       const statuses = [

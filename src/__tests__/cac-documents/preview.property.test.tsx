@@ -75,8 +75,8 @@ describe('Property-Based Tests: Preview Authorization Consistency', () => {
     name: fc.string({ minLength: 3, maxLength: 30 }),
     role: userRoleArbitrary,
     notificationPreference: fc.constantFrom('email' as const, 'sms' as const),
-    createdAt: fc.date(),
-    updatedAt: fc.date()
+    createdAt: fc.date({ noInvalidDate: true }),
+    updatedAt: fc.date({ noInvalidDate: true })
   });
 
   /**
@@ -92,7 +92,7 @@ describe('Property-Based Tests: Preview Authorization Consistency', () => {
     filename: fc.string({ minLength: 5, maxLength: 50 }).map(s => `${s}.pdf`),
     fileSize: fc.integer({ min: 1024, max: 10 * 1024 * 1024 }),
     mimeType: fc.constantFrom('application/pdf', 'image/jpeg', 'image/png'),
-    uploadedAt: fc.date(),
+    uploadedAt: fc.date({ noInvalidDate: true }),
     uploaderId: userIdArbitrary,
     identityRecordId: fc.string({ minLength: 5, maxLength: 20 }),
     storagePath: fc.string({ minLength: 10, maxLength: 100 }),

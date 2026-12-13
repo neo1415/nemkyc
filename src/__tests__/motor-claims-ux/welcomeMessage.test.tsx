@@ -80,7 +80,7 @@ const userArbitrary = fc.record({
   phone: fc.option(fc.string({ minLength: 10, maxLength: 15 }), { nil: undefined }),
   role: fc.constantFrom('user', 'default'),
   uid: fc.uuid(),
-  createdAt: fc.date({ min: new Date('2020-01-01'), max: new Date() }),
+  createdAt: fc.date({ noInvalidDate: true, min: new Date('2020-01-01'), max: new Date() }),
   notificationPreference: fc.constantFrom('email', 'sms') as fc.Arbitrary<'email' | 'sms'>
 });
 

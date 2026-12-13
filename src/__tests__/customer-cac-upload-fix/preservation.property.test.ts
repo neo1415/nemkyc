@@ -155,8 +155,8 @@ describe('Preservation: Non-CAC Verification Behavior', () => {
     it('should preserve token expiration logic', () => {
       // Property: Token expiration should be based on tokenExpiresAt timestamp
       const tokenScenarioArb = fc.record({
-        tokenExpiresAt: fc.date(),
-        currentTime: fc.date(),
+        tokenExpiresAt: fc.date({ noInvalidDate: true }),
+        currentTime: fc.date({ noInvalidDate: true }),
       });
       
       fc.assert(
