@@ -75,6 +75,8 @@ async function authApp({ role = 'default', secondFactor = null, env = {}, decode
     : decodedToken;
   const db = fakeDb({ userroles: userroles || { u1: { role, name: 'User One', email: 'u1@example.com', lastActivity: Date.now() } } });
   const admin = fakeAdmin(token);
+  // The emailed staff sign-in code has its own tests (staffEmailTwoStep.test.cjs).
+  env = { STAFF_EMAIL_2FA: 'off', ...env };
   const auth = createAuthMiddleware({
     db, admin, env,
     logger: { info() {}, warn() {}, error() {} },
@@ -96,6 +98,8 @@ async function authApp({ role = 'default', secondFactor = null, env = {}, decode
     logger: { error() {} },
     normalizeRole: auth.normalizeRole,
     requireAuth: auth.requireAuth,
+    requireAuthPendingSecondStep: auth.requireAuthPendingSecondStep,
+    staffEmailTwoStep: auth.staffEmailTwoStep,
     resolveAssignedClaimCollections: () => null,
     resolveSession: async (id) => (id === SESSION_ID ? session : null),
   };
