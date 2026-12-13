@@ -202,7 +202,7 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
             <section key={s.id} className="rounded-2xl border border-border bg-white">
               <div className="flex items-center justify-between border-b border-border px-5 py-3">
                 <h3 className="font-semibold">{s.title}</h3>
-                <button type="button" onClick={() => changeAnswer(s.id)} className="min-h-[44px] px-1 text-sm font-semibold text-primary hover:underline" data-testid="review-change">Change<span className="sr-only"> {s.title}</span></button>
+                <button type="button" onClick={() => changeAnswer(s.id)} aria-label={`Change ${s.title}`} className="min-h-[44px] px-1 text-sm font-semibold text-primary hover:underline" data-testid="review-change">Change</button>
               </div>
               <dl className="grid gap-x-6 gap-y-2 px-5 py-4 text-[15px] sm:grid-cols-[minmax(0,220px)_1fr]">
                 {s.rows.map(r => (
@@ -210,8 +210,8 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
                     <dt className="text-muted-foreground">{r.label}</dt>
                     <dd className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 break-words sm:mb-0">
                       <span className="min-w-0">{r.value ?? <span className="text-muted-foreground">Not answered</span>}</span>
-                      <button type="button" onClick={() => changeAnswer(s.id, r.key)} className="min-h-[32px] text-sm font-semibold text-primary hover:underline" data-testid="review-change">
-                        Change<span className="sr-only"> {r.label}</span>
+                      <button type="button" onClick={() => changeAnswer(s.id, r.key)} aria-label={`Change ${r.label}`} className="min-h-[32px] text-sm font-semibold text-primary hover:underline" data-testid="review-change">
+                        Change
                       </button>
                     </dd>
                   </div>

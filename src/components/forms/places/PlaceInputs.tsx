@@ -100,8 +100,10 @@ export function CityInput({ onPlaces, ...props }: Common & {
         if (match) onPlaces?.([match]);
       }}
       onCommit={text => {
-        if (!index || !text.trim()) return;
-        onPlaces?.(index.lookup(text));
+        if (!text.trim() || !onPlaces) return;
+        // The list may still be on its way if the person typed and moved on quickly.
+        if (index) onPlaces(index.lookup(text));
+        else loadCityIndex().then(loaded => onPlaces(loaded.lookup(text))).catch(() => { /* optional */ });
       }}
     />
   );

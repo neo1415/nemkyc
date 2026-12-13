@@ -34,10 +34,11 @@ export function ChangeLink({ onClick, what }: { onClick: () => void; what: strin
     <button
       type="button"
       onClick={onClick}
+      aria-label={`Change ${what}`}
       className="ml-2 inline-flex min-h-[32px] items-center rounded px-1 text-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       data-testid="review-change"
     >
-      Change<span className="sr-only"> {what}</span>
+      Change
     </button>
   );
 }

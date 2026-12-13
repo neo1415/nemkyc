@@ -18,9 +18,10 @@ export function GuestSenderLine({ disabled = false, formLabel }: { disabled?: bo
         type="button"
         disabled={disabled}
         onClick={() => { void changeGuest({ formLabel }); }}
+        aria-label="Change your name or email"
         className="min-h-[32px] rounded px-1 font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        Change<span className="sr-only"> your name or email</span>
+        Change
       </button>
     </div>
   );
