@@ -28,6 +28,15 @@ type Props = {
   submitDisabled?: boolean;
 };
 
+/** Focuses a question by its key (its wrapper has data-field) and brings it into view. */
+function focusField(path: string) {
+  const key = path.split(/[[.]/)[0];
+  const esc = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : key;
+  const el = document.querySelector<HTMLElement>(`[data-field="${esc}"] input, [data-field="${esc}"] select, [data-field="${esc}"] textarea`);
+  el?.focus({ preventScroll: true });
+  el?.scrollIntoView?.({ block: 'center' });
+}
+
 const SAVE_TEXT: Record<SaveStatus, string> = { idle: '', saving: 'Saving…', saved: 'Saved', offline: "Offline: we'll save when you're back", error: "Couldn't save. Keep this page open." };
 
 export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, context, onChange, onSubmit, uploadFile, saveStatus = 'idle', intro, submitLabel = 'Submit', reviewExtra, submitDisabled = false }: Props) {
@@ -39,6 +48,12 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
   const summaryRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  // The latest answers, so two changes in one event (a city and the state it fills) both stick.
+  const answersRef = useRef<Answers>(initialAnswers);
+  // Set when the customer came from "Check your answers" to change something.
+  const [returnToReview, setReturnToReview] = useState(false);
+  // A question to focus once its step is drawn (from a Change link on the review).
+  const focusAfterStep = useRef<string | null>(null);
 
   const sections = useMemo(() => schema.sections.filter(s => isSectionVisible(s, answers, context)), [schema, answers, context]);
   const isReview = step >= sections.length;
@@ -48,22 +63,49 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
 
   useEffect(() => {
     if (firstRender.current) { firstRender.current = false; return; }
-    headingRef.current?.focus();
+    const key = focusAfterStep.current;
+    if (key) {
+      focusAfterStep.current = null;
+      requestAnimationFrame(() => focusField(key));
+      return;
+    }
+    headingRef.current?.focus({ preventScroll: true });
   }, [step]);
 
-  const update = (key: string, value: unknown) => {
-    const next = { ...answers, [key]: value };
+  const updateMany = (updates: Record<string, unknown>) => {
+    const next = { ...answersRef.current, ...updates };
+    answersRef.current = next;
     setAnswers(next);
-    if (errors.length) setErrors(errors.filter(e => e.key !== key && !e.path.startsWith(`${key}[`)));
+    const keys = Object.keys(updates);
+    setErrors(current => current.filter(e => !keys.some(key => e.key === key || e.path.startsWith(`${key}[`))));
     onChange?.(next, step);
   };
+  const update = (key: string, value: unknown) => updateMany({ [key]: value });
 
+  /** Every step change starts at the top of the page. */
   const goTo = (n: number) => {
     setErrors([]);
     setSubmitError(null);
     setStep(n);
-    onChange?.(answers, n);
+    onChange?.(answersRef.current, n);
+    if (n >= sections.length) setReturnToReview(false);
     if (typeof window !== 'undefined') window.scrollTo?.({ top: 0 });
+  };
+
+  /** From a Change link on the review: that question's step, with the question focused. */
+  const changeAnswer = (sectionId: string, key?: string) => {
+    const index = sections.findIndex(s => s.id === sectionId);
+    if (index < 0) return;
+    focusAfterStep.current = key ?? null;
+    setReturnToReview(true);
+    goTo(index);
+  };
+
+  /** "Back to check your answers": this step's questions are checked first. */
+  const backToReview = () => {
+    const errs = validate(schema, answers, { section, context });
+    if (errs.length) return showErrors(errs);
+    goTo(sections.length);
   };
 
   const showErrors = (errs: FieldError[]) => {
@@ -82,6 +124,7 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
     if (errs.length) {
       const bad = sections.findIndex(s => errs.some(e => s.fields.some(f => f.key === e.key)));
       setStep(bad === -1 ? 0 : bad);
+      if (typeof window !== 'undefined') window.scrollTo?.({ top: 0 });
       return showErrors(errs);
     }
     setSubmitting(true);
@@ -95,12 +138,6 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
     }
   };
 
-  const focusField = (path: string) => {
-    const key = path.split(/[[.]/)[0];
-    const el = document.querySelector<HTMLElement>(`[data-field="${CSS.escape(key)}"] input, [data-field="${CSS.escape(key)}"] select, [data-field="${CSS.escape(key)}"] textarea`);
-    el?.focus();
-    el?.scrollIntoView?.({ block: 'center' });
-  };
 
   return (
     <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
@@ -141,8 +178,17 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
           {section.fields.filter(f => isFieldVisible(f, answers, undefined, context)).map(f => (
             <FieldControl key={f.key + (f.showWhen ? JSON.stringify(f.showWhen) : '')} field={f} value={answers[f.key]}
               onChange={v => update(f.key, v)} error={errorMap[f.key]} errors={errorMap}
-              answers={answers} context={context} path={f.key} uploadFile={uploadFile} disabled={submitting} />
+              answers={answers} context={context} path={f.key} uploadFile={uploadFile} disabled={submitting}
+              peers={section.fields} setPeers={updateMany} />
           ))}
+          {returnToReview && (
+            <div className="flex flex-col gap-2 rounded-xl border border-border bg-[#fbf8f6] p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
+              <p className="text-sm text-muted-foreground">Changed what you needed? Your other answers are kept.</p>
+              <button type="button" onClick={backToReview} className="min-h-[48px] rounded-lg border border-input bg-white px-4 font-semibold text-foreground hover:bg-muted">
+                Back to check your answers
+              </button>
+            </div>
+          )}
           <div className="sticky bottom-0 -mx-4 flex items-center gap-3 border-t border-border bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             {step > 0 && <button type="button" onClick={() => goTo(step - 1)} className="min-h-[48px] rounded-lg px-4 font-semibold text-foreground hover:bg-muted">Back</button>}
             <button type="submit" className="ml-auto min-h-[48px] rounded-lg bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 sm:ml-0">Continue</button>
@@ -152,17 +198,22 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
 
       {isReview && (
         <div className="flex flex-col gap-5">
-          {answerSummary(schema, answers, { context }).map((s, i) => (
+          {answerSummary(schema, answers, { context }).map(s => (
             <section key={s.id} className="rounded-2xl border border-border bg-white">
               <div className="flex items-center justify-between border-b border-border px-5 py-3">
                 <h3 className="font-semibold">{s.title}</h3>
-                <button type="button" onClick={() => goTo(i)} className="text-sm font-semibold text-primary hover:underline">Change<span className="sr-only"> {s.title}</span></button>
+                <button type="button" onClick={() => changeAnswer(s.id)} className="min-h-[44px] px-1 text-sm font-semibold text-primary hover:underline" data-testid="review-change">Change<span className="sr-only"> {s.title}</span></button>
               </div>
               <dl className="grid gap-x-6 gap-y-2 px-5 py-4 text-[15px] sm:grid-cols-[minmax(0,220px)_1fr]">
                 {s.rows.map(r => (
                   <div key={r.key} className="contents">
                     <dt className="text-muted-foreground">{r.label}</dt>
-                    <dd className="mb-2 break-words sm:mb-0">{r.value ?? <span className="text-muted-foreground">Not answered</span>}</dd>
+                    <dd className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 break-words sm:mb-0">
+                      <span className="min-w-0">{r.value ?? <span className="text-muted-foreground">Not answered</span>}</span>
+                      <button type="button" onClick={() => changeAnswer(s.id, r.key)} className="min-h-[32px] text-sm font-semibold text-primary hover:underline" data-testid="review-change">
+                        Change<span className="sr-only"> {r.label}</span>
+                      </button>
+                    </dd>
                   </div>
                 ))}
               </dl>
