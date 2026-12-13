@@ -4,7 +4,98 @@ This file is for anyone (person or Claude session) picking up the redesign on br
 `redesign/platform-audit-31kc1c`. It records what the owner asked for, what was decided, what is
 built, how to run and check it, and what is left. Read it top to bottom before changing anything.
 
-Last updated: 2026-12-08, after merging the security, MFA, identity-trust, dates and registration-wall work.
+Last updated: 2026-12-13, after the sandbox proof run (live-path, analytics attribution, rejection
+reasons, claim photos/videos, staff settings, cloud drafts, document-to-form import).
+
+---
+
+## Go-live checklist (2026-12-13; read this first)
+
+### What the sandbox proves
+Every path runs the production code; only the far end is swapped:
+- **Firebase:** the official emulators, with the same `firestore.rules` and `storage.rules` you deploy.
+- **NIN, CAC and Document AI:** the real provider clients call `redesign/tools/fake-providers/`, which speaks each provider's wire format (HTTPS for Datapro and VerifyData, real gRPC with TLS for Document AI) and rejects wrong keys the same way the providers do.
+- **Email:** real SMTP through nodemailer, into a local sink.
+- **Gemini:** the real adapter against a fake `generateContent` server.
+
+E2E scripts, all green on the final branch: live-path 86, rules-matrix 1120, security-high 58, email-delivery 35, decision-email 29, support-tickets 39, identity-trust 30, registration-wall 33, smart-claims-engine 30, new-features (all sections), form-ai-import (Gemini path included), and the remaining PASS/FAIL scripts listed in `redesign/tools/e2e/README.md`.
+
+Unit tests: `npm test` (`test:critical` plus backend) and `npm run test:all` (the full vitest suite).
+
+**What only the first live call can confirm:**
+- the keys are valid and funded;
+- Datapro's "not found" and "no balance" bodies;
+- which of Datapro's `birthdate` and `DateOfBirth` fields is correct;
+- whether a provider bills a "not found" lookup.
+
+See the 5-minute check below.
+
+### Backend env (Render)
+**Required:**
+- `NODE_ENV=production`
+- the Firebase service account vars
+- `ENCRYPTION_KEY`, `CSRF_SECRET`, `EVENTS_IP_SALT`
+- `FRONTEND_URL`
+- `VITE_FIREBASE_API_KEY` or `FIREBASE_WEB_API_KEY` (needed for password change)
+- `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS`
+- Identity: `VERIFICATION_MODE=datapro`, `DATAPRO_SERVICE_ID`, `VERIFYDATA_SECRET_KEY`
+- Document AI: `GOOGLE_APPLICATION_CREDENTIALS` or `GOOGLE_CREDENTIALS_JSON`, `GOOGLE_CLOUD_PROJECT_ID`, `DOCUMENT_AI_LOCATION` (us or eu), `DOCUMENT_AI_PROCESSOR_ID`
+
+**Costs** (all prices are read from `server-utils/costCalculator.cjs`):
+- `NIN_VERIFICATION_COST`, `CAC_VERIFICATION_COST` (default 100 each)
+- `DOCUMENT_AI_COST_PER_PAGE` (cost shows empty without it)
+
+**Form import (optional):**
+- `FORM_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`)
+- Without these, a free rule-based reader drafts the form.
+
+**Never set in production:**
+- `MOCK_IDENTITY_PROVIDERS`, `SKIP_EMAIL_VERIFY`, `EMAIL_SUPPRESS_PATTERN`
+- the `*_API_URL` / `*_API_BASE_URL` / `DOCUMENT_AI_API_ENDPOINT` overrides (they exist only to point at the fakes)
+- any `*_EMULATOR_HOST`
+
+**Hosting:** the host/proxy must allow request bodies up to about 55 MB, because claim videos are capped at 50 MB.
+
+### Frontend env (build)
+- The Firebase web config.
+- `VITE_API_BASE_URL`.
+- `VITE_FEATURE_FORM_CMS=true` if staff should use the Form CMS.
+- `VITE_FORM_ENGINE_FORMS`: unset means all five Smart claims use the engine.
+- Turnstile site key: the owner chose to add it later. Guest forms skip the human check until `TURNSTILE_SECRET_KEY` and the site key are both set.
+
+### Deploy order
+1. `firebase deploy --only firestore:rules,storage`.
+2. Deploy the backend.
+3. Deploy the frontend.
+
+New rules cover `form-drafts`, `staff-settings`, the `cms-*-submissions` collections, the server-only decision fields, and `claim-evidence/` in Storage.
+
+### Console settings
+- **Firestore TTL policies:**
+  - `verified-identities.expiresAt`
+  - `rate-limit-counters.expireAt`
+  - `bulk-verification-jobs.expireAt`
+  - optional: `form-drafts.updatedAt`, so abandoned drafts expire. The field is a timestamp, so set the policy on a copy field or accept expiry at the save time; decide the retention, e.g. 90 days.
+- **Storage lifecycle:** delete objects under `claim-evidence/` that were never attached. They are uploaded before submit; attached ones are referenced by the claim, so add a rule only once retention is decided.
+- **Authentication:** password policy 12+ characters, plus email enumeration protection.
+
+### First live call (5 minutes, with real keys)
+1. The startup log shows "Verification mode: datapro" and no "MOCK IDENTITY PROVIDERS ACTIVE" banner.
+2. As admin, open the dashboard or `POST /api/health/check`; both providers show "up".
+3. Verify your own NIN once through a test identity link. Expect "Your details are confirmed".
+   - The newest `api-usage-logs` datapro row should show `mock:false`, `cost:100`, `success:true`, and a masked NIN.
+   - If it is refused as a date-of-birth mismatch, compare Datapro's `birthdate` with `DateOfBirth`.
+4. Verify one real RC number the same way (a `verifydata` row).
+5. Upload one real CAC certificate. The name and RC number are read, and a `document-ai-usage` row shows its pages.
+6. Type a made-up NIN. Expect "We couldn't find this NIN" and a ₦0 `NIN_NOT_FOUND` row.
+7. The newest `verification-audit-logs` row has no names, date of birth or full NIN.
+8. Submit one claim with a photo to an address you own, reject it with a reason as compliance or claims staff, and check the email shows the reason.
+
+### Known limits (decided or waiting for the owner)
+- **Cloud drafts** (signed-in customers) are owner-only in Firestore but not encrypted by the app (they can hold NIN/BVN). Guests' drafts stay on the device, encrypted as before.
+- **Remediation** calls Paystack directly and has no fake. A Paystack outage still uses up a customer's try (see section 5).
+- **Imported (Form CMS) forms** use Processing / Approved / Rejected, not the claim lifecycle. Guests get no confirmation email; the success screen shows the reference.
+- **HEIC photos** preview only in Safari; other browsers offer a download.
 
 ---
 
