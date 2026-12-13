@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useGuestIdentity } from '@/contexts/GuestIdentityContext';
+import { requestFormNavigation } from '@/components/common/formNavigation';
 import type { GuestIdentity } from '@/components/auth/GuestIdentityDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -34,7 +35,30 @@ interface VerificationMismatchData {
   mismatches: string[];
   warnings: string[];
   identityType: 'NIN' | 'CAC';
+  /** The form fields that do not match, first one first ("Correct my details" goes there). */
+  fieldPaths?: string[];
 }
+
+/**
+ * The form field behind each detail the registry check compares, as named in the server's
+ * verdict. Corporate forms name the company, date and address differently, so the first name
+ * that is on the form is used.
+ */
+const MISMATCH_FIELD_CANDIDATES: Record<string, string[]> = {
+  firstName: ['firstName'],
+  lastName: ['lastName'],
+  dateOfBirth: ['dateOfBirth'],
+  gender: ['gender'],
+  companyName: ['insured', 'companyName'],
+  registrationDate: ['dateOfIncorporationRegistration', 'incorporationDate'],
+  address: ['officeAddress', 'registeredCompanyAddress', 'registeredAddress', 'companyAddress'],
+};
+
+export const mismatchFieldPaths = (fields: string[] | undefined, formData: Record<string, unknown> | null | undefined): string[] =>
+  (fields ?? [])
+    .map(field => (MISMATCH_FIELD_CANDIDATES[field] ?? [field]).find(path => formData && path in formData)
+      ?? (MISMATCH_FIELD_CANDIDATES[field] ?? [field])[0])
+    .filter((path, index, all) => all.indexOf(path) === index);
 
 interface UseEnhancedFormSubmitReturn {
   // State
@@ -130,7 +154,7 @@ const getResponseErrorMessage = async (response: Response, fallback: string): Pr
   return errorData.message || errorData.error || fallback;
 };
 
-type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[]; inconclusive?: string[] };
+type IdentityMatch = { matches: boolean; mismatches: string[]; warnings: string[]; inconclusive?: string[]; fields?: string[] };
 
 type IdentityCheckOutcome =
   | { kind: 'matched'; match: IdentityMatch; data?: any }
@@ -352,7 +376,7 @@ export const useEnhancedFormSubmit = (
 ): UseEnhancedFormSubmitReturn => {
   const { formType, onSuccess, onError, customValidation, verificationData } = options;
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
+  const { requestGuestIdentity, identifyGuest, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   
   const [isValidating, setIsValidating] = useState(false);
@@ -388,6 +412,7 @@ export const useEnhancedFormSubmit = (
         mismatches: outcome.match.mismatches,
         warnings: outcome.match.warnings,
         identityType,
+        fieldPaths: mismatchFieldPaths(outcome.match.fields, payload),
       });
       setShowVerificationMismatch(true);
       onError?.(new Error('Verification data mismatch'));
@@ -657,7 +682,7 @@ export const useEnhancedFormSubmit = (
     // the "form sent" screen then offers an account as an optional extra.
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
-      const choice = await requestGuestIdentity({ formLabel: formType });
+      const choice = await (identifyGuest ?? requestGuestIdentity)({ formLabel: formType });
       if (!choice) {
         isSubmittingRef.current = false;
         return;
@@ -816,8 +841,14 @@ export const useEnhancedFormSubmit = (
    * Close verification mismatch modal
    */
   const closeVerificationMismatch = () => {
+    const firstField = verificationMismatchData?.fieldPaths?.[0];
     setShowVerificationMismatch(false);
     setVerificationMismatchData(null);
+    // "Correct my details": straight to the first detail that does not match, with the way back
+    // to "Check your answers" offered once it is corrected.
+    if (firstField) {
+      window.setTimeout(() => requestFormNavigation({ kind: 'field', path: firstField, returnToReview: true }), 0);
+    }
   };
 
   return {

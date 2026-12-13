@@ -12,6 +12,7 @@ import { useInactivityTimeout } from './hooks/useInactivityTimeout';
 // ============= CRITICAL PATH COMPONENTS (Eager Loaded) =============
 // These load immediately for best-time user experience
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import ScrollToTop from './components/layout/ScrollToTop';
 import RoleProtectedRoute from './components/auth/RoleProtectedRoute';
 import SuperAdminRoute from './components/auth/SuperAdminRoute';
 import TwoStepGate from './components/auth/TwoStepGate';
@@ -249,6 +250,7 @@ function App() {
         <GuestIdentityProvider>
         <InactivityHandler>
           <Router>
+            <ScrollToTop />
             <Suspense fallback={<PageLoader />}>
               <TwoStepGate>
               <Routes>
