@@ -8,6 +8,7 @@ import { getCSRFToken } from '../utils/csrfToken';
 import { getGuestSessionHeaders } from '../utils/guestSession';
 import { secureStorageRemove } from '../utils/secureStorage';
 import { formDraftStorageKey, notifyFormDraftCleared } from '../utils/formDraft';
+import { removeCloudDraft } from '../services/cloudDrafts';
 import {
   describeReattachFields,
   readPendingFileFields,
@@ -65,6 +66,7 @@ const clearDraftForFormType = (formType: string) => {
   const draftKey = CLAIM_DRAFT_KEYS[formType];
   if (draftKey) {
     secureStorageRemove(formDraftStorageKey(draftKey));
+    void removeCloudDraft(draftKey);
     notifyFormDraftCleared(draftKey);
   }
 };

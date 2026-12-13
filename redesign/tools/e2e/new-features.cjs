@@ -228,7 +228,169 @@ async function waitForStaffRecipients(documentId) {
 }
 
 // ---------------------------------------------------------------------------------------------
-const SECTION_RUNNERS = { decisions, settings };
+async function makeCustomer(email, name) {
+  const u = await getAuth().createUser({ email, password: 'New-Features-Pass-1!', displayName: name, emailVerified: true });
+  createdUsers.push(u.uid);
+  const now = new Date();
+  await db.collection('userroles').doc(u.uid).set({ email, name, role: 'default', notificationPreference: 'email', disabled: false, dateCreated: now, dateModified: now });
+  await db.collection('users').doc(u.uid).set({ uid: u.uid, email, name, displayName: name, role: 'default', mustChangePassword: false, createdAt: now, updatedAt: now, onboardingTourCompleted: true, brokerTourCompleted: true });
+  return { uid: u.uid, email };
+}
+
+const DRAFT_FORM = { route: '/claims/smart-motorist-protection', draftKey: 'smartMotoristProtectionClaim', collection: 'smart-motorist-protection-claims', title: 'Smart Motorist Protection Claim' };
+const draftDoc = (uid) => db.collection('form-drafts').doc(`${uid}__${DRAFT_FORM.draftKey}`);
+const engineControl = (page, key) => page.locator(`[data-field="${key}"]`).locator('input, textarea, select').first();
+
+async function signInAs(page, email, password) {
+  await page.goto(`${SITE}/signin`);
+  await page.fill('#email', email);
+  await page.fill('#password', password);
+  await page.getByRole('button', { name: /sign in/i }).first().click();
+  await page.waitForURL((u) => !/signin/.test(u.pathname), { timeout: 60000 });
+}
+
+async function waitFor(fn, timeoutMs = 20000) {
+  const end = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await fn();
+    if (value || Date.now() > end) return value;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+
+async function drafts(browser) {
+  console.log('\n# Drafts saved to the account');
+  const pass = 'New-Features-Pass-1!';
+  const ada = await makeCustomer(`nf.drafts.${TAG}@example.com`, 'Adaeze Okafor (TEST)');
+  const other = await makeCustomer(`nf.other.${TAG}@example.com`, 'Tunde Bakare (TEST)');
+
+  // Rules: only the owner, only under their own id, only the expected shape.
+  const a = await signIn(ada.email, pass);
+  const b = await signIn(other.email, pass);
+  const F = firestoreClient;
+  const valid = (uid, extra = {}) => ({ ownerUid: uid, draftKey: 'motorClaim', title: 'Motor Insurance Claim', path: '/claims/motor', savedAt: Date.now(), step: 1, steps: 6, hadFiles: false, version: 2, values: '{"insuredSurname":"Okafor"}', updatedAt: F.serverTimestamp(), ...extra });
+  const tries = async (fn) => { try { await fn(); return true; } catch (e) { if (!/permission/i.test(String(e.code))) console.log('  ', e.code, e.message); return false; } };
+  check('a customer can save a draft under their own id', await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid))));
+  check('a draft cannot be written under someone else’s id', !(await tries(() => F.setDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid)))));
+  check('a draft cannot claim another owner', !(await tries(() => F.setDoc(F.doc(b.store, 'form-drafts', `${b.uid}__motorClaim`), valid(a.uid)))));
+  check('another customer cannot read the draft', !(await tries(() => F.getDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`)))));
+  check('another customer cannot list the draft', !(await tries(() => F.getDocs(F.query(F.collection(b.store, 'form-drafts'), F.where('ownerUid', '==', a.uid))))));
+  check('another customer cannot delete the draft', !(await tries(() => F.deleteDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`)))));
+  check('a draft with extra fields is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { status: 'approved' })))));
+  check('a draft pointing off the site is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { path: '//evil.example/x' })))));
+  check('a draft holding a file-sized blob is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { values: 'x'.repeat(500001) })))));
+  check('the owner can list and delete their draft', await tries(async () => {
+    const list = await F.getDocs(F.query(F.collection(a.store, 'form-drafts'), F.where('ownerUid', '==', a.uid)));
+    if (list.size !== 1) throw Object.assign(new Error('list'), { code: 'list-size' });
+    await F.deleteDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`));
+  }));
+
+  // Device 1 (a phone): start the claim, stop on step 2.
+  const phone = await newPage(browser, PHONE);
+  await signInAs(phone, ada.email, pass);
+  await phone.goto(`${SITE}${DRAFT_FORM.route}`);
+  await engineControl(phone, 'policyNumber').waitFor({ timeout: 60000 });
+  await engineControl(phone, 'policyNumber').fill(`NEM/SP/${TAG} (TEST)`);
+  await engineControl(phone, 'periodOfCoverFrom').fill('2026-01-01');
+  await engineControl(phone, 'periodOfCoverTo').fill('2026-12-31');
+  await phone.getByRole('button', { name: 'Continue' }).click();
+  await engineControl(phone, 'nameOfInsured').fill('Adaeze Okafor (TEST)');
+  await phone.getByText(/Saved to your account/).waitFor({ timeout: 15000 });
+  const saved = await waitFor(async () => { const d = (await draftDoc(ada.uid).get()).data(); return d && /Adaeze/.test(d.values) ? d : null; });
+  check('typing on one device saves the draft to the account (spaced out, not per key)', Boolean(saved), saved ? `${saved.title} · step ${saved.step} of ${saved.steps}` : 'nothing saved');
+  check('the saved draft has the form name, page and step', saved?.title.startsWith(DRAFT_FORM.title) && saved?.path === DRAFT_FORM.route && saved?.step === 2 && saved?.steps > 2, JSON.stringify(saved && { title: saved.title, path: saved.path, step: saved.step, steps: saved.steps }));
+  check('the saved draft holds only text answers', saved && !/blob:|data:/.test(saved.values));
+  await shot(phone, 'drafts-1-phone-saved');
+
+  // Device 2 (a computer): the dashboard lists it; Continue fills the form.
+  const desk = await newPage(browser);
+  await signInAs(desk, ada.email, pass);
+  await desk.goto(`${SITE}/dashboard`);
+  const row = desk.getByTestId('draft-row').first();
+  await row.waitFor({ timeout: 20000 });
+  const rowText = await row.innerText();
+  check('the dashboard lists the unfinished form with when and how far', /Smart Motorist Protection Claim/.test(rowText) && /Last saved/.test(rowText) && /Step 2 of/.test(rowText), rowText.replace(/\s+/g, ' '));
+  await shot(desk, 'drafts-2-dashboard');
+  await desk.getByTestId('draft-continue').first().click();
+  await engineControl(desk, 'policyNumber').waitFor({ timeout: 30000 });
+  check('Continue on another device opens the form with the answers', (await engineControl(desk, 'policyNumber').inputValue()) === `NEM/SP/${TAG} (TEST)`);
+  await shot(desk, 'drafts-3-resumed');
+
+  // Newer wins: change it on the computer; the phone opens the newer answers.
+  await engineControl(desk, 'policyNumber').fill(`NEM/SP/${TAG}-B (TEST)`);
+  const updated = await waitFor(async () => { const d = (await draftDoc(ada.uid).get()).data(); return d && d.values.includes(`${TAG}-B`) ? d : null; });
+  check('the change is saved to the account', Boolean(updated));
+  await phone.goto(`${SITE}${DRAFT_FORM.route}`);
+  await phone.getByRole('button', { name: 'Continue' }).first().click();
+  await engineControl(phone, 'policyNumber').waitFor({ timeout: 30000 });
+  check('the phone opens the newer answers from the account, not its older copy', (await engineControl(phone, 'policyNumber').inputValue()) === `NEM/SP/${TAG}-B (TEST)`);
+
+  // A newer copy on the device beats an older one in the account (e.g. the last write failed).
+  await engineControl(desk, 'policyNumber').fill(`NEM/SP/${TAG}-C (TEST)`);
+  await waitFor(async () => (await draftDoc(ada.uid).get()).data()?.values.includes(`${TAG}-C`));
+  await draftDoc(ada.uid).update({ savedAt: Date.now() - 86400000, values: JSON.stringify({ policyNumber: 'OLDER IN THE ACCOUNT' }) });
+  await desk.reload();
+  await desk.getByRole('button', { name: 'Continue' }).first().click();
+  await engineControl(desk, 'policyNumber').waitFor({ timeout: 30000 });
+  check('a newer copy on this device wins over an older account copy', (await engineControl(desk, 'policyNumber').inputValue()) === `NEM/SP/${TAG}-C (TEST)`);
+  const pushed = await waitFor(async () => (await draftDoc(ada.uid).get()).data()?.values.includes(`${TAG}-C`));
+  check('and the newer copy is sent back to the account', Boolean(pushed));
+
+  // Submitting deletes the draft everywhere.
+  await engineControl(desk, 'policyNumber').fill(`NEM/SP/${TAG} (TEST)`);
+  const answers = { address: '12 Marina Road, Lagos', phone: '+234 803 000 0001', email: ada.email, accidentDate: '2026-03-05', accidentTime: '14:30', accidentLocation: 'Ikorodu Road, Lagos', accidentDescription: 'Slipped on a wet floor.', injuryDescription: 'Sprained wrist', doctorNameAddress: 'Dr Bello, General Hospital', isUsualDoctor: 'no', totalIncapacityFrom: '2026-03-05', totalIncapacityTo: '2026-03-19', partialIncapacityFrom: '2026-03-20', partialIncapacityTo: '2026-04-30', otherInsurerName: 'None (TEST)', otherInsurerAddress: 'n/a', otherInsurerPolicyNumber: 'n/a', signature: 'Adaeze Okafor' };
+  for (let step = 0; step < 6; step++) {
+    if (await desk.getByRole('heading', { name: 'Check your answers' }).isVisible()) break;
+    for (const [key, value] of Object.entries(answers)) {
+      const c = engineControl(desk, key);
+      if (await c.isVisible().catch(() => false)) { if (key === 'isUsualDoctor') await c.selectOption(value); else if (!(await c.inputValue())) await c.fill(value); }
+    }
+    for (const tick of ['agreeToDataPrivacy', 'declarationTrue']) {
+      const c = engineControl(desk, tick);
+      if (await c.isVisible().catch(() => false)) await c.check();
+    }
+    await desk.getByRole('button', { name: 'Continue' }).click();
+  }
+  const response = desk.waitForResponse((res) => res.url().endsWith('/api/submit-form') && res.request().method() === 'POST', { timeout: 90000 });
+  await desk.getByRole('button', { name: 'Submit Claim' }).click();
+  const res = await response;
+  check('the claim is sent', res.status() === 201 || res.status() === 200, String(res.status()));
+  await desk.getByText('Claim Submitted Successfully!').waitFor({ timeout: 30000 });
+  const gone = await waitFor(async () => !(await draftDoc(ada.uid).get()).exists);
+  check('a successful submit deletes the draft from the account', Boolean(gone));
+  await desk.goto(`${SITE}/dashboard`);
+  await desk.getByRole('heading', { name: /Claims with NEM|Needs your attention/ }).first().waitFor({ timeout: 20000 });
+  check('the dashboard no longer lists it', (await desk.getByTestId('draft-row').count()) === 0);
+
+  // Discard from the dashboard.
+  await draftDoc(ada.uid).set({ ownerUid: ada.uid, draftKey: DRAFT_FORM.draftKey, title: DRAFT_FORM.title, path: DRAFT_FORM.route, savedAt: Date.now(), step: 1, steps: 5, hadFiles: true, version: 2, values: '{"policyNumber":"TO DISCARD"}', updatedAt: new Date() });
+  await desk.reload();
+  await desk.getByTestId('draft-discard').first().click();
+  await shot(desk, 'drafts-4-discard-confirm');
+  await desk.getByTestId('draft-discard-confirm').click();
+  check('Discard removes the draft from the account', Boolean(await waitFor(async () => !(await draftDoc(ada.uid).get()).exists)));
+
+  // The hand-written form pages save to the account the same way.
+  await desk.goto(`${SITE}/claims/motor`);
+  await desk.locator('input[name="insuredSurname"]').first().waitFor({ timeout: 30000 });
+  await desk.locator('input[name="insuredSurname"]').first().fill('Okafor (TEST)');
+  const motor = await waitFor(async () => (await db.collection('form-drafts').doc(`${ada.uid}__motorClaim`).get()).data());
+  check('a hand-written form page (Motor) saves to the account too', motor && /Okafor/.test(motor.values) && motor.path === '/claims/motor' && motor.step === 1 && motor.steps > 1, JSON.stringify(motor && { title: motor.title, step: motor.step, steps: motor.steps }));
+  await db.collection('form-drafts').doc(`${ada.uid}__motorClaim`).delete();
+
+  // Phone layout of the list.
+  await draftDoc(ada.uid).set({ ownerUid: ada.uid, draftKey: DRAFT_FORM.draftKey, title: DRAFT_FORM.title, path: DRAFT_FORM.route, savedAt: Date.now() - 600000, step: 3, steps: 5, hadFiles: false, version: 2, values: '{"policyNumber":"PHONE"}', updatedAt: new Date() });
+  await phone.goto(`${SITE}/dashboard`);
+  await phone.getByTestId('draft-row').first().waitFor({ timeout: 20000 });
+  check('the list has no sideways scroll on a phone', await noSidewaysScroll(phone));
+  await shot(phone, 'drafts-5-dashboard-phone');
+  await draftDoc(ada.uid).delete();
+  await phone.context().close();
+  await desk.context().close();
+}
+
+// ---------------------------------------------------------------------------------------------
+const SECTION_RUNNERS = { decisions, settings, drafts };
 
 (async () => {
   const browser = await chromium.launch();
@@ -242,6 +404,7 @@ const SECTION_RUNNERS = { decisions, settings };
     for (const uid of createdUsers) {
       await db.collection('userroles').doc(uid).delete().catch(() => {});
       await db.collection('staff-settings').doc(uid).delete().catch(() => {});
+      await db.collection('users').doc(uid).delete().catch(() => {});
       await getAuth().deleteUser(uid).catch(() => {});
     }
   }

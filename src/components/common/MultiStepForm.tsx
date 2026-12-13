@@ -58,6 +58,12 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     headingRef.current?.scrollIntoView?.({ block: 'start' });
   }, [currentStep]);
 
+  // Tell the draft which step the customer is on, for the dashboard's "Step 2 of 5".
+  const noteStep = draft?.noteStep;
+  useEffect(() => {
+    noteStep?.(currentStep + 1, steps.length);
+  }, [currentStep, noteStep, steps.length]);
+
   /**
    * Every error with its field path, e.g. ['directors.0.firstName', {message, type}].
    */

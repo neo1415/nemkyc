@@ -9,6 +9,7 @@ import { FAMILY_LABELS, submissionFamily } from '../../lib/submissionFamilies';
 import { formatDate } from '../../formEngine';
 import AccountPanel from '../../components/dashboard/customer/AccountPanel';
 import YourSupportRequests from '../../components/support/YourSupportRequests';
+import UnfinishedForms from '../../components/dashboard/customer/UnfinishedForms';
 import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
 
 // Brokers manage identity collection lists from their dashboard.
@@ -173,6 +174,8 @@ const UserDashboard: React.FC = () => {
                 {[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#efe7e3]" />)}
               </div>
             )}
+
+            <UnfinishedForms />
 
             {nothingYet && (
               <section className="rounded-3xl border border-[#ece3df] bg-white px-6 py-12 text-center sm:px-12">

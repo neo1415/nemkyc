@@ -59,7 +59,7 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
       answers.current = { ...answers.current, ...fromDraftValues(schema, { [key]: value }) };
     },
   }), [schema]);
-  const { saveDraft, clearDraft, phase } = useFormDraft(draftKey, draftTarget);
+  const { saveDraft, clearDraft, phase, noteStep } = useFormDraft(draftKey, draftTarget);
   const draft = useFormDraftView(draftTarget);
 
   const {
@@ -105,8 +105,10 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
               <FormRenderer
                 schema={schema}
                 initialAnswers={answers.current}
-                onChange={next => {
+                onChange={(next, step) => {
                   answers.current = next;
+                  // The engine's steps are its sections plus "Check your answers".
+                  noteStep(step + 1, schema.sections.length + 1);
                   saveDraft(toDraftValues(schema, next));
                 }}
                 // The engine hands over only the answers still on screen. The old pages also kept a
