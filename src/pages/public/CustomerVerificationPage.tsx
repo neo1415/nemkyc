@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { CheckCircle2, Clock, FileText, Loader2, Lock, XCircle } from 'lucide-react';
 import { isAllowedFile } from '@/config/filePolicy';
 import logoImage from '@/assets/nem-logo-small.webp';
+import { CONTACTS } from '@/components/layout/siteLinks';
 import {
   CAC_DOCUMENTS, cleanNumber, greeting, numberProblem, pageTitle, policyLine, triesLeftText,
   type CacDocumentKey, type CheckType,
@@ -292,8 +293,8 @@ function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; tit
 function Contacts() {
   return (
     <ul className="mt-5 flex flex-col gap-2 text-[15px] text-[#2b2424]">
-      <li>Call <a className="font-medium text-primary underline-offset-2 hover:underline" href="tel:+2342014489560">0201 448 9560</a></li>
-      <li>Email <a className="font-medium text-primary underline-offset-2 hover:underline" href="mailto:nemsupport@nem-insurance.com">nemsupport@nem-insurance.com</a></li>
+      <li>Call <a className="font-medium text-primary underline-offset-2 hover:underline" href={CONTACTS.frontDeskPhone.href}>{CONTACTS.frontDeskPhone.label}</a></li>
+      <li>Email <a className="font-medium text-primary underline-offset-2 hover:underline" href={CONTACTS.email.href}>{CONTACTS.email.label}</a></li>
     </ul>
   );
 }

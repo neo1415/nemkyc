@@ -5,6 +5,7 @@ import { CheckCircle2, Home, LayoutDashboard, Loader2 } from 'lucide-react';
 import { useGuestIdentity } from '@/contexts/GuestIdentityContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { GuestAccountOffer } from '@/components/auth/GuestAccountOffer';
+import { CONTACTS } from '../layout/siteLinks';
 
 interface SuccessModalProps {
   isOpen: boolean;
@@ -85,9 +86,9 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
             <div className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
               <p className="font-semibold text-[#1f1a1a]">Questions about this?</p>
               <p className="mt-1">
-                Call <a href="tel:+2348117935563" className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">+234 811 793 5563</a>
+                Call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsPhone.label}</a>
                 {' '}or email{' '}
-                <a href="mailto:claims@nem-insurance.com" className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">claims@nem-insurance.com</a>
+                <a href={CONTACTS.claimsEmail.href} className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsEmail.label}</a>
               </p>
             </div>
             {lastGuest && <GuestAccountOffer guest={lastGuest} />}

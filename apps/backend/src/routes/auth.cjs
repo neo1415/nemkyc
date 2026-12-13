@@ -8,10 +8,19 @@
 
 const { MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 const secondStepRoutes = require('./secondStep.cjs');
+const {
+  AUTH_ACTIONS,
+  authEvent,
+  blockedSignInReason,
+  cleanEmail,
+  failedSignInReason,
+} = require('../../server-utils/authEvents.cjs');
 
 module.exports = function register(app, ctx) {
   const {
     admin,
+    allowMissingSecondFactor = (_req, _res, next) => next(),
+    authEventLimiter = (_req, _res, next) => next(),
     createSession,
     db,
     destroySession,
@@ -26,12 +35,50 @@ module.exports = function register(app, ctx) {
     requireAuth,
     resolveAssignedClaimCollections,
     staffEmailTwoStep,
+    resolveSession,
   } = ctx;
   const { beginSecondStep } = secondStepRoutes.helpers(ctx);
+
+/** Writes one sign-in/sign-out event; a logging failure never changes the answer. */
+const recordAuthEvent = async (req, fields) => {
+  try {
+    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
+    await logAction(authEvent({ req, location, ...fields }));
+  } catch (error) {
+    console.error('Could not record the sign-in event:', error.message);
+  }
+};
+
+/** Who a sign-out belongs to: the Firebase ID token if one was sent, else the server session. */
+async function whoIsSigningOut(req) {
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    try {
+      const decoded = await admin.auth().verifyIdToken(authHeader.substring(7));
+      return { uid: decoded.uid, email: decoded.email || null };
+    } catch { /* not an ID token, or expired: fall back to the cookie */ }
+  }
+  const sessionId = req.cookies?.__session;
+  if (sessionId && typeof resolveSession === 'function') {
+    const session = await resolveSession(sessionId).catch(() => null);
+    if (session?.uid) return { uid: session.uid, email: null };
+  }
+  return null;
+}
+
+async function withProfile(who) {
+  if (!who?.uid) return who;
+  const doc = await db.collection('userroles').doc(who.uid).get().catch(() => null);
+  const data = doc?.exists ? doc.data() : {};
+  return { uid: who.uid, email: who.email || data.email || null, name: data.name || null, role: data.role ? normalizeRole(data.role) : null };
+}
 
 // ============= AUTHENTICATION BACKEND ENDPOINTS =============
 
 app.post('/api/logout', async (req, res) => {
+  // Logged here with the person's name; the general request log only saw an anonymous POST.
+  req.skipGeneralLogging = true;
+  const signedOut = await withProfile(await whoIsSigningOut(req).catch(() => null)).catch(() => null);
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -50,7 +97,39 @@ app.post('/api/logout', async (req, res) => {
     }
   }
   res.clearCookie('__session', cookieOptions);
+  // A sign-out with no session left (already expired) is not an event worth a row.
+  if (signedOut?.uid) await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGOUT, user: signedOut });
   res.json({ success: true });
+});
+
+/**
+ * POST /api/public/auth-events: what only the browser knows, because Firebase checks passwords
+ * there: a sign-in that failed (wrong password, unknown email, wrong two-step code) and a password
+ * reset finished from the emailed link. Takes the email typed and Firebase's error code, nothing
+ * else; a password sent by mistake is ignored. Limited per network (authEventLimiter).
+ */
+app.post('/api/public/auth-events', authEventLimiter, async (req, res) => {
+  req.skipGeneralLogging = true;
+  const type = String(req.body?.type || '');
+  const email = cleanEmail(req.body?.email);
+  if (!email || !['sign-in-failed', 'password-reset-completed'].includes(type)) {
+    return res.status(400).json({ error: 'Unknown event' });
+  }
+  if (type === 'sign-in-failed') {
+    await recordAuthEvent(req, {
+      action: AUTH_ACTIONS.FAILED_LOGIN,
+      email,
+      reason: failedSignInReason(req.body?.code),
+      details: { loginMethod: req.body?.method === 'two-step' ? 'two-step-code' : 'password', reportedBy: 'browser' },
+    });
+  } else {
+    await recordAuthEvent(req, {
+      action: AUTH_ACTIONS.PASSWORD_RESET_COMPLETED,
+      email,
+      details: { method: 'emailed-link', reportedBy: 'browser' },
+    });
+  }
+  return res.status(202).json({ success: true });
 });
 
 // The browser signs in with the Firebase SDK and sends the ID token here; the backend verifies it,
@@ -126,13 +205,16 @@ app.post('/api/exchange-token', async (req, res) => {
         console.log('✅ Created userroles document with role: default');
       } else {
         console.error('❌ User not found in userroles or users collection:', uid);
+        await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGIN_BLOCKED, user: { uid, email }, reason: blockedSignInReason('USER_NOT_FOUND') });
         return res.status(401).json({ error: 'User not found. Please contact administrator.' });
       }
     } else {
       userData = userDoc.data();
     }
 
+    const signedInUser = { uid, email, name: userData.name || null, role: normalizeRole(userData.role), phone: userData.phone || null };
     if (userData.disabled === true) {
+      await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGIN_BLOCKED, user: signedInUser, reason: blockedSignInReason('ACCOUNT_DISABLED') });
       return res.status(403).json({ error: 'Account disabled', message: 'Your account has been disabled. Please contact an administrator.' });
     }
     
@@ -142,6 +224,7 @@ app.post('/api/exchange-token', async (req, res) => {
     const account = accountDoc?.exists ? accountDoc.data() : {};
     const tempExpiry = account.temporaryPasswordExpiresAt?.toMillis?.();
     if (account.mustChangePassword === true && tempExpiry && tempExpiry < Date.now()) {
+      await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGIN_BLOCKED, user: signedInUser, reason: blockedSignInReason('TEMPORARY_PASSWORD_EXPIRED') });
       return res.status(403).json({
         success: false,
         code: 'TEMPORARY_PASSWORD_EXPIRED',
@@ -155,6 +238,7 @@ app.post('/api/exchange-token', async (req, res) => {
     const secondFactor = decodedToken.firebase?.sign_in_second_factor || null;
     if (isMfaMissingFor(userData.role, secondFactor)) {
       console.log('🔐 Token exchange refused: two-step sign-in required for', email);
+      await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGIN_BLOCKED, user: signedInUser, reason: blockedSignInReason('MFA_REQUIRED') });
       return res.status(403).json({ ...MFA_REQUIRED_RESPONSE, success: false, requireMFAEnrollment: true });
     }
 
@@ -204,30 +288,11 @@ app.post('/api/exchange-token', async (req, res) => {
     
     console.log('✅ Login #' + loginCount + ' for user:', email);
     
-    // Log successful login (token exchange)
-    const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
-    await logAction({
-      action: 'login', // Changed from 'login-success' for consistency
-      actorUid: uid,
-      actorDisplayName: userData.name || email.split('@')[0],
-      actorEmail: email,
-      actorPhone: userData.phone || null,
-      actorRole: userData.role,
-      targetType: 'user',
-      targetId: uid,
-      details: { 
-        loginMethod: 'token-exchange',
-        loginCount: loginCount,
-        secondFactor,
-        secondStep: secondStep || (staffEmailTwoStep.appliesToRole(normalizeRole(userData.role)) ? 'passed-or-exempt' : 'not-required'),
-        success: true
-      },
-      ipMasked: req.ipData?.masked,
-      ipHash: req.ipData?.hash,
-      rawIP: req.ipData?.raw,
-      location: location,
-      userAgent: req.headers['user-agent'] || 'Unknown',
-      meta: { loginTimestamp: new Date().toISOString() }
+    // One "login" row per sign-in that got a session.
+    await recordAuthEvent(req, {
+      action: AUTH_ACTIONS.LOGIN,
+      user: signedInUser,
+      details: { loginMethod: decodedToken.firebase?.sign_in_provider || 'password', loginCount, secondFactor, secondStep: secondStep || (staffEmailTwoStep.appliesToRole(normalizeRole(userData.role)) ? 'passed-or-exempt' : 'not-required') },
     });
     
 
@@ -273,6 +338,7 @@ app.post('/api/exchange-token', async (req, res) => {
     console.error('Token exchange error:', error);
     if (String(error?.code || '').startsWith('auth/')) {
       // Revoked, expired or disabled-account tokens: the user has to sign in again.
+      await recordAuthEvent(req, { action: AUTH_ACTIONS.LOGIN_BLOCKED, reason: blockedSignInReason('INVALID_TOKEN'), details: { firebaseCode: String(error.code) } });
       return res.status(401).json({ error: 'Please sign in again' });
     }
     res.status(500).json({ error: 'Token exchange failed' });
@@ -281,7 +347,10 @@ app.post('/api/exchange-token', async (req, res) => {
 
 
 // MFA enrollment check endpoint
-app.get('/api/auth/mfa-status/:uid', requireAuth, async (req, res) => {
+// Answers 200 for a staff member who still has to set up two-step sign-in (mfaRequired: true), so
+// the browser's check is not a refused request: that 403 used to land in the events log as a
+// warning on every such sign-in and page load.
+app.get('/api/auth/mfa-status/:uid', allowMissingSecondFactor, requireAuth, async (req, res) => {
   try {
     const { uid } = req.params;
     
@@ -289,7 +358,9 @@ app.get('/api/auth/mfa-status/:uid', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'UID is required' });
     }
 
-    if (req.user.uid !== uid && !isAdminOrCompliance(req.user.role)) {
+    const mfaRequired = isMfaMissingFor(req.user.role, req.user.secondFactor);
+    // Until the second factor is set up, this route answers only about the caller themself.
+    if (req.user.uid !== uid && (mfaRequired || !isAdminOrCompliance(req.user.role))) {
       return res.status(403).json({ error: 'You may only view your own MFA status' });
     }
 
@@ -299,6 +370,8 @@ app.get('/api/auth/mfa-status/:uid', requireAuth, async (req, res) => {
     
     res.json({
       success: true,
+      mfaRequired,
+      ...(mfaRequired ? { code: 'MFA_REQUIRED' } : {}),
       mfaEnrolled: enrolledFactors.length > 0,
       enrolledFactors: enrolledFactors.map(factor => ({
         uid: factor.uid,

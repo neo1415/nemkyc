@@ -9,6 +9,7 @@ import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
 import { plainErrorMessage, stepRendersField } from './multiStepFormHelpers';
 import ClaimEvidenceUpload from '../claims/ClaimEvidenceUpload';
 import { evidenceUploadsOf, type EvidenceUpload } from '@/config/evidencePolicy';
+import { FormHelpStrip } from './ContactHelp';
 
 interface Step {
   id: string;
@@ -353,6 +354,8 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
             </div>
             {draft && <DraftSavedStatus draft={draft} />}
           </div>
+
+          <FormHelpStrip />
         </div>
       </form>
       {/* Outside the <form>, so the Help dialog's own form and file input never reach this one. */}

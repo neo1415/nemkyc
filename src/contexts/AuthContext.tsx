@@ -19,7 +19,7 @@ import { auth } from '../firebase/app';
 import { User } from '../types';
 import { normalizeRole, isAdminRole, rolesMatch } from '../utils/roleNormalization';
 import { resolveAssignedClaimCollections } from '../config/claimAccessPolicy';
-import { exchangeToken } from '../services/authService';
+import { exchangeToken, reportAuthEvent } from '../services/authService';
 import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
 import { DRAFT_MAX_AGE_DAYS, formDraftStorageKey } from '../utils/formDraft';
@@ -66,8 +66,10 @@ async function backendRequiresMfaSetup(firebaseUser: FirebaseUser, role: string)
     const response = await fetch(`${API_BASE_URL}/api/auth/mfa-status/${firebaseUser.uid}`, {
       headers: { Authorization: `Bearer ${token.token}` },
     });
-    if (response.status !== 403) return false;
-    return (await response.json())?.code === 'MFA_REQUIRED';
+    // The backend answers 200 with mfaRequired; older servers answered 403 MFA_REQUIRED.
+    if (response.status !== 200 && response.status !== 403) return false;
+    const body = await response.json().catch(() => null);
+    return body?.mfaRequired === true || body?.code === 'MFA_REQUIRED';
   } catch {
     return false; // Offline: the backend still refuses staff APIs, and the page will say so.
   }
@@ -143,6 +145,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [emailVerificationRequired, setEmailVerificationRequired] = useState(false); // Never set today
   const [emailCode, setEmailCode] = useState<EmailCodeState | null>(null);
   const mfaRequired = mfaResolver !== null;
+  /** The email typed at the password step, for the events log if the two-step code is wrong. */
+  const mfaEmailRef = useRef('');
 
   const emailCodeShown = useRef(false);
   const emailCodeStarting = useRef(false);
@@ -346,8 +350,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setLoading(true);
       
-      // Use Firebase client auth for login
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      // Use Firebase client auth for login. Firebase checks the password here, in the browser, so
+      // a wrong one is reported to the backend for the events log (email and reason code only).
+      const userCredential = await signInWithEmailAndPassword(auth, email, password).catch((error) => {
+        if (error?.code !== 'auth/multi-factor-auth-required') {
+          void reportAuthEvent({ type: 'sign-in-failed', email, code: error?.code, method: 'password' });
+        }
+        throw error;
+      });
       const idToken = await userCredential.user.getIdToken();
       
       const response = await exchangeToken(idToken);
@@ -390,6 +400,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       
       // Password accepted and the account has two-step sign-in: ask for the app's code next.
       if (error.code === 'auth/multi-factor-auth-required') {
+        mfaEmailRef.current = email;
         setMfaResolver(getMultiFactorResolver(auth, error as MultiFactorError));
         return;
       }
@@ -476,6 +487,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           dateModified: new Date()
         });
       }
+
+      // Like a password sign-in: open the server session, which also writes the "Signed in" row.
+      const response = await exchangeToken(await user.getIdToken());
+      if (response.requireMFAEnrollment) {
+        setMfaEnrollmentRequired(true);
+        return;
+      }
+      if (!response.success) throw new Error(response.error || 'Authentication failed');
     } catch (error: any) {
       console.error('Google sign in error:', error);
       if (error.code === 'auth/popup-closed-by-user') {
@@ -529,7 +548,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   /** Second step of sign-in: check the authenticator code, then open a two-step session. */
   const completeMfaSignIn = async (code: string) => {
     if (!mfaResolver) throw Object.assign(new Error('No sign-in in progress'), { code: 'auth/missing-multi-factor-session' });
-    const credential = await signInWithTotp(mfaResolver, code);
+    const credential = await signInWithTotp(mfaResolver, code).catch((error) => {
+      if (error?.code === 'auth/invalid-verification-code') {
+        void reportAuthEvent({ type: 'sign-in-failed', email: mfaEmailRef.current, code: error.code, method: 'two-step' });
+      }
+      throw error;
+    });
     const response = await exchangeToken(await credential.user.getIdToken());
     if (!response.success) throw new Error(response.error || 'Authentication failed');
     setMfaResolver(null);

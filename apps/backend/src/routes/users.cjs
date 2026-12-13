@@ -6,6 +6,7 @@
  */
 
 const { checkCurrentPassword } = require('../../server-utils/currentPassword.cjs');
+const { AUTH_ACTIONS, authEvent } = require('../../server-utils/authEvents.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -907,6 +908,8 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
       });
     }
 
+    // Logged below as "Password reset by admin"; the general log called this POST "create user".
+    req.skipGeneralLogging = true;
     const { userId } = req.params;
     const superAdminId = req.user.uid;
     const superAdminName = req.user.name;
@@ -981,6 +984,14 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
         temporaryPasswordExpires: expiresAt.toISOString()
       }
     });
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_RESET_BY_ADMIN,
+      req,
+      user: { uid: superAdminId, email: req.user.email, name: superAdminName, role: req.user.role },
+      target: { uid: userId, email: userData.email },
+      details: { temporaryPasswordExpires: expiresAt.toISOString() },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
 
     res.json({
       success: true
@@ -1085,6 +1096,15 @@ app.post('/api/users/change-password', requireAuth, [
     });
 
     console.log(`✅ Password changed successfully for: ${userEmail}`);
+
+    req.skipGeneralLogging = true; // the explicit "Password changed" row below replaces it
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_CHANGED,
+      req,
+      user: { uid: userId, email: userEmail, name: req.user.name, role: req.user.role },
+      details: { firstTimeChange: req.user.mustChangePassword || false },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
 
     // Log audit event
     await logAuditSecurityEvent({

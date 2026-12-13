@@ -5,6 +5,7 @@ import type { Answers, FormSchema } from '../types';
 import { validate, type FieldError } from '../validate';
 import { FieldControl, type FileUploader } from './FieldControl';
 import HelpButton from '@/components/support/HelpButton';
+import { FormHelpStrip } from '@/components/common/ContactHelp';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
 
@@ -183,6 +184,8 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
         </div>
       )}
       {showHelp && <HelpButton variant="inline" category="technical" />}
+
+      <FormHelpStrip />
     </div>
   );
 }
