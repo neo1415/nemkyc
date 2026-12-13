@@ -183,6 +183,7 @@ const AdminAnalyticsDashboard = lazy(() => import('./pages/admin/AdminAnalyticsD
 // Support tickets: the public report form, a customer's own request, and the staff screens
 const ReportProblem = lazy(() => import('./pages/support/ReportProblem'));
 const SupportRequest = lazy(() => import('./pages/support/SupportRequest'));
+const SupportFile = lazy(() => import('./pages/support/SupportFile'));
 const AdminSupportTickets = lazy(() => import('./pages/admin/AdminSupportTickets'));
 const AdminSupportTicket = lazy(() => import('./pages/admin/AdminSupportTicket'));
 
@@ -708,6 +709,7 @@ function App() {
              {FormPreview && <Route path="dev/forms/:formId" element={<FormPreview />} />}
              {/* Support tickets: anyone can report a problem; a signed-in person sees their own requests */}
              <Route path="support" element={<ReportProblem />} />
+             <Route path="support/file/:token" element={<SupportFile />} />
              <Route path="support/requests/:ref" element={
                <ProtectedRoute>
                  <SupportRequest />
