@@ -4,8 +4,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessClaimCollection, isClaimCollection } from '../../config/claimAccessPolicy';
 import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { doc } from 'firebase/firestore';
+import { editSubmissionAnswer, getSubmissionDoc, SubmissionApiError } from '@/services/submissionRecordsApi';
 import { Button, TextField } from '@mui/material';
 import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
@@ -112,8 +112,9 @@ const FormViewer: React.FC = () => {
       setLoading(true);
       setLoadState('ok');
       
-      const docRef = doc(db, collection, id);
-      const docSnap = await getDoc(docRef);
+      // Through the backend, which decrypts identity and bank numbers for people allowed to open
+      // this record and audit-logs the view.
+      const docSnap = await getSubmissionDoc(collection, id);
       
       if (docSnap.exists()) {
         const data = {
@@ -142,6 +143,10 @@ const FormViewer: React.FC = () => {
         setLoadState('not-found');
       }
     } catch (error) {
+      if (error instanceof SubmissionApiError && error.status === 403) {
+        setLoadState('no-access');
+        return;
+      }
       console.error('Error fetching form data:', error);
       setLoadState('error');
       toast({
@@ -538,11 +543,8 @@ const FormViewer: React.FC = () => {
     try {
       if (!collection || !id) return;
       
-      const docRef = doc(db, collection, id);
-      await updateDoc(docRef, {
-        [fieldKey]: editValues[fieldKey],
-        updatedAt: new Date()
-      });
+      // Saved by the server, which re-encrypts identity and bank numbers.
+      await editSubmissionAnswer(collection, id, fieldKey, editValues[fieldKey]);
       
       setFormData((prev: any) => ({ ...prev, [fieldKey]: editValues[fieldKey] }));
       setEditingFields(prev => ({ ...prev, [fieldKey]: false }));

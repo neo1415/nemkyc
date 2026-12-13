@@ -48,11 +48,12 @@ describe('deployed Firebase security rules', () => {
     for (const [name, body] of files) expect(body, name).toContain('allow read: if isAdminOrCompliance();');
   });
 
-  it('KYC, CDD and NFIU decisions are written only by the backend, with their reason', () => {
+  it('KYC, CDD and NFIU records are changed only by the backend (decisions, and edits that re-encrypt identity and bank numbers)', () => {
     const compliance = blocks(firestoreRules, '// ========== KYC & CDD Collections', '// ========== Claims Collections');
     expect(compliance.length).toBeGreaterThanOrEqual(17);
     for (const [name, body] of compliance) {
-      expect(body, name).toContain("allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);");
+      expect(body, name).toContain('allow update: if false;');
+      expect(body, name).not.toContain('allow update: if isAdminOrCompliance()');
     }
   });
 
@@ -62,8 +63,8 @@ describe('deployed Firebase security rules', () => {
     expect(claims.length).toBeGreaterThanOrEqual(31);
     for (const [name, body] of claims) {
       expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}') || (isAuthenticatedUser() && isOwner());`);
-      // The lifecycle block, decisions and photos/videos are written only by the backend.
-      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);`);
+      // The lifecycle block, decisions, photos/videos and encrypted answers are written only by the backend.
+      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles', 'protectedAnswers']);`);
       expect(body, name).toContain('allow delete: if isAdminOrSuperAdmin();');
     }
     const files = blocks(storageRules, '// ========== Claims Forms', '// ========== Admin Uploads');

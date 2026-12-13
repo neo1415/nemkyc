@@ -30,14 +30,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
-import { 
-  collection, 
-  query, 
-  getDocs, 
-  orderBy, 
-  doc, 
-  deleteDoc
-} from 'firebase/firestore';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs } from '@/services/submissionRecordsApi';
 import { db } from '@/firebase/config';
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { cellText } from '../../utils/cellText';
@@ -99,9 +93,8 @@ const CorporateKYCTable: React.FC = () => {
     try {
       setLoadError(false);
       setLoading(true);
-      const formsRef = collection(db, 'corporate-kyc-form');
-      const q = query(formsRef, orderBy('timestamp', 'desc'));
-      const snapshot = await getDocs(q);
+      // Through the backend: identity and bank numbers are stored encrypted and lists get masks.
+      const snapshot = await listSubmissionDocs('corporate-kyc-form');
 
       const formsData = snapshot.docs.map((doc) => {
         const data = doc.data();

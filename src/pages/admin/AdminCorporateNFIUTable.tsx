@@ -6,7 +6,8 @@ import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, Dial
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs } from '@/services/submissionRecordsApi';
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { auditService } from '../../services/auditService';
@@ -38,13 +39,13 @@ const AdminCorporateNFIUTable: React.FC = () => {
     try {
       setLoadError(false);
       // Query both collections to get all Corporate NFIU forms (old and new)
-      const nfiuCollectionQuery = query(collection(db, 'corporate-nfiu-form'), orderBy('submittedAt', 'desc'));
-      const nfiuSnapshot = await getDocs(nfiuCollectionQuery);
+      // Through the backend: identity and bank numbers are stored encrypted and lists get masks.
+      const nfiuSnapshot = await listSubmissionDocs('corporate-nfiu-form');
       
       // Older Corporate NFIU forms sit in formSubmissions, which only admins may read (audit L-13:
       // the query used to fail the whole page for compliance staff).
       const formSubmissionsDocs = canOpen(user?.role, 'legacySubmissions')
-        ? (await getDocs(query(collection(db, 'formSubmissions'), orderBy('submittedAt', 'desc')))).docs
+        ? (await listSubmissionDocs('formSubmissions')).docs
         : [];
       
       // Process corporate-nfiu-form collection

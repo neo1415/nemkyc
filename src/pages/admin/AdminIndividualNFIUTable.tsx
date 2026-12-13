@@ -6,7 +6,8 @@ import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { canOpen } from '../../config/staffAccess';
-import { collection, query, getDocs, orderBy, doc, deleteDoc } from 'firebase/firestore';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs } from '@/services/submissionRecordsApi';
 import { db } from '../../firebase/config';
 import { useToast } from '../../hooks/use-toast';
 import { maskSensitiveRecord } from '../../utils/sensitiveDataMasking';
@@ -37,8 +38,8 @@ const AdminIndividualNFIUTable: React.FC = () => {
     try {
       setLoadError(false);
       // Sort by timestamp descending (latest first)
-      const q = query(collection(db, 'individual-nfiu-form'), orderBy('timestamp', 'desc'));
-      const querySnapshot = await getDocs(q);
+      // Through the backend: identity and bank numbers are stored encrypted and lists get masks.
+      const querySnapshot = await listSubmissionDocs('individual-nfiu-form');
       
       const forms = querySnapshot.docs.map((doc) => {
         const data = doc.data();

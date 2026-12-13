@@ -35,16 +35,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
-import { 
-  collection, 
-  query, 
-  getDocs, 
-  orderBy, 
-  doc, 
-  deleteDoc,
-  updateDoc,
-  where
-} from 'firebase/firestore';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs } from '@/services/submissionRecordsApi';
 import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { formatDisplayDate, formatDisplayDateTime } from '@/utils/dateFormatter';
@@ -82,9 +74,8 @@ const AdminIndividualCDDTable: React.FC = () => {
     try {
       setLoadError(false);
       setLoading(true);
-      const formsRef = collection(db, 'individual-kyc');
-      const q = query(formsRef, orderBy('timestamp', 'desc'));
-      const querySnapshot = await getDocs(q);
+      // Through the backend: identity and bank numbers are stored encrypted and lists get masks.
+      const querySnapshot = await listSubmissionDocs('individual-kyc');
       
       const formsData = querySnapshot.docs.map(doc => ({
         id: doc.id,

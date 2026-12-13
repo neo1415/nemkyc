@@ -34,16 +34,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { canAccessClaimCollection } from '@/config/claimAccessPolicy';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
-import { 
-  collection, 
-  query, 
-  getDocs, 
-  orderBy, 
-  doc, 
-  deleteDoc,
-  updateDoc,
-  where
-} from 'firebase/firestore';
+import { collection, doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs, setSubmissionStatus } from '@/services/submissionRecordsApi';
 import { db } from '@/firebase/config';
 import { getStorage, ref, getDownloadURL } from 'firebase/storage';
 import { FORM_MAPPINGS } from '@/config/formMappings';
@@ -101,29 +93,10 @@ const fetchForms = async () => {
     setLoadError(false);
     console.log(`AdminUnifiedTable: Fetching forms from collection '${collectionName}'`);
 
-    const formsRef = collection(db, collectionName);
-
-    let snapshot;
-
-    // Try timestamp first
-    const timestampQuery = query(formsRef, orderBy('timestamp', 'desc'));
-    snapshot = await getDocs(timestampQuery);
-    console.log(`AdminUnifiedTable: Fetched ${snapshot.docs.length} documents with 'timestamp'`);
-
-    // ⛔️ Fallback manually if no docs found
-   if (snapshot.docs.length === 0)  {
-      console.log(`AdminUnifiedTable: No docs found with 'timestamp', trying 'submittedAt'`);
-      const submittedAtQuery = query(formsRef, orderBy('submittedAt', 'desc'));
-      snapshot = await getDocs(submittedAtQuery);
-      console.log(`AdminUnifiedTable: Fetched ${snapshot.docs.length} documents with 'submittedAt'`);
-    }
-
-    // Still no docs? Try unordered
-   if (snapshot.docs.length === 0) {
-      console.log(`AdminUnifiedTable: No docs found with 'submittedAt', trying unordered`);
-      snapshot = await getDocs(formsRef);
-      console.log(`AdminUnifiedTable: Fetched ${snapshot.docs.length} documents without ordering`);
-    }
+    // Through the backend, newest first (timestamp, then submittedAt, then createdAt). Identity and
+    // bank numbers are stored encrypted and lists get masks.
+    const snapshot = await listSubmissionDocs(collectionName);
+    console.log(`AdminUnifiedTable: Fetched ${snapshot.docs.length} documents`);
 
     const formsData = snapshot.docs.map((doc) => {
       const data = doc.data();
@@ -810,10 +783,9 @@ const fetchForms = async () => {
 
   const handleStatusChange = async (formId: string, newStatus: string) => {
     try {
-      await updateDoc(doc(db, collectionName, formId), {
-        status: newStatus,
-        updatedAt: new Date()
-      });
+      // Through the server, which records the decision and emails the customer (the Firestore rules
+      // do not let the browser change status).
+      await setSubmissionStatus(collectionName, formId, newStatus);
       
       // Update local state
       setForms(forms.map(form => 

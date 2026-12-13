@@ -5,8 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { db } from '@/firebase/config';
+import { editSubmissionAnswer, getSubmissionDoc } from '@/services/submissionRecordsApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -69,7 +68,7 @@ const PartnersCDDViewer: React.FC = () => {
       for (const name of SOURCE_COLLECTIONS) {
         let docSnap;
         try {
-          docSnap = await getDoc(doc(db, name, id));
+          docSnap = await getSubmissionDoc(name, id);
         } catch (error) {
           // The older collection may not be readable at all; only the current one must work.
           if (name === SOURCE_COLLECTIONS[0]) throw error;
@@ -106,11 +105,8 @@ const PartnersCDDViewer: React.FC = () => {
     
     try {
       setIsUpdating(true);
-      const docRef = doc(db, sourceCollection, id);
-      await updateDoc(docRef, {
-        [fieldName]: editValue,
-        updatedAt: new Date()
-      });
+      // Saved by the server, which re-encrypts identity and bank numbers.
+      await editSubmissionAnswer(sourceCollection, id, fieldName, editValue);
       
       setFormData(prev => prev ? { ...prev, [fieldName]: editValue } : null);
       setEditingField(null);

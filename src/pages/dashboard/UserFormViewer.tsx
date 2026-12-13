@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { submittedDate } from '../../utils/submissionStats';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '../../firebase/config';
+import { doc } from 'firebase/firestore';
+import { getSubmissionDoc, SubmissionApiError } from '../../services/submissionRecordsApi';
 import { Download, Loader2 } from 'lucide-react';
 import { useToast } from '../../hooks/use-toast';
 import {
@@ -31,7 +31,7 @@ import { isClaimCollection } from '../../lib/submissionFamilies';
 import { currentRejectionReason } from '../../lib/decisionReason';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
-import { downloadSubmissionDocument, whyUnreadable } from '../../services/secureDocumentService';
+import { downloadSubmissionDocument } from '../../services/secureDocumentService';
 import { formatDate as formatDateUtil } from '../../utils/dateFormatter';
 import { toDateSafe } from '../../utils/toDateSafe';
 import { otherAnswerKeys } from '../admin/otherAnswers';
@@ -117,8 +117,9 @@ const UserFormViewer: React.FC = () => {
       setLoading(true);
       setLoadState('ok');
 
-      const docRef = doc(db, collection, id);
-      const docSnap = await getDoc(docRef);
+      // Through the backend: it checks this account owns the record and decrypts identity and bank
+      // numbers for it.
+      const docSnap = await getSubmissionDoc(collection, id);
 
       if (docSnap.exists()) {
         const data = {
@@ -152,10 +153,9 @@ const UserFormViewer: React.FC = () => {
         setLoadState('not-found');
       }
     } catch (error) {
-      // Firestore refuses a document the account may not read: say so rather than "error".
-      // A missing id is refused the same way, so ask the server which it is.
-      if ((error as { code?: string } | null)?.code === 'permission-denied') {
-        setLoadState((await whyUnreadable(collection as string, id as string)) === 'missing' ? 'not-found' : 'no-access');
+      // The server refuses a record this account does not own: say so rather than "error".
+      if (error instanceof SubmissionApiError && error.status === 403) {
+        setLoadState('no-access');
         return;
       }
       console.error('Error fetching form data:', error);

@@ -25,6 +25,8 @@ const isSensitiveIdentifierKey = (key: string): boolean => {
 export const maskIdentifier = (value: unknown, visibleCharacters = 4): unknown => {
   if (value === null || value === undefined || value === '') return value;
   const text = String(value);
+  // Already masked by the server ("*******8901"): show it as it is.
+  if (text.includes('*')) return text;
   if (text.length <= visibleCharacters) return '*'.repeat(text.length);
   return `${text.slice(0, visibleCharacters)}${'*'.repeat(text.length - visibleCharacters)}`;
 };

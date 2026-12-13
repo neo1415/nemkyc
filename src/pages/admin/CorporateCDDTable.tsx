@@ -30,15 +30,8 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
-import { 
-  collection, 
-  query, 
-  getDocs, 
-  orderBy, 
-  doc, 
-  deleteDoc,
-  where
-} from 'firebase/firestore';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { listSubmissionDocs } from '@/services/submissionRecordsApi';
 import { db } from '@/firebase/config';
 // CSV export - no PDF library needed
 import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
@@ -80,9 +73,8 @@ const CorporateCDDTable: React.FC = () => {
     try {
       setLoadError(false);
       setLoading(true);
-      const formsRef = collection(db, 'corporate-kyc');
-      const q = query(formsRef, orderBy('timestamp', 'desc'));
-      const snapshot = await getDocs(q);
+      // Through the backend: identity and bank numbers are stored encrypted and lists get masks.
+      const snapshot = await listSubmissionDocs('corporate-kyc');
       
       const formsData = snapshot.docs.map(doc => ({
         id: doc.id,

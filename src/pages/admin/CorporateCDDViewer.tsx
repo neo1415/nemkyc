@@ -6,8 +6,7 @@ import { formatDisplayDate } from '../../utils/dateFormatter';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate, SubmissionSkeleton, SubmissionError, SubmissionNotFound, BackToListLink } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
-import { db } from '@/firebase/config';
+import { getSubmissionDoc } from '@/services/submissionRecordsApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -80,8 +79,8 @@ const CorporateCDDViewer: React.FC = () => {
     try {
       setLoading(true);
       setLoadError(false);
-      const docRef = doc(db, 'corporate-kyc', id);
-      const docSnap = await getDoc(docRef);
+      // Through the backend, which decrypts identity and bank numbers and audit-logs the view.
+      const docSnap = await getSubmissionDoc('corporate-kyc', id);
       
       if (docSnap.exists()) {
         setFormData({ id: docSnap.id, ...docSnap.data() });
