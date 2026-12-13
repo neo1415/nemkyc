@@ -31,6 +31,7 @@ import { Info } from 'lucide-react';
 import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
 import { FormField, FormTextarea } from '@/components/forms/LegacyFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 // All Risk Claim Schema
 const allRiskClaimSchema = yup.object().shape({
@@ -703,7 +704,7 @@ const AllRiskClaim: React.FC = () => {
                 </div>
                 <div className="p-4 rounded-lg">
                   <p className="text-sm font-medium text-[#1f1a1a]">
-                    For claims status enquiries, call +234 811 793 5563
+                    For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
                   </p>
                 </div>
               </div>

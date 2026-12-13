@@ -41,6 +41,8 @@ type Props = {
   className?: string;
   inputRef?: React.Ref<HTMLInputElement>;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
+  /** Small print under the suggestions (e.g. where the list comes from). */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -50,7 +52,7 @@ type Props = {
  */
 export function Combobox({
   id, value, onChange, options, onSelect, onCommit, onFirstUse, leadingFlag, placeholder, invalid, disabled,
-  autoComplete = 'off', name, emptyText = '', className, inputRef, onBlur, ...aria
+  autoComplete = 'off', name, emptyText = '', className, inputRef, onBlur, footer, ...aria
 }: Props) {
   const autoId = useId().replace(/:/g, '');
   const inputId = id ?? `combo-${autoId}`;
@@ -160,11 +162,12 @@ export function Combobox({
         <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', showList && 'rotate-180')} aria-hidden />
       </button>
       {showList && (
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-[#ece3df] bg-white shadow-lg">
         <ul
           ref={listRef}
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-72 overflow-y-auto overscroll-contain rounded-xl border border-[#ece3df] bg-white py-1 shadow-lg"
+          className="max-h-72 overflow-y-auto overscroll-contain py-1"
         >
           {options.length === 0 && (
             <li className="px-3 py-3 text-sm text-[#5b5150]" role="presentation">{emptyText}</li>
@@ -192,6 +195,13 @@ export function Combobox({
             </li>
           ))}
         </ul>
+        {footer && (
+          // Pressing here keeps focus in the box, so the list stays open long enough for a link to work.
+          <div className="border-t border-[#ece3df] px-3 py-1.5 text-xs text-[#5b5150]" onMouseDown={event => event.preventDefault()}>
+            {footer}
+          </div>
+        )}
+        </div>
       )}
     </div>
   );

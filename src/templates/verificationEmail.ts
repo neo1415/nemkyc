@@ -17,6 +17,7 @@
 
 import { LegacyVerificationEmailData } from '../types/remediation';
 import { formatDateLong } from '../utils/dateFormatter';
+import { CONTACTS } from '../components/layout/siteLinks';
 
 /**
  * Verification type for identity collection
@@ -215,10 +216,10 @@ export function generateIdentityVerificationEmailHtml(data: IdentityVerification
                 Should you require any clarification or assistance, please do not hesitate to contact us via:
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: ${BRAND_COLORS.primary};">nemsupport@nem-insurance.com</a>
+                Email: <a href="${CONTACTS.email.href}" style="color: ${BRAND_COLORS.primary};">${CONTACTS.email.label}</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489560" style="color: ${BRAND_COLORS.primary};">0201 448 9560</a>
+                Telephone: <a href="${CONTACTS.frontDeskPhone.href}" style="color: ${BRAND_COLORS.primary};">${CONTACTS.frontDeskPhone.label}</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 16px; margin: 20px 0 10px 0;">
                 Thank you for your cooperation.
@@ -293,8 +294,8 @@ NEED HELP?
 ----------
 Should you require any clarification or assistance, please do not hesitate to contact us via:
 
-Email: nemsupport@nem-insurance.com
-Telephone: 0201 448 9560
+Email: ${CONTACTS.email.label}
+Telephone: ${CONTACTS.frontDeskPhone.label}
 
 Thank you for your cooperation.
 
@@ -460,10 +461,10 @@ ${escapeHtml(errorMessage)}
                 If you need immediate assistance, please contact us:
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📧 Email: <a href="mailto:nemsupport@nem-insurance.com" style="color: ${BRAND_COLORS.primary};">nemsupport@nem-insurance.com</a>
+                Email: <a href="${CONTACTS.email.href}" style="color: ${BRAND_COLORS.primary};">${CONTACTS.email.label}</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 13px; margin: 5px 0;">
-                📞 Telephone: <a href="tel:+2342014489560" style="color: ${BRAND_COLORS.primary};">0201 448 9560</a>
+                Telephone: <a href="${CONTACTS.frontDeskPhone.href}" style="color: ${BRAND_COLORS.primary};">${CONTACTS.frontDeskPhone.label}</a>
               </p>
               <p style="color: ${BRAND_COLORS.text}; font-size: 16px; margin: 20px 0 10px 0;">
                 Yours faithfully,<br>
@@ -525,8 +526,8 @@ NEED HELP?
 ----------
 If you need immediate assistance, please contact us:
 
-Email: nemsupport@nem-insurance.com
-Telephone: 0201 448 9560
+Email: ${CONTACTS.email.label}
+Telephone: ${CONTACTS.frontDeskPhone.label}
 
 Yours faithfully,
 NEM Insurance

@@ -11,6 +11,7 @@ const { createBulkJobStore } = require('../../server-utils/bulkJobStore.cjs');
 const { subjectFromEntry } = require('../../server-utils/usageAttribution.cjs');
 const { identityTariff } = require('../../server-utils/costCalculator.cjs');
 const { identityLinkEmail, identityIssueEmail, identityFailureStaffEmail } = require('../../server-utils/emailTemplates.cjs');
+const { NEM_CONTACTS } = require('../../server-utils/nemContacts.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -2253,7 +2254,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         
         return res.json({
           success: false,
-          error: `This ${verificationType === 'NIN' ? 'National Identification Number' : 'CAC Registration Number'} has already been verified in our system. Each identity number can only be used once. If you believe this is an error, please contact your insurance broker or our support team at nemsupport@nem-insurance.com.`,
+          error: `This ${verificationType === 'NIN' ? 'National Identification Number' : 'CAC Registration Number'} has already been verified in our system. Each identity number can only be used once. If you believe this is an error, please contact your insurance broker or our support team at ${NEM_CONTACTS.supportEmail}.`,
           isDuplicate: true
         });
       }

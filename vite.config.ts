@@ -61,6 +61,8 @@ export default defineConfig(({ mode }) => ({
       VITE_VERIFICATION_MODE: 'mock',
     },
     setupFiles: ['./src/test-setup.ts'],
+    // The data grid imports its own stylesheet; run it through Vite so tests can render the real grid.
+    server: { deps: { inline: [/@mui\/x-data-grid/] } },
     include: [
       'src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
       'server-utils/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',

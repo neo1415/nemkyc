@@ -25,6 +25,7 @@ import DatePicker from '@/components/common/DatePicker';
 import { createDOBValidation, createFromDateValidation, createToDateValidation, createEmailValidation, createPhoneValidation } from '@/utils/validation';
 import { cn } from '@/lib/utils';
 import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 interface FireSpecialPerilsClaimData {
   // Policy Details
@@ -955,7 +956,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             </p>
             <div className="bg-[#f3ece9] p-4 rounded-lg">
               <p className="text-sm font-medium text-[#1f1a1a]">
-                For claims status enquiries, call +234 811 793 5563
+                For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
               </p>
             </div>
           </CardContent>

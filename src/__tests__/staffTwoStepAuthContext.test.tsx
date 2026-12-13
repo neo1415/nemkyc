@@ -18,13 +18,13 @@ vi.mock('firebase/auth', async (importOriginal) => ({
   signOut: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: vi.fn().mockResolvedValue({ exists: () => false }), setDoc: vi.fn() }));
-vi.mock('../services/authService', () => ({ exchangeToken: vi.fn() }));
+vi.mock('../services/authService', () => ({ exchangeToken: vi.fn(), reportAuthEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../services/mfa/totp', () => ({ signInWithTotp: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 import * as firebaseAuth from 'firebase/auth';
 import * as firestore from 'firebase/firestore';
-import { exchangeToken } from '../services/authService';
+import { exchangeToken, reportAuthEvent } from '../services/authService';
 import { signInWithTotp } from '../services/mfa/totp';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 
@@ -119,6 +119,50 @@ describe('AuthContext two-step sign-in', () => {
       { headers: { Authorization: 'Bearer id-token' } },
     );
     expect(screen.getByText('code:false setup:true')).toBeInTheDocument();
+  });
+
+  it('reads the backend\'s 200 answer (mfaRequired), so the check is never a refused request', async () => {
+    const staffWithoutFactor = {
+      uid: 'staff-1',
+      email: 'staff@example.com',
+      getIdTokenResult: vi.fn().mockResolvedValue({ signInSecondFactor: null, token: 'id-token' }),
+    };
+    vi.mocked(firestore.getDoc).mockResolvedValue({ exists: () => true, data: () => ({ role: 'admin', name: 'Staff' }) } as any);
+    networkFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, mfaRequired: true }), { status: 200 }));
+    renderProvider();
+    const onChange = vi.mocked(firebaseAuth.onAuthStateChanged).mock.calls.at(-1)![1] as (u: unknown) => Promise<void>;
+    await act(() => onChange(staffWithoutFactor));
+    expect(screen.getByText('code:false setup:true')).toBeInTheDocument();
+  });
+
+  it('a staff user whose answer is mfaRequired: false goes straight in', async () => {
+    vi.mocked(firestore.getDoc).mockResolvedValue({ exists: () => true, data: () => ({ role: 'admin', name: 'Staff' }) } as any);
+    networkFetch.mockResolvedValueOnce(new Response(JSON.stringify({ success: true, mfaRequired: false }), { status: 200 }));
+    renderProvider();
+    const onChange = vi.mocked(firebaseAuth.onAuthStateChanged).mock.calls.at(-1)![1] as (u: unknown) => Promise<void>;
+    await act(() => onChange({ uid: 'staff-1', email: 's@example.com', getIdTokenResult: vi.fn().mockResolvedValue({ signInSecondFactor: null, token: 't' }) }));
+    expect(screen.getByText('code:false setup:false')).toBeInTheDocument();
+  });
+
+  it('reports a wrong password for the events log with the email and Firebase code, never the password', async () => {
+    vi.mocked(firebaseAuth.signInWithEmailAndPassword).mockRejectedValue(Object.assign(new Error('bad'), { code: 'auth/wrong-password' }));
+    renderProvider();
+    await act(async () => { await expect(ctx.signIn('ada@example.com', 'Secret-pass-1')).rejects.toThrow(); });
+    expect(reportAuthEvent).toHaveBeenCalledTimes(1);
+    expect(reportAuthEvent).toHaveBeenCalledWith({ type: 'sign-in-failed', email: 'ada@example.com', code: 'auth/wrong-password', method: 'password' });
+    expect(JSON.stringify(vi.mocked(reportAuthEvent).mock.calls)).not.toContain('Secret-pass-1');
+  });
+
+  it('does not report the password step of a two-step sign-in as a failure; a wrong code is reported', async () => {
+    vi.mocked(firebaseAuth.signInWithEmailAndPassword).mockRejectedValue(
+      Object.assign(new Error('mfa'), { code: 'auth/multi-factor-auth-required' }),
+    );
+    vi.mocked(signInWithTotp).mockRejectedValue(Object.assign(new Error('bad'), { code: 'auth/invalid-verification-code' }));
+    renderProvider();
+    await act(() => ctx.signIn('staff@example.com', 'pw'));
+    expect(reportAuthEvent).not.toHaveBeenCalled();
+    await act(async () => { await expect(ctx.completeMfaSignIn('000000')).rejects.toThrow(); });
+    expect(reportAuthEvent).toHaveBeenCalledWith({ type: 'sign-in-failed', email: 'staff@example.com', code: 'auth/invalid-verification-code', method: 'two-step' });
   });
 
   it('never asks the backend about customers or brokers', async () => {

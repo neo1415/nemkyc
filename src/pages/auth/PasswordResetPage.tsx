@@ -1,200 +1,156 @@
 /**
- * Password Reset Page
- * 
- * Forced password reset page for users with temporary passwords.
- * Requires users to change their password before continuing.
+ * Choose your own password
+ *
+ * Staff added by an admin sign in once with a temporary password and land here before anything
+ * else (ForcedPasswordGate sends them; the backend refuses every other call until it is done).
+ * The temporary password they just typed is carried over in memory, so normally they only type
+ * the new one twice.
  */
 
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { PasswordInput } from '../../components/common/PasswordInput';
 import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
-import { Field, fieldProps } from '../../components/auth/AuthFields';
-import { toast } from 'sonner';
-import { PasswordStrengthIndicator } from '../../components/auth/PasswordStrengthIndicator';
+import { Field, fieldProps, PasswordRules, PasswordsMatch } from '../../components/auth/AuthFields';
 import { changePassword } from '../../services/userManagementService';
-import {
-  validatePasswordStrength,
-  validatePasswordConfirmation,
-} from '../../utils/passwordValidation';
+import { validatePasswordStrength } from '../../utils/passwordValidation';
+import { takeTemporaryPassword } from '../../utils/temporaryPasswordHandoff';
 import { useAuth } from '../../contexts/AuthContext';
+
+type Touched = { current: boolean; next: boolean; confirm: boolean };
 
 export default function PasswordResetPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading, logout, markPasswordChanged } = useAuth();
 
+  // The temporary password typed on the sign-in page a moment ago, if this is the same person.
+  const [heldPassword] = useState(() => takeTemporaryPassword(user?.email));
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [touched, setTouched] = useState({
-    currentPassword: false,
-    newPassword: false,
-    confirmPassword: false,
-  });
+  const [expired, setExpired] = useState(false);
+  const [touched, setTouched] = useState<Touched>({ current: false, next: false, confirm: false });
 
-  // Validate new password
-  const passwordValidation = validatePasswordStrength(newPassword);
-  const confirmValidation = validatePasswordConfirmation(newPassword, confirmPassword);
+  const temporary = heldPassword ?? currentPassword;
+  const strength = validatePasswordStrength(newPassword);
+  const rules = useMemo(() => [
+    { key: 'length', label: 'At least 8 characters', valid: newPassword.length >= 8 },
+    { key: 'letter', label: 'At least one letter', valid: /[A-Za-z]/.test(newPassword) },
+    { key: 'number', label: 'At least one number', valid: /[0-9]/.test(newPassword) },
+  ], [newPassword]);
 
-  // Check if form is valid
-  const isFormValid = (): boolean => {
-    return (
-      currentPassword.length > 0 &&
-      passwordValidation.valid &&
-      confirmValidation.valid &&
-      newPassword !== currentPassword
-    );
-  };
+  if (authLoading) return null;
+  if (!user) return <Navigate to="/auth/signin" replace />;
 
-  // Handle field blur
-  const handleBlur = (field: 'currentPassword' | 'newPassword' | 'confirmPassword') => {
-    setTouched((prev) => ({ ...prev, [field]: true }));
-  };
+  const currentError = !heldPassword && touched.current && !currentPassword ? 'Enter the temporary password from your email' : undefined;
+  const newError = !touched.next ? undefined
+    : !newPassword ? 'Choose a new password'
+    : !strength.valid ? strength.errors[0]
+    : newPassword === temporary ? 'Choose a password that is different from the temporary one'
+    : undefined;
+  const confirmError = !touched.confirm ? undefined
+    : !confirmPassword ? 'Type the new password again'
+    : confirmPassword !== newPassword ? 'The two passwords are different'
+    : undefined;
 
-  // Handle form submission
+  const valid = temporary.length > 0 && strength.valid && newPassword !== temporary && confirmPassword === newPassword;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Mark all fields as touched
-    setTouched({
-      currentPassword: true,
-      newPassword: true,
-      confirmPassword: true,
-    });
-
-    // Validate form
-    if (!isFormValid()) {
-      setError('Please fix the errors before submitting');
-      return;
-    }
+    setTouched({ current: true, next: true, confirm: true });
+    if (!valid) return;
 
     setLoading(true);
     setError(null);
-
     try {
-      const response = await changePassword({
-        currentPassword,
-        newPassword,
-      });
-
-      if (response.success) {
-        toast.success('Password changed successfully!');
-        
-        // Redirect to role-based dashboard
-        setTimeout(() => {
-          if (response.redirectUrl) {
-            navigate(response.redirectUrl, { replace: true });
-          } else {
-            // Fallback redirect based on role
-            if (user?.role === 'broker') {
-              navigate('/admin/identity', { 
-                replace: true, 
-                state: { openUploadDialog: true } 
-              });
-            } else if (user?.role === 'super admin' || user?.role === 'admin') {
-              navigate('/admin', { replace: true });
-            } else {
-              navigate('/dashboard', { replace: true });
-            }
-          }
-        }, 1500);
-      } else {
-        setError(response.error || 'Failed to change password');
+      const response = await changePassword({ currentPassword: temporary, newPassword });
+      if (!response.success) {
+        if (response.code === 'TEMPORARY_PASSWORD_EXPIRED') {
+          setExpired(true);
+        } else if (response.code === 'CURRENT_PASSWORD_WRONG' && heldPassword) {
+          setError('That temporary password did not work. Ask an admin to send you a new one.');
+        } else {
+          setError(response.error || 'Your password was not changed. Try again.');
+        }
+        return;
       }
+
+      // changePassword has already signed in again with the new password (the old sign-in ends).
+      markPasswordChanged?.();
+      const fallback = ['customer', 'default', 'user'].includes(String(user.role)) ? '/dashboard' : '/admin';
+      navigate(response.redirectUrl || fallback, { replace: true });
     } catch (err) {
       console.error('Error changing password:', err);
-      setError('An unexpected error occurred. Please try again.');
+      setError('Something went wrong on our side. Try again in a moment.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Get error message for current password
-  const getCurrentPasswordError = (): string | undefined => {
-    if (touched.currentPassword && !currentPassword) {
-      return 'Current password is required';
-    }
-    return undefined;
-  };
+  const signOutLink = (
+    <p className="mt-5 text-center text-sm text-[#5b5150]">
+      Not you?{' '}
+      <button type="button" className="font-medium text-[#9e3234] underline-offset-4 hover:underline" onClick={() => void logout()}>
+        Sign out
+      </button>
+    </p>
+  );
 
-  // Get error message for new password
-  const getNewPasswordError = (): string | undefined => {
-    if (touched.newPassword) {
-      if (!newPassword) {
-        return 'New password is required';
-      }
-      if (newPassword === currentPassword) {
-        return 'New password must be different from current password';
-      }
-      if (!passwordValidation.valid) {
-        return passwordValidation.errors[0];
-      }
-    }
-    return undefined;
-  };
-
-  // Get error message for confirm password
-  const getConfirmPasswordError = (): string | undefined => {
-    if (touched.confirmPassword) {
-      if (!confirmPassword) {
-        return 'Please confirm your password';
-      }
-      if (!confirmValidation.valid) {
-        return confirmValidation.error;
-      }
-    }
-    return undefined;
-  };
-
-  const currentError = getCurrentPasswordError();
-  const newError = getNewPasswordError();
-  const confirmError = getConfirmPasswordError();
+  if (expired) {
+    return (
+      <AuthLayout narrow title="Your temporary password has expired" description="Temporary passwords last 72 hours. Ask an admin to send you a new one, then sign in with it.">
+        <Button size="lg" className="w-full" onClick={() => void logout()}>Back to sign in</Button>
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout
       narrow
-      title="Choose a new password"
-      description="You signed in with a temporary password. Set your own before you continue. Never share it with anyone."
+      title="Choose your own password"
+      description="You signed in with a temporary password. Set your own before you continue."
     >
       {error && <AuthError>{error}</AuthError>}
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-        <Field id="currentPassword" label="Temporary password" error={currentError}>
-          <PasswordInput
-            id="currentPassword"
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => {
-              setCurrentPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            onBlur={() => handleBlur('currentPassword')}
-            required
-            disabled={loading}
-            autoFocus
-            {...fieldProps('currentPassword', currentError)}
-          />
-        </Field>
+        {user.email && (
+          <p className="text-sm text-[#5b5150]">
+            Signed in as <span className="font-medium text-[#1f1a1a] break-all">{user.email}</span>
+          </p>
+        )}
+
+        {!heldPassword && (
+          <Field id="currentPassword" label="Temporary password" error={currentError}>
+            <PasswordInput
+              id="currentPassword"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => { setCurrentPassword(e.target.value); if (error) setError(null); }}
+              onBlur={() => setTouched((t) => ({ ...t, current: true }))}
+              disabled={loading}
+              autoFocus
+              {...fieldProps('currentPassword', currentError)}
+            />
+          </Field>
+        )}
 
         <Field id="newPassword" label="New password" error={newError}>
           <PasswordInput
             id="newPassword"
             autoComplete="new-password"
             value={newPassword}
-            onChange={(e) => {
-              setNewPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            onBlur={() => handleBlur('newPassword')}
-            required
+            onChange={(e) => { setNewPassword(e.target.value); if (error) setError(null); }}
+            onBlur={() => setTouched((t) => ({ ...t, next: true }))}
             disabled={loading}
+            autoFocus={Boolean(heldPassword)}
             {...fieldProps('newPassword', newError)}
+            aria-describedby={[newError ? 'newPassword-error' : '', 'password-rules'].filter(Boolean).join(' ')}
           />
-          {newPassword && <PasswordStrengthIndicator password={newPassword} />}
+          <PasswordRules rules={rules} />
         </Field>
 
         <Field id="confirmPassword" label="Type it again" error={confirmError}>
@@ -202,28 +158,26 @@ export default function PasswordResetPage() {
             id="confirmPassword"
             autoComplete="new-password"
             value={confirmPassword}
-            onChange={(e) => {
-              setConfirmPassword(e.target.value);
-              if (error) setError(null);
-            }}
-            onBlur={() => handleBlur('confirmPassword')}
-            required
+            onChange={(e) => { setConfirmPassword(e.target.value); if (error) setError(null); }}
+            onBlur={() => setTouched((t) => ({ ...t, confirm: true }))}
             disabled={loading}
             {...fieldProps('confirmPassword', confirmError)}
           />
+          {!confirmError && confirmPassword && confirmPassword === newPassword && <PasswordsMatch />}
         </Field>
 
-        <Button type="submit" size="lg" className="w-full" disabled={loading || !isFormValid()}>
+        <Button type="submit" size="lg" className="w-full" disabled={loading}>
           {loading ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
               Saving…
             </>
           ) : (
-            'Save new password'
+            'Save password and continue'
           )}
         </Button>
       </form>
+      {signOutLink}
     </AuthLayout>
   );
 }

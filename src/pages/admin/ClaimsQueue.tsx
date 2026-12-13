@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
 import { formatDisplayDate } from '@/utils/dateFormatter';
 import { useNavigate } from 'react-router-dom';
-import { DataGrid, GridColDef, GridToolbar } from '@mui/x-data-grid';
+import { DataGrid, GridColDef } from '@mui/x-data-grid';
 import { FormControl, InputLabel, MenuItem, Select, Typography } from '@mui/material';
 import { collection as firestoreCollection, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
@@ -201,6 +202,14 @@ const ClaimsQueue: React.FC = () => {
   const allFailed = failedCount > 0 && failedCount === visibleCollections.length;
   const noClaimTypes = !loading && visibleCollections.length === 0;
 
+  // Rows come from several claim collections; each delete goes to its own collection and document.
+  const bulkActions = submissionBulkActions<QueueRow>({
+    collection: (row) => row.collection,
+    idOf: (row) => row.docId,
+    noun: 'claim',
+    onDeleted: () => setReloadKey((key) => key + 1),
+  });
+
   return (
     <StaffTablePage
       title="Claims queue"
@@ -257,19 +266,10 @@ const ClaimsQueue: React.FC = () => {
           rows={filteredRows}
           columns={columns}
           loading={loading}
-          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 300 },
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
+          bulkActions={bulkActions}
+          noun="claim"
           initialState={{ pagination: { paginationModel: { pageSize: 25 } } }}
           onRowClick={(params) => navigate(`/admin/form/${params.row.collection}/${params.row.docId}`)}
-          disableRowSelectionOnClick
           sx={{ '& .MuiDataGrid-row': { cursor: 'pointer' } }}
         />
       </div>

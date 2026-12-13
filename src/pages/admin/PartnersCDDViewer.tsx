@@ -1,6 +1,7 @@
 import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
 import { LETTERHEAD } from '../../components/pdf/DynamicPDFGenerator';
 import DecisionHistory from '@/components/admin/DecisionHistory';
+import InfoRequestsSection, { type InfoRequestsSectionProps } from '@/components/admin/infoRequests/InfoRequestsSection';
 import React, { useState, useEffect } from 'react';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
@@ -579,6 +580,7 @@ const PartnersCDDViewer: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+      {id && <InfoRequestsSection collection={sourceCollection} id={id} record={formData as InfoRequestsSectionProps['record']} onChanged={fetchFormData} />}
     </div>
   );
 };

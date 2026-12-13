@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { DataGrid, GridColDef, GridActionsCellItem, GridRenderCellParams } from '@mui/x-data-grid';
+import { GridColDef, GridActionsCellItem, GridRenderCellParams } from '@mui/x-data-grid';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { StaffTablePage } from '@/components/common/StaffTablePage';
 import { Dialog, DialogTitle, DialogContent, DialogActions, Button as MuiButton, IconButton } from '@mui/material';
 import { Visibility, Close } from '@mui/icons-material';
-import { Download, Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { auth } from '@/firebase/app';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ErrorState, PageHeader, StatusPill } from '@/components/common/States';
+import { StatusPill } from '@/components/common/States';
 import { formatDisplayDateTime } from '../../utils/dateFormatter';
+import { eventLabel, eventSummary, eventTone } from './eventLabels';
 
 interface EventLog {
   id: string;
@@ -22,6 +25,8 @@ interface EventLog {
   actorRole?: string;
   targetType: string;
   targetId: string;
+  targetName?: string | null;
+  responseStatus?: number | null;
   details: any;
   ipMasked?: string;
   ipHash?: string;
@@ -29,18 +34,6 @@ interface EventLog {
   userAgent?: string;
   meta?: any;
 }
-
-/** Action words are not statuses, so most are neutral; only clear outcomes get a colour. */
-const actionTone = (action: string): 'success' | 'danger' | 'neutral' => {
-  if (action === 'approve') return 'success';
-  if (action === 'reject' || action === 'delete' || action === 'failed-login') return 'danger';
-  return 'neutral';
-};
-
-const actionLabel = (action: string) => {
-  const text = String(action || '').replace(/[-_]+/g, ' ');
-  return text ? text.charAt(0).toUpperCase() + text.slice(1) : '—';
-};
 
 const inputClass = 'h-10 rounded-lg border-[#d9cfcb] bg-white text-[15px]';
 
@@ -142,16 +135,7 @@ const EventsLogPage: React.FC = () => {
 
   const formatDate = (timestamp: unknown): string => formatDisplayDateTime(timestamp, 'N/A');
 
-  const formatTargetSummary = (event: EventLog): string => {
-    const { targetType, targetId, details } = event;
-    if (targetType === 'email') {
-      return `Email to ${targetId}`;
-    }
-    if (details?.formType) {
-      return `${details.formType}`;
-    }
-    return `${targetType}: ${targetId.substring(0, 12)}...`;
-  };
+  const formatTargetSummary = (event: EventLog): string => eventSummary(event);
 
   const getLocationDisplay = (event: EventLog): string => {
     if (event.location && event.location !== 'Location Unknown') {
@@ -173,7 +157,7 @@ const EventsLogPage: React.FC = () => {
     const headers = ['Timestamp', 'Action', 'Actor', 'Target', 'IP Address', 'Location', 'User Agent'];
     const csvData = events.map(event => [
       formatDate(event.ts),
-      event.action,
+      eventLabel(event),
       event.actorDisplayName || 'System',
       formatTargetSummary(event),
       event.ipMasked || 'N/A',
@@ -213,8 +197,8 @@ const EventsLogPage: React.FC = () => {
     {
       field: 'action',
       headerName: 'Action',
-      width: 140,
-      renderCell: (params: GridRenderCellParams) => <StatusPill tone={actionTone(params.value)}>{actionLabel(params.value)}</StatusPill>,
+      width: 170,
+      renderCell: (params: GridRenderCellParams) => <StatusPill tone={eventTone(params.row as EventLog)}>{eventLabel(params.row as EventLog)}</StatusPill>,
     },
     {
       field: 'actorInfo',
@@ -278,78 +262,59 @@ const EventsLogPage: React.FC = () => {
   const event = viewDialog.event;
   const closeView = () => setViewDialog({ open: false, event: null });
 
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title="Events log"
-        description="Sign-ins, submissions and changes made by staff and customers, newest first."
-        actions={
-          <Button variant="outline" onClick={handleExportCSV} disabled={events.length === 0}>
-            <Download aria-hidden />
-            Export CSV
-          </Button>
-        }
-      />
+  const search = { value: searchTerm, onChange: setSearchTerm };
 
-      <div className="rounded-2xl border border-[#ece3df] bg-white p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_180px_auto] lg:items-end">
-          <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
-            <label htmlFor="events-search" className="text-sm font-medium text-[#1f1a1a]">Search</label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a7d7a]" aria-hidden />
-              <Input
-                id="events-search"
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search events"
-                className={`${inputClass} pl-9`}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="events-from" className="text-sm font-medium text-[#1f1a1a]">From</label>
-            <Input id="events-from" type="date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} className={inputClass} />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor="events-to" className="text-sm font-medium text-[#1f1a1a]">To</label>
-            <Input id="events-to" type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={inputClass} />
-          </div>
+  return (
+    <StaffTablePage
+      title="Events log"
+      count={totalCount}
+      loading={loading}
+      error={loadFailed}
+      onRetry={fetchEvents}
+      noun="event"
+      filtered={hasFilters}
+      description="Sign-ins, submissions and changes made by staff and customers, newest first."
+      emptyTitle="No events yet"
+      emptyDescription="Sign-ins, submissions and staff changes appear here as they happen."
+      filters={
+        <>
+          <label className="flex items-center gap-2 text-sm text-[#5b5150]">
+            From
+            <Input type="date" aria-label="From date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} className={`${inputClass} w-[160px]`} />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-[#5b5150]">
+            To
+            <Input type="date" aria-label="To date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={`${inputClass} w-[160px]`} />
+          </label>
           {hasFilters && (
-            <Button variant="ghost" onClick={clearFilters} className="justify-self-start">
+            <Button variant="ghost" onClick={clearFilters}>
               <X aria-hidden />
               Clear filters
             </Button>
           )}
-        </div>
+        </>
+      }
+    >
+      <div style={{ height: 640, width: '100%' }}>
+        <StaffDataGrid
+          rows={events}
+          columns={columns}
+          loading={loading}
+          noun="event"
+          search={search}
+          searchPlaceholder="Search events"
+          onExport={handleExportCSV}
+          exportDisabled={events.length === 0}
+          paginationMode="server"
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          rowCount={totalCount}
+          getRowHeight={() => 'auto'}
+          slots={{ noRowsOverlay: NoRows }}
+          aria-label="Events"
+          sx={{ '& .MuiDataGrid-cell': { py: 1, display: 'flex', alignItems: 'center' } }}
+        />
       </div>
-
-      {loadFailed ? (
-        <ErrorState title="The events log didn’t load" onRetry={fetchEvents} />
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
-          <DataGrid
-            rows={events}
-            columns={columns}
-            loading={loading}
-            paginationMode="server"
-            paginationModel={paginationModel}
-            onPaginationModelChange={setPaginationModel}
-            rowCount={totalCount}
-            pageSizeOptions={[25, 50, 100]}
-            disableRowSelectionOnClick
-            getRowHeight={() => 'auto'}
-            slots={{ noRowsOverlay: NoRows }}
-            aria-label="Events"
-            sx={{
-              border: 'none',
-              borderRadius: 0,
-              minHeight: 420,
-              '& .MuiDataGrid-cell': { py: 1, display: 'flex', alignItems: 'center' },
-            }}
-          />
-        </div>
-      )}
 
       <Dialog open={viewDialog.open} onClose={closeView} maxWidth="sm" fullWidth aria-labelledby="event-details-title">
         <DialogTitle id="event-details-title" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
@@ -366,7 +331,7 @@ const EventsLogPage: React.FC = () => {
                 <dd className="text-[#1f1a1a]">{formatDate(event.ts)}</dd>
                 <dt className="text-sm text-[#5b5150]">Action</dt>
                 <dd>
-                  <StatusPill tone={actionTone(event.action)}>{actionLabel(event.action)}</StatusPill>
+                  <StatusPill tone={eventTone(event)}>{eventLabel(event)}</StatusPill>
                 </dd>
                 <dt className="text-sm text-[#5b5150]">Who</dt>
                 <dd className="text-[#1f1a1a]">
@@ -403,8 +368,7 @@ const EventsLogPage: React.FC = () => {
           </MuiButton>
         </DialogActions>
       </Dialog>
-
-    </div>
+    </StaffTablePage>
   );
 };
 

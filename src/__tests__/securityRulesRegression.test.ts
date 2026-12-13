@@ -52,7 +52,7 @@ describe('deployed Firebase security rules', () => {
     const compliance = blocks(firestoreRules, '// ========== KYC & CDD Collections', '// ========== Claims Collections');
     expect(compliance.length).toBeGreaterThanOrEqual(17);
     for (const [name, body] of compliance) {
-      expect(body, name).toContain("allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);");
+      expect(body, name).toContain("allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory', 'infoRequest']);");
     }
   });
 
@@ -63,7 +63,7 @@ describe('deployed Firebase security rules', () => {
     for (const [name, body] of claims) {
       expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}') || (isAuthenticatedUser() && isOwner());`);
       // The lifecycle block, decisions and photos/videos are written only by the backend.
-      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);`);
+      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles', 'infoRequest']);`);
       expect(body, name).toContain('allow delete: if isAdminOrSuperAdmin();');
     }
     const files = blocks(storageRules, '// ========== Claims Forms', '// ========== Admin Uploads');
@@ -90,9 +90,20 @@ describe('deployed Firebase security rules', () => {
   });
 
   it('gives a disabled profile no role (audit S-05)', () => {
-    expect(firestoreRules).toContain("let role = profile.get('disabled', false) == true ? 'disabled' : profile.get('role', 'default');");
+    expect(firestoreRules).toContain("let role = profile.get('disabled', false) == true ? 'disabled'");
+    expect(firestoreRules).toContain(": profile.get('role', 'default');");
     expect(storageRules).toContain(": profile.get('disabled', false) == true ? 'disabled'");
     expect(firestoreRules).not.toMatch(/data\.role in \['super admin'/);
+  });
+
+  it('gives staff still on a temporary password no role until they choose their own', () => {
+    expect(firestoreRules).toContain(": profile.get('mustChangePassword', false) == true ? 'password-change'");
+    expect(storageRules).toContain(": profile.get('mustChangePassword', false) == true ? 'password-change'");
+    // Only the server sets or clears the flag.
+    const userroles = firestoreRules.slice(firestoreRules.indexOf('match /userroles/{userId}'));
+    expect(userroles.slice(0, userroles.indexOf('allow delete'))).toContain("'mustChangePassword'");
+    // The invite record (password hash, expiry) has no rule, so the browser can never read it.
+    expect(firestoreRules).not.toContain('match /staffInvites');
   });
 
   it('lets only the backend write audit logs (audit S-11)', () => {
@@ -130,9 +141,9 @@ describe('deployed Firebase security rules', () => {
     }
   });
 
-  it('prevents users from promoting their own userroles document or widening claim scope', () => {
+  it('prevents users from promoting their own userroles document or widening claim scope (or changing their department)', () => {
     expect(firestoreRules).toContain(
-      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity', 'roleRequest', 'brokerRequest'])",
+      "affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'department', 'lastActivity', 'roleRequest', 'brokerRequest'])",
     );
   });
 

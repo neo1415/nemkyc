@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { 
   DataGrid, 
   GridColDef, 
@@ -61,6 +64,8 @@ interface FormData {
 
 const AdminIndividualCDDTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,13 +141,13 @@ const AdminIndividualCDDTable: React.FC = () => {
             onClick={() => navigate(`/admin/form/individual-kyc/${id}`)}
             color="inherit"
           />,
-          <GridActionsCellItem
+          ...(canDelete ? [<GridActionsCellItem
             key="delete"
             icon={<Delete />}
             label="Delete"
             onClick={() => handleDeleteClick(id as string)}
             color="inherit"
-          />,
+          />] : []),
         ],
       },
       {
@@ -343,7 +348,7 @@ const AdminIndividualCDDTable: React.FC = () => {
     if (!selectedFormId) return;
 
     try {
-      await deleteDoc(doc(db, 'individual-kyc', selectedFormId));
+      await deleteSubmission('individual-kyc', selectedFormId);
       
       setForms(prev => prev.filter(form => form.id !== selectedFormId));
       
@@ -439,6 +444,14 @@ const AdminIndividualCDDTable: React.FC = () => {
     return <div>Unauthorized</div>;
   }
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions({
+    collection: 'individual-kyc',
+    decisions: true,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Individual CDD"
@@ -447,31 +460,20 @@ const AdminIndividualCDDTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchForms}
-      actions={<ExportCsvButton onClick={handleExportCSV} disabled={forms.length === 0} />}
-      filters={
-        <TextField
-          label="Search forms"
-          variant="outlined"
-          size="small"
-          value={filterValue}
-          onChange={(e) => setFilterValue(e.target.value)}
-          sx={{ minWidth: 300 }}
-        />
-      }
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={handleExportCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
-          pageSizeOptions={[10, 25, 50, 100]}
           initialState={{
             pagination: {
               paginationModel: { page: 0, pageSize: 25 },
             },
           }}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

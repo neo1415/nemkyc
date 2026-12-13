@@ -12,6 +12,9 @@ vi.mock('../../../hooks/useBrokerTourV2', () => ({ useBrokerTourV2: () => ({ adv
 vi.mock('../../../firebase/config', () => ({ db: {} }));
 // The real grid imports CSS that the test runner can't load; this stand-in draws the same headers and cells.
 vi.mock('@mui/x-data-grid', () => ({
+  // Used by StaffDataGrid around the grid; the stand-in grid renders no toolbar.
+  useGridApiRef: () => ({ current: null }),
+  gridPaginatedVisibleSortedGridRowIdsSelector: () => [],
   DataGrid: ({ rows, columns }: { rows: Record<string, unknown>[]; columns: { field: string; headerName?: string; valueGetter?: (v: unknown, r: unknown) => unknown; renderCell?: (p: unknown) => unknown }[] }) => (
     <div className="MuiDataGrid-root">
       {columns.map(c => <span key={c.field} className="MuiDataGrid-columnHeaderTitle">{c.headerName}</span>)}

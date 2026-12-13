@@ -201,12 +201,15 @@ const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose
               <Answer label="Employer Telephone" value={formatValue(data.employersTelephoneNumber)} />
               <Answer label="Tax ID Number" value={formatValue(data.taxIDNo)} />
               <Answer label="Source of Income" value={formatValue(data.sourceOfIncome)} />
+              {data.sourceOfIncomeOther && <Answer label="Source of Income (other)" value={formatValue(data.sourceOfIncomeOther)} />}
               <Answer label="Annual Income Range" value={formatValue(data.annualIncomeRange)} />
               <Answer label="Premium Payment Source" value={formatValue(data.premiumPaymentSource)} />
+              {data.premiumPaymentSourceOther && <Answer label="Premium Payment Source (other)" value={formatValue(data.premiumPaymentSourceOther)} />}
               <Answer label="BVN" value={formatValue(data.BVN)} />
               <Answer label="NIN" value={formatValue(data.NIN)} />
               <Answer label="Identification Type" value={formatValue(data.identificationType)} />
               <Answer label="ID Number" value={formatValue(data.idNumber)} />
+              <Answer label="Issuing Country" value={formatValue(data.issuingCountry)} />
               <Answer label="Issued Date" value={formatValue(data.issuedDate)} />
               <Answer label="Expiry Date" value={formatValue(data.expiryDate)} />
             </AnswerList>
@@ -276,7 +279,7 @@ const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose
             <AnswerList>
               <Answer label="Status" value={data.status ? <SubmissionStatus status={data.status} /> : null} />
               <Answer label="Submitted At" value={formatValue(data.timestamp || data.createdAt)} />
-              <Answer label="Signature" value={formatValue(data.signature1)} />
+              <Answer label="Signature" value={formatValue(data.signature ?? data.signature1)} />
             </AnswerList>
           </CardContent>
         </Card>

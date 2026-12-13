@@ -64,7 +64,9 @@ import {
   Close as CloseIcon,
 } from '@mui/icons-material';
 import { FileText } from 'lucide-react';
-import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
+import { GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
+import StaffDataGrid from '../../components/common/StaffDataGrid';
+import { StaffTableFiltersContext } from '../../components/common/StaffGridToolbar';
 import { SendConfirmDialog } from '../../components/identity/SendConfirmDialog';
 import { VerificationDetailsDialog } from '../../components/identity/VerificationDetailsDialog';
 import BulkVerifyConfirmDialog, { BulkVerifyAnalysis } from '../../components/identity/BulkVerifyConfirmDialog';
@@ -1197,32 +1199,6 @@ export default function IdentityListDetail({
 
       {/* Filters and Actions */}
       <Box sx={{ display: 'flex', gap: 1.5, mb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-        <TextField
-          size="small"
-          placeholder="Search by name, email or policy"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          inputProps={{ 'aria-label': 'Search this list' }}
-          InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} /> }}
-          sx={{ flex: { xs: '1 1 100%', sm: '0 1 300px' } }}
-        />
-        <FormControl size="small" sx={{ flex: { xs: '1 1 100%', sm: '0 0 200px' } }}>
-          <InputLabel id="identity-status-filter">Status</InputLabel>
-          <Select
-            labelId="identity-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            label="Status"
-          >
-            <MenuItem value="all">Everyone</MenuItem>
-            <MenuItem value="pending">Not sent yet</MenuItem>
-            <MenuItem value="link_sent">Waiting for customer</MenuItem>
-            <MenuItem value="verified">Confirmed</MenuItem>
-            <MenuItem value="verification_failed">Didn't match</MenuItem>
-            <MenuItem value="failed">Didn't match (older lists)</MenuItem>
-            <MenuItem value="email_failed">Email didn't send</MenuItem>
-          </Select>
-        </FormControl>
         <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'block' } }} />
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', md: 'auto' } }}>
           <Button
@@ -1267,11 +1243,33 @@ export default function IdentityListDetail({
       </Box>
 
       {/* Data Grid */}
+      <StaffTableFiltersContext.Provider value={(
+        <FormControl size="small" sx={{ minWidth: 200 }}>
+          <InputLabel id="identity-status-filter">Status</InputLabel>
+          <Select
+            labelId="identity-status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            label="Status"
+          >
+            <MenuItem value="all">Everyone</MenuItem>
+            <MenuItem value="pending">Not sent yet</MenuItem>
+            <MenuItem value="link_sent">Waiting for customer</MenuItem>
+            <MenuItem value="verified">Confirmed</MenuItem>
+            <MenuItem value="verification_failed">Didn't match</MenuItem>
+            <MenuItem value="failed">Didn't match (older lists)</MenuItem>
+            <MenuItem value="email_failed">Email didn't send</MenuItem>
+          </Select>
+        </FormControl>
+      )}>
       <Box sx={{ height: 600, minWidth: 0 }} data-tour="select-entries">
-        <DataGrid
+        <StaffDataGrid
           rows={entries}
+          noun="entry"
+          search={{ value: searchQuery, onChange: setSearchQuery }}
+          searchPlaceholder="Search by name, email or policy"
+          onExport={handleExport}
           columns={buildColumns()}
-          checkboxSelection
           rowSelectionModel={selectedIds}
           onRowSelectionModelChange={(newSelection) => {
             setSelectedIds(newSelection);
@@ -1292,9 +1290,7 @@ export default function IdentityListDetail({
             setPage(model.page);
             setPageSize(model.pageSize);
           }}
-          pageSizeOptions={[10, 25, 50, 100]}
           loading={loading}
-          disableRowSelectionOnClick
           sx={{
             '& .MuiDataGrid-row.verified-row': {
               backgroundColor: '#fbf8f6',
@@ -1304,6 +1300,7 @@ export default function IdentityListDetail({
           getRowClassName={(params) => params.row.status === 'verified' ? 'verified-row' : ''}
         />
       </Box>
+      </StaffTableFiltersContext.Provider>
 
       {/* Send Confirmation Dialog */}
       <SendConfirmDialog

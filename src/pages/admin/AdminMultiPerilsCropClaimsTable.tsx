@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { 
   DataGrid, 
   GridColDef, 
-  GridToolbar,
   GridActionsCellItem,
   GridRowId
 } from '@mui/x-data-grid';
@@ -77,6 +79,8 @@ interface FormData {
 
 const AdminMultiPerilsCropClaimsTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +134,7 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
     if (!selectedFormId) return;
 
     try {
-      await deleteDoc(doc(db, 'multi-perils-crop-claims', selectedFormId));
+      await deleteSubmission('multi-perils-crop-claims', selectedFormId);
       setForms(forms.filter(form => form.id !== selectedFormId));
       toast({ title: 'Form deleted successfully' });
     } catch (error) {
@@ -239,7 +243,7 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
           label="View"
           onClick={() => handleView(params.id)}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
@@ -247,7 +251,7 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
             setSelectedFormId(params.id as string);
             setDeleteDialogOpen(true);
           }}
-        />
+        />] : [])
       ],
     },
     {
@@ -432,6 +436,14 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
     }
   ];
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions({
+    collection: 'multi-perils-crop-claims',
+    decisions: false,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Multi-Perils Crop claims"
@@ -441,17 +453,8 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
       error={loadError}
       onRetry={fetchForms}
       noun="claim"
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
       filters={
         <>
-          <TextField
-            label="Search by policy number or name"
-            variant="outlined"
-            size="small"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            sx={{ minWidth: 300 }}
-          />
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <InputLabel>Status</InputLabel>
             <Select
@@ -471,25 +474,17 @@ const AdminMultiPerilsCropClaimsTable: React.FC = () => {
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
-          slots={{
-            toolbar: GridToolbar,
-          }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-            },
-          }}
           initialState={{
             pagination: {
               paginationModel: { page: 0, pageSize: 50 },
             },
           }}
-          pageSizeOptions={[25, 50, 100]}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

@@ -23,6 +23,8 @@
  */
 
 const policy = require('../../server-utils/formCmsPolicy.cjs');
+const claimLifecycle = require('../lib/claimLifecycle.cjs');
+const uploadRegistry = require('../../server-utils/uploadRegistry.cjs');
 
 const { ROLE_SETS } = require('../middleware/roleSets.cjs');
 const STAFF = ROLE_SETS.claims;
@@ -295,10 +297,20 @@ module.exports = function register(app, ctx) {
       const owner = req.user && req.user.uid ? {
         submittedBy: String(req.user.email || '').trim().toLowerCase() || null, submittedByUid: req.user.uid, userUid: req.user.uid,
       } : { submittedBy: null, submittedByUid: null, userUid: null };
-      const ref = await db.collection(collection).add({
+      const record = {
         formId, formTitle: schema.title, formType: schema.title, category: f.def.category, cmsRevision: f.published.revision,
         answers: clean, email: cms.emailFromAnswers(schema, clean), ticketId, status: 'pending',
         submittedAt: stamp(), createdAt: stamp(), timestamp: stamp(), ...owner,
+        // A claim form made in the CMS moves through the same claim steps as every other claim.
+        ...(collection === cms.CMS_COLLECTION_BY_AREA.claims ? { claim: claimLifecycle.initialClaimBlock() } : {}),
+      };
+      const ref = db.collection(collection).doc();
+      // Uploaded files in the answers are marked attached with the record, so the clean-up of
+      // unattached uploads never deletes them (server-utils/uploadRegistry.cjs).
+      await db.runTransaction(async (transaction) => {
+        const attachUploads = await uploadRegistry.prepareAttach(transaction, db, uploadRegistry.referencedObjects(clean, bucketName()));
+        transaction.set(ref, record);
+        attachUploads({ collection, id: ref.id }, FieldValue);
       });
       res.status(201).json({ ok: true, id: ref.id, ticketId, collection, revision: f.published.revision });
     } catch (e) {

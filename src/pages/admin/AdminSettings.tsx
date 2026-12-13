@@ -9,7 +9,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { canOpen } from '../../config/staffAccess';
 import {
   SettingsApiError,
+  forgetRememberedDevices,
   getStaffSettings,
+  saveTwoStep,
   getSystemSettings,
   saveNotificationSettings,
   saveStaffProfile,
@@ -160,6 +162,117 @@ const NotificationsCard: React.FC<{ settings: StaffSettings; onSaved: (next: Sta
   );
 };
 
+/**
+ * Two-step sign-in: a code by email after the password, on by default. Each person can turn it
+ * off and on for themselves here; a super admin can also do it from the users table. Every change
+ * is recorded in the audit and events logs on the server.
+ */
+const TwoStepCard: React.FC<{ settings: StaffSettings; onSaved: (next: StaffSettings) => void }> = ({ settings, onSaved }) => {
+  const twoStep = settings.twoStep;
+  const [busy, setBusy] = useState<'switch' | 'forget' | null>(null);
+  const [confirmOff, setConfirmOff] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  if (!twoStep) return null;
+  const devices = twoStep.rememberedDevices;
+  const serverOff = twoStep.offReason === 'switched-off';
+
+  const change = async (enabled: boolean) => {
+    setBusy('switch');
+    setMessage(null);
+    setConfirmOff(false);
+    try {
+      await saveTwoStep(enabled);
+      onSaved({
+        ...settings,
+        twoStep: { ...twoStep, on: enabled, offReason: enabled ? null : 'turned-off-by-user', rememberedDevices: enabled ? devices : 0 },
+      });
+      setMessage({ tone: 'ok', text: enabled ? 'Turned on. We will email you a code when you sign in.' : 'Turned off. You will sign in with your password only.' });
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'Two-step sign-in was not changed. Try again.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const forget = async () => {
+    setBusy('forget');
+    setMessage(null);
+    try {
+      const result = await forgetRememberedDevices();
+      onSaved({ ...settings, twoStep: { ...twoStep, rememberedDevices: 0 } });
+      setMessage({ tone: 'ok', text: result.forgotten > 0 ? 'Done. Every device will ask for a code at the next sign-in.' : 'Done. No devices were remembered.' });
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'Your remembered devices were not forgotten. Try again.' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const explanation = serverOff
+    ? 'It is switched off for everyone on the server at the moment. IT will turn it back on.'
+    : twoStep.on
+      ? `After your password, we email a 6-digit code to ${settings.profile.email || 'your work email'}.`
+      : twoStep.offReason === 'turned-off-by-admin'
+        ? 'A super admin turned it off for your account. You can turn it back on here.'
+        : 'Off. Anyone who learns your password can sign in as you. We recommend turning it back on.';
+
+  return (
+    <SectionCard title="Two-step sign-in" description="A code we email you after your password, so a stolen password is not enough to get in.">
+      <div className="space-y-4" data-testid="two-step-settings">
+        <label className="flex min-h-[48px] cursor-pointer items-center justify-between gap-4 border-b border-[#ece3df] pb-3">
+          <span className="text-[15px] font-medium text-[#1f1a1a]">Email me a code when I sign in</span>
+          <span className="flex items-center gap-3">
+            <StatusPill tone={twoStep.on ? 'success' : 'warning'}>{twoStep.on ? 'On' : 'Off'}</StatusPill>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={twoStep.on}
+              aria-label="Email me a code when I sign in"
+              className="h-5 w-5 shrink-0 accent-[#9e3234]"
+              checked={twoStep.on}
+              disabled={busy !== null || serverOff}
+              onChange={(e) => (e.target.checked ? change(true) : setConfirmOff(true))}
+              data-testid="two-step-switch"
+            />
+          </span>
+        </label>
+        <p className="text-[15px] text-[#1f1a1a]">{explanation}</p>
+        {confirmOff && (
+          <div role="group" aria-label="Turn off two-step sign-in?" className="space-y-3 rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
+            <p className="text-sm text-[#1f1a1a]">
+              Turn off two-step sign-in? You will sign in with your password only, and your remembered devices are
+              forgotten. The change is recorded.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" className="h-10" onClick={() => setConfirmOff(false)}>Keep it on</Button>
+              <Button type="button" className="h-10 bg-[#b42318] text-white hover:bg-[#912018]" onClick={() => change(false)}>Turn off</Button>
+            </div>
+          </div>
+        )}
+        {twoStep.on && (
+          <div className="rounded-xl bg-[#fbf8f6] p-3 text-sm text-[#5b5150]">
+            {devices === 0
+              ? 'No devices are remembered. Tick "Remember this device" when you enter a code to skip it for 30 days on that browser.'
+              : `${devices} ${devices === 1 ? 'device skips' : 'devices skip'} the code for up to 30 days. Forget them if you used a shared or lost computer.`}
+          </div>
+        )}
+        {message && (
+          <p role={message.tone === 'error' ? 'alert' : 'status'} className={message.tone === 'error' ? 'rounded-lg bg-[#fef3f2] p-3 text-sm text-[#b42318]' : 'text-sm text-[#067647]'}>
+            {message.text}
+          </p>
+        )}
+        {twoStep.on && (
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" className="h-11" disabled={busy !== null || devices === 0} onClick={forget}>
+              {busy === 'forget' ? 'Forgetting…' : 'Forget remembered devices'}
+            </Button>
+          </div>
+        )}
+      </div>
+    </SectionCard>
+  );
+};
+
 const YesNo: React.FC<{ value: boolean; yes?: string; no?: string }> = ({ value, yes = 'Yes', no = 'No' }) => (
   <StatusPill tone={value ? 'success' : 'neutral'}>{value ? yes : no}</StatusPill>
 );
@@ -185,7 +298,8 @@ const SystemCard: React.FC = () => {
     { label: 'Paystack set up', value: <YesNo value={system.providers.paystack} /> },
     { label: 'Document reading set up', value: <YesNo value={system.providers.documentReading} /> },
     { label: 'Human check on guest forms', value: <YesNo value={system.providers.humanCheck} yes="On" no="Off" /> },
-    { label: 'Two-step sign-in required for', value: system.twoStepSignInRoles.length ? system.twoStepSignInRoles.join(', ') : 'Nobody yet' },
+    { label: 'Staff sign-in code by email', value: <YesNo value={system.staffEmailCodes !== false} yes="On" no="Off (switched off)" /> },
+    { label: 'Authenticator app required for', value: system.twoStepSignInRoles.length ? system.twoStepSignInRoles.join(', ') : 'Nobody yet' },
     { label: 'Events log', value: <YesNo value={system.eventsLog} yes="On" no="Off" /> },
     { label: 'Visitor location lookup', value: <YesNo value={system.ipLocation} yes="On" no="Off" /> },
     { label: 'Shared request limits', value: <YesNo value={system.sharedRateLimits} yes="On" no="Off" /> },
@@ -223,7 +337,7 @@ const AdminSettings: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Your details, password and the emails you get." />
+      <PageHeader title="Settings" description="Your details, password, sign-in and the emails you get." />
       {failed && <ErrorState title="Your settings didn’t load" onRetry={load} />}
       {!failed && !settings && <SkeletonCards count={3} label="Loading your settings" />}
       {settings && (
@@ -233,6 +347,7 @@ const AdminSettings: React.FC = () => {
             <StaffPasswordForm />
           </SectionCard>
           <NotificationsCard settings={settings} onSaved={setSettings} />
+          <TwoStepCard settings={settings} onSaved={setSettings} />
           {canOpen(user?.role, 'systemSettings') && <SystemCard />}
         </div>
       )}

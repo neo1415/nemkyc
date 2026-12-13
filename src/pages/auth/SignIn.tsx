@@ -10,6 +10,7 @@ import { Loader2 } from 'lucide-react';
 import { isAdminRole, rolesMatch } from '../../utils/roleNormalization';
 import EmailVerificationModal from '../../components/auth/EmailVerificationModal';
 import AuthLayout, { AuthError, GoogleMark } from '../../components/auth/AuthLayout';
+import { takeReturnAfterSignIn } from '../../utils/sessionPolicy';
 
 function resolvePostAuthRedirect(redirectParam: string | null): string | null {
   if (!redirectParam || redirectParam === 'dashboard') {
@@ -43,6 +44,9 @@ const getErrorMessage = (error: any): string => {
   console.log('Processing error:', { errorCode, errorMessage, fullError: error });
 
   // Firebase Auth errors
+  if (errorCode === 'auth/temporary-password-expired') {
+    return 'Your temporary password has expired. Ask an admin to send you a new one.';
+  }
   if (errorCode === 'auth/invalid-credential' || errorCode === 'auth/wrong-password') {
     return 'The email or password you entered is incorrect. Please try again.';
   }
@@ -101,6 +105,8 @@ const SignIn: React.FC = () => {
   // Check for redirect parameter from URL (e.g., from email link)
   const searchParams = new URLSearchParams(location.search);
   const redirectParam = searchParams.get('redirect');
+  // Signed out after being away (hooks/useInactivityTimeout.ts): say so, calmly.
+  const signedOutIdle = searchParams.get('reason') === 'idle';
   
   const from = location.state?.from?.pathname || '/dashboard';
 
@@ -109,6 +115,11 @@ const SignIn: React.FC = () => {
     if (shouldRedirect && user) {
       console.log('🎯 Redirecting user:', user.role);
       setShouldRedirect(false);
+
+      if (user.mustChangePassword) {
+        navigate('/auth/password-reset', { replace: true });
+        return;
+      }
       
       // Check if there's a pending submission - HIGHEST PRIORITY
       const pendingData = sessionStorage.getItem('pendingSubmission');
@@ -127,6 +138,13 @@ const SignIn: React.FC = () => {
       if (secureRedirect) {
         console.log('🎯 Redirect parameter detected, redirecting to:', secureRedirect);
         navigate(secureRedirect, { replace: true });
+        return;
+      }
+
+      // Signed out while away from a form: back to the same form, carrying on from the saved draft.
+      const returnTo = takeReturnAfterSignIn();
+      if (returnTo) {
+        navigate(returnTo.path, { replace: true, state: returnTo.formType ? { resumeDraft: returnTo.formType } : undefined });
         return;
       }
 
@@ -177,6 +195,13 @@ const SignIn: React.FC = () => {
       if (secureRedirect) {
         console.log('🎯 Redirect parameter detected, redirecting to:', secureRedirect);
         navigate(secureRedirect, { replace: true });
+        return;
+      }
+
+      // Signed out while away from a form: back to the same form, carrying on from the saved draft.
+      const returnTo = takeReturnAfterSignIn();
+      if (returnTo) {
+        navigate(returnTo.path, { replace: true, state: returnTo.formType ? { resumeDraft: returnTo.formType } : undefined });
         return;
       }
       
@@ -304,6 +329,11 @@ const SignIn: React.FC = () => {
       }
     >
       {error && <AuthError>{error}</AuthError>}
+      {signedOutIdle && !error && (
+        <p role="status" className="rounded-xl border border-[#ece3df] bg-white p-3 text-sm text-[#5b5150]">
+          You were signed out because you were away for a while. Your answers are saved on this device. Sign in to carry on where you left off.
+        </p>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         <div className="space-y-2">

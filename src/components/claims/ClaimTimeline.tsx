@@ -2,7 +2,7 @@ import React from 'react';
 import { History } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { STEPS, type ClaimBlock, type ClaimHistoryEntry } from '@/lib/claimLifecycle';
+import { historyEntryLabel, type ClaimBlock, type ClaimHistoryEntry } from '@/lib/claimLifecycle';
 import { formatDate } from '@/utils/dateFormatter';
 
 interface ClaimTimelineProps {
@@ -10,7 +10,7 @@ interface ClaimTimelineProps {
   className?: string;
 }
 
-const entryLabel = (entry: ClaimHistoryEntry): string => STEPS[entry.step]?.label || entry.step;
+const entryLabel = (entry: ClaimHistoryEntry): string => historyEntryLabel(entry);
 
 const ClaimTimeline: React.FC<ClaimTimelineProps> = ({ claim, className }) => {
   const entries = (claim.history || [])

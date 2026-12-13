@@ -75,6 +75,18 @@ describe('AdminSidebar role scoping', () => {
     expect(visibleSections()).toEqual(sectionNames.filter(name => name !== 'Claims Queue'));
   });
 
+  it.each(['claims', 'compliance', 'admin', 'super admin'])('%s sees Form CMS whatever the submissions flag says', (role) => {
+    asUser({ role: role as User['role'] });
+    renderSidebar();
+    expect(screen.getByRole('link', { name: /Form CMS/ })).toHaveAttribute('href', '/admin/forms');
+    expect(resolveSidebarAccess(role)).toMatchObject({ canViewFormCms: true });
+  });
+
+  it('customers and brokers get no Form CMS access', () => {
+    expect(resolveSidebarAccess('default')).toMatchObject({ canViewFormCms: false });
+    expect(resolveSidebarAccess('broker')).toMatchObject({ canViewFormCms: false });
+  });
+
   it('normalises role spelling variants', () => {
     expect(resolveSidebarAccess('Super-Admin')).toMatchObject({ role: 'super admin', canViewUsers: true, canViewClaims: true, canViewKYCCDD: true });
     expect(resolveSidebarAccess('claim')).toMatchObject({ role: 'claims', canViewClaims: true, canViewKYCCDD: false, canViewUsers: false });

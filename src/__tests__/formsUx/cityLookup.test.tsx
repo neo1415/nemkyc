@@ -77,9 +77,22 @@ describe('address block on a hand-written form', () => {
     await act(async () => { fireEvent.click(state); });
     const options = within(screen.getByRole('listbox')).getAllByRole('option');
     expect(options.map(o => o.textContent)).toEqual([expect.stringContaining('Lagos'), expect.stringContaining('Faro')]);
+    // The CC BY 4.0 credit sits under the list, outside the options.
+    expect(screen.getByTestId('geonames-credit')).toHaveTextContent('Place suggestions: GeoNames, CC BY 4.0');
+    expect(screen.getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org/');
     await act(async () => { fireEvent.click(options[1]); });
     expect(state).toHaveValue('Faro');
     expect(screen.getByLabelText(/^Country/)).toHaveValue('Portugal');
+  });
+
+  it('city suggestions carry the GeoNames credit', async () => {
+    await loadCityIndex();
+    render(<Address />);
+    const city = screen.getByLabelText(/^City/);
+    fireEvent.focus(city);
+    fireEvent.change(city, { target: { value: 'Ak' } });
+    await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(0));
+    expect(screen.getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', 'https://creativecommons.org/licenses/by/4.0/');
   });
 
   it('keeps a state the person typed', async () => {

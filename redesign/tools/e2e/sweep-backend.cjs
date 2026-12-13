@@ -101,8 +101,10 @@ function startSink(cert) {
       EMAIL_HOST: '127.0.0.1',
       EMAIL_PORT: String(sink.address().port),
       EMAIL_SECURE: 'false',
-      EMAIL_SUPPRESS_PATTERN: '',
-      EMAIL_ALLOWLIST: staff.length ? [...qa, ...staff].join(',') : '',
+      // SINK_SUPPRESS / SINK_ALLOWLIST override the defaults (staff-invites.cjs mails new
+      // @example.com staff, who are on no list). The sink relays nothing either way.
+      EMAIL_SUPPRESS_PATTERN: process.env.SINK_SUPPRESS ?? '',
+      EMAIL_ALLOWLIST: process.env.SINK_ALLOWLIST ?? (staff.length ? [...qa, ...staff].join(',') : ''),
       SKIP_EMAIL_VERIFY: 'true',
       NODE_EXTRA_CA_CERTS: cert.certPath,
     },

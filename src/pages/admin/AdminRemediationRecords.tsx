@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ErrorState, SkeletonRows } from '../../components/common/States';
+import { GridColDef } from '@mui/x-data-grid';
+import StaffDataGrid, { type StaffBulkAction } from '@/components/common/StaffDataGrid';
+import { StaffTablePage } from '@/components/common/StaffTablePage';
+import { rolesFor } from '@/config/staffAccess';
+import { runEachItem } from '@/services/bulkActionsApi';
 import {
   Alert,
   Box,
@@ -11,11 +15,8 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  InputAdornment,
-  TextField,
-  Typography,
 } from '@mui/material';
-import { ArrowBack, Refresh as RefreshIcon, Search as SearchIcon } from '@mui/icons-material';
+import { ArrowBack } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import type { BatchSummary, RemediationRecord } from '@/types/remediation';
@@ -25,7 +26,6 @@ import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStat
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 const BURGUNDY = '#9e3234';
-const PAGE = 50;
 
 type Confirm =
   | { kind: 'send-all'; count: number }
@@ -43,8 +43,6 @@ const AdminRemediationRecords: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [group, setGroup] = useState<RecordGroup | 'All'>('All');
-  const [search, setSearch] = useState('');
-  const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState<RemediationRecord | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
@@ -78,15 +76,10 @@ const AdminRemediationRecords: React.FC = () => {
 
   const now = useMemo(() => new Date(), [records]); // eslint-disable-line react-hooks/exhaustive-deps
   const counts = useMemo(() => countGroups(records, now), [records, now]);
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return records.filter((record) => {
-      if (group !== 'All' && describeRecord(record, now).label !== group) return false;
-      if (!q) return true;
-      return [record.customerName, record.email, record.policyNumber, record.brokerName]
-        .some((value) => String(value || '').toLowerCase().includes(q));
-    });
-  }, [records, group, search, now]);
+  const visible = useMemo(
+    () => records.filter((record) => group === 'All' || describeRecord(record, now).label === group),
+    [records, group, now],
+  );
   // When the last person leaves the chosen group (say, after a review), show everyone again.
   useEffect(() => {
     if (group !== 'All' && counts[group] === 0) setGroup('All');
@@ -224,156 +217,142 @@ const AdminRemediationRecords: React.FC = () => {
     else resend(confirm.record, true);
   };
 
+  const columns = useMemo<GridColDef<RemediationRecord>[]>(() => [
+    {
+      field: 'customerName',
+      headerName: 'Customer',
+      flex: 1,
+      minWidth: 200,
+      renderCell: ({ row }) => (
+        <span className="truncate font-medium">
+          {row.customerName}
+          {row.identityType === 'corporate' && <span className="font-normal text-[#5b5150]"> · company</span>}
+        </span>
+      ),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 170,
+      valueGetter: (_v, row) => describeRecord(row, now).label,
+      renderCell: ({ row }) => {
+        const status = describeRecord(row, now);
+        return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE_CLASSES[status.tone]}`}>{status.label}</span>;
+      },
+    },
+    { field: 'detail', headerName: 'Details', width: 260, valueGetter: (_v, row) => describeRecord(row, now).detail || '' },
+    {
+      field: 'action',
+      headerName: 'Next step',
+      width: 170,
+      sortable: false,
+      filterable: false,
+      renderCell: ({ row }) => {
+        const status = describeRecord(row, now);
+        if (busy === row.id) return <CircularProgress size={20} sx={{ color: BURGUNDY }} />;
+        if (status.action === 'review') return <Button size="small" variant="contained" onClick={() => setReviewing(row)} sx={{ textTransform: 'none' }}>Review</Button>;
+        if (status.action === 'send') return <Button size="small" variant="outlined" onClick={() => sendLinks([row.id])} sx={{ textTransform: 'none', borderColor: BURGUNDY, color: BURGUNDY }}>{status.actionLabel}</Button>;
+        if (status.action === 'resend') return <Button size="small" onClick={() => resend(row)} sx={{ textTransform: 'none', color: BURGUNDY }}>{status.actionLabel}</Button>;
+        return null;
+      },
+    },
+    { field: 'email', headerName: 'Email', width: 220 },
+    { field: 'policyNumber', headerName: 'Policy', width: 150 },
+    { field: 'brokerName', headerName: 'Broker', width: 150, valueGetter: (_v, row) => (row.brokerName && row.brokerName !== 'Direct' ? row.brokerName : '') },
+  ], [busy, now]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Email the link to the ticked customers who have not had one yet, one at a time.
+  const bulkActions = useMemo<StaffBulkAction<RemediationRecord>[]>(() => [
+    {
+      key: 'email',
+      label: 'Email link',
+      roles: rolesFor('remediation'),
+      confirmTitle: (count) => `Email ${count} ${count === 1 ? 'customer' : 'customers'}?`,
+      confirmBody: () => 'Customers who have not had an email yet get a link to confirm their NIN or CAC number. Anyone already emailed is skipped; use Send new link for them.',
+      confirmLabel: (count) => `Email ${count}`,
+      doneMessage: (done) => `${done} ${done === 1 ? 'email' : 'emails'} sent`,
+      run: (rows) =>
+        runEachItem(rows, async (row) => {
+          if (describeRecord(row, now).action !== 'send') throw new Error('Already emailed. Use Send new link.');
+          const { sent } = await emailLinks([row.id]);
+          if (!sent) throw new Error("The email didn't send. Check the address.");
+        }),
+      onDone: () => load(),
+    },
+  ], [now]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!user || !isAdmin()) return null;
 
   const created = toDate(batch?.createdAt as never);
   const total = records.length;
   const chips: Array<RecordGroup | 'All'> = ['All', ...RECORD_GROUPS.filter((g) => counts[g] > 0)];
+  const summary = total > 0
+    ? `${counts.Confirmed} of ${total} confirmed${counts['Needs review'] > 0 ? ` · ${counts['Needs review']} ${counts['Needs review'] === 1 ? 'needs' : 'need'} your review` : ''}`
+    : [batch?.originalFileName, created ? `created ${shortDate(created)}` : null, batch ? `links work for ${batch.expirationDays || 7} days` : null].filter(Boolean).join(' · ');
 
   return (
-    <Box sx={{ maxWidth: 1100 }}>
-      <Button startIcon={<ArrowBack />} onClick={() => navigate('/admin/remediation')} sx={{ textTransform: 'none', color: 'text.secondary', mb: 1, ml: -1 }}>
+    <div className="space-y-2">
+      <Button startIcon={<ArrowBack />} onClick={() => navigate('/admin/remediation')} sx={{ textTransform: 'none', color: 'text.secondary', ml: -1 }}>
         Remediation batches
       </Button>
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 600, fontSize: { xs: '1.5rem', sm: '2rem' }, overflowWrap: 'anywhere' }}>
-            {batch?.name || (loading ? ' ' : 'Batch')}
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5 }}>
-            {[
-              batch?.originalFileName,
-              created ? `created ${shortDate(created)}` : null,
-              batch ? `links work for ${batch.expirationDays || 7} days` : null,
-            ].filter(Boolean).join(' · ')}
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          {notSent > 0 && (
-            <Button
-              variant="contained" disabled={busy === 'bulk'} onClick={() => setConfirm({ kind: 'send-all', count: notSent })}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
-            >
-              Email {notSent} not sent yet
-            </Button>
-          )}
-          {expiredRecords.length > 0 && (
-            <Button
-              variant="outlined" disabled={busy === 'bulk'} onClick={() => setConfirm({ kind: 'resend-expired', records: expiredRecords })}
-              sx={{ textTransform: 'none', borderColor: BURGUNDY, color: BURGUNDY }}
-            >
-              Send {expiredRecords.length} new {expiredRecords.length === 1 ? 'link' : 'links'} (expired)
-            </Button>
-          )}
-          <Button onClick={exportCsv} disabled={busy === 'export'} sx={{ textTransform: 'none', color: 'text.secondary' }}>
-            Download CSV
-          </Button>
-        </Box>
-      </Box>
-
-      {error && records.length > 0 && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-      {total > 0 && (
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          {counts.Confirmed} of {total} confirmed
-          {counts['Needs review'] > 0 && <> · <Box component="span" sx={{ color: '#b54708' }}>{counts['Needs review']} {counts['Needs review'] === 1 ? 'needs' : 'need'} your review</Box></>}
-        </Typography>
-      )}
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 2 }}>
-        <Box role="group" aria-label="Show" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, flex: 1, minWidth: 0 }}>
-          {chips.map((chip) => {
-            const selected = group === chip;
-            return (
-              <Box
-                key={chip} component="button" type="button" aria-pressed={selected}
-                onClick={() => { setGroup(chip); setShown(PAGE); }}
-                sx={{
-                  border: 1, borderColor: selected ? BURGUNDY : 'divider', bgcolor: selected ? '#f8e9e9' : 'background.paper',
-                  color: selected ? BURGUNDY : 'text.primary', borderRadius: 999, px: 1.5, py: 0.5, font: 'inherit', fontSize: '0.875rem', cursor: 'pointer',
-                }}
-              >
-                {chip} {chip === 'All' ? total : counts[chip]}
-              </Box>
-            );
-          })}
-        </Box>
-        <TextField
-          size="small" placeholder="Name, email or policy" value={search}
-          onChange={(e) => { setSearch(e.target.value); setShown(PAGE); }}
-          inputProps={{ 'aria-label': 'Search customers' }}
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }}
-          sx={{ width: { xs: '100%', sm: 260 } }}
-        />
-        <Button size="small" startIcon={<RefreshIcon />} onClick={load} disabled={loading} sx={{ textTransform: 'none', color: 'text.secondary' }}>
-          Refresh
-        </Button>
-      </Box>
-
-      {loading && records.length === 0 ? (
-        <SkeletonRows rows={5} label="Loading customers" />
-      ) : records.length === 0 && error ? (
-        <ErrorState title="This batch didn’t load" description={error} onRetry={load} />
-      ) : visible.length === 0 ? (
-        <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 4, textAlign: 'center' }}>
-          <Typography color="text.secondary">
-            {total === 0 ? 'This batch has no customers.' : 'No customers match. Clear the search or choose All.'}
-          </Typography>
-        </Box>
-      ) : (
-        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', overflow: 'hidden' }}>
-          <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-            {visible.slice(0, shown).map((record, i) => {
-              const status = describeRecord(record, now);
+      <StaffTablePage
+        title={batch?.name || 'Batch'}
+        count={total}
+        loading={loading}
+        error={Boolean(error) && total === 0}
+        onRetry={load}
+        noun="customer"
+        filtered={group !== 'All'}
+        description={summary}
+        emptyTitle="This batch has no customers"
+        emptyDescription="Upload a new batch with at least one customer."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {notSent > 0 && (
+              <Button variant="contained" disabled={busy === 'bulk'} onClick={() => setConfirm({ kind: 'send-all', count: notSent })} sx={{ textTransform: 'none', fontWeight: 600 }}>
+                Email {notSent} not sent yet
+              </Button>
+            )}
+            {expiredRecords.length > 0 && (
+              <Button variant="outlined" disabled={busy === 'bulk'} onClick={() => setConfirm({ kind: 'resend-expired', records: expiredRecords })} sx={{ textTransform: 'none', borderColor: BURGUNDY, color: BURGUNDY }}>
+                Send {expiredRecords.length} new {expiredRecords.length === 1 ? 'link' : 'links'} (expired)
+              </Button>
+            )}
+          </div>
+        }
+        filters={
+          <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
+            {chips.map((chip) => {
+              const selected = group === chip;
               return (
-                <Box
-                  component="li" key={record.id}
-                  sx={{ display: 'flex', flexWrap: { xs: 'wrap', sm: 'nowrap' }, alignItems: 'center', gap: { xs: 1, sm: 2 }, px: 2, py: 1.5, borderTop: i === 0 ? 0 : 1, borderColor: 'divider' }}
+                <button
+                  key={chip}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setGroup(chip)}
+                  className={`min-h-[36px] rounded-full border px-3 text-sm ${selected ? 'border-primary bg-[#f8e9e9] text-primary' : 'border-[#ece3df] bg-white text-[#1f1a1a] hover:border-[#d9cfcb]'}`}
                 >
-                  <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
-                      {record.customerName}
-                      {record.identityType === 'corporate' && <Typography component="span" variant="body2" color="text.secondary"> · company</Typography>}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-                      {[record.email, record.policyNumber, record.brokerName && record.brokerName !== 'Direct' ? record.brokerName : null].filter(Boolean).join(' · ')}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${TONE_CLASSES[status.tone]}`}>{status.label}</span>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{status.detail}</Typography>
-                  </Box>
-                  <Box sx={{ flex: { xs: '1 1 100%', sm: '0 0 150px' }, display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }}>
-                    {busy === record.id ? (
-                      <CircularProgress size={20} sx={{ color: BURGUNDY }} />
-                    ) : status.action === 'review' ? (
-                      <Button size="small" variant="contained" onClick={() => setReviewing(record)} sx={{ textTransform: 'none' }}>
-                        Review
-                      </Button>
-                    ) : status.action === 'send' ? (
-                      <Button size="small" variant="outlined" onClick={() => sendLinks([record.id])} sx={{ textTransform: 'none', borderColor: BURGUNDY, color: BURGUNDY }}>
-                        {status.actionLabel}
-                      </Button>
-                    ) : status.action === 'resend' ? (
-                      <Button size="small" onClick={() => resend(record)} sx={{ textTransform: 'none', color: BURGUNDY }}>
-                        {status.actionLabel}
-                      </Button>
-                    ) : null}
-                  </Box>
-                </Box>
+                  {chip} {chip === 'All' ? total : counts[chip]}
+                </button>
               );
             })}
-          </Box>
-          {visible.length > shown && (
-            <Box sx={{ borderTop: 1, borderColor: 'divider', p: 1.5, textAlign: 'center' }}>
-              <Button onClick={() => setShown((n) => n + PAGE)} sx={{ textTransform: 'none', color: BURGUNDY }}>
-                Show {Math.min(PAGE, visible.length - shown)} more of {visible.length - shown}
-              </Button>
-            </Box>
-          )}
-        </Box>
-      )}
+          </div>
+        }
+      >
+        {error && records.length > 0 && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        <div style={{ height: 600, width: '100%' }}>
+          <StaffDataGrid<RemediationRecord>
+            rows={visible}
+            columns={columns}
+            loading={loading}
+            noun="customer"
+            searchPlaceholder="Name, email or policy"
+            onExport={exportCsv}
+            exportDisabled={busy === 'export'}
+            bulkActions={bulkActions}
+          />
+        </div>
+      </StaffTablePage>
 
       <RecordReviewDialog
         record={reviewing}
@@ -403,7 +382,7 @@ const AdminRemediationRecords: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </div>
   );
 };
 

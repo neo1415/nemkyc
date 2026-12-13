@@ -76,6 +76,17 @@ const placeOption = (m: CityMatch): ComboOption => ({
   flag: flagEmoji(m.countryCode),
 });
 
+/** The credit the GeoNames licence (CC BY 4.0) asks for, under lists built from its data. */
+export function GeoNamesCredit() {
+  return (
+    <span data-testid="geonames-credit">
+      Place suggestions:{' '}
+      <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1f1a1a]">GeoNames</a>,{' '}
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1f1a1a]">CC BY 4.0</a>
+    </span>
+  );
+}
+
 /**
  * City with suggestions from the bundled list (Nigeria first). Choosing a suggestion, or leaving
  * the box with a name that is in the list, reports the matching places so the state and country
@@ -92,6 +103,7 @@ export function CityInput({ onPlaces, ...props }: Common & {
       {...props}
       options={options}
       onFirstUse={load}
+      footer={options.length > 0 ? <GeoNamesCredit /> : undefined}
       autoComplete="address-level2"
       placeholder={props.placeholder ?? 'e.g. Ikeja'}
       onSelect={option => {
@@ -152,6 +164,7 @@ export function StateInput({ cityStates, country, onPlace, ...props }: Common & 
     <Combobox
       {...props}
       options={options}
+      footer={cityStates.length > 0 ? <GeoNamesCredit /> : undefined}
       autoComplete="address-level1"
       placeholder={props.placeholder ?? (cityStates.length > 1 ? 'Choose the state' : 'e.g. Lagos')}
       onSelect={option => {
