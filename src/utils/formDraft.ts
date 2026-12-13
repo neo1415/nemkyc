@@ -23,6 +23,8 @@ export interface FormDraft {
   hadFiles: boolean;
   /** The form values, ready to put back into the form. */
   values: Record<string, unknown>;
+  /** The step (1 = first) the customer was on when it was saved, when known. */
+  step?: number | null;
 }
 
 interface StoredDraftV2 {
@@ -99,7 +101,9 @@ export function readStoredDraft(stored: unknown, now = Date.now()): FormDraft | 
 
   if (stored.version === 2 && isPlainObject(stored.values) && typeof stored.savedAt === 'number') {
     if (now - stored.savedAt > DRAFT_MAX_AGE_DAYS * DAY_MS) return null;
-    return { savedAt: stored.savedAt, hadFiles: stored.hadFiles === true, values: decodeDraftValues(stored.values) };
+    const meta = isPlainObject(stored.meta) ? stored.meta : {};
+    const step = typeof meta.step === 'number' && Number.isInteger(meta.step) && meta.step >= 1 ? meta.step : null;
+    return { savedAt: stored.savedAt, hadFiles: stored.hadFiles === true, values: decodeDraftValues(stored.values), step };
   }
 
   // A draft from before version 2: the plain form values, dates already as strings.

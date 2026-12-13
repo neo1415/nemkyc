@@ -7,6 +7,8 @@
  */
 
 const { MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
+const { SESSION_MAX_AGE_MS } = require('../lib/sessions.cjs');
+const { temporaryPasswordState } = require('../../server-utils/staffInvites.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -138,7 +140,19 @@ app.post('/api/exchange-token', async (req, res) => {
     const accountDoc = await db.collection('users').doc(uid).get().catch(() => null);
     const account = accountDoc?.exists ? accountDoc.data() : {};
     const tempExpiry = account.temporaryPasswordExpiresAt?.toMillis?.();
-    if (account.mustChangePassword === true && tempExpiry && tempExpiry < Date.now()) {
+    const mustChangePassword = account.mustChangePassword === true || userData.mustChangePassword === true;
+    // Staff added from "Add staff": the temporary password's expiry is kept with its hash.
+    const invite = mustChangePassword
+      ? await db.collection('staffInvites').doc(uid).get().then((d) => (d.exists ? d.data() : null)).catch(() => null)
+      : null;
+    const inviteExpired = temporaryPasswordState(invite) === 'expired';
+    if (mustChangePassword && ((tempExpiry && tempExpiry < Date.now()) || inviteExpired)) {
+      logAction({
+        action: 'staff-temp-password-expired',
+        actorUid: uid, actorEmail: email, actorRole: userData.role,
+        targetType: 'user', targetId: uid, details: { at: 'sign-in' },
+        ipMasked: req.ipData?.masked, ipHash: req.ipData?.hash, userAgent: req.headers['user-agent'] || 'Unknown',
+      });
       return res.status(403).json({
         success: false,
         code: 'TEMPORARY_PASSWORD_EXPIRED',
@@ -150,7 +164,9 @@ app.post('/api/exchange-token', async (req, res) => {
     // Staff roles listed in MFA_REQUIRED_ROLES get no session without a second factor (audit S-04).
     // The browser shows the set-up screen on this code; the factor is enrolled with the Firebase SDK.
     const secondFactor = decodedToken.firebase?.sign_in_second_factor || null;
-    if (isMfaMissingFor(userData.role, secondFactor)) {
+    // A first sign-in with a temporary password gets a session that can only change the password
+    // (requireAuth refuses everything else); the two-step check applies once they have.
+    if (!mustChangePassword && isMfaMissingFor(userData.role, secondFactor)) {
       console.log('🔐 Token exchange refused: two-step sign-in required for', email);
       return res.status(403).json({ ...MFA_REQUIRED_RESPONSE, success: false, requireMFAEnrollment: true });
     }
@@ -213,7 +229,8 @@ app.post('/api/exchange-token', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production', // Secure only in production (HTTPS required)
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', // 'none' required for cross-origin in production
-      maxAge: 2 * 60 * 60 * 1000, // 2 hours (reduced from 24 hours for better security)
+      // The session's absolute limit (src/lib/sessions.cjs); it ends sooner after 2 idle hours.
+      maxAge: SESSION_MAX_AGE_MS,
       path: '/',
       // Don't set domain for localhost - let browser handle it
     });
@@ -223,7 +240,7 @@ app.post('/api/exchange-token', async (req, res) => {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: '2 hours',
+      maxAge: '12 hours (2 hours idle)',
       path: '/'
     });
 
@@ -239,6 +256,7 @@ app.post('/api/exchange-token', async (req, res) => {
       role: userData.role,
       user: { uid, email, displayName: userData.name },
       loginCount: loginCount,
+      mustChangePassword,
       assignedClaimCollections,
       claimAccessAll: userData.claimAccessAll === true
     });

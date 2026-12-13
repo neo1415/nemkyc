@@ -10,10 +10,14 @@ service cloud.firestore {
 
     // A profile disabled by an administrator has no role at all (audit S-05): the Firebase ID
     // token it still holds stays valid for up to an hour, but every staff check below fails.
+    // Nor does staff signed in with a temporary password, until they choose their own (the server
+    // sets and clears mustChangePassword; users cannot touch it, see /userroles below).
     // The profile is read once per call (rules cap how many expressions a request may evaluate).
     function normalizedRole() {
       let profile = userProfile();
-      let role = profile.get('disabled', false) == true ? 'disabled' : profile.get('role', 'default');
+      let role = profile.get('disabled', false) == true ? 'disabled'
+        : profile.get('mustChangePassword', false) == true ? 'password-change'
+        : profile.get('role', 'default');
       return role in ['superAdmin', 'super-admin', 'super_admin', 'Super Admin', 'SuperAdmin'] ? 'super admin'
         : role in ['user', 'User'] ? 'default'
         : role;
@@ -164,7 +168,7 @@ service cloud.firestore {
       allow create: if request.auth != null && (
         (request.auth.uid == userId &&
          (!("role" in request.resource.data) || request.resource.data.role in ['default', 'user']) &&
-         !request.resource.data.keys().hasAny(['claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'roleRequest', 'brokerRequest'])) ||
+         !request.resource.data.keys().hasAny(['claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'department', 'roleRequest', 'brokerRequest'])) ||
         isSuperAdmin()
       );
 
@@ -182,7 +186,7 @@ service cloud.firestore {
       // Tour fields: onboardingTourStep, onboardingTourStartedAt, onboardingTourLastAction, onboardingTourCompleted
       allow update: if request.auth != null && (
         (request.auth.uid == userId &&
-         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'lastActivity', 'roleRequest', 'brokerRequest'])) ||
+         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'email', 'uid', 'createdBy', 'createdAt', 'claimAccessAll', 'assignedClaimCollections', 'disabled', 'mustChangePassword', 'department', 'lastActivity', 'roleRequest', 'brokerRequest'])) ||
         isSuperAdmin()
       );
       

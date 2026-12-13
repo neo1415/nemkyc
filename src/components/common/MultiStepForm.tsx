@@ -73,6 +73,17 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
 
   // Tell the draft which step the customer is on, for the dashboard's "Step 2 of 5".
   const noteStep = draft?.noteStep;
+  // Continuing a saved draft opens the step the customer was on (useFormDraft.resumeStep).
+  const resumeStep = draft?.resumeStep ?? null;
+  const clearResumeStep = draft?.clearResumeStep;
+  useEffect(() => {
+    if (!resumeStep) return;
+    const target = Math.min(Math.max(resumeStep - 1, 0), steps.length - 1);
+    setCurrentStep(target);
+    onStepChange?.(target);
+    clearResumeStep?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeStep]);
   useEffect(() => {
     noteStep?.(currentStep + 1, steps.length);
   }, [currentStep, noteStep, steps.length]);

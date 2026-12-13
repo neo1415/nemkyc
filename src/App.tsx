@@ -8,6 +8,10 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/layout/Layout';
 import Index from './pages/Index';
 import { useInactivityTimeout } from './hooks/useInactivityTimeout';
+import { useAuth } from './contexts/AuthContext';
+import SessionExpiryWarning from './components/auth/SessionExpiryWarning';
+import ForcedPasswordGate from './components/auth/ForcedPasswordGate';
+import { idleLimitFor } from './utils/sessionPolicy';
 
 // ============= CRITICAL PATH COMPONENTS (Eager Loaded) =============
 // These load immediately for best-time user experience
@@ -22,9 +26,21 @@ import { usesFormEngine } from './config/formEngineForms';
 import type { SmartClaimFormId } from './pages/claims/smartEngine/smartClaimForms';
 
 // Component to handle inactivity timeout (must be inside AuthProvider)
+// and shows the two-minute warning before a sign-out for being away.
 const InactivityHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  useInactivityTimeout();
-  return <>{children}</>;
+  const { user } = useAuth();
+  const { warningRemainingMs, staySignedIn, signOutNow } = useInactivityTimeout();
+  return (
+    <>
+      {children}
+      <SessionExpiryWarning
+        remainingMs={warningRemainingMs}
+        awayMinutes={Math.round(idleLimitFor(user?.role) / 60000)}
+        onStay={staySignedIn}
+        onSignOut={signOutNow}
+      />
+    </>
+  );
 };
 
 // ============= LAZY LOADED COMPONENTS =============
@@ -251,6 +267,7 @@ function App() {
           <Router>
             <Suspense fallback={<PageLoader />}>
               <TwoStepGate>
+              <ForcedPasswordGate>
               <Routes>
             {/* Customer identity link (no sign-in). Outside the site layout: the page has its own
                 minimal header so the customer sees only the task. */}
@@ -728,6 +745,7 @@ function App() {
              <Route path="*" element={<NotFound />} />
             </Route>
             </Routes>
+              </ForcedPasswordGate>
               </TwoStepGate>
           </Suspense>
           <Toaster />

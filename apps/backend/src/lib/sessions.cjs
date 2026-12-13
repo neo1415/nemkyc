@@ -4,8 +4,22 @@
  * Opaque server-side sessions (Firestore 'sessions' collection), moved verbatim from server.js.
  * `crypto` is the Node module (createHash/randomBytes), not the WebCrypto global.
  */
+// A session ends after 2 hours without a request, and 12 hours after sign-in whatever happens.
+// Each request that finds less than half the idle window left moves the end forward (one write
+// per hour at most), so someone working steadily is never cut off at the 2-hour mark. The
+// cookie lives for the 12 hours; the server decides when the session is over.
+const SESSION_TTL_MS = 2 * 60 * 60 * 1000;
+const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+/** The new end of a session that was just used, or null when it does not need moving yet. */
+function slidingExpiry({ createdAt, expiresAt }, now = Date.now()) {
+  const cap = (createdAt || now) + SESSION_MAX_AGE_MS;
+  const next = Math.min(now + SESSION_TTL_MS, cap);
+  if (!expiresAt || expiresAt - now >= SESSION_TTL_MS / 2 || next <= expiresAt) return null;
+  return next;
+}
+
 function createSessionStore({ db, crypto }) {
-const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours, matches the cookie maxAge
 const SESSION_ID_PATTERN = /^[a-f0-9]{64}$/;
 
 function hashSessionId(sessionId) {
@@ -42,6 +56,8 @@ async function resolveSession(sessionId) {
     doc.ref.delete().catch(() => {});
     return null;
   }
+  const extended = slidingExpiry(data);
+  if (extended) doc.ref.update({ expiresAt: extended }).catch(() => {});
   return { uid: data.uid, secondFactor: data.secondFactor || null };
 }
 
@@ -71,4 +87,4 @@ async function destroyOtherSessions(uid, keepSessionId) {
   return { hashSessionId, createSession, resolveSession, destroySession, destroyUserSessions, destroyOtherSessions };
 }
 
-module.exports = { createSessionStore };
+module.exports = { createSessionStore, slidingExpiry, SESSION_TTL_MS, SESSION_MAX_AGE_MS };

@@ -8,6 +8,25 @@
 const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 const { ROLE_SETS } = require('./roleSets.cjs');
 
+/**
+ * Someone signed in with a temporary password from an admin must choose their own before anything
+ * else (staffInvites.cjs). Only these paths answer until they do; the flag is mirrored on userroles
+ * by the server and users cannot clear it (firestore.rules).
+ */
+const PASSWORD_CHANGE_PATHS = new Set(['/api/users/change-password']);
+const PASSWORD_CHANGE_REQUIRED_RESPONSE = Object.freeze({
+  code: 'PASSWORD_CHANGE_REQUIRED',
+  error: 'Password change required',
+  message: 'Choose your own password before you continue.',
+});
+const requestPath = (req) => String(req.originalUrl || req.url || req.path || '').split('?')[0];
+/** 'blocked' (refuse), 'allowed' (the change itself: skip the two-step check too) or 'none'. */
+function passwordChangeGate(userData, req) {
+  if (userData?.mustChangePassword !== true) return 'none';
+  return PASSWORD_CHANGE_PATHS.has(requestPath(req)) ? 'allowed' : 'blocked';
+}
+
+
 function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
   const { resolveSession, destroyUserSessions } = sessions;
 
@@ -210,7 +229,9 @@ const requireAuth = async (req, res, next) => {
             name: userData.name
           };
 
-          if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
+          const tokenGate = passwordChangeGate(userData, req);
+          if (tokenGate === 'blocked') return res.status(403).json(PASSWORD_CHANGE_REQUIRED_RESPONSE);
+          if (tokenGate === 'none' && isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
             return res.status(403).json(MFA_REQUIRED_RESPONSE);
           }
 
@@ -348,7 +369,9 @@ const requireAuth = async (req, res, next) => {
         ...claimScopeFields(userData)
       };
 
-      if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
+      const sessionGate = passwordChangeGate(userData, req);
+      if (sessionGate === 'blocked') return res.status(403).json(PASSWORD_CHANGE_REQUIRED_RESPONSE);
+      if (sessionGate === 'none' && isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
         return res.status(403).json(MFA_REQUIRED_RESPONSE);
       }
 
@@ -577,4 +600,4 @@ const requireOwnerOrAdmin = async (req, res, next) => {
   };
 }
 
-module.exports = { createAuthMiddleware };
+module.exports = { createAuthMiddleware, passwordChangeGate, PASSWORD_CHANGE_REQUIRED_RESPONSE };

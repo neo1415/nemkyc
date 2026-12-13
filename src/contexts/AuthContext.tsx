@@ -26,6 +26,17 @@ import { DRAFT_MAX_AGE_DAYS, formDraftStorageKey } from '../utils/formDraft';
 import { queueCloudDraftSave, removeCloudDraft, resolveDraft } from '../services/cloudDrafts';
 import { signInWithTotp } from '../services/mfa/totp';
 import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
+import { forgetTemporaryPassword, holdTemporaryPassword } from '../utils/temporaryPasswordHandoff';
+
+/**
+ * Why someone is signed out. 'idle' (away too long, see hooks/useInactivityTimeout.ts) keeps the
+ * form drafts saved on this device so signing back in can carry on; 'user' (Sign out) clears them,
+ * as a person signing out of a shared computer expects.
+ */
+export interface LogoutOptions {
+  reason?: 'user' | 'idle';
+}
+const DRAFT_KEY_PREFIX = formDraftStorageKey('');
 
 // Firestore loads on first use (after sign-in), not with the landing page: it is the largest
 // library in the app (audit P-01). The browser caches the module after the first call.
@@ -77,7 +88,9 @@ interface AuthContextType {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string, name: string, notificationPreference: 'email' | 'sms', phone?: string) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
-  logout: () => Promise<void>;
+  logout: (options?: LogoutOptions) => Promise<void>;
+  /** After the forced first password change succeeds, so the app stops sending them to it. */
+  markPasswordChanged?: () => void;
   hasRole: (role: string) => boolean;
   isAdmin: () => boolean;
   /** False when the browser would not store it (private mode, storage full). */
@@ -157,12 +170,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const userRole = normalizeRole(userRoleData.role || 'default');
             
             // CRITICAL FIX: Load mustChangePassword from 'users' collection (where backend sets it)
-            let mustChangePassword = false;
+            let mustChangePassword = userRoleData.mustChangePassword === true;
             try {
               const usersDoc = await readDoc('users', firebaseUser.uid);
               if (usersDoc.exists()) {
                 const usersData = usersDoc.data();
-                mustChangePassword = usersData.mustChangePassword || false;
+                mustChangePassword = mustChangePassword || usersData.mustChangePassword === true;
                 console.log('🔍 Auth: mustChangePassword from users collection:', mustChangePassword);
               }
             } catch (error) {
@@ -307,11 +320,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const idToken = await userCredential.user.getIdToken();
       
       const response = await exchangeToken(idToken);
+      // A temporary password from an admin that has run out: no session, and not signed in either.
+      if (response.code === 'TEMPORARY_PASSWORD_EXPIRED') {
+        await signOut(auth).catch(() => undefined);
+        throw Object.assign(new Error(response.error || 'Your temporary password has expired.'), { code: 'auth/temporary-password-expired' });
+      }
       if (response.requireMFAEnrollment) {
         setMfaEnrollmentRequired(true);
         return;
       }
+      if (response.success && response.mustChangePassword) {
+        // Kept in memory only, so the "choose your own password" page does not ask for it again.
+        holdTemporaryPassword(email, password);
+        setUser((current) => (current ? { ...current, mustChangePassword: true } : current));
+      }
       if (!response.success) {
+        // No server session: do not stay half signed in (Firebase only), which made the next
+        // page's calls fail and looked like being signed out.
+        await signOut(auth).catch(() => undefined);
         throw new Error(response.error || 'Authentication failed');
       }
 
@@ -391,7 +417,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error.code === 'auth/email-already-in-use') {
         throw new Error('An account with this email already exists');
       } else if (error.code === 'auth/weak-password') {
-        throw new Error('Password should be at least 6 characters');
+        throw new Error('Use at least 8 characters, with a letter and a number');
       } else if (error.code === 'auth/invalid-email') {
         throw new Error('Invalid email address');
       }
@@ -501,10 +527,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return 'sign-in-again';
   };
 
-  const logout = async () => {
+  const markPasswordChanged = useCallback(() => {
+    forgetTemporaryPassword();
+    setUser((current) => (current ? { ...current, mustChangePassword: false } : current));
+  }, []);
+
+  const logout = async ({ reason = 'user' }: LogoutOptions = {}) => {
     // Sign the logout with the current ID token too, so it works where the cookie is blocked.
     const logoutToken = await Promise.resolve().then(() => auth.currentUser?.getIdToken()).catch(() => undefined);
 
+    forgetTemporaryPassword();
     // Clear user state immediately to prevent role leakage
     setUser(null);
     setFirebaseUser(null);
@@ -514,7 +546,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     
     // CRITICAL FIX: Preserve tour state in BOTH localStorage AND sessionStorage
     console.log('🔍 Logout: Preserving tour state before clearing storage');
-    const tourStateKeys = Object.keys(localStorage).filter(key => key.startsWith('broker-tour-state'));
+    // Signed out for being away: keep the encrypted form drafts so they can carry on after signing in.
+    const tourStateKeys = Object.keys(localStorage).filter(key =>
+      key.startsWith('broker-tour-state') || (reason === 'idle' && key.startsWith(DRAFT_KEY_PREFIX)));
     const tourStates: Record<string, string> = {};
     
     tourStateKeys.forEach(key => {
@@ -628,7 +662,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Error getting form draft:', error);
     }
-    if (!draftOwnerUid) return local;
+    // Signed out: a draft saved under someone's account on this device is not shown (shared computers).
+    if (!draftOwnerUid) {
+      const owner = (local as { meta?: { ownerUid?: unknown } } | null)?.meta?.ownerUid;
+      return owner ? null : local;
+    }
     try {
       return await resolveDraft(formType, local);
     } catch (error) {
@@ -661,6 +699,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signUp,
     signInWithGoogle,
     logout,
+    markPasswordChanged,
     hasRole,
     isAdmin,
     saveFormDraft,

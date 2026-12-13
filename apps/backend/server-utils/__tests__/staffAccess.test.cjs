@@ -231,7 +231,7 @@ test('user management ends sessions when an account is disabled, deleted or chan
   const fs = require('node:fs');
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../../src/routes/users.cjs'), 'utf8');
-  const status = source.slice(source.indexOf("app.put('/api/users/:userId/status'"), source.indexOf('Task 8: Reset User Password'));
+  const status = source.slice(source.indexOf("app.put('/api/users/:userId/status'"), source.indexOf("Reset a staff member's password"));
   assert.match(status, /await revokeUserAccess\(userId\)/);
   assert.match(status, /collection\('userroles'\)\.doc\(userId\)\.set\(\{ disabled \}, \{ merge: true \}\)/);
   const role = source.slice(source.indexOf('async function updateUserRole'), source.indexOf("app.put('/api/users/:userId/role'"));

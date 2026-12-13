@@ -6,6 +6,36 @@
  */
 
 import axios, { AxiosError } from 'axios';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../firebase/app';
+import { exchangeToken } from './authService';
+
+/**
+ * The server changes the password with the Admin SDK, which ends this browser's Firebase sign-in
+ * (refresh tokens are revoked) and its backend session. Without this the person was signed out
+ * without warning up to an hour later. Sign in again quietly with the new password instead.
+ * Accounts with an authenticator app cannot do this silently; they are asked to sign in next time.
+ */
+async function signInAgainWithNewPassword(newPassword: string): Promise<void> {
+  const email = auth.currentUser?.email;
+  if (!email) return;
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, newPassword);
+    await exchangeToken(await credential.user.getIdToken(true));
+  } catch (error) {
+    console.warn('Could not sign in again after the password change:', (error as { code?: string })?.code);
+  }
+}
+
+/** Bearer ID token as well as the session cookie, so a call still works if the cookie is missing. */
+async function authHeaders(): Promise<Record<string, string>> {
+  try {
+    const token = await auth.currentUser?.getIdToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
@@ -256,11 +286,13 @@ export async function changePassword(data: ChangePasswordRequest): Promise<Chang
       {
         withCredentials: true,
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(await authHeaders()),
         }
       }
     );
 
+    if (response.data?.success) await signInAgainWithNewPassword(data.newPassword);
     return response.data;
   } catch (error) {
     return handleApiError(error);

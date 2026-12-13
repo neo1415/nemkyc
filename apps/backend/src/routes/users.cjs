@@ -6,6 +6,22 @@
  */
 
 const { checkCurrentPassword } = require('../../server-utils/currentPassword.cjs');
+const staffInvites = require('../../server-utils/staffInvites.cjs');
+const { generateStaffAccessEmail } = require('../../server-utils/emailTemplates.cjs');
+
+const {
+  STAFF_ROLES,
+  canManageStaffRole,
+  rolesManageableBy,
+  normalizeDepartment,
+  generateTemporaryPassword,
+  buildTemporaryPasswordRecord,
+  checkTemporaryPassword,
+  temporaryPasswordState,
+  formatExpiry,
+  describeSendFailure,
+  toMillis,
+} = staffInvites;
 
 module.exports = function register(app, ctx) {
   const {
@@ -26,6 +42,7 @@ module.exports = function register(app, ctx) {
     logAuditSecurityEvent,
     normalizeRole,
     param,
+    requireAdmin,
     requireAuth,
     requireSuperAdmin,
     revokeUserAccess,
@@ -97,28 +114,118 @@ async function uidsWithSecondFactor() {
   }
 }
 
-app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
+// ---------- Staff invites: shared helpers ----------
+
+const signInUrl = () => `${(process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '')}/auth/signin`;
+const invites = () => db.collection('staffInvites');
+
+/** One event-log row for a staff-account step. Never pass a password in `details`. */
+function logStaffEvent(req, action, target, details = {}) {
+  return logAction({
+    action,
+    actorUid: req.user?.uid,
+    actorDisplayName: req.user?.name,
+    actorEmail: req.user?.email,
+    actorRole: req.user?.role,
+    targetType: 'user',
+    targetId: target?.uid || null,
+    targetName: target?.email || null,
+    details,
+    ipMasked: req.ipData?.masked,
+    ipHash: req.ipData?.hash,
+    rawIP: req.ipData?.raw,
+    userAgent: req.headers?.['user-agent'] || 'Unknown',
+  });
+}
+
+/**
+ * Sends the email that carries a temporary password and records the outcome on the invite, so the
+ * user list can say "email not sent" and offer to send it again. Returns { sent, error }.
+ */
+async function sendTemporaryPasswordEmail(req, { uid, email, name, role, department, temporaryPassword, expiresAt, kind }) {
+  const common = { fullName: name, email, temporaryPassword, loginUrl: signInUrl(), expiresAtText: formatExpiry(expiresAt) };
+  const mail = kind === 'reset'
+    ? generatePasswordResetEmail({ ...common, resetBy: req.user?.name })
+    : generateWelcomeEmail({ ...common, role, department, invitedBy: req.user?.name });
+  let result;
   try {
-    // Verify session cookie
+    result = await sendEmailWithRetry({ to: email, subject: mail.subject, html: mail.html, text: mail.text, userId: uid });
+  } catch (error) {
+    result = { success: false, error: error.message };
+  }
+  const sent = result?.success === true;
+  const error = sent ? null : describeSendFailure(result);
+  await invites().doc(uid).set({
+    emailStatus: sent ? 'sent' : 'failed',
+    emailError: error,
+    lastEmailAt: Date.now(),
+    emailCount: admin.firestore.FieldValue.increment(1),
+  }, { merge: true }).catch((e) => console.error('Could not record the invite email outcome:', e.message));
+  logStaffEvent(req, sent ? 'staff-invite-email-sent' : 'staff-invite-email-failed', { uid, email }, { kind, role, ...(sent ? {} : { reason: error }) });
+  return { sent, error };
+}
+
+/**
+ * Gives an account a new temporary password: sets it in Firebase Auth, keeps only its hash, starts
+ * the 72-hour clock and turns the forced change on (on userroles too, where requireAuth and the
+ * Firestore rules read it). Any earlier temporary password stops working.
+ */
+async function issueTemporaryPassword(uid, { issuedBy }) {
+  const temporaryPassword = generateTemporaryPassword();
+  const record = buildTemporaryPasswordRecord(temporaryPassword, { issuedBy });
+  await admin.auth().updateUser(uid, { password: temporaryPassword });
+  const batch = db.batch();
+  batch.set(invites().doc(uid), { ...record, status: 'pending', emailStatus: 'sending', emailError: null }, { merge: true });
+  batch.set(db.collection('users').doc(uid), {
+    mustChangePassword: true,
+    temporaryPasswordExpiresAt: admin.firestore.Timestamp.fromMillis(record.expiresAt),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+  }, { merge: true });
+  batch.set(db.collection('userroles').doc(uid), { mustChangePassword: true, dateModified: new Date() }, { merge: true });
+  await batch.commit();
+  return { temporaryPassword, expiresAt: record.expiresAt };
+}
+
+/** The pending-invite facts the user list shows (no hash, no password). */
+function inviteSummary(invite, now = Date.now()) {
+  if (!invite) return null;
+  return {
+    status: invite.status || null,
+    temporaryPassword: temporaryPasswordState(invite, now),
+    expiresAt: toMillis(invite.expiresAt),
+    emailStatus: invite.emailStatus || null,
+    emailError: invite.emailError || null,
+    lastEmailAt: toMillis(invite.lastEmailAt),
+  };
+}
+
+// Admins see and look after the staff they may manage; a super admin sees everyone.
+app.get('/api/users', requireAuth, requireAdmin, async (req, res) => {
+  try {
     const authUid = req.user.uid;
+    const viewerIsSuperAdmin = isSuperAdmin(req.user.role);
 
-    // Get authenticated user's role
-    const userDoc = await db.collection('userroles').doc(authUid).get();
-    if (!userDoc.exists || !isSuperAdmin(userDoc.data().role)) {
-      console.log('❌ Access denied - User role:', userDoc.exists ? userDoc.data().role : 'no doc', 'Normalized:', userDoc.exists ? normalizeRole(userDoc.data().role) : 'N/A');
-      return res.status(403).json({ error: 'Forbidden: Super admin access required' });
-    }
-    console.log('✅ Super admin verified - Role:', userDoc.data().role, 'Normalized:', normalizeRole(userDoc.data().role));
-
-    // Fetch all users from userroles collection
-    const usersSnapshot = await db.collection('userroles').get();
-    const withSecondFactor = await uidsWithSecondFactor();
-    const users = usersSnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
-      mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
-    }));
+    const [usersSnapshot, inviteSnapshot, withSecondFactor] = await Promise.all([
+      db.collection('userroles').get(),
+      invites().get().catch(() => ({ docs: [] })),
+      uidsWithSecondFactor(),
+    ]);
+    const inviteById = new Map(inviteSnapshot.docs.map((d) => [d.id, d.data()]));
+    const now = Date.now();
+    const users = usersSnapshot.docs
+      .map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          lastActivity: undefined,
+          // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
+          mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
+          invite: data.mustChangePassword === true ? inviteSummary(inviteById.get(doc.id), now) : null,
+          canManage: doc.id !== authUid && (viewerIsSuperAdmin || canManageStaffRole(req.user.role, data.role)),
+        };
+      })
+      .filter((u) => viewerIsSuperAdmin || STAFF_ROLES.includes(normalizeRole(u.role)));
 
     // 📝 LOG USERS FETCH EVENT
     const viewerDetails = await getUserDetailsForLogging(authUid);
@@ -144,7 +251,7 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
       }
     });
 
-    res.status(200).json({ data: users });
+    res.status(200).json({ data: users, manageableRoles: rolesManageableBy(req.user.role) });
   } catch (error) {
     console.error('Error fetching users:', error);
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -360,243 +467,235 @@ app.delete('/api/users/:userId', requireAuth, requireSuperAdmin, async (req, res
 
 // ========== USER MANAGEMENT ENDPOINTS (Phase 1: Backend Infrastructure) ==========
 
-// ========== Task 4: Create User Endpoint ==========
+// ========== Add staff ==========
 /**
- * Create new user account
- * 
+ * Adds a staff member and emails them a temporary password (72 hours, works once). Their first
+ * sign-in must set their own password; requireAuth refuses everything else until they do.
+ *
+ * - Super admins add any staff role; admins add claims and compliance (staffInvites.MANAGEABLE_ROLES).
+ * - An email that already belongs to staff is refused (409 ALREADY_STAFF). One that belongs to a
+ *   customer or broker is refused with 409 EXISTING_ACCOUNT unless `convertExisting` is true; then
+ *   that account gets the role and a "you now have staff access" email, and keeps its password.
+ * - When the email cannot be sent the account still exists: the reply says so (emailSent: false)
+ *   and POST /api/users/:userId/resend-invite sends a new one.
+ *
  * @route POST /api/users/create
- * @access Super Admin only
- * @rateLimit 10 creations per hour per super admin
- * 
- * Requirements: 1, 2, 3, 4, 5, 6, 7, 21, 23, 26, 27, 28
+ * @access Admin (policy per role) and super admin
  */
-app.post('/api/users/create', requireAuth, requireSuperAdmin, userCreationRateLimit, [
-  body('fullName').trim().notEmpty().withMessage('Full name is required'),
-  body('email').trim().isEmail().withMessage('Invalid email format'),
-  body('role').trim().isIn(['default', 'broker', 'admin', 'compliance', 'claims', 'super admin']).withMessage('Invalid role'),
+app.post('/api/users/create', requireAuth, requireAdmin, userCreationRateLimit, [
+  body('fullName').trim().notEmpty().withMessage('Enter their full name').isLength({ max: 120 }).withMessage('The name is too long'),
+  body('email').trim().isEmail().withMessage('Enter a valid email address'),
+  body('role').trim().notEmpty().withMessage('Choose a role'),
+  body('department').trim().notEmpty().withMessage('Choose a department'),
+  body('convertExisting').optional().isBoolean(),
   body('claimAccessAll').optional().isBoolean().withMessage('claimAccessAll must be a boolean'),
   body('assignedClaimCollections').optional().isArray().withMessage('assignedClaimCollections must be an array')
 ], async (req, res) => {
+  const fail = (status, code, error, extra = {}) => res.status(status).json({ success: false, code, error, ...extra });
   try {
-    // Validate input
     const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        error: errors.array()[0].msg,
-        code: 'VALIDATION_ERROR'
-      });
-    }
+    if (!errors.isEmpty()) return fail(400, 'VALIDATION_ERROR', errors.array()[0].msg);
 
-    const { fullName, email, role, claimAccessAll = false, assignedClaimCollections = [] } = req.body;
+    const { fullName, claimAccessAll = false, assignedClaimCollections = [] } = req.body;
+    const email = String(req.body.email).trim().toLowerCase();
+    const role = normalizeRole(req.body.role);
+    const convertExisting = req.body.convertExisting === true;
+
+    if (!STAFF_ROLES.includes(role)) return fail(400, 'VALIDATION_ERROR', 'Choose a staff role');
+    if (!canManageStaffRole(req.user.role, role)) {
+      logStaffEvent(req, 'staff-invite-refused', { email }, { role, reason: 'role-not-allowed' });
+      return fail(403, 'ROLE_NOT_ALLOWED', 'Only a super admin can add admins and super admins.');
+    }
+    const department = normalizeDepartment(req.body.department);
+    if (!department) return fail(400, 'VALIDATION_ERROR', 'Choose a department from the list');
+
     const claimAccessResult = buildUserRoleClaimAccessUpdate(role, { claimAccessAll, assignedClaimCollections });
+    if (!claimAccessResult.valid) return fail(400, 'VALIDATION_ERROR', claimAccessResult.error || 'Invalid claim access configuration');
+    const claimFields = claimAccessResult.shouldInclude
+      ? { assignedClaimCollections: claimAccessResult.assignedClaimCollections, claimAccessAll: claimAccessResult.claimAccessAll }
+      : {};
 
-    if (!claimAccessResult.valid) {
-      return res.status(400).json({
-        success: false,
-        error: claimAccessResult.error || 'Invalid claim access configuration',
-        code: 'VALIDATION_ERROR'
+    // ----- The email may already have an account -----
+    const existing = await admin.auth().getUserByEmail(email).catch((error) => {
+      if (error.code === 'auth/user-not-found') return null;
+      throw error;
+    });
+    if (existing) {
+      const roleDoc = await db.collection('userroles').doc(existing.uid).get();
+      const current = roleDoc.exists ? roleDoc.data() : {};
+      const currentRole = normalizeRole(current.role);
+      if (STAFF_ROLES.includes(currentRole)) {
+        return fail(409, 'ALREADY_STAFF', `${email} is already staff (${currentRole}). Change their role from the staff list instead.`, { existingRole: currentRole });
+      }
+      if (!convertExisting) {
+        return fail(409, 'EXISTING_ACCOUNT', `${email} already has a ${currentRole === 'broker' ? 'broker' : 'customer'} account.`, {
+          existingRole: currentRole,
+          existingName: current.name || existing.displayName || '',
+        });
+      }
+      const update = {
+        role,
+        department,
+        dateModified: new Date(),
+        ...claimFields,
+      };
+      if (current.brokerRequest?.status === 'pending') update.brokerRequest = { ...current.brokerRequest, status: 'declined', decidedAt: new Date(), decidedBy: req.user.uid };
+      if (current.roleRequest?.status === 'pending') update.roleRequest = { ...current.roleRequest, status: 'declined', decidedAt: new Date(), decidedBy: req.user.uid };
+      await db.collection('userroles').doc(existing.uid).set(update, { merge: true });
+      await revokeUserAccess(existing.uid); // Sessions minted under the old role end (audit S-05).
+      logStaffEvent(req, 'staff-access-granted', { uid: existing.uid, email }, { from: currentRole, to: role, department });
+
+      const mail = generateStaffAccessEmail({ fullName: current.name || fullName, loginUrl: signInUrl(), role, department, invitedBy: req.user.name });
+      const result = await sendEmailWithRetry({ to: email, subject: mail.subject, html: mail.html, text: mail.text, userId: existing.uid })
+        .catch((error) => ({ success: false, error: error.message }));
+      const emailSent = result?.success === true;
+      logStaffEvent(req, emailSent ? 'staff-invite-email-sent' : 'staff-invite-email-failed', { uid: existing.uid, email }, { kind: 'access-granted', role });
+      return res.status(200).json({
+        success: true,
+        converted: true,
+        emailSent,
+        emailError: emailSent ? null : describeSendFailure(result),
+        user: { uid: existing.uid, email, role, department },
       });
     }
-    const superAdminId = req.user.uid;
-    const superAdminEmail = req.user.email;
 
-    console.log(`👤 User creation initiated by: ${superAdminEmail} (${superAdminId})`);
-    console.log(`📝 Creating user: ${fullName} <${email}> with role: ${role}`);
-
-    // Generate secure temporary password
-    const temporaryPassword = generateSecurePassword();
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 days
-
+    // ----- A new staff account -----
+    const temporaryPassword = generateTemporaryPassword();
+    const record = buildTemporaryPasswordRecord(temporaryPassword, { issuedBy: req.user.uid });
     let firebaseUser = null;
-
     try {
-      // Step 1: Create Firebase Authentication account
-      firebaseUser = await admin.auth().createUser({
-        email,
-        password: temporaryPassword,
-        displayName: fullName,
-        emailVerified: false
-      });
-
-      console.log(`✅ Firebase Auth account created: ${firebaseUser.uid}`);
-
-      // Step 2: Create Firestore documents atomically
+      firebaseUser = await admin.auth().createUser({ email, password: temporaryPassword, displayName: fullName, emailVerified: false });
       const batch = db.batch();
-
-      // Create user document
-      const userRef = db.collection('users').doc(firebaseUser.uid);
-      batch.set(userRef, {
+      batch.set(db.collection('users').doc(firebaseUser.uid), {
         uid: firebaseUser.uid,
         email,
         name: fullName,
+        department,
         mustChangePassword: true,
         passwordChangedAt: null,
-        temporaryPasswordExpiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
-        createdBy: superAdminId,
+        temporaryPasswordExpiresAt: admin.firestore.Timestamp.fromMillis(record.expiresAt),
+        createdBy: req.user.uid,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         disabled: false
       });
-
-      // Create role document
-      const roleRef = db.collection('userroles').doc(firebaseUser.uid);
-      const roleDocument = {
+      batch.set(db.collection('userroles').doc(firebaseUser.uid), {
         uid: firebaseUser.uid,
         email,
         name: fullName,
         role,
+        department,
+        mustChangePassword: true,
+        createdBy: req.user.uid,
         dateCreated: admin.firestore.FieldValue.serverTimestamp(),
-        dateModified: admin.firestore.FieldValue.serverTimestamp()
-      };
-
-      if (claimAccessResult.shouldInclude) {
-        roleDocument.assignedClaimCollections = claimAccessResult.assignedClaimCollections;
-        roleDocument.claimAccessAll = claimAccessResult.claimAccessAll;
-      }
-
-      batch.set(roleRef, roleDocument);
-
-      await batch.commit();
-
-      console.log(`✅ Firestore documents created for: ${firebaseUser.uid}`);
-
-      // Step 3: Send welcome email (BLOCKING - must succeed for transaction to complete)
-      const loginUrl = `${process.env.APP_URL || 'http://localhost:8080'}/signin`;
-      const welcome = generateWelcomeEmail({
-        fullName,
+        dateModified: admin.firestore.FieldValue.serverTimestamp(),
+        ...claimFields,
+      });
+      batch.set(invites().doc(firebaseUser.uid), {
+        ...record,
         email,
-        temporaryPassword,
-        loginUrl
+        role,
+        department,
+        invitedBy: req.user.uid,
+        invitedByName: req.user.name || req.user.email || null,
+        status: 'pending',
+        emailStatus: 'sending',
+        emailCount: 0,
+        createdAt: Date.now(),
       });
-
-      // Send email with retry logic - MUST succeed or transaction fails
-      const emailResult = await sendEmailWithRetry({
-        to: email,
-        subject: welcome.subject,
-        html: welcome.html,
-        text: welcome.text,
-        userId: firebaseUser.uid
-      });
-
-      // If email failed, throw error to trigger rollback
-      if (!emailResult.success) {
-        throw new Error(`Email delivery failed: ${emailResult.error}`);
-      }
-
-      // Step 4: Log audit event
-      await logAuditSecurityEvent({
-        eventType: 'USER_CREATED',
-        severity: 'info',
-        description: `User account created: ${email}`,
-        userId: firebaseUser.uid,
-        ipAddress: req.ip || req.connection?.remoteAddress,
-        metadata: {
-          performedBy: superAdminId,
-          performedByEmail: superAdminEmail,
-          newUserEmail: email,
-          newUserName: fullName,
-          assignedRole: role,
-          temporaryPasswordExpires: expiresAt.toISOString()
-        }
-      });
-
-      console.log(`✅ User creation complete: ${email}`);
-
-      res.status(200).json({
-        success: true,
-        user: {
-          uid: firebaseUser.uid,
-          email,
-          role,
-          assignedClaimCollections: claimAccessResult.shouldInclude ? claimAccessResult.assignedClaimCollections : null,
-          claimAccessAll: claimAccessResult.shouldInclude ? claimAccessResult.claimAccessAll : false
-        }
-      });
-
+      await batch.commit();
     } catch (error) {
-      // Rollback: Delete Firebase Auth account if Firestore operations failed
+      // Nothing half-made is left behind: the Auth account goes if the profile could not be written.
       if (firebaseUser) {
-        try {
-          await admin.auth().deleteUser(firebaseUser.uid);
-          console.log(`✅ Rolled back Firebase Auth account for ${email}`);
-
-          await logAuditSecurityEvent({
-            eventType: 'USER_CREATION_ROLLBACK',
-            severity: 'warning',
-            description: 'Rolled back Firebase Auth account due to Firestore failure',
-            userId: firebaseUser.uid,
-            metadata: {
-              email,
-              error: error.message
-            }
-          });
-        } catch (rollbackError) {
-          console.error(`❌ Failed to rollback Firebase Auth account:`, rollbackError);
-
-          await logAuditSecurityEvent({
-            eventType: 'ROLLBACK_FAILED',
-            severity: 'critical',
-            description: 'Failed to rollback Firebase Auth account - manual cleanup required',
-            userId: firebaseUser.uid,
-            metadata: {
-              email,
-              originalError: error.message,
-              rollbackError: rollbackError.message
-            }
-          });
-        }
+        await admin.auth().deleteUser(firebaseUser.uid).catch((rollbackError) => {
+          console.error('Add staff: could not remove the half-made account:', rollbackError.message);
+          logAuditSecurityEvent({
+            eventType: 'ROLLBACK_FAILED', severity: 'critical',
+            description: 'Failed to roll back a staff account after a Firestore error - manual clean-up needed',
+            userId: firebaseUser.uid, metadata: { email, originalError: error.message },
+          }).catch(() => {});
+        });
       }
-
       throw error;
     }
 
-  } catch (error) {
-    console.error('❌ User creation error:', error);
-
-    // Log failure
+    logStaffEvent(req, 'staff-invite-created', { uid: firebaseUser.uid, email }, { role, department, expiresAt: new Date(record.expiresAt).toISOString() });
     await logAuditSecurityEvent({
-      eventType: 'USER_CREATION_FAILED',
-      severity: 'warning',
-      description: `Failed to create user: ${error.message}`,
-      userId: req.user.uid,
-      metadata: {
-        attemptedEmail: req.body.email,
-        error: error.message,
-        errorCode: error.code
-      }
+      eventType: 'USER_CREATED', severity: 'info', description: `Staff account created: ${email}`,
+      userId: firebaseUser.uid,
+      metadata: { performedBy: req.user.uid, performedByEmail: req.user.email, assignedRole: role, department, temporaryPasswordExpires: new Date(record.expiresAt).toISOString() },
+    }).catch(() => {});
+
+    const { sent, error: emailError } = await sendTemporaryPasswordEmail(req, {
+      uid: firebaseUser.uid, email, name: fullName, role, department, temporaryPassword, expiresAt: record.expiresAt, kind: 'invite',
     });
 
-    // Map Firebase error codes to user-friendly messages
-    const errorMessages = {
-      'auth/email-already-exists': 'A user with this email already exists',
-      'auth/invalid-email': 'The email address is invalid',
-      'auth/operation-not-allowed': 'Email/password accounts are not enabled. Please contact support',
-      'auth/weak-password': 'Password is too weak. Please use a stronger password'
-    };
-
-    // Check if error is email-related
-    let errorMessage;
-    let statusCode = 500;
-    
-    if (error.message && error.message.includes('Email delivery failed')) {
-      errorMessage = 'Failed to send welcome email. User account was not created. Please check email configuration or try again later.';
-      statusCode = 503; // Service Unavailable
-    } else if (error.code === 'auth/email-already-exists') {
-      errorMessage = errorMessages[error.code];
-      statusCode = 409;
-    } else {
-      errorMessage = errorMessages[error.code] || 'An unexpected error occurred. Please try again or contact support';
-    }
-
-    res.status(statusCode).json({
-      success: false,
-      error: errorMessage,
-      code: error.code || 'INTERNAL_SERVER_ERROR'
+    return res.status(201).json({
+      success: true,
+      emailSent: sent,
+      emailError,
+      user: { uid: firebaseUser.uid, email, role, department, expiresAt: record.expiresAt, ...claimFields },
     });
+  } catch (error) {
+    console.error('Add staff failed:', error.message);
+    logStaffEvent(req, 'staff-invite-failed', { email: req.body?.email }, { code: error.code || 'error' });
+    if (error.code === 'auth/email-already-exists') return fail(409, 'ALREADY_EXISTS', 'An account with this email already exists.');
+    if (error.code === 'auth/invalid-email') return fail(400, 'VALIDATION_ERROR', 'Enter a valid email address');
+    return fail(500, 'INTERNAL_SERVER_ERROR', 'The staff member was not added. Try again, and tell the IT team if it keeps happening.');
   }
 });
+
+/**
+ * Sends a new temporary password: to someone whose invite is still waiting (a lost or expired
+ * email), or to staff who forgot theirs. The earlier temporary password stops working, the 72 hours
+ * start again and every session the person still had ends.
+ *
+ * @route POST /api/users/:userId/resend-invite
+ * @access Admin (claims and compliance staff) and super admin (any staff)
+ */
+async function resendTemporaryPassword(req, res) {
+  try {
+    const { userId } = req.params;
+    if (userId === req.user.uid) {
+      return res.status(400).json({ success: false, code: 'CANNOT_RESET_SELF', error: 'Change your own password from your settings page.' });
+    }
+    const roleDoc = await db.collection('userroles').doc(userId).get();
+    if (!roleDoc.exists) return res.status(404).json({ success: false, code: 'USER_NOT_FOUND', error: 'User not found' });
+    const target = roleDoc.data();
+    const targetRole = normalizeRole(target.role);
+    if (!STAFF_ROLES.includes(targetRole)) {
+      return res.status(400).json({ success: false, code: 'NOT_STAFF', error: 'Customers and brokers reset their own password from the sign-in page.' });
+    }
+    if (!canManageStaffRole(req.user.role, targetRole)) {
+      logStaffEvent(req, 'staff-invite-refused', { uid: userId, email: target.email }, { role: targetRole, reason: 'role-not-allowed' });
+      return res.status(403).json({ success: false, code: 'ROLE_NOT_ALLOWED', error: 'Only a super admin can do this for admins and super admins.' });
+    }
+    if (target.disabled === true) {
+      return res.status(400).json({ success: false, code: 'ACCOUNT_DISABLED', error: 'Reactivate the account first.' });
+    }
+
+    const wasPending = target.mustChangePassword === true;
+    const { temporaryPassword, expiresAt } = await issueTemporaryPassword(userId, { issuedBy: req.user.uid });
+    await revokeUserAccess(userId);
+    logStaffEvent(req, wasPending ? 'staff-invite-resent' : 'staff-password-reset', { uid: userId, email: target.email }, { role: targetRole, expiresAt: new Date(expiresAt).toISOString() });
+    await logAuditSecurityEvent({
+      eventType: 'PASSWORD_RESET_BY_ADMIN', severity: 'info', description: `Temporary password sent to ${target.email}`,
+      userId, metadata: { performedBy: req.user.uid, performedByEmail: req.user.email, temporaryPasswordExpires: new Date(expiresAt).toISOString() },
+    }).catch(() => {});
+
+    const { sent, error } = await sendTemporaryPasswordEmail(req, {
+      uid: userId, email: target.email, name: target.name, role: targetRole, department: target.department,
+      temporaryPassword, expiresAt, kind: wasPending ? 'invite' : 'reset',
+    });
+    return res.json({ success: true, emailSent: sent, emailError: error, expiresAt });
+  } catch (error) {
+    console.error('Sending a temporary password failed:', error.message);
+    return res.status(500).json({ success: false, code: 'INTERNAL_SERVER_ERROR', error: 'The new temporary password was not sent. Try again.' });
+  }
+}
+
+const validateUserIdParam = [param('userId').trim().notEmpty().withMessage('User ID is required'), handleValidationErrors];
+app.post('/api/users/:userId/resend-invite', requireAuth, requireAdmin, validateUserIdParam, resendTemporaryPassword);
 
 // ========== Task 5: List Users Endpoint ==========
 /**
@@ -735,83 +834,67 @@ app.get('/api/users/list', requireAuth, requireSuperAdmin, async (req, res) => {
   }
 });
 
-// ========== Task 7: Toggle User Status Endpoint ==========
+// ========== Deactivate / reactivate an account ==========
 /**
- * Enable or disable user account
- * 
+ * Deactivating ends every session at once and the account cannot sign in until reactivated.
+ * Admins may do this for claims and compliance staff; a super admin for anyone but themselves.
+ *
  * @route PUT /api/users/:userId/status
- * @access Super Admin only
- * 
- * Requirements: 18
+ * @access Admin (policy per role) and super admin
  */
-app.put('/api/users/:userId/status', requireAuth, requireSuperAdmin, [
+app.put('/api/users/:userId/status', requireAuth, requireAdmin, [
   param('userId').trim().notEmpty().withMessage('User ID is required'),
   body('disabled').isBoolean().withMessage('Disabled must be a boolean')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        error: errors.array()[0].msg,
-        code: 'VALIDATION_ERROR'
-      });
+      return res.status(400).json({ success: false, error: errors.array()[0].msg, code: 'VALIDATION_ERROR' });
     }
 
     const { userId } = req.params;
     const { disabled } = req.body;
-    const superAdminId = req.user.uid;
-
-    console.log(`🔒 ${disabled ? 'Disabling' : 'Enabling'} user account: ${userId}`);
-
-    // Get user details
-    const userDoc = await db.collection('users').doc(userId).get();
-    if (!userDoc.exists) {
-      return res.status(404).json({
-        success: false,
-        error: 'User not found',
-        code: 'USER_NOT_FOUND'
-      });
+    if (userId === req.user.uid) {
+      return res.status(400).json({ success: false, code: 'CANNOT_CHANGE_SELF', error: 'You cannot deactivate your own account.' });
     }
 
-    const userData = userDoc.data();
+    // Every account has a userroles document; only accounts made by an admin have a users one.
+    const roleDoc = await db.collection('userroles').doc(userId).get();
+    if (!roleDoc.exists) {
+      return res.status(404).json({ success: false, error: 'User not found', code: 'USER_NOT_FOUND' });
+    }
+    const target = roleDoc.data();
+    const targetRole = normalizeRole(target.role);
+    const allowed = isSuperAdmin(req.user.role) || canManageStaffRole(req.user.role, targetRole);
+    if (!allowed) {
+      logStaffEvent(req, 'staff-status-refused', { uid: userId, email: target.email }, { role: targetRole });
+      return res.status(403).json({ success: false, code: 'ROLE_NOT_ALLOWED', error: 'Only a super admin can do this for admins and super admins.' });
+    }
 
-    // Update Firebase Auth account status. The flag is mirrored on userroles so requireAuth and
-    // the security rules refuse the account at once; disabling also ends every session (audit S-05).
+    // The flag is mirrored on userroles so requireAuth and the security rules refuse the account at
+    // once; disabling also ends every session (audit S-05).
     await admin.auth().updateUser(userId, { disabled });
     await db.collection('userroles').doc(userId).set({ disabled }, { merge: true });
+    await db.collection('users').doc(userId).set({ disabled }, { merge: true }).catch(() => {});
     if (disabled) {
       await revokeUserAccess(userId);
     } else {
       invalidateUserSessionCache(userId);
     }
 
-    console.log(`✅ User account ${disabled ? 'disabled' : 'enabled'}: ${userId}`);
-
-    // Log audit event
+    logStaffEvent(req, disabled ? 'staff-deactivated' : 'staff-reactivated', { uid: userId, email: target.email }, { role: targetRole });
     await logAuditSecurityEvent({
       eventType: 'ACCOUNT_STATUS_CHANGED',
       severity: 'info',
-      description: `User account ${disabled ? 'disabled' : 'enabled'}: ${userData.email}`,
+      description: `User account ${disabled ? 'disabled' : 'enabled'}: ${target.email}`,
       userId,
-      metadata: {
-        performedBy: superAdminId,
-        action: disabled ? 'disable' : 'enable',
-        userEmail: userData.email
-      }
-    });
+      metadata: { performedBy: req.user.uid, action: disabled ? 'disable' : 'enable', userEmail: target.email }
+    }).catch(() => {});
 
-    res.json({
-      success: true
-    });
-
+    res.json({ success: true });
   } catch (error) {
-    console.error('❌ Error toggling user status:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to update user status',
-      code: 'INTERNAL_SERVER_ERROR'
-    });
+    console.error('❌ Error toggling user status:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to update user status', code: 'INTERNAL_SERVER_ERROR' });
   }
 });
 
@@ -875,111 +958,15 @@ app.delete('/api/users/:userId/mfa', requireAuth, requireSuperAdmin, [
   }
 });
 
-// ========== Task 8: Reset User Password Endpoint ==========
+// ========== Reset a staff member's password ==========
 /**
- * Reset user password (super admin initiated)
- * 
+ * Same as resend-invite: a new temporary password (72 hours, works once) by email, a forced change
+ * at the next sign-in, and every session ends. Kept as its own path for older screens.
+ *
  * @route POST /api/users/:userId/reset-password
- * @access Super Admin only
- * 
- * Requirements: 19, 22
+ * @access Admin (policy per role) and super admin
  */
-app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
-  param('userId').trim().notEmpty().withMessage('User ID is required')
-], async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        error: errors.array()[0].msg,
-        code: 'VALIDATION_ERROR'
-      });
-    }
-
-    const { userId } = req.params;
-    const superAdminId = req.user.uid;
-    const superAdminName = req.user.name;
-
-    console.log(`🔑 Password reset initiated by: ${req.user.email} for user: ${userId}`);
-
-    // Get user details
-    const userDoc = await db.collection('users').doc(userId).get();
-    if (!userDoc.exists) {
-      return res.status(404).json({
-        success: false,
-        error: 'User not found',
-        code: 'USER_NOT_FOUND'
-      });
-    }
-
-    const userData = userDoc.data();
-
-    // Generate new temporary password
-    const temporaryPassword = generateSecurePassword();
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-
-    // Update Firebase Auth password
-    await admin.auth().updateUser(userId, {
-      password: temporaryPassword
-    });
-
-    // Update Firestore user document
-    await db.collection('users').doc(userId).update({
-      mustChangePassword: true,
-      temporaryPasswordExpiresAt: admin.firestore.Timestamp.fromDate(expiresAt),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    console.log(`✅ Password reset for user: ${userId}`);
-
-    // Send password reset email
-    const loginUrl = `${process.env.APP_URL || 'http://localhost:5173'}/auth/signin`;
-    const resetMail = generatePasswordResetEmail({
-      fullName: userData.name,
-      email: userData.email,
-      temporaryPassword,
-      loginUrl,
-      resetBy: superAdminName
-    });
-
-    sendEmailWithRetry({
-      to: userData.email,
-      subject: resetMail.subject,
-      html: resetMail.html,
-      text: resetMail.text,
-      userId
-    }).catch(error => {
-      console.error(`❌ Failed to send password reset email to ${userData.email}:`, error.message);
-    });
-
-    // Log audit event
-    await logAuditSecurityEvent({
-      eventType: 'PASSWORD_RESET_BY_ADMIN',
-      severity: 'info',
-      description: `Password reset by admin for user: ${userData.email}`,
-      userId,
-      metadata: {
-        performedBy: superAdminId,
-        performedByEmail: req.user.email,
-        targetUserEmail: userData.email,
-        temporaryPasswordExpires: expiresAt.toISOString()
-      }
-    });
-
-    res.json({
-      success: true
-    });
-
-  } catch (error) {
-    console.error('❌ Error resetting password:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to reset password',
-      code: 'INTERNAL_SERVER_ERROR'
-    });
-  }
-});
+app.post('/api/users/:userId/reset-password', requireAuth, requireAdmin, validateUserIdParam, resendTemporaryPassword);
 
 // ========== Task 9: Change Password Endpoint ==========
 /**
@@ -1033,31 +1020,77 @@ app.post('/api/users/change-password', requireAuth, [
       });
     }
 
-    // Check the current password here rather than trusting the browser (audit S-16).
-    const current = await checkCurrentPassword({ uid: userId, email: userEmail, password: currentPassword });
-    if (!current.ok) {
-      if (current.reason === 'wrong') {
-        return res.status(400).json({ success: false, error: 'Your current password is not correct.', code: 'CURRENT_PASSWORD_WRONG' });
-      }
-      if (current.reason === 'locked') {
-        return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes and try again.', code: 'TOO_MANY_ATTEMPTS' });
-      }
-      console.error('Password change: the current password could not be checked (is FIREBASE_WEB_API_KEY or VITE_FIREBASE_API_KEY set?)');
-      return res.status(503).json({ success: false, error: 'Password change is unavailable right now. Please try again later.', code: 'UNAVAILABLE' });
-    }
-
-    // Update password in Firebase Auth
-    await admin.auth().updateUser(userId, {
-      password: newPassword
+    // A forced change (temporary password from an admin) is checked against the stored hash, and
+    // refused once the temporary password has expired. Otherwise the current password is checked
+    // here rather than trusting the browser (audit S-16).
+    const [roleSnap, inviteSnap, accountSnap] = await Promise.all([
+      db.collection('userroles').doc(userId).get().catch(() => null),
+      invites().doc(userId).get().catch(() => null),
+      db.collection('users').doc(userId).get().catch(() => null),
+    ]);
+    const account = accountSnap?.exists ? accountSnap.data() : {};
+    const forced = roleSnap?.data?.()?.mustChangePassword === true || account.mustChangePassword === true;
+    const invite = inviteSnap?.exists ? inviteSnap.data() : null;
+    const expiredReply = () => res.status(403).json({
+      success: false,
+      code: 'TEMPORARY_PASSWORD_EXPIRED',
+      error: 'Your temporary password has expired. Ask an admin to send you a new one.'
     });
 
-    // Update Firestore user document
-    await db.collection('users').doc(userId).update({
+    let checkedByHash = false;
+    if (forced && invite?.tempPassword) {
+      const temp = checkTemporaryPassword(currentPassword, invite);
+      if (temp.reason === 'expired') {
+        logStaffEvent(req, 'staff-temp-password-expired', { uid: userId, email: userEmail }, { at: 'change-password' });
+        return expiredReply();
+      }
+      if (!temp.ok) {
+        return res.status(400).json({ success: false, error: 'The temporary password is not correct. Copy it from the email.', code: 'CURRENT_PASSWORD_WRONG' });
+      }
+      checkedByHash = true;
+    } else if (forced) {
+      const legacyExpiry = toMillis(account.temporaryPasswordExpiresAt);
+      if (legacyExpiry && legacyExpiry < Date.now()) return expiredReply();
+    }
+
+    if (!checkedByHash) {
+      const current = await checkCurrentPassword({ uid: userId, email: userEmail, password: currentPassword });
+      if (!current.ok) {
+        if (current.reason === 'wrong') {
+          return res.status(400).json({ success: false, error: 'Your current password is not correct.', code: 'CURRENT_PASSWORD_WRONG' });
+        }
+        if (current.reason === 'locked') {
+          return res.status(429).json({ success: false, error: 'Too many tries. Please wait a few minutes and try again.', code: 'TOO_MANY_ATTEMPTS' });
+        }
+        console.error('Password change: the current password could not be checked (is FIREBASE_WEB_API_KEY or VITE_FIREBASE_API_KEY set?)');
+        return res.status(503).json({ success: false, error: 'Password change is unavailable right now. Please try again later.', code: 'UNAVAILABLE' });
+      }
+    }
+
+    // Update password in Firebase Auth. The temporary password was emailed, so a forced change
+    // also proves the address.
+    await admin.auth().updateUser(userId, forced ? { password: newPassword, emailVerified: true } : { password: newPassword });
+
+    // The forced change is over: the flags go and the temporary password's hash is forgotten.
+    // `set` with merge: accounts made by sign-up have no users document.
+    await db.collection('users').doc(userId).set({
       mustChangePassword: false,
       passwordChangedAt: admin.firestore.FieldValue.serverTimestamp(),
       temporaryPasswordExpiresAt: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    }, { merge: true });
+    if (forced) {
+      await db.collection('userroles').doc(userId).set({ mustChangePassword: admin.firestore.FieldValue.delete() }, { merge: true });
+      if (invite) {
+        await invites().doc(userId).set({
+          tempPassword: admin.firestore.FieldValue.delete(),
+          status: 'active',
+          completedAt: Date.now(),
+        }, { merge: true });
+      }
+      invalidateUserSessionCache(userId);
+      logStaffEvent(req, 'staff-first-password-set', { uid: userId, email: userEmail }, { role: req.user.role });
+    }
 
     // Sign out everywhere else: a session opened with the old password must not outlive it.
     await destroyOtherSessions(userId, req.cookies?.__session).catch((err) => {
@@ -1073,7 +1106,7 @@ app.post('/api/users/change-password', requireAuth, [
       description: `Password changed by user: ${userEmail}`,
       userId,
       metadata: {
-        isFirstTimeChange: req.user.mustChangePassword || false
+        isFirstTimeChange: forced
       }
     });
 

@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/use-toast';
-import { getAllUsers, updateUserRole, deleteUser } from '../../services/userService';
+import { getUserDirectory, updateUserRole, deleteUser, type DirectoryUser } from '../../services/userService';
+import { resendTemporaryPassword, setAccountDisabled, type StaffRole } from '../../services/staffInvites';
+import { canOpen } from '../../config/staffAccess';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Button } from '../../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
@@ -18,9 +20,9 @@ import {
   AlertDialogTrigger,
 } from '../../components/ui/alert-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs';
-import { Shield, Trash2, UserPlus, UserRoundCheck } from 'lucide-react';
+import { KeyRound, Shield, Trash2, UserPlus, UserRoundCheck } from 'lucide-react';
 import { normalizeRole, isAdminRole } from '../../utils/roleNormalization';
-import { CreateUserModal } from '../../components/admin/CreateUserModal';
+import { AddStaffDialog } from '../../components/admin/AddStaffDialog';
 import { EditUserClaimAccessModal } from '../../components/admin/EditUserClaimAccessModal';
 import { TurnOffTwoStepButton } from '../../components/admin/TurnOffTwoStepButton';
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
@@ -28,20 +30,20 @@ import { toDateSafe } from '../../utils/toDateSafe';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from '../../components/common/States';
 import { formatDisplayDateTime } from '../../utils/dateFormatter';
 
-interface UserRole {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
+type UserRole = DirectoryUser & {
   dateCreated?: any;
-  /** Self sign-up (POST /api/register) writes `createdAt`; staff-created accounts write `dateCreated`. */
-  createdAt?: unknown;
   dateModified?: any;
-  mfaEnrolled?: boolean | null;
-  assignedClaimCollections?: string[] | null;
-  claimAccessAll?: boolean;
-  brokerRequest?: { status?: string } | null;
-  roleRequest?: { status?: string; role?: string } | null;
+};
+
+/** One line on where a staff member's sign-in stands, or null when there is nothing to say. */
+function accountStatus(u: UserRole): { tone: 'warning' | 'danger' | 'neutral'; label: string } | null {
+  if (u.disabled) return { tone: 'neutral', label: 'Deactivated' };
+  if (!u.mustChangePassword) return null;
+  const invite = u.invite;
+  if (invite?.emailStatus === 'failed') return { tone: 'danger', label: 'Invite email not sent' };
+  if (invite?.temporaryPassword === 'expired') return { tone: 'danger', label: 'Temporary password expired' };
+  if (invite?.expiresAt) return { tone: 'warning', label: `Invite pending until ${formatDisplayDateTime(invite.expiresAt, '')}` };
+  return { tone: 'warning', label: 'Has not signed in yet' };
 }
 
 /** The role someone asked for at sign-up and is still waiting for (audit L-12), or null. */
@@ -67,30 +69,36 @@ const closedRoleDialog = { open: false, userId: '', userName: '', currentRole: '
 
 const AdminUsersTable: React.FC = () => {
   const { user, hasRole } = useAuth();
+  const isSuperAdmin = hasRole('super admin');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [users, setUsers] = useState<UserRole[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [tab, setTab] = useState<'regular' | 'admin'>('regular');
   const [claimAccessModalOpen, setClaimAccessModalOpen] = useState(false);
   const [selectedClaimsUser, setSelectedClaimsUser] = useState<UserRole | null>(null);
   const [roleChangeDialog, setRoleChangeDialog] = useState(closedRoleDialog);
+  const [manageableRoles, setManageableRoles] = useState<StaffRole[]>([]);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [statusDialog, setStatusDialog] = useState<UserRole | null>(null);
 
   useEffect(() => {
-    if (!hasRole('super admin')) {
+    if (!canOpen(user?.role, 'users')) {
       navigate('/unauthorized');
       return;
     }
     fetchUsers();
-  }, [hasRole, navigate]);
+  }, [user?.role, navigate]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
       setLoadFailed(false);
-      const usersList = await getAllUsers();
-      setUsers(usersList);
+      const directory = await getUserDirectory();
+      setUsers(directory.users);
+      setManageableRoles(directory.manageableRoles as StaffRole[]);
     } catch (error) {
       console.error('Error fetching users:', error);
       setLoadFailed(true);
@@ -166,9 +174,39 @@ const AdminUsersTable: React.FC = () => {
     }
   };
 
-  const handleCreateSuccess = () => {
+  const handleResend = async (target: UserRole) => {
+    setBusyUserId(target.id);
+    const result = await resendTemporaryPassword(target.id);
+    setBusyUserId(null);
+    if (!result.ok) {
+      toast({ title: 'No new password was sent', description: result.error || 'Try again.', variant: 'destructive' });
+      return;
+    }
+    if (result.emailSent) {
+      toast({ title: 'New temporary password sent', description: `${target.email} has 72 hours to use it. Any earlier one no longer works.`, duration: 5000 });
+    } else {
+      toast({ title: 'The email didn’t send', description: `${result.emailError || ''} Try again in a few minutes.`, variant: 'destructive' });
+    }
     fetchUsers();
-    toast({ title: 'User created', description: 'We sent them a welcome email.', duration: 3000 });
+  };
+
+  const confirmStatusChange = async () => {
+    const target = statusDialog;
+    if (!target) return;
+    setStatusDialog(null);
+    setBusyUserId(target.id);
+    const result = await setAccountDisabled(target.id, !target.disabled);
+    setBusyUserId(null);
+    if (!result.ok) {
+      toast({ title: target.disabled ? 'The account is still deactivated' : 'The account is still active', description: result.error || 'Try again.', variant: 'destructive' });
+      return;
+    }
+    setUsers(prev => prev.map(u => (u.id === target.id ? { ...u, disabled: !target.disabled } : u)));
+    toast({
+      title: target.disabled ? 'Account reactivated' : 'Account deactivated',
+      description: target.disabled ? `${target.name || target.email} can sign in again.` : `${target.name || target.email} was signed out and can no longer sign in.`,
+      duration: 4000,
+    });
   };
 
   // Regular users: 'default' and 'broker'. Staff: admin, super admin, compliance and claims.
@@ -178,12 +216,14 @@ const AdminUsersTable: React.FC = () => {
 
   const header = (
     <PageHeader
-      title="Users"
-      description="Everyone with an account, their role and, for claims officers, which claims they can open."
+      title={isSuperAdmin ? 'Users' : 'Staff'}
+      description={isSuperAdmin
+        ? 'Everyone with an account, their role and, for claims officers, which claims they can open.'
+        : 'Claims and compliance staff you can add, send a new password to or deactivate.'}
       actions={
-        <Button onClick={() => setCreateModalOpen(true)} disabled={loading || loadFailed}>
+        <Button onClick={() => setCreateModalOpen(true)} disabled={loading || loadFailed || manageableRoles.length === 0}>
           <UserPlus aria-hidden />
-          Create user
+          Add staff
         </Button>
       }
     />
@@ -212,13 +252,21 @@ const AdminUsersTable: React.FC = () => {
                 <TableRow key={userRole.id}>
                   <TableCell>
                     <p className="font-medium text-[#1f1a1a]">{userRole.name || '—'}</p>
-                    <p className="text-[13px] text-[#5b5150]">{userRole.email}</p>
+                    <p className="text-[13px] text-[#5b5150]">
+                      {userRole.email}
+                      {userRole.department ? ` · ${userRole.department}` : ''}
+                    </p>
+                    {accountStatus(userRole) && (
+                      <div className="mt-1">
+                        <StatusPill tone={accountStatus(userRole)!.tone}>{accountStatus(userRole)!.label}</StatusPill>
+                      </div>
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusPill>{roleLabel(userRole.role)}</StatusPill>
                       {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
-                      <Select value={userRole.role} onValueChange={(value) => handleRoleChange(userRole.id, value)}>
+                      {isSuperAdmin && <Select value={userRole.role} onValueChange={(value) => handleRoleChange(userRole.id, value)}>
                         <SelectTrigger
                           aria-label={`Change role for ${userRole.name || userRole.email}`}
                           className="h-8 w-auto gap-1 rounded-lg border-[#d9cfcb] px-2 text-[13px] text-[#5b5150]"
@@ -232,7 +280,7 @@ const AdminUsersTable: React.FC = () => {
                             </SelectItem>
                           ))}
                         </SelectContent>
-                      </Select>
+                      </Select>}
                     </div>
                   </TableCell>
                   <TableCell>
@@ -241,7 +289,7 @@ const AdminUsersTable: React.FC = () => {
                         <span className="text-sm text-[#1f1a1a]">
                           {formatClaimAccessSummary(userRole.role, userRole.email, userRole.assignedClaimCollections, userRole.claimAccessAll)}
                         </span>
-                        <Button
+                        {isSuperAdmin && <Button
                           variant="outline"
                           size="sm"
                           aria-label={`Edit claim access for ${userRole.name || userRole.email}`}
@@ -252,7 +300,7 @@ const AdminUsersTable: React.FC = () => {
                         >
                           <Shield aria-hidden />
                           Edit
-                        </Button>
+                        </Button>}
                       </div>
                     ) : (
                       <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
@@ -261,15 +309,37 @@ const AdminUsersTable: React.FC = () => {
                   <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated || userRole.createdAt)}</TableCell>
                   <TableCell className="hidden whitespace-nowrap text-[#5b5150] xl:table-cell">{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
-                    <div className="flex items-center justify-end gap-2">
-                      {userRole.mfaEnrolled && userRole.id !== user?.uid && (
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      {userRole.canManage && isAdminRole(userRole.role) && !userRole.disabled && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busyUserId === userRole.id}
+                          onClick={() => handleResend(userRole)}
+                          aria-label={`${userRole.mustChangePassword ? 'Resend invite to' : 'Send a new temporary password to'} ${userRole.name || userRole.email}`}
+                        >
+                          <KeyRound aria-hidden />
+                          {userRole.mustChangePassword ? 'Resend invite' : 'Send new password'}
+                        </Button>
+                      )}
+                      {userRole.canManage && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={busyUserId === userRole.id}
+                          onClick={() => setStatusDialog(userRole)}
+                        >
+                          {userRole.disabled ? 'Reactivate' : 'Deactivate'}
+                        </Button>
+                      )}
+                      {isSuperAdmin && userRole.mfaEnrolled && userRole.id !== user?.uid && (
                         <TurnOffTwoStepButton
                           userId={userRole.id}
                           userName={userRole.name}
                           onDone={(result) => handleTwoStepTurnedOff(userRole.id, result)}
                         />
                       )}
-                      <AlertDialog>
+                      {isSuperAdmin && <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button
                             variant="outline"
@@ -297,7 +367,7 @@ const AdminUsersTable: React.FC = () => {
                             </AlertDialogAction>
                           </AlertDialogFooter>
                         </AlertDialogContent>
-                      </AlertDialog>
+                      </AlertDialog>}
                     </div>
                   </TableCell>
                 </TableRow>
@@ -330,7 +400,7 @@ const AdminUsersTable: React.FC = () => {
     <div className="space-y-6">
       {header}
 
-      {waitingUsers.length > 0 && (
+      {isSuperAdmin && waitingUsers.length > 0 && (
         <section aria-labelledby="role-requests-title" className="rounded-2xl border border-[#fedf89] bg-[#fffaeb]">
           <div className="flex items-start gap-3 px-5 pt-5">
             <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
@@ -369,7 +439,14 @@ const AdminUsersTable: React.FC = () => {
         </section>
       )}
 
-      <Tabs defaultValue="regular" className="w-full">
+      {!isSuperAdmin ? (
+        <UserTable
+          usersList={adminUsers}
+          emptyTitle="No staff accounts yet"
+          emptyText="Use Add staff to add a claims or compliance officer."
+        />
+      ) : (
+      <Tabs value={tab} onValueChange={(value) => setTab(value === 'admin' ? 'admin' : 'regular')} className="w-full">
         <TabsList>
           <TabsTrigger value="regular">Customers and brokers ({regularUsers.length.toLocaleString('en-NG')})</TabsTrigger>
           <TabsTrigger value="admin">Staff ({adminUsers.length.toLocaleString('en-NG')})</TabsTrigger>
@@ -387,10 +464,11 @@ const AdminUsersTable: React.FC = () => {
           <UserTable
             usersList={adminUsers}
             emptyTitle="No staff accounts yet"
-            emptyText="Use Create user to add a claims, compliance or admin account."
+            emptyText="Use Add staff to add a claims, compliance or admin account."
           />
         </TabsContent>
       </Tabs>
+      )}
 
       <AlertDialog
         open={roleChangeDialog.open}
@@ -413,7 +491,40 @@ const AdminUsersTable: React.FC = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <CreateUserModal open={createModalOpen} onClose={() => setCreateModalOpen(false)} onSuccess={handleCreateSuccess} />
+      <AlertDialog open={statusDialog !== null} onOpenChange={(open) => { if (!open) setStatusDialog(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {statusDialog?.disabled ? 'Reactivate' : 'Deactivate'} {statusDialog?.name || statusDialog?.email}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {statusDialog?.disabled
+                ? 'They can sign in again with their password.'
+                : 'They are signed out everywhere straight away and cannot sign in until you reactivate the account. Nothing they worked on is deleted.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmStatusChange}
+              className={statusDialog?.disabled ? undefined : 'bg-[#b42318] text-white hover:bg-[#912018]'}
+            >
+              {statusDialog?.disabled ? 'Reactivate' : 'Deactivate'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AddStaffDialog
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        onAdded={() => {
+          // Show the person just added (staff are on their own tab for a super admin).
+          setTab('admin');
+          void fetchUsers();
+        }}
+        allowedRoles={manageableRoles}
+      />
 
       <EditUserClaimAccessModal
         open={claimAccessModalOpen}

@@ -38,44 +38,84 @@ const money = (amount, currency = 'NGN') => {
 // Accounts
 // ---------------------------------------------------------------------------------------------
 
-/** A super admin created a staff account; the temporary password is in the email. */
-function generateWelcomeEmail({ fullName, email, temporaryPassword, loginUrl }) {
+const ROLE_LABELS = { 'super admin': 'Super admin', admin: 'Admin', compliance: 'Compliance', claims: 'Claims' };
+const roleLabel = (role) => ROLE_LABELS[clean(role).toLowerCase()] || clean(role);
+
+/** "expires on Wednesday 16 December 2026 at 14:05 (Lagos time)" or the old fixed wording. */
+function expiryLine(expiresAtText) {
+  return expiresAtText
+    ? ['The temporary password works once and ', { b: `expires on ${clean(expiresAtText)} (Lagos time)` }, '. After that, ask an admin to send a new one.']
+    : ['The temporary password works once and ', { b: 'expires in 72 hours' }, '. After that, ask an admin to send a new one.'];
+}
+
+/**
+ * An admin added a staff member; the temporary password is in the email. `expiresAtText` is the
+ * expiry already written out (staffInvites.formatExpiry). The password is shown here only.
+ */
+function generateWelcomeEmail({ fullName, email, temporaryPassword, loginUrl, role, department, invitedBy, expiresAtText }) {
+  const facts = [['Email', email], ['Temporary password', temporaryPassword, { mono: true }]];
+  if (role) facts.push(['Role', roleLabel(role)]);
+  if (department) facts.push(['Department', department]);
   const mail = renderEmail({
-    title: 'Your NEM Forms account is ready',
-    preheader: 'Sign in with the temporary password and choose your own',
+    title: 'Your NEM Forms staff account is ready',
+    preheader: 'Sign in with the temporary password, then choose your own',
     greeting: `Hello ${firstOr(fullName, 'there')},`,
     blocks: [
-      { p: 'A system administrator created a NEM Forms account for you. Sign in with these details:' },
-      { facts: [['Email', email], ['Temporary password', temporaryPassword, { mono: true }]] },
-      { p: ['You will be asked to choose a new password when you first sign in. ', { b: 'The temporary password expires in 7 days.' }] },
+      { p: `${firstOr(invitedBy, 'An administrator')} added you to NEM Forms. Sign in with these details:` },
+      { facts },
+      { p: ['When you sign in you will be asked to choose your own password before anything else. ', ...expiryLine(expiresAtText)] },
     ],
-    button: { label: 'Sign in', url: loginUrl },
+    button: { label: 'Sign in to NEM Forms', url: loginUrl },
     after: [
+      { link: loginUrl },
       { small: 'NEM staff will never ask for your password. Delete this email once you have chosen a new one.' },
       { small: 'If you did not expect this account, tell the support team at ' + SUPPORT_EMAIL + '.' },
     ],
   });
-  return { subject: 'Welcome to NEM Forms - Your Account Has Been Created', ...mail };
+  return { subject: 'Your NEM Forms staff account', ...mail };
 }
 
-/** A super admin reset a staff member's password. */
-function generatePasswordResetEmail({ fullName, email, temporaryPassword, loginUrl, resetBy }) {
+/** An admin reset a staff member's password, or sent a new temporary password. */
+function generatePasswordResetEmail({ fullName, email, temporaryPassword, loginUrl, resetBy, expiresAtText }) {
   const mail = renderEmail({
-    title: 'Your password was reset',
+    title: 'Your new temporary password',
     preheader: 'Sign in with the temporary password and choose a new one',
     greeting: `Hello ${firstOr(fullName, 'there')},`,
     blocks: [
-      { p: `${firstOr(resetBy, 'A system administrator')} reset your NEM Forms password. Sign in with these details:` },
+      { p: `${firstOr(resetBy, 'An administrator')} sent you a new temporary password for NEM Forms. Any earlier one no longer works. Sign in with these details:` },
       { facts: [['Email', email], ['Temporary password', temporaryPassword, { mono: true }]] },
-      { p: ['You will be asked to choose a new password when you sign in. ', { b: 'The temporary password expires in 7 days.' }] },
+      { p: ['You will be asked to choose your own password when you sign in. ', ...expiryLine(expiresAtText)] },
     ],
-    button: { label: 'Sign in', url: loginUrl },
+    button: { label: 'Sign in to NEM Forms', url: loginUrl },
     after: [
+      { link: loginUrl },
       { small: 'If you did not ask for this, tell the support team at ' + SUPPORT_EMAIL + ' straight away.' },
       { small: 'NEM staff will never ask for your password. Delete this email once you have chosen a new one.' },
     ],
   });
-  return { subject: 'Password Reset - NEM Forms', ...mail };
+  return { subject: 'Your new NEM Forms temporary password', ...mail };
+}
+
+/** Someone who already had a customer or broker account was given a staff role. No password is sent. */
+function generateStaffAccessEmail({ fullName, loginUrl, role, department, invitedBy }) {
+  const facts = [['Role', roleLabel(role)]];
+  if (department) facts.push(['Department', department]);
+  const mail = renderEmail({
+    title: 'You now have staff access',
+    preheader: 'Sign in with your usual password',
+    greeting: `Hello ${firstOr(fullName, 'there')},`,
+    blocks: [
+      { p: `${firstOr(invitedBy, 'An administrator')} gave your NEM Forms account staff access.` },
+      { facts },
+      { p: 'Sign in with the email and password you already use. You will see the staff panel.' },
+    ],
+    button: { label: 'Sign in to NEM Forms', url: loginUrl },
+    after: [
+      { link: loginUrl },
+      { small: 'If you did not expect this, tell the support team at ' + SUPPORT_EMAIL + '.' },
+    ],
+  });
+  return { subject: 'You now have staff access to NEM Forms', ...mail };
 }
 
 /** A guest asked for an account after sending a form; nothing exists until the link is opened. */
@@ -343,6 +383,7 @@ module.exports = {
   escapeHtml,
   generateWelcomeEmail,
   generatePasswordResetEmail,
+  generateStaffAccessEmail,
   generateAccountLinkEmail,
   generateResetPasswordLinkEmail,
   generateClaimStageEmail,

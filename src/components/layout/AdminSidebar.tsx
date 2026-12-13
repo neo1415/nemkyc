@@ -224,7 +224,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
 
           {hasManage && (
             <Section title="Manage">
-              {access.canViewUsers && <SideLink item={{ name: 'Users', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
+              {access.canViewUsers && <SideLink item={{ name: access.role === 'super admin' ? 'Users' : 'Staff', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
               {access.canViewEvents && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
               {cmsOn && hasSubmissions && <SideLink item={{ name: 'Form CMS', href: '/admin/forms', icon: FileEdit }} onNavigate={onClose} />}
               {access.canViewSettings && <SideLink item={{ name: 'Settings', href: '/admin/settings', icon: Settings }} onNavigate={onClose} />}

@@ -2136,7 +2136,8 @@ const createEmailTransporter = () => {
       greetingTimeout: 10000,
       socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
-      debug: process.env.NODE_ENV !== 'production'
+      // Never log SMTP traffic: it holds whole emails, including temporary passwords and reset links.
+      debug: false
     });
   } else {
     // ✅ FALLBACK: App-specific password (still secure if using app password)
@@ -2162,7 +2163,8 @@ const createEmailTransporter = () => {
       greetingTimeout: 10000,
       socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
-      debug: process.env.NODE_ENV !== 'production',
+      // Never log SMTP traffic: it holds whole emails, including temporary passwords and reset links.
+      debug: false,
       // Additional Office365 specific options
       requireTLS: true,
       tls: {

@@ -6,6 +6,10 @@ export interface AuthResponse {
   success: boolean;
   role?: string;
   requireMFAEnrollment?: boolean;
+  /** Signed in with a temporary password from an admin: choose your own before anything else. */
+  mustChangePassword?: boolean;
+  /** Machine-readable reason for a refusal, e.g. TEMPORARY_PASSWORD_EXPIRED. */
+  code?: string;
   requireEmailVerification?: boolean;
   message?: string;
   loginCount?: number;
@@ -114,6 +118,10 @@ export const exchangeToken = async (idToken: string): Promise<AuthResponse> => {
         // Staff whose role needs two-step sign-in get no session until they set it up (audit S-04).
         if (errorData.code === 'MFA_REQUIRED') {
           return { success: false, requireMFAEnrollment: true, error: errorData.message };
+        }
+        // Shown once, by the sign-in form, so no toast here.
+        if (errorData.code === 'TEMPORARY_PASSWORD_EXPIRED') {
+          return { success: false, code: errorData.code, error: errorData.error || errorData.message };
         }
         errorMessage = errorData.error || errorMessage;
         console.error('❌ Token exchange failed:', {

@@ -39,6 +39,8 @@ const makeAuthenticatedRequest = async (url: string, method: string = 'GET', dat
     const csrfToken = await getCSRFToken();
     const timestamp = Date.now().toString();
     const nonce = generateNonce();
+    // The ID token as well as the cookie: browsers that block third-party cookies still get through.
+    const idToken = await auth.currentUser?.getIdToken().catch(() => undefined);
 
     const config: RequestInit = {
       method,
@@ -47,6 +49,7 @@ const makeAuthenticatedRequest = async (url: string, method: string = 'GET', dat
         'CSRF-Token': csrfToken,
         'x-timestamp': timestamp,
         'x-nonce': nonce,
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
       },
       credentials: 'include',
     };
@@ -104,6 +107,41 @@ export const getAllUsers = async (): Promise<UserRole[]> => {
     toast.error('Failed to fetch users');
     return [];
   }
+};
+
+/** Pending-invite facts for staff still on a temporary password (no password, no hash). */
+export interface StaffInviteSummary {
+  status: string | null;
+  temporaryPassword: 'none' | 'active' | 'expired';
+  expiresAt: number | null;
+  emailStatus: 'sending' | 'sent' | 'failed' | null;
+  emailError: string | null;
+  lastEmailAt: number | null;
+}
+
+export interface DirectoryUser extends UserRole {
+  department?: string;
+  disabled?: boolean;
+  mustChangePassword?: boolean;
+  invite?: StaffInviteSummary | null;
+  /** The signed-in person may resend, reset or deactivate this account. */
+  canManage?: boolean;
+  brokerRequest?: { status?: string } | null;
+  roleRequest?: { status?: string; role?: string } | null;
+}
+
+/**
+ * The user list and the staff roles the signed-in person may add. A super admin gets everyone;
+ * an admin gets staff only. Throws when the list cannot be loaded, so the page can say so.
+ */
+export const getUserDirectory = async (): Promise<{ users: DirectoryUser[]; manageableRoles: string[] }> => {
+  const response = await makeAuthenticatedRequest(`${API_BASE_URL}/api/users`);
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to fetch users');
+  }
+  const result = await response.json();
+  return { users: result.data || [], manageableRoles: result.manageableRoles || [] };
 };
 
 // Update user role via backend with event logging

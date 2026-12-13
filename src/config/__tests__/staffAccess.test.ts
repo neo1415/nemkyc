@@ -21,7 +21,7 @@ describe('staff access table matches the backend', () => {
     ['identity', 'brokerOrAdmin'],
     ['remediation', 'admin'],
     ['support', 'admin'],
-    ['users', 'superAdmin'],
+    ['users', 'admin'],
     ['settings', 'claims'],        // /api/staff/settings
     ['systemSettings', 'superAdmin'], // /api/staff/settings/system
   ] as const)('%s uses the same roles as the %s API guard', (area, guard) => {

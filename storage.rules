@@ -10,11 +10,12 @@ service firebase.storage {
     }
 
     // Get user role from Firestore (only works if authenticated). A profile disabled by an
-    // administrator has no role (audit S-05).
+    // administrator has no role (audit S-05), nor one still on a temporary password.
     function getUserRole() {
       let profile = request.auth == null ? null : userProfile();
       return profile == null ? null
         : profile.get('disabled', false) == true ? 'disabled'
+        : profile.get('mustChangePassword', false) == true ? 'password-change'
         : profile.role;
     }
     
