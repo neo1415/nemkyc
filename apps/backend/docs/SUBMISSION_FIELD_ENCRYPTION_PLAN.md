@@ -1,0 +1,265 @@
+# Plan: encrypt identity and bank numbers on submitted forms
+
+Status: **proposal, waiting for the owner's approval.** Nothing below has been built yet.
+
+The owner asked: "Anything that is personal, please let it be encrypted." Today the two submit
+routes store answers as sent, so NIN, BVN, CAC/RC, tax and bank account numbers sit in Firestore
+in plain text, protected only by `firestore.rules` and Google's disk encryption. This plan adds
+application-level AES-256-GCM encryption (the same `ENCRYPTION_KEY` and `encryption.cjs` already
+used for identity lists, `verified-identities` and CAC documents) to those numbers on every
+submission record, and decrypts them only for signed-in staff allowed to open that form type and
+for the customer who owns the record.
+
+Rules this plan keeps: no form field, key or required rule changes; no answer is lost (every
+encrypted value is checked to decrypt back to exactly what was submitted before it is stored);
+testing happens only on the local Firebase emulators.
+
+---
+
+## 1. What we found
+
+### 1.1 The browser reads records straight from Firestore
+
+This is the main thing the plan has to deal with. `firestore.rules` lets staff and owners read
+submission documents directly, and most staff screens do:
+
+| Screen | Reads today | What would happen with encrypted fields |
+|---|---|---|
+| Individual KYC, Individual NFIU tables | `getDocs` | Tax ID and second account number cells crash |
+| Individual CDD table | `getDocs` | Identification number cell crashes |
+| Corporate CDD, Brokers CDD tables | `getDocs` | CAC/incorporation/registration cells crash, search box throws |
+| Corporate KYC, Corporate NFIU tables | `getDocs` | Shows "[object Object]" |
+| Agents CDD, Partners CDD (shared `AdminUnifiedTable`) | `getDocs` | Shows "encrypted: … \| iv: …" |
+| All record viewers (`FormViewer` and the nine specialised viewers) | `getDoc` | Specialised viewers crash; generic one shows "[object Object]" |
+| Customer record view (`UserFormViewer`) | `getDoc` | Shows "[object Object]" |
+| PDFs (drawn in the browser from the loaded record) | — | Print ciphertext or fail with the viewer |
+| CSV exports (built from table rows) | — | "[object Object]" |
+
+Not affected: the customer dashboard cards (`userSubmissionsService` reads only ticket, type,
+date, status), the claims queue and the bespoke claims tables (claims carry no identity or bank
+numbers), the admin dashboard, and the CMS submissions table and viewer, which already read
+through the API.
+
+Three screens also **write answers back from the browser** with `updateDoc` (FormViewer inline
+edit, Agents CDD and Partners CDD viewer edit). Left alone, these would write plain text over
+encrypted fields.
+
+### 1.2 The server side is simple
+
+- Backend read routes already exist and enforce role and claim-assignment scope:
+  `GET /api/forms/:collection`, `GET /api/forms/:collection/:id` (staff, or the owning
+  customer), `POST /api/forms/multiple`. They return the stored document unchanged.
+- **No query filters on an identity or bank field.** Submissions are only looked up by `ticketId`
+  and ordered by date. So no blind index is needed.
+- **`checkSubmissionIdentity` is unaffected.** It runs on the submitted answers *before* the record
+  is written; encryption happens after it.
+- **Duplicate detection** (`duplicateDetector.cjs`) only reads `identity-entries`, never
+  submissions. Unaffected.
+- **Emails** never contain identity or bank values (`emailTemplates.cjs` enforces this). Unaffected.
+- **`/api/pdf/download`** only logs; the PDF is drawn in the browser.
+- No Cloud Functions or triggers read submissions. No server CSV export of submissions exists.
+- One catch: every `encryptData`/`decryptData` call writes a document to
+  `verification-audit-logs`. Encrypting ~10 fields per submission and decrypting every row of a
+  staff table would add thousands of log documents a day. The new code uses a non-logging variant
+  and relies on the one audit entry each read route already writes.
+
+### 1.3 Which keys hold identity and bank numbers
+
+From the 37 form-engine seed schemas (which mirror the legacy pages key for key), the admin
+viewers' fallbacks for older records, and the CMS/import code. **No claims form has any.**
+
+| Kind | Keys | Where |
+|---|---|---|
+| NIN | `NIN`, `NINNumber`, `nin`, older `NINNumber1`, `NINNumber2` | top level and `directors[]` |
+| BVN | `BVN`, `BVNNumber`, `bvn`, older `BVNNumber2`, `bvn1`, `bvn2`, `directorBvn`, `directorBvn1`, `directorBvn2` | top level and `directors[]` |
+| Tax ID | `taxIDNo`, `taxIdNo`, `taxIDNumber`, `taxIdNumber`, `taxIdentificationNumber`, `taxidentificationNumber`, `taxId`, older `taxIDNumber2`, `taxIdNumber1/2` | top level and `directors[]` |
+| ID document number | `idNumber`, `identificationNumber`, `intPassNo`, older `idNumber2`, `identificationNumber1/2` | top level and `directors[]` |
+| Bank account | `accountNumber`, `accountNumber2`, `currentAccountNumber`, `domAccountNumber2`, `localAccountNumber`, `foreignAccountNumber` | top level |
+| Company registration | `cacNumber`, `incorporationNumber`, `rcNumber`; `registrationNumber` **only in Brokers CDD** (`brokers-kyc`) — in motor and plant claims it is a vehicle plate | top level |
+| VAT registration | `vatRegistrationNumber` | Partners CDD |
+| NAICOM licence | `naicomNo`, older `naicomLicenseNumber` | Agents CDD, older Partners records |
+
+Collections: `Individual-kyc-form`, `corporate-kyc-form`, `individual-nfiu-form`,
+`corporate-nfiu-form`, `individual-kyc` (Individual CDD), `corporate-kyc` (Corporate and NAICOM
+Corporate CDD), `partnersCDD` (Partners and NAICOM Partners CDD), `agentsCDD`, `brokers-kyc`,
+the fallback `formSubmissions`, older `agents-kyc` / `partners-kyc`, and the three
+`cms-*-submissions`.
+
+**CMS forms** store answers under `answers.{key}` and keys are generated from question labels, so
+key names can't be relied on. Each record carries `formId` and `cmsRevision`, so the server looks
+up the revision's schema and protects fields whose `type` is `nin`, `bvn`, `cac`, `tin` or
+`accountNumber` (or whose `verification` is one of those). Imported forms can only produce `text`
+or `number` fields, so for them the same key-name rules as the legacy forms apply as a fallback.
+
+**Not protected** (not identity or bank numbers): policy numbers, vehicle plates, bank names and
+branches, phone numbers, names, dates of birth, addresses, email.
+
+---
+
+## 2. Decisions for the owner
+
+1. **Company and licence numbers.** CAC/RC numbers are public record (the identity-list redaction
+   deliberately leaves them alone), but the server identity check uses them.
+   *Recommendation:* encrypt CAC/RC/incorporation numbers, tax IDs and VAT numbers; leave NAICOM
+   licence numbers (`naicomNo`) in plain text, since they identify a licensed business, not a
+   person. Say if you want those encrypted too; it is a one-line change.
+2. **Staff tables show the same as today.** List routes decrypt, and the tables keep their current
+   masking (`sensitiveDataMasking.ts`), so what staff see, search and export does not change.
+   *Alternative:* list routes send only masked values (full numbers only on the record page and
+   PDF). Safer, but staff could no longer search a table by a full CAC or tax number.
+   *Recommendation:* keep today's behaviour for this change; tighten later if wanted.
+3. **Browser edits move to the server.** The three inline-edit screens will save through a new
+   server route that re-encrypts, and the Firestore rules will stop browsers updating KYC/CDD/NFIU
+   records directly. Staff can still edit exactly the fields they edit today.
+
+---
+
+## 3. Design
+
+### 3.1 Storage format
+
+Each protected value stays at its key, replaced by a mask that shows only the last 4 characters
+(`*******8901`). All the real values on that record are encrypted together into one field:
+
+```
+{
+  NIN: "*******8901",
+  accountNumber: "******4321",
+  directors: [{ firstName: "Ada", BVNNumber: "*******5566", ... }],
+  ...every other answer unchanged...
+  protectedAnswers: {
+    v: 1,
+    encrypted: "<base64 AES-256-GCM ciphertext + tag>",
+    iv: "<base64>",
+    paths: ["NIN", "accountNumber", "directors[0].BVNNumber"]
+  }
+}
+```
+
+The ciphertext holds a JSON map of path → original value, so numbers stay numbers and strings
+stay strings when restored. Why this shape:
+
+- **Keys and form shape never change.** Every answer stays at its key, so nothing that lists or
+  counts fields breaks.
+- **Fails safe.** Any screen or cached browser tab not yet switched over sees a mask, never a
+  crash and never the real number.
+- **One encryption per record**, so there is no per-field overhead.
+- **`paths` holds key names only, never values**, so the dry run and support can see what is
+  protected without decrypting.
+
+Empty answers are left as they are and aren't protected.
+
+### 3.2 Server pieces (new: `apps/backend/server-utils/submissionProtection.cjs`)
+
+- `sensitivePaths(collection, record, cmsSchema?)`: the classification in §1.3. It walks top-level
+  keys and arrays of objects (`directors[]`), with `registrationNumber` only for `brokers-kyc`.
+  For CMS records it uses the schema field types, with key-name rules as the fallback.
+- `protectSubmission(record, ...)` returns the masked record plus `protectedAnswers`. Before
+  returning, it decrypts its own output and checks it matches the input exactly. If it doesn't,
+  it throws, and nothing is written.
+- `revealSubmission(record)` returns the record with the real values put back and
+  `protectedAnswers` removed. Records without `protectedAnswers` (all existing ones until
+  migration) pass through unchanged. If decryption fails, it never crashes: it leaves the masks in
+  place, adds `protectedAnswersUnreadable: true`, and logs the record id (never values).
+- `encryption.cjs` gets `encryptJson` / `decryptJson` that don't write a
+  `verification-audit-logs` document per call.
+
+### 3.3 Write paths
+
+- `/api/submit-form`: after `checkSubmissionIdentity` and `withServerIdentityDecision`, run
+  `protectSubmission` on the answers before the transaction. The idempotency, guest index, emails
+  and audit log are unchanged.
+- `/api/form-cms/public/:formId/submit`: the same, on `answers`, using the published schema it
+  already loaded.
+- New `PATCH /api/forms/:collection/:id/answers`. Only roles that can update these records today
+  (compliance, admin, super admin, plus claims staff for their own assigned claim collections)
+  can use it. It refuses server-owned fields (`status`, `decision`, `decisionHistory`,
+  `protectedAnswers`, `identityCheck`, `verified`, `ticketId`, owner fields), reveals the record,
+  applies the change, re-protects it in a transaction, and writes an audit entry naming the keys
+  changed (never values).
+- `ENCRYPTION_KEY` is already mandatory (`src/config/env.cjs`). If encryption still fails at
+  submit time, the customer gets an error and the form page keeps their answers so they can resend.
+  We never store plain text as a fallback, and we never drop an answer.
+
+### 3.4 Read paths
+
+`GET /api/forms/:collection`, `GET /api/forms/:collection/:id` and `POST /api/forms/multiple` run
+`revealSubmission` on each record after the existing access checks. `agents-kyc` and
+`partners-kyc` are added to the collection allow-list (the access rules already treat them as
+compliance collections) so their viewers can move to the API.
+
+### 3.5 Browser changes
+
+These screens switch from Firestore to the API: the seven KYC/CDD/NFIU tables,
+`AdminUnifiedTable`, `FormViewer`, `AgentsCDDViewer`, `PartnersCDDViewer`, `CorporateCDDViewer`,
+`UserFormViewer`. Tables use `POST /api/forms/multiple`, which already loads the whole collection
+with the same date ordering they use today. The three edit screens save through the new PATCH
+route. Rendering, masking, search, filters, CSV columns and PDF code are untouched: they receive
+the same plain record they receive today. Deletes and the customer dashboard cards stay as they
+are.
+
+`firestore.rules`: client `update` becomes `false` on the KYC/CDD/NFIU collections and
+`cms-compliance-submissions`, since all edits now go through the server. Read rules stay (the
+dashboard cards still read directly, and a direct read now only sees masks).
+
+### 3.6 What keeps working, and how it is checked
+
+| Must keep working | Why it does | Test |
+|---|---|---|
+| Staff record views and PDFs | API reveals before sending; viewer and PDF code unchanged | Viewer component tests with API-shaped data; emulator check of GET `/:collection/:id` |
+| Server identity check | Runs before encryption | Existing `identityTrust` tests plus a submit test asserting order |
+| Duplicate detection | Doesn't read submissions | No change needed |
+| Search and filtering in staff tables | Rows arrive revealed; table code unchanged | Table tests: search by full CAC number still finds the row |
+| CSV exports | Built from revealed rows; same masking as today | CSV snapshot test |
+| Decision and status emails | Never use these fields | Existing email tests |
+| Customer's own record view | GET `/:collection/:id` already allows owners; reveals | Emulator test: owner yes, other customer 403 |
+| No answer lost | Round-trip check on every write and in the migration | Property test over all 37 seed schemas and random answers |
+
+---
+
+## 4. Migration of existing records
+
+Script `apps/backend/scripts/encrypt-submission-fields.cjs`, built on the existing
+`checkTarget()` guard (`identityCleanup.cjs`, as used by `strip-plaintext-identity.cjs`).
+
+- **Emulator only.** It refuses to run unless `FIRESTORE_EMULATOR_HOST` is set and the project id
+  starts with `demo-`. There is no live-project switch in this delivery. Running it on the live
+  project is a separate, later decision for the owner, after a managed Firestore export.
+- **Dry run by default.** It reports, per collection: records scanned, records already protected,
+  records to protect, and counts per key (key names only, never values).
+- **`--apply`** writes one document per transaction: re-read, skip if already protected, protect,
+  check the round trip, write. It is idempotent and safe to stop and re-run. Writes are batched
+  and rate-limited, with a progress line per collection.
+- **`--verify`** re-reads every protected record and confirms it decrypts. Anything unreadable is
+  listed by id.
+
+## 5. Rollout order (when the owner later deploys)
+
+1. Deploy the server reveal and the browser switch-over. These are no-ops on today's plain records.
+2. Turn on encryption for new submissions (`PROTECT_SUBMISSIONS=true`; on by default once
+   step 1 is confirmed live).
+3. Tighten the rules (no browser updates).
+4. Run the migration: dry run, then apply, then verify.
+
+The order means no screen ever receives a record it can't show.
+
+## 6. Testing (local only)
+
+- Unit and property tests for `submissionProtection.cjs`: classification per form, round trip over
+  every seed schema, CMS type-based detection, tampered ciphertext, missing key, empty answers.
+- Route tests with the existing `loadApp` helper: submit stores masks and `protectedAnswers`;
+  staff and owner reads reveal; other customers and out-of-scope staff are refused; PATCH
+  re-encrypts and refuses server fields.
+- Browser tests (vitest): tables, viewers, CSV and PDF input using API-shaped data.
+- Firebase emulator run (`firebase-tools` installed in the scratch area, project `demo-nemforms`):
+  seed plain records, run the dry run, apply, verify, start the backend against the emulator, and
+  exercise the routes and rules. The live project is never touched.
+
+## 7. Out of scope / noted
+
+- **Cloud drafts (`form-drafts`)** are written by the browser and turned off. The
+  `fix/drafts-encryption-retention` branch is not on the remote; that work stays separate.
+- **Key rotation:** `protectedAnswers.v` leaves room for it; not built now.
+- **Already broken, found in passing:** `AdminUnifiedTable`'s status dropdown writes `status` with
+  `updateDoc`, which the current rules forbid, so it already fails. It will be switched to the
+  existing `PUT /api/forms/:collection/:id/status`.
