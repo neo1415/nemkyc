@@ -26,6 +26,7 @@ import OfferCard from '../../components/claims/OfferCard';
 import OutstandingDocuments from '../../components/claims/OutstandingDocuments';
 import { resolveClaimBlock, type ClaimBlock } from '../../lib/claimLifecycle';
 import { isClaimCollection } from '../../lib/submissionFamilies';
+import { currentRejectionReason } from '../../lib/decisionReason';
 import { downloadDynamicPDF } from '../../services/dynamicPdfService';
 import { FORM_MAPPINGS, FormField } from '../../config/formMappings';
 import { downloadSubmissionDocument, whyUnreadable } from '../../services/secureDocumentService';
@@ -518,6 +519,7 @@ const UserFormViewer: React.FC = () => {
   const mapping = FORM_MAPPINGS[mappingKey];
   const formTitle = mapping?.title || collection?.replace(/[-_]/g, ' ').toUpperCase();
   const isClaim = isClaimCollection(collection);
+  const rejectionReason = isClaim ? null : currentRejectionReason(formData);
   const claim: ClaimBlock | null = isClaim ? resolveClaimBlock(formData) : null;
   const applyClaimUpdate = (updated: ClaimBlock) => {
     setFormData((prev: any) => (prev ? { ...prev, claim: updated } : prev));
@@ -550,6 +552,13 @@ const UserFormViewer: React.FC = () => {
         <p className="-mt-3 text-sm text-[#5b5150]">Quote your ticket number whenever you contact us about this.</p>
       )}
       {!isClaim && <span className="sr-only" data-testid="submission-status">Status: {String(formData.status || 'pending')}</span>}
+      {rejectionReason && (
+        <section role="status" data-testid="rejection-reason" className="rounded-2xl border border-[#f4c7c3] bg-[#fef3f2] px-5 py-4 sm:px-6">
+          <h2 className="text-[15px] font-semibold text-[#b42318]">Why this was not accepted</h2>
+          <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-[#1f1a1a]">{rejectionReason}</p>
+          <p className="mt-2 text-sm text-[#5b5150]">If you have questions, or want to send a corrected form, contact us and quote your ticket number.</p>
+        </section>
+      )}
 
       {isClaim && claim && (
         <>

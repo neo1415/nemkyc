@@ -68,6 +68,8 @@ export interface ClaimDecision {
   reason: string;
   at: number;
   byUid: string | null;
+  /** Who decided, as the server recorded it (newer records). */
+  byName?: string | null;
 }
 
 export interface ClaimPayment {

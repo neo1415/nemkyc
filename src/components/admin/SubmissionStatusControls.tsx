@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
-import { db } from '../../firebase/config';
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, TextField } from '@mui/material';
 import { useAuth } from '../../contexts/AuthContext';
 import { canOpen } from '../../config/staffAccess';
 import { useToast } from '../../hooks/use-toast';
 import { sendDecisionEmail } from '../../services/emailService';
 import { HeaderButton } from '../common/SubmissionView';
+import { saveSubmissionDecision, type DecisionResponse } from '../../services/decisionApi';
+import { REASON_MAX, checkDecisionReason } from '../../lib/decisionReason';
 
 /**
  * The Processing / Approved / Rejected buttons for a KYC, CDD or NFIU submission, with the
- * confirmation dialog. Saving writes `status` on the submission (firestore.rules lets compliance
- * and admins update these collections); approving or rejecting then asks the server to email the
- * customer (POST /send-claim-approval-email, which reads the address from the saved record).
+ * confirmation dialog. Saving goes through the server (POST /api/forms/:collection/:id/decision),
+ * which records who decided and when; a rejection needs a written reason the customer will see.
+ * Approving or rejecting then asks the server to email the customer
+ * (POST /send-claim-approval-email, which reads the address and reason from the saved record).
  *
  * Shared by the generic viewer and every special KYC/CDD/NFIU viewer, so the decision works the
  * same everywhere. Shown only to roles that may open the KYC/CDD area (`kycCdd`).
@@ -52,8 +53,8 @@ export interface SubmissionStatusControlsProps {
   status: unknown;
   /** Whether the record has an email address the decision email can go to. */
   hasEmail?: boolean;
-  /** Called after the new status is saved. */
-  onChange?: (status: SubmissionDecision) => void;
+  /** Called after the new status is saved, with the decision and history the server stored. */
+  onChange?: (status: SubmissionDecision, saved?: DecisionResponse) => void;
 }
 
 const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ collection, id, status, hasEmail = false, onChange }) => {
@@ -61,27 +62,42 @@ const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ col
   const { toast } = useToast();
   const [pending, setPending] = useState<SubmissionDecision | null>(null);
   const [saving, setSaving] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const current = String(status || '').toLowerCase();
 
   if (!canOpen(user?.role, 'kycCdd')) return null;
 
   const close = () => {
-    if (!saving) setPending(null);
+    if (saving) return;
+    setPending(null);
+    setReason('');
+    setReasonError(null);
   };
 
   const confirm = async () => {
     if (!pending) return;
     const next = pending;
+    let cleanReason: string | undefined;
+    if (next === 'rejected') {
+      const checked = checkDecisionReason(reason);
+      if (!checked.ok) {
+        setReasonError(checked.error);
+        return;
+      }
+      cleanReason = checked.reason;
+    }
     setSaving(true);
+    let saved: DecisionResponse;
     try {
-      await updateDoc(doc(db, collection, id), { status: next, updatedAt: new Date() });
+      saved = await saveSubmissionDecision(collection, id, next, cleanReason);
     } catch (error) {
       console.error('Error updating status:', error);
-      toast({ title: 'The status was not saved', description: 'Try again. If it keeps failing, tell the IT team.', variant: 'destructive' });
+      toast({ title: 'The status was not saved', description: String((error as Error)?.message || 'Try again. If it keeps failing, tell the IT team.'), variant: 'destructive' });
       setSaving(false);
       return;
     }
-    onChange?.(next);
+    onChange?.(next, saved);
 
     let emailFailed = false;
     if (next === 'approved' || next === 'rejected') {
@@ -101,6 +117,8 @@ const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ col
     if (!emailFailed) toast({ title: `Marked as ${WORD[next]}` });
     setSaving(false);
     setPending(null);
+    setReason('');
+    setReasonError(null);
   };
 
   return (
@@ -132,6 +150,25 @@ const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ col
             {pending === 'rejected' && ' (the customer sees “Not accepted”)'}.
             {hasEmail && (pending === 'approved' || pending === 'rejected') && ' The customer will get an email about it.'}
           </DialogContentText>
+          {pending === 'rejected' && (
+            <TextField
+              autoFocus
+              fullWidth
+              required
+              multiline
+              minRows={3}
+              margin="normal"
+              label="Reason for rejecting"
+              value={reason}
+              onChange={(event) => {
+                setReason(event.target.value);
+                if (reasonError) setReasonError(null);
+              }}
+              error={Boolean(reasonError)}
+              helperText={reasonError || `The customer sees this on their submission${hasEmail ? ' and in the email' : ''}. ${reason.trim().length} of ${REASON_MAX} characters.`}
+              inputProps={{ maxLength: REASON_MAX, 'data-testid': 'rejection-reason' }}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button onClick={close} disabled={saving}>Cancel</Button>

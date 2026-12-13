@@ -15,6 +15,7 @@ const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
+const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -1023,6 +1024,13 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     // the request (audit S-20).
     const { status, comment } = req.body;
     const updaterUid = req.user.uid;
+    // A rejection needs a written reason, checked here like POST .../decision (decisions.cjs).
+    let rejectionReason = null;
+    if (status === 'rejected') {
+      const checked = checkDecisionReason(req.body.reason ?? comment);
+      if (!checked.ok) return res.status(400).json({ error: checked.error });
+      rejectionReason = checked.reason;
+    }
     
     console.log('👤 Status update by:', req.user.email, 'Role:', req.user.role);
 
@@ -1048,6 +1056,16 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     if (comment) {
       updateData.updateComment = comment;
     }
+    const decisionEntry = {
+      status,
+      reason: rejectionReason,
+      byUid: updaterUid,
+      byName: updaterDetails.displayName || updaterDetails.email || req.user.email || 'Staff',
+      byRole: updaterDetails.role || null,
+      at: new Date().toISOString(),
+    };
+    updateData.decision = decisionEntry;
+    updateData.decisionHistory = [...(Array.isArray(beforeData.decisionHistory) ? beforeData.decisionHistory : []), decisionEntry].slice(-100);
     
     await db.collection(collection).doc(id).update(updateData);
 
@@ -1091,6 +1109,7 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
           status,
           reference: id,
           comment,
+          reason: rejectionReason,
           dashboardUrl: `${String(process.env.FRONTEND_URL || 'https://nemforms.com').replace(/\/+$/, '')}/signin`,
         });
         const subject = decision.subject;

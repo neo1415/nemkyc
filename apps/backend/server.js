@@ -2311,6 +2311,7 @@ try {
   });
 }
 
+require('./src/routes/decisions.cjs')(app, ctx);
 require('./src/routes/email.cjs')(app, ctx);
 
 require('./src/routes/users.cjs')(app, ctx);

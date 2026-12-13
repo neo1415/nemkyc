@@ -139,7 +139,7 @@ describe('ClaimTransitionDialog', () => {
     const { onUpdated } = renderDialog({ claim: assessedClaim() });
 
     fireEvent.click(screen.getByRole('radio', { name: /Claim declined/ }));
-    fireEvent.change(screen.getByLabelText(/Decline reason/), { target: { value: 'Fraud indicators' } });
+    fireEvent.change(screen.getByLabelText(/Decline reason/), { target: { value: 'Fraud indicators found in the documents' } });
     fireEvent.click(screen.getByRole('button', { name: 'Decline claim' }));
 
     const alert = await screen.findByRole('alert');

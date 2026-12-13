@@ -10,6 +10,7 @@ import { Button, TextField } from '@mui/material';
 import { ArrowLeft, Download, Pencil, Save, X, ArrowRightCircle, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import ClaimTransitionDialog from '../../components/admin/ClaimTransitionDialog';
 import SubmissionStatusControls, { recordHasEmail } from '../../components/admin/SubmissionStatusControls';
+import DecisionHistory from '../../components/admin/DecisionHistory';
 import {
   ClaimBlock,
   CUSTOMER_STAGES,
@@ -947,8 +948,9 @@ const FormViewer: React.FC = () => {
             <p>
               <strong>{claimBlock.decision.outcome === 'decline' ? 'Declined' : 'Proceed'}</strong>
               {' · '}{formatMillis(claimBlock.decision.at)}
+              {claimBlock.decision.byName ? ` · ${claimBlock.decision.byName}` : ''}
             </p>
-            {claimBlock.decision.reason && <p>{claimBlock.decision.reason}</p>}
+            {claimBlock.decision.reason && <p className="mt-1 whitespace-pre-wrap break-words" data-testid="claim-decision-reason">{claimBlock.decision.reason}</p>}
           </div>
         )}
         {claimBlock.payment && (
@@ -971,12 +973,14 @@ const FormViewer: React.FC = () => {
       id={id}
       status={status}
       hasEmail={recordHasEmail(formData)}
-      onChange={(next) => {
+      onChange={(next, saved) => {
         setStatus(next);
-        setFormData((prev: any) => (prev ? { ...prev, status: next } : prev));
+        setFormData((prev: any) => (prev ? { ...prev, status: next, ...(saved ? { decision: saved.decision, decisionHistory: saved.decisionHistory } : {}) } : prev));
       }}
     />
   ) : null;
+  // Who decided what, and the reason given for a rejection (KYC, CDD and NFIU forms).
+  const decisionHistory = !isClaim ? <DecisionHistory record={formData} /> : null;
 
   // Use specialized viewers for specific form types
   if (collection === 'corporate-kyc-form') {
@@ -984,6 +988,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <CorporateKYCViewer
           data={formData}
           statusControls={statusControls}
@@ -998,6 +1003,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <CorporateNFIUViewer
           data={formData}
           statusControls={statusControls}
@@ -1012,6 +1018,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <IndividualKYCViewer
           data={formData}
           statusControls={statusControls}
@@ -1026,6 +1033,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <IndividualNFIUViewer
           data={formData}
           statusControls={statusControls}
@@ -1042,6 +1050,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <IndividualCDDViewer
           data={formData}
           statusControls={statusControls}
@@ -1058,6 +1067,7 @@ const FormViewer: React.FC = () => {
       <div className="space-y-6">
         <BackButton onClick={() => navigate(-1)} />
         {reviewAlert}
+        {decisionHistory}
         <BrokersCDDViewer
           data={formData}
           statusControls={statusControls}
@@ -1072,6 +1082,7 @@ const FormViewer: React.FC = () => {
     return (
       <div className="space-y-6">
         {reviewAlert}
+        {decisionHistory}
         <AgentsCDDViewer />
       </div>
     );
@@ -1118,6 +1129,8 @@ const FormViewer: React.FC = () => {
       />
 
       {reviewAlert}
+
+      {decisionHistory}
 
       {claimPanel}
 

@@ -32,6 +32,7 @@ import {
   CUSTOMER_STAGES,
 } from '@/lib/claimLifecycle';
 import { ClaimsApiError, TransitionInput, transitionClaim } from '@/services/claimsApi';
+import { REASON_MAX, REASON_MIN, checkDecisionReason } from '@/lib/decisionReason';
 
 /** What this step asks of the person moving the claim. Blank means nothing beyond the note. */
 const STAFF_HINT: Partial<Record<ClaimStep, string>> = {
@@ -190,7 +191,9 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
 
     if (needsReason) {
       if (!reason.trim()) return 'A decline reason is required. The customer will see it.';
-      payload.reason = reason.trim();
+      const checked = checkDecisionReason(reason);
+      if (!checked.ok) return checked.error;
+      payload.reason = checked.reason;
     }
 
     if (needsPayment) {
@@ -397,9 +400,10 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
                   fullWidth
                   required
                   label="Decline reason"
-                  helperText="Shown to the customer."
+                  helperText={`Shown to the customer on their claim and in the email. At least ${REASON_MIN} characters; ${reason.trim().length} of ${REASON_MAX}.`}
                   multiline
                   minRows={2}
+                  inputProps={{ maxLength: REASON_MAX }}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                 />

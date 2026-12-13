@@ -7,6 +7,7 @@ import type { GridColDef } from '@mui/x-data-grid';
 
 const mocks = vi.hoisted(() => ({
   updateDoc: vi.fn(),
+  saveSubmissionDecision: vi.fn(),
   sendDecisionEmail: vi.fn(),
   toast: vi.fn(),
   user: { role: 'compliance', email: 'fatima.bello.compliance@example.com' } as { role: string; email: string } | null,
@@ -18,6 +19,7 @@ vi.mock('firebase/firestore', async (importOriginal) => {
 });
 vi.mock('../firebase/config', () => ({ db: {}, auth: { currentUser: null } }));
 vi.mock('../services/emailService', () => ({ sendDecisionEmail: mocks.sendDecisionEmail }));
+vi.mock('../services/decisionApi', () => ({ saveSubmissionDecision: mocks.saveSubmissionDecision }));
 vi.mock('../hooks/use-toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user }) }));
 
@@ -33,6 +35,10 @@ afterEach(cleanup);
 describe('Approve / reject for KYC, CDD and NFIU (shared controls)', () => {
   beforeEach(() => {
     mocks.updateDoc.mockReset().mockResolvedValue(undefined);
+    mocks.saveSubmissionDecision.mockReset().mockImplementation(async (_c: string, _i: string, status: string, reason?: string) => {
+      const decision = { status, reason: reason ?? null, byUid: 'u1', byName: 'Fatima Bello', byRole: 'compliance', at: '2026-12-13T10:00:00.000Z' };
+      return { status, decision, decisionHistory: [decision] };
+    });
     mocks.sendDecisionEmail.mockReset().mockResolvedValue(undefined);
     mocks.toast.mockReset();
     mocks.user = { role: 'compliance', email: 'fatima.bello.compliance@example.com' };
@@ -45,8 +51,10 @@ describe('Approve / reject for KYC, CDD and NFIU (shared controls)', () => {
     expect(screen.getByText(/the customer sees “Accepted”/)).toBeInTheDocument();
     expect(screen.getByText(/will get an email/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith('approved'));
-    expect(mocks.updateDoc).toHaveBeenCalledWith({ path: 'individual-nfiu-form/n1' }, expect.objectContaining({ status: 'approved' }));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('approved', expect.objectContaining({ status: 'approved' })));
+    // Saved through the server, which records who decided; never straight to Firestore.
+    expect(mocks.saveSubmissionDecision).toHaveBeenCalledWith('individual-nfiu-form', 'n1', 'approved', undefined);
+    expect(mocks.updateDoc).not.toHaveBeenCalled();
     expect(mocks.sendDecisionEmail).toHaveBeenCalledWith('individual-nfiu-form', 'n1', 'approved');
     expect(mocks.toast).toHaveBeenCalledWith({ title: 'Marked as approved' });
   });
@@ -57,20 +65,35 @@ describe('Approve / reject for KYC, CDD and NFIU (shared controls)', () => {
     render(<SubmissionStatusControls collection="corporate-kyc-form" id="c1" status="approved" onChange={onChange} />);
     expect(screen.getByRole('button', { name: 'Approved' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: '  The director list is missing a signature.  ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith('rejected'));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith('rejected', expect.objectContaining({ status: 'rejected' })));
+    expect(mocks.saveSubmissionDecision).toHaveBeenCalledWith('corporate-kyc-form', 'c1', 'rejected', 'The director list is missing a signature.');
     expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Status saved, but the customer was not emailed', variant: 'destructive' }));
   });
 
   it('does not report a change when saving fails', async () => {
-    mocks.updateDoc.mockRejectedValue(Object.assign(new Error('denied'), { code: 'permission-denied' }));
+    mocks.saveSubmissionDecision.mockRejectedValue(new Error('You do not have access to this form type'));
     const onChange = vi.fn();
     render(<SubmissionStatusControls collection="agentsCDD" id="a1" status="pending" onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'Proof of address is out of date.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The status was not saved' })));
     expect(onChange).not.toHaveBeenCalled();
     expect(mocks.sendDecisionEmail).not.toHaveBeenCalled();
+  });
+
+  it('a rejection needs a reason of at least 10 characters before anything is saved', async () => {
+    const onChange = vi.fn();
+    render(<SubmissionStatusControls collection="agentsCDD" id="a1" status="pending" hasEmail onChange={onChange} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rejected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    expect(await screen.findByText(/at least 10 characters/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'Too short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    expect(mocks.saveSubmissionDecision).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('is hidden from roles outside the KYC/CDD area', () => {
