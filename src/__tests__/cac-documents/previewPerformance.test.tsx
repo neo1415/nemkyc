@@ -46,7 +46,7 @@ describe('Performance Tests: CAC Document Preview', () => {
    * Creates a mock document with specified size
    */
   const createMockDocument = (sizeInMB: number, mimeType: string = 'application/pdf'): CACDocumentMetadata => ({
-    id: `doc-${Date.now()}`,
+    id: `doc-${sizeInMB}-${mimeType}-${Math.random().toString(36).slice(2)}`,
     documentType: CACDocumentType.CERTIFICATE_OF_INCORPORATION,
     filename: `document-${sizeInMB}mb.pdf`,
     fileSize: sizeInMB * 1024 * 1024,
@@ -362,7 +362,7 @@ describe('Performance Tests: CAC Document Preview', () => {
         createMockDocument(3)
       ];
 
-      for (const document of documents) {
+      for (const [index, document] of documents.entries()) {
         const mockData = createMockData(document.fileSize / (1024 * 1024));
         vi.mocked(cacStorageService.getDocumentForPreview).mockResolvedValue(mockData);
 
@@ -375,8 +375,9 @@ describe('Performance Tests: CAC Document Preview', () => {
           />
         );
 
+        // Wait for this document to load before closing it (the spy was already called by the previous one)
         await waitFor(() => {
-          expect(URL.createObjectURL).toHaveBeenCalled();
+          expect(getDocumentCacheSize()).toBe(index + 1);
         });
 
         unmount();
