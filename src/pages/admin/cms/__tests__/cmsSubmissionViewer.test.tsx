@@ -75,8 +75,19 @@ describe('Form CMS record viewer', () => {
     show('staff');
     fireEvent.click(await screen.findByRole('button', { name: 'Approved' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
-    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-claim-submissions', 'r1', 'approved'));
+    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-claim-submissions', 'r1', 'approved', undefined));
     await waitFor(() => expect(screen.getByTestId('submission-status')).toHaveTextContent('approved'));
+  });
+
+  it('needs a reason to reject and sends it to the server', async () => {
+    api.setSubmissionStatus.mockResolvedValue({ success: true, emailSent: true });
+    show('staff');
+    fireEvent.click(await screen.findByRole('button', { name: 'Rejected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    expect(api.setSubmissionStatus).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'The photos do not show the damaged car.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
+    await waitFor(() => expect(api.setSubmissionStatus).toHaveBeenCalledWith('cms-claim-submissions', 'r1', 'rejected', 'The photos do not show the damaged car.'));
   });
 
   it('prints the PDF from the schema', async () => {
