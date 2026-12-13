@@ -151,7 +151,7 @@ const calendarDay = (value: unknown): string | Date | undefined => {
 };
 
 /** The email and name on the form, if any, for crediting a paid lookup (usage report only). */
-const contactForUsage = (formData: any): { email?: string; name?: string } => {
+const contactForUsage = (formData: Record<string, unknown> | null | undefined): { email?: string; name?: string } => {
   const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
   const name = [text(formData?.firstName), text(formData?.lastName)].filter(Boolean).join(' ');
   return {

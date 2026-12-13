@@ -15,7 +15,7 @@ const BUDGET: Record<string, number> = {
   '(root)': 3,
   'api': 4,
   'components': 2,
-  'components/analytics': 4,
+  'components/analytics': 3,
   'components/common': 8,
   'components/gemini': 9,
   'components/identity': 9,
