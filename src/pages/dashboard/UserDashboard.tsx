@@ -13,11 +13,13 @@ import YourSupportRequests from '../../components/support/YourSupportRequests';
 import UnfinishedForms from '../../components/dashboard/customer/UnfinishedForms';
 import { CLOUD_DRAFTS_ENABLED } from '../../services/cloudDrafts';
 import { daysAgo, formStatus, formTitle, summariseClaim, type ClaimSummary } from '../../components/dashboard/customer/claimSummary';
+import { CONTACTS } from '@/components/layout/siteLinks';
+import HelpContactsPanel from '../../components/dashboard/HelpContactsPanel';
 
 // Brokers manage identity collection lists from their dashboard.
 const IdentityListsDashboard = lazy(() => import('../admin/IdentityListsDashboard'));
 
-type TabId = 'overview' | 'account' | 'identity';
+type TabId = 'overview' | 'account' | 'identity' | 'help';
 type ClaimItem = { submission: SubmissionCard; summary: ClaimSummary };
 
 const viewPath = (s: SubmissionCard) => `/submission/${s.collection}/${s.id}`;
@@ -118,7 +120,7 @@ const UserDashboard: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const isBroker = rolesMatch(user?.role, 'broker');
   const requested = params.get('tab') as TabId | null;
-  const tab: TabId = requested === 'account' || (requested === 'identity' && isBroker) ? requested : 'overview';
+  const tab: TabId = requested === 'account' || requested === 'help' || (requested === 'identity' && isBroker) ? requested : 'overview';
   const setTab = (t: TabId) => setParams(t === 'overview' ? {} : { tab: t }, { replace: true });
 
   useEffect(() => {
@@ -157,7 +159,7 @@ const UserDashboard: React.FC = () => {
   if (!user) return null;
   const firstName = (user.name || '').trim().split(/\s+/)[0];
   const nothingYet = !loading && !loadError && submissions.length === 0;
-  const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account']];
+  const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account'], ['help', 'Help and contacts']];
 
   return (
     <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
@@ -188,7 +190,7 @@ const UserDashboard: React.FC = () => {
           <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" className="mt-8 flex flex-col gap-10">
             {loadError && (
               <div role="alert" className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-[15px]">
-                <b>We couldn't load your claims and forms.</b> Check your connection and refresh the page. If it keeps happening, call +234 811 793 5563.
+                <b>We couldn't load your claims and forms.</b> Check your connection and refresh the page. If it keeps happening, call <a href={CONTACTS.supportPhone.href} className="font-semibold underline">{CONTACTS.supportPhone.label}</a>.
               </div>
             )}
 
@@ -272,6 +274,12 @@ const UserDashboard: React.FC = () => {
         {tab === 'account' && (
           <div role="tabpanel" id="panel-account" aria-labelledby="tab-account" className="mt-8">
             <AccountPanel user={user} firebaseUser={firebaseUser} />
+          </div>
+        )}
+
+        {tab === 'help' && (
+          <div role="tabpanel" id="panel-help" aria-labelledby="tab-help" className="mt-8">
+            <HelpContactsPanel audience="customer" />
           </div>
         )}
       </div>

@@ -33,7 +33,9 @@ const COLORS = {
 const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const MONO = "ui-monospace, Menlo, Consolas, 'Courier New', monospace";
 
-const COMPANY_LINE = 'NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos';
+const { NEM_CONTACTS } = require('./nemContacts.cjs');
+
+const COMPANY_LINE = `NEM Insurance Plc · ${NEM_CONTACTS.address}`;
 
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';

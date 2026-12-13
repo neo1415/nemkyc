@@ -4,6 +4,7 @@ import { answerSummary } from '../format';
 import type { Answers, FormSchema } from '../types';
 import { validate, type FieldError } from '../validate';
 import { FieldControl, type FileUploader } from './FieldControl';
+import { FormHelpStrip } from '@/components/common/ContactHelp';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
 
@@ -179,6 +180,8 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
           </div>
         </div>
       )}
+
+      <FormHelpStrip />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   ListChecks,
   Settings,
+  Phone,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -231,6 +232,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
             </Section>
           )}
           {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}
+
+          <div className="mt-4 border-t border-[#ece3df] pt-3">
+            <SideLink item={{ name: 'Help and contacts', href: '/admin/help', icon: Phone }} onNavigate={onClose} />
+          </div>
         </nav>
 
         <div className="shrink-0 border-t border-[#ece3df] p-3">

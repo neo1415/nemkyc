@@ -28,6 +28,7 @@ import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import SuccessModal from '@/components/common/SuccessModal';
 import { cn } from '@/lib/utils';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 // Burglary Claim Schema - Same validation structure as Motor Claim
 const burglaryClaimSchema = yup.object().shape({
@@ -996,7 +997,7 @@ const BurglaryClaimForm: React.FC = () => {
               </div>
               <div className="p-4 rounded-lg">
                 <p className="text-sm font-medium text-[#1f1a1a]">
-                  For claims status enquiries, call +234 811 793 5563
+                  For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
                 </p>
               </div>
             </div>

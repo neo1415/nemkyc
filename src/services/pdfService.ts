@@ -3,6 +3,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { formatDate } from '../utils/dateFormatter';
 import { isSerialNumberField } from '../utils/serialNumberField';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 export interface PDFOptions {
   title: string;
@@ -57,7 +58,7 @@ export const generateFormPDF = async (options: PDFOptions): Promise<Blob> => {
   pdf.setFont('helvetica', 'normal');
   pdf.setTextColor(0, 0, 0);
   pdf.text('NEM Insurance Plc', 55, 24);
-  pdf.text('199, Ikorodu Road, Obanikoro Lagos', 55, 28);
+  pdf.text(CONTACTS.address, 55, 28);
   
   // Add title
   pdf.setFontSize(18);
