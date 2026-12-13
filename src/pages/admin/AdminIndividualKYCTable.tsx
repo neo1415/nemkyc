@@ -458,7 +458,7 @@ const AdminIndividualKYCTable: React.FC = () => {
   }
 
   // Bulk actions: each shown only to the roles that may take it one record at a time.
-  const bulkActions = submissionBulkActions<any>({
+  const bulkActions = submissionBulkActions({
     collection: 'Individual-kyc-form',
     decisions: true,
     onDeleted: (ids) => setKycForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),

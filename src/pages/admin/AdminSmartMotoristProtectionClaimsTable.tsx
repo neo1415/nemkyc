@@ -424,7 +424,7 @@ const AdminSmartMotoristProtectionClaimsTable: React.FC = () => {
   ];
 
   // Bulk actions: each shown only to the roles that may take it one record at a time.
-  const bulkActions = submissionBulkActions<any>({
+  const bulkActions = submissionBulkActions({
     collection: 'smart-motorist-protection-claims',
     decisions: false,
     onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),

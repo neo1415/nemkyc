@@ -10,7 +10,7 @@ import {
 } from '@mui/x-data-grid';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { phoneColumns } from './staffColumns';
-import { StaffGridContext, StaffGridToolbar, DENSITY_STORAGE_KEY, type StaffBulkAction } from './StaffGridToolbar';
+import { StaffGridContext, StaffGridToolbar, StaffTableNounContext, DENSITY_STORAGE_KEY, type StaffBulkAction } from './StaffGridToolbar';
 
 /**
  * The grid every staff table uses. It gives each table the same toolbar (search, columns, filters,
@@ -63,11 +63,15 @@ function storedDensity(): GridDensity | undefined {
 
 function StaffDataGrid<R extends GridValidRowModel>(props: StaffDataGridProps<R>) {
   const { onExport, exportDisabled, bulkActions, selectable = true, searchPlaceholder, noun, search, columns, initialState, slots, ...rest } = props;
+  const pageNoun = React.useContext(StaffTableNounContext);
+  const rowNoun = noun ?? pageNoun ?? 'record';
+  // Submission tables lead with the ticket on a phone; other tables (users, batches, events) have none.
+  const addTicket = rowNoun === 'submission' || rowNoun === 'claim';
   const isPhone = useMediaQuery(PHONE_QUERY, { noSsr: true });
-  const shown = React.useMemo(() => (isPhone ? phoneColumns(columns) : columns), [isPhone, columns]);
+  const shown = React.useMemo(() => (isPhone ? phoneColumns(columns, { addTicket }) : columns), [isPhone, columns, addTicket]);
   const options = React.useMemo(
-    () => ({ onExport, exportDisabled, bulkActions, searchPlaceholder, noun, search }),
-    [onExport, exportDisabled, bulkActions, searchPlaceholder, noun, search],
+    () => ({ onExport, exportDisabled, bulkActions, searchPlaceholder, noun: rowNoun, search }),
+    [onExport, exportDisabled, bulkActions, searchPlaceholder, rowNoun, search],
   );
   const [density] = React.useState(storedDensity);
   const ownApiRef = useGridApiRef();
@@ -93,6 +97,7 @@ function StaffDataGrid<R extends GridValidRowModel>(props: StaffDataGridProps<R>
         showToolbar
         checkboxSelection={selectable}
         disableRowSelectionOnClick
+        hideFooterSelectedRowCount
         pageSizeOptions={PAGE_SIZE_OPTIONS}
         {...rest}
         apiRef={apiRef}

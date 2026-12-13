@@ -175,7 +175,7 @@ const AdminRemediationBatches: React.FC = () => {
         const confirmed = row.verifiedCount || 0;
         const percent = total > 0 ? Math.round((confirmed / total) * 100) : 0;
         return (
-          <div className="flex w-full items-center gap-2">
+          <div className="flex h-full w-full items-center gap-2">
             <div role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% confirmed`} className="h-1.5 w-16 overflow-hidden rounded-full bg-[#f3ece9]">
               <div className="h-full" style={{ width: `${percent}%`, background: BURGUNDY }} />
             </div>

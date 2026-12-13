@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from './States';
 import { cn } from '../../lib/utils';
 import { lifecycleStatus } from '../../lib/claimLifecycle';
-import { StaffTableFiltersContext, pluralOf } from './StaffGridToolbar';
+import { StaffTableFiltersContext, StaffTableNounContext, pluralOf } from './StaffGridToolbar';
 
 /**
  * The frame every staff table shares: a page header with the record count, then exactly one of
@@ -180,11 +180,13 @@ export const StaffTablePage: React.FC<StaffTablePageProps> = ({
   }
 
   return (
-    <StaffTableFiltersContext.Provider value={filters ?? null}>
-      <div className={cn('min-w-0 space-y-6', className)}>
-        <PageHeader title={title} description={description} actions={actions} />
-        {body}
-      </div>
-    </StaffTableFiltersContext.Provider>
+    <StaffTableNounContext.Provider value={noun}>
+      <StaffTableFiltersContext.Provider value={filters ?? null}>
+        <div className={cn('min-w-0 space-y-6', className)}>
+          <PageHeader title={title} description={description} actions={actions} />
+          {body}
+        </div>
+      </StaffTableFiltersContext.Provider>
+    </StaffTableNounContext.Provider>
   );
 };

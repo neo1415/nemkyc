@@ -854,7 +854,7 @@ const fetchForms = async () => {
   });
 
   // Bulk actions: each shown only to the roles that may take it one record at a time.
-  const bulkActions = submissionBulkActions<any>({
+  const bulkActions = submissionBulkActions({
     collection: collectionName,
     noun: isClaim ? 'claim' : 'submission',
     // Agents and Partners CDD are decided like any KYC/CDD form; claims move through the claim steps.

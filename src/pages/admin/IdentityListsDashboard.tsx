@@ -389,7 +389,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
       width: 260,
       valueGetter: (_v, row) => row.progress || 0,
       renderCell: ({ row }) => (
-        <div className="flex w-full items-center gap-2">
+        <div className="flex h-full w-full items-center gap-2">
           <LinearProgress
             variant="determinate"
             value={Math.min(100, row.progress || 0)}

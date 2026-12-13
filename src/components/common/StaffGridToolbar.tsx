@@ -63,15 +63,15 @@ export interface StaffBulkAction<R extends GridValidRowModel = GridValidRowModel
   confirmLabel: (count: number, choice?: string) => string;
   /** "3 submissions deleted" */
   doneMessage: (done: number, choice?: string) => string;
-  run: (rows: R[], options: { choice?: string; reason?: string }) => Promise<BulkActionResult[]>;
+  run(rows: R[], options: { choice?: string; reason?: string }): Promise<BulkActionResult[]>;
   /** Called with the ids that were changed, so the page can update its rows. */
-  onDone?: (okIds: string[], choice?: string) => void;
+  onDone?(okIds: string[], choice?: string): void;
 }
 
 export interface StaffGridOptions {
   onExport?: () => void;
   exportDisabled?: boolean;
-  bulkActions?: readonly StaffBulkAction<any>[];
+  bulkActions?: readonly StaffBulkAction<GridValidRowModel>[];
   searchPlaceholder?: string;
   /** Word for one row, e.g. "submission". */
   noun?: string;
@@ -85,6 +85,9 @@ export interface StaffGridOptions {
 export const StaffGridContext = React.createContext<StaffGridOptions>({});
 /** The page's own filter controls (StaffTablePage `filters`), drawn in the toolbar after search. */
 export const StaffTableFiltersContext = React.createContext<React.ReactNode>(null);
+
+/** The page's word for one row ("submission", "batch"), so the grid can use it without repeating it. */
+export const StaffTableNounContext = React.createContext<string | undefined>(undefined);
 
 export const DENSITY_STORAGE_KEY = 'nem.staffTable.density';
 const DENSITIES: { value: GridDensity; label: string }[] = [
