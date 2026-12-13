@@ -755,6 +755,9 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
         resendCount: data.resendCount || 0,
         verificationAttempts: data.verificationAttempts || 0,
         lastAttemptAt: data.lastAttemptAt?.toDate?.() ? data.lastAttemptAt.toDate().toISOString() : data.lastAttemptAt,
+        // Why the last try failed, for staff (VerificationDetailsDialog shows it). Never holds
+        // registry data: customer-side reasons are generic, service-side ones name the problem.
+        lastAttemptError: data.lastAttemptError || null,
         verificationDetails: data.verificationDetails || null,
         createdAt: data.createdAt?.toDate?.() ? data.createdAt.toDate().toISOString() : data.createdAt,
         updatedAt: data.updatedAt?.toDate?.() ? data.updatedAt.toDate().toISOString() : data.updatedAt
@@ -2043,7 +2046,6 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
  * 
  * Body:
  * - identityNumber: string - NIN (11 digits) or CAC/RC number
- * - demoMode: boolean (optional) - Use demo mode for testing
  * 
  * Response:
  * - success: boolean - Whether verification succeeded
@@ -2062,7 +2064,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
   try {
     const { token } = req.params;
     const { identityNumber } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
     if (!token) {
       return res.status(400).json({
@@ -2397,36 +2398,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         const decryptedNIN = attemptRules.normaliseIdentityNumber('NIN', identityNumber);
         
         // NIN verification via Datapro
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating NIN verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const mockValidation = {
-            first_name: firstName.toUpperCase(),
-            last_name: lastName.toUpperCase(),
-            dob: dateOfBirth,
-            gender: gender.toUpperCase(),
-            bvn: bvn
-          };
-          
-          // Check if fields match (simple demo logic)
-          const allFieldsMatch = firstName && lastName && dateOfBirth;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              firstName: mockValidation.first_name,
-              lastName: mockValidation.last_name,
-              middleName: 'DEMO',
-              dateOfBirth: mockValidation.dob,
-              phoneNumber: '080****5678',
-              gender: mockValidation.gender
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['firstName', 'lastName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling Datapro NIN verification for: ${decryptedNIN.substring(0, 4)}*** with field validation`);
           
           // Track API call start time (Requirement 5.1, 5.3, 5.4)
@@ -2568,27 +2540,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         const decryptedCAC = String(identityNumber).trim();
         
         // CAC verification via VerifyData
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating CAC verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const allFieldsMatch = companyName && registrationNumber;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              company_name: companyName.toUpperCase(),
-              rc_number: identityNumber,
-              company_type: 'LIMITED LIABILITY COMPANY',
-              status: 'ACTIVE',
-              registration_date: registrationDate,
-              address: businessAddress
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['companyName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling VerifyData CAC verification for: ${decryptedCAC.substring(0, 4)}*** with field validation`);
           
           // Apply VerifyData rate limiting
@@ -4590,6 +4542,34 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         email: entry.email,
         status: 'verified',
         verificationType
+      };
+    } else if (attemptRules.isServiceFailure(verificationResult)) {
+      // The provider or our account failed (wrong key, no credit, outage), not the customer's
+      // details. Leave the entry as it was so it is checked again once that is fixed, and tell
+      // staff the real reason instead of marking a whole list "failed".
+      const staffReason = verificationResult.technicalMessage || verificationResult.message || 'Verification service unavailable';
+      await entryRef.update({
+        lastAttemptError: staffReason,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      await createIdentityActivityLog({
+        listId,
+        entryId,
+        action: 'verification_service_error',
+        actorType: 'admin',
+        actorId: userId,
+        details: { verificationType, errorCode: verificationResult.errorCode || null, method: 'bulk_verify' },
+        ipAddress: ipData?.masked,
+        userAgent
+      });
+      return {
+        entryId,
+        email: entry.email,
+        status: 'failed',
+        verificationType,
+        reason: staffReason,
+        errorCode: verificationResult.errorCode || null,
+        serviceError: true
       };
     } else {
       await entryRef.update({

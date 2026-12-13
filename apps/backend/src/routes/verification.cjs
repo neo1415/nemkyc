@@ -9,6 +9,23 @@ const { createIdentityCache, minimalRecord } = require('../lib/identityCache.cjs
 const { trackCacheHit } = require('../../server-utils/apiUsageTracker.cjs');
 const usageAttribution = require('../../server-utils/usageAttribution.cjs');
 
+// Our side, not the customer's: the provider refused our account, is out of credit, or answered
+// with something we could not read. These are 503 so the form says "try later", not "check your
+// number" (a 422 tells the browser the number was wrong).
+const SERVICE_SIDE_CODES = new Set([
+  'NOT_CONFIGURED', 'CREDENTIALS_REJECTED', 'UNAUTHORIZED', 'INVALID_SERVICE_ID', 'INVALID_SECRET_KEY',
+  'INSUFFICIENT_BALANCE', 'NO_ACTIVE_SERVICE', 'CONTACT_ADMINISTRATOR', 'SERVER_ERROR', 'NETWORK_ERROR',
+  'MAX_RETRIES_EXCEEDED', 'UNEXPECTED_STATUS', 'INVALID_RESPONSE', 'PARSE_ERROR', 'INVALID_TYPE',
+]);
+
+function getVerificationFailureStatus(errorCode) {
+  const code = String(errorCode || '').toUpperCase();
+  if (code.includes('RATE_LIMIT') || code.includes('QUOTA')) return 429;
+  if (code.includes('INVALID_INPUT') || code.includes('INVALID_FORMAT')) return 400;
+  if (SERVICE_SIDE_CODES.has(code) || code.includes('TIMEOUT') || code.includes('SERVICE_UNAVAILABLE')) return 503;
+  return 422;
+}
+
 module.exports = function register(app, ctx) {
   const {
     applyVerifydataRateLimit,
@@ -64,31 +81,8 @@ module.exports = function register(app, ctx) {
 app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, async (req, res) => {
   try {
     const { rc_number, company_name, secretKey } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
-    // DEMO MODE - Return mock successful verification
-    if (demoMode) {
-      console.log('🎭 DEMO MODE: Simulating CAC verification for:', rc_number);
-      
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Mock successful response
-      return res.json({
-        status: true,
-        message: 'CAC verified successfully (Demo Mode)',
-        data: {
-          company_name: company_name.toUpperCase(),
-          rc_number: rc_number,
-          company_type: 'LIMITED LIABILITY COMPANY',
-          date_of_registration: '2015-03-20',
-          address: '123 Business District, Lagos',
-          status: 'ACTIVE',
-          email: 'info@' + company_name.toLowerCase().replace(/\s+/g, '') + '.com',
-        }
-      });
-    }
-    
+        
     if (!rc_number || !company_name) {
       return res.status(400).json({ 
         status: false, 
@@ -250,20 +244,6 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
 // - Integration with existing API usage tracking
 // ============================================================================
 
-function getVerificationFailureStatus(errorCode) {
-  const code = String(errorCode || '').toUpperCase();
-  if (code.includes('RATE_LIMIT') || code.includes('QUOTA')) return 429;
-  if (code.includes('INVALID_INPUT') || code.includes('INVALID_FORMAT')) return 400;
-  if (
-    code.includes('NOT_CONFIGURED') ||
-    code.includes('AUTH') ||
-    code.includes('TIMEOUT') ||
-    code.includes('NETWORK') ||
-    code.includes('MAX_RETRIES') ||
-    code.includes('SERVICE_UNAVAILABLE')
-  ) return 503;
-  return 422;
-}
 
 // NIN Auto-Fill Verification with Database Caching
 // Guests: match-only (registry data never returned), per-IP/per-NIN/daily limits, optional human check.
@@ -680,3 +660,5 @@ app.post('/api/autofill/verify-cac',
   }
 });
 };
+
+module.exports.getVerificationFailureStatus = getVerificationFailureStatus;

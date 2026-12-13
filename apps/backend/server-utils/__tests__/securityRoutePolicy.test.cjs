@@ -170,10 +170,8 @@ test('production CSRF configuration fails closed', () => {
   assert.ok(!source.includes("'your-csrf-secret-key-change-in-production'"));
 });
 
-test('demo mode is never honoured in production', () => {
-  const demoReads = source.match(/const demoMode = process\.env\.NODE_ENV !== 'production' && req\.body\.demoMode === true;/g) || [];
-  assert.equal(demoReads.length, 3);
-  assert.ok(!/const \{[^}]*\bdemoMode\b[^}]*\} = req\.body/.test(source));
+test('no route lets a request skip the provider with a demoMode flag (only MOCK_IDENTITY_PROVIDERS, set by the operator, can)', () => {
+  assert.ok(!/req\.body\.demoMode|\{[^}]*\bdemoMode\b[^}]*\}\s*=\s*req\.body|demoMode\s*\?/.test(source), 'a request-body demoMode switch is back');
 });
 
 test('production CORS does not trust localhost origins (the session cookie is SameSite=None)', () => {

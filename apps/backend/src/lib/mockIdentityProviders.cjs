@@ -10,6 +10,12 @@
  *   NIN  -> Test / Customer, born 01-01-1990, Male
  *   CAC  -> "Test Company Ltd", registered 01-01-2010
  * Numbers ending in 99 simulate a provider outage; numbers ending in 98 simulate "not found".
+ *
+ * For demos only. This replaces the whole client function, so the request, credentials, parsing
+ * and error mapping never run, and the record above is not in Datapro's real formats (the real one
+ * has upper-case names and DateOfBirth "01-Jan-1990"). The real proof is
+ * redesign/tools/e2e/live-path.cjs: the production clients against local fakes in each provider's
+ * wire format (redesign/tools/fake-providers).
  */
 
 const ENV_VAR = 'MOCK_IDENTITY_PROVIDERS';
