@@ -184,9 +184,12 @@ const tokenOf = (c) => c.auth.currentUser.getIdToken();
   check('S-19: claims cannot request the advanced events log', r.status === 403, `status ${r.status}`);
   r = await api('GET', '/api/events-logs?advanced=true', { token: await tokenOf(adm) });
   check('S-19: admin cannot request it either', r.status === 403, `status ${r.status}`);
+  // The events log is for admins and super admins only (route, menu and API agree).
   r = await api('GET', '/api/events-logs', { token: cmToken });
-  check('S-19: staff still see the plain events log, without IPs', r.status === 200 && !JSON.stringify(r.body).includes('203.0.113.9'), `status ${r.status}`);
-  r = await api('GET', `/api/events-logs/e${tag}`, { token: cmToken });
+  check('S-19: claims staff cannot read the events log', r.status === 403, `status ${r.status}`);
+  r = await api('GET', '/api/events-logs', { token: await tokenOf(adm) });
+  check('S-19: admin sees the plain events log, without IPs', r.status === 200 && !JSON.stringify(r.body).includes('203.0.113.9'), `status ${r.status}`);
+  r = await api('GET', `/api/events-logs/e${tag}`, { token: await tokenOf(adm) });
   check('S-19: event detail hides the raw IP from non-super-admins', r.status === 200 && r.body.rawIP === undefined, `status ${r.status}`);
   r = await api('GET', '/api/events-logs?advanced=true', { token: await tokenOf(sup) });
   check('S-19: super admin sees the advanced log', r.status === 200, `status ${r.status}`);

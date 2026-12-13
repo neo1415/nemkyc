@@ -21,11 +21,25 @@ const CASES = [
   const tag = Date.now();
   for (const [formType, prefix] of CASES) {
     const email = `ticket.${prefix.toLowerCase()}.${tag}@example.com`;
-    const r = await fetch(`${API}/api/submit-form`, {
+    const formData = { policyNumber: `POL-${tag}`, insuredName: 'Ticket Test', email };
+    const send = () => fetch(`${API}/api/submit-form`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN },
-      body: JSON.stringify({ formType, formData: { policyNumber: `POL-${tag}`, insuredName: 'Ticket Test', email }, guest: { name: 'Ticket Test', email } }),
+      body: JSON.stringify({ formType, formData, guest: { name: 'Ticket Test', email } }),
     });
-    const body = await r.json().catch(() => ({}));
+    let r = await send();
+    let body = await r.json().catch(() => ({}));
+    // Form-engine forms refuse a submission missing required answers (422, with their paths).
+    // This script is about ticket numbers, so it answers them with placeholders and sends again.
+    if (r.status === 422 && Array.isArray(body.missing)) {
+      const placeholder = (path) => (/phone/i.test(path) ? '08031234567'
+        : /email/i.test(path) ? email
+        : /agree|declaration/i.test(path) ? true
+        : /date|from$|to$/i.test(path) ? new Date().toString()
+        : 'Ticket test answer');
+      for (const path of body.missing) if (!path.includes('[')) formData[path] = placeholder(path);
+      r = await send();
+      body = await r.json().catch(() => ({}));
+    }
     const ok = r.status === 201 && new RegExp(`^${prefix}-\\d{8}$`).test(body.ticketId || '');
     check(`L-11 ${formType} gets ${prefix}-########`, ok, `${r.status} ${body.ticketId || body.error || ''}`);
   }

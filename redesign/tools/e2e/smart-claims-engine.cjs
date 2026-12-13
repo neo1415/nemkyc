@@ -104,7 +104,7 @@ async function fillLegacy(page, form, answers) {
       else if (DATES.has(key)) { await page.fill(`#${key}`, ddmmyyyy(answers[key])); await page.locator(`#${key}`).blur(); }
       else await page.fill(`#${key}`, answers[key]);
     }
-    if (step < STEPS.length - 1) await page.getByRole('button', { name: 'Next' }).click();
+    if (step < STEPS.length - 1) await page.getByRole('button', { name: 'Continue' }).click();
   }
   await page.getByRole('button', { name: 'Submit Claim' }).click();
   // The old page's summary window.
@@ -154,6 +154,7 @@ async function submit(browser, kind, form, { guest, signInAs }) {
     await page.goto(`${base}${form.route}`);
     const answers = answersFor(form);
     const response = page.waitForResponse((r) => r.url().endsWith('/api/submit-form') && r.request().method() === 'POST', { timeout: 90000 });
+    response.catch(() => {}); // a failed fill below must report its own error, not this one
     await (kind === 'legacy' ? fillLegacy : fillEngine)(page, form, answers);
     if (guest) {
       await page.fill('#guest-name', guest.name);
