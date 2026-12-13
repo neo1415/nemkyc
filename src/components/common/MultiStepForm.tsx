@@ -427,6 +427,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                   variant="outline"
                   size="lg"
                   onClick={prevStep}
+                  className="shrink-0"
                 >
                   <ChevronLeft aria-hidden />
                   Back
@@ -440,7 +441,8 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                   onClick={submitAll}
                   disabled={!canProceed || isSubmitting || isValidating || evidenceBusy}
                   aria-busy={isSubmitting || isValidating || undefined}
-                  className="ml-auto sm:ml-0"
+                  // Long names ("Submit Rent Assurance Claim") wrap on a phone instead of pushing the page wider.
+                  className="ml-auto h-auto min-h-12 min-w-0 whitespace-normal py-2 text-center leading-tight sm:ml-0"
                 >
                   {(isValidating || isSubmitting) && (
                     <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />

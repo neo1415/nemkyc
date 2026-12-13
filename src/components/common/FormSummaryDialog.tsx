@@ -102,17 +102,19 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
           ) : (
             // Auto-generated summary
             <div className="space-y-4">
-              {sections.map((section, sectionIndex) => (
+              {sections.map((section, sectionIndex) => {
+                const stepIndex = stepForSection(section.title, section.fields.map(f => fieldForLabel(String(f.label), steps) ?? ''), steps);
+                return (
                 <section key={sectionIndex} className="rounded-2xl border border-[#ece3df]">
                   <div className="flex items-center justify-between gap-2 border-b border-[#ece3df] px-4 py-3">
                     <h3 className="text-base font-semibold">{section.title}</h3>
-                    {(() => {
-                      const index = stepForSection(section.title, section.fields.map(f => fieldForLabel(String(f.label), steps) ?? ''), steps);
-                      return index >= 0 ? <ChangeLink what={section.title} onClick={() => change({ kind: 'step', index })} /> : null;
-                    })()}
+                    {stepIndex >= 0 ? <ChangeLink what={section.title} onClick={() => change({ kind: 'step', index: stepIndex })} /> : null}
                   </div>
                   <dl className="divide-y divide-[#ece3df] px-4">
-                    {section.fields.map((field, fieldIndex) => (
+                    {section.fields.map((field, fieldIndex) => {
+                      const path = fieldForLabel(String(field.label), steps, stepIndex);
+                      const target: ChangeTarget | null = path ? { kind: 'field', path } : stepIndex >= 0 ? { kind: 'step', index: stepIndex } : null;
+                      return (
                       <div
                         key={fieldIndex}
                         className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-6"
@@ -120,16 +122,15 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
                         <dt className="text-sm text-[#5b5150]">{field.label}</dt>
                         <dd className="break-words text-[15px]">
                           {field.value}
-                          {(() => {
-                            const path = fieldForLabel(String(field.label), steps);
-                            return path ? <ChangeLink what={String(field.label)} onClick={() => change({ kind: 'field', path })} /> : null;
-                          })()}
+                          {target ? <ChangeLink what={String(field.label)} onClick={() => change(target)} /> : null}
                         </dd>
                       </div>
-                    ))}
+                      );
+                    })}
                   </dl>
                 </section>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

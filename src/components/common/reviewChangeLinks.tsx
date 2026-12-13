@@ -6,10 +6,39 @@ export type ChangeTarget = { kind: 'field'; path: string } | { kind: 'step'; ind
 
 type AnyProps = Record<string, unknown> & { children?: React.ReactNode; className?: string };
 
-/** The field a review label ("First Name:") stands for, from the questions the steps ask. */
-export function fieldForLabel(label: string, steps: FormStepInfo[]): string | undefined {
+const words = (text: string) => normaliseLabel(text).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+/** "companyAddress" or "directors.0.address" as words: ["company", "address"]. */
+const pathWords = (path: string) => words((path.split('.').pop() ?? '').replace(/([a-z0-9])([A-Z])/g, '$1 $2'));
+
+/** Questions in a step whose wording or key holds every word of a short review label ("Address" for "Company Address"). */
+function looseMatches(key: string, step: FormStepInfo): string[] {
+  const want = words(key);
+  if (want.length === 0) return [];
+  const hits = new Set<string>();
+  for (const [label, path] of Object.entries(step.labels)) {
+    const have = new Set([...words(label), ...pathWords(path)]);
+    if (want.every(w => have.has(w))) hits.add(path);
+  }
+  return [...hits];
+}
+
+/**
+ * The field a review label ("First Name:") stands for, from the questions the steps ask. The step
+ * of the section the label sits in is searched first, so "Address" under Company Information is
+ * the company address and not a director's.
+ */
+export function fieldForLabel(label: string, steps: FormStepInfo[], preferStep = -1): string | undefined {
   const key = normaliseLabel(label);
   if (!key) return undefined;
+  const preferred = steps.find(step => step.index === preferStep);
+  if (preferred) {
+    if (preferred.labels[key]) return preferred.labels[key];
+    const hits = looseMatches(key, preferred);
+    if (hits.length === 1) return hits[0];
+    // Several questions here could be meant ("Address": company or email address): rather than
+    // guess, or pick a same-named question in another step, the link goes to the step itself.
+    if (hits.length > 1) return undefined;
+  }
   for (const step of steps) if (step.labels[key]) return step.labels[key];
   return undefined;
 }
@@ -71,28 +100,24 @@ function fieldsInside(node: React.ReactNode, steps: FormStepInfo[], out: string[
  */
 export function withChangeLinks(node: React.ReactNode, steps: FormStepInfo[], onChange: (target: ChangeTarget, what: string) => void): React.ReactNode {
   if (steps.length === 0) return node;
-  const visit = (current: React.ReactNode, depth: number): React.ReactNode => {
+  const visit = (current: React.ReactNode, depth: number, inherited: number): React.ReactNode => {
     if (depth > 30 || current === null || current === undefined || typeof current !== 'object') return current;
-    if (Array.isArray(current)) return visitChildren(current, depth, null);
+    if (Array.isArray(current)) return visitChildren(current, depth, inherited, false);
     if (!React.isValidElement(current)) return current;
     const props = current.props as AnyProps;
     if (props.children === undefined || typeof props.children === 'function') return current;
     const children = React.Children.toArray(props.children);
-    const sectionStep = children.some(child => React.isValidElement(child) && isHeading(child))
-      ? stepForSection(
-          textOf(children.find(child => React.isValidElement(child) && isHeading(child))),
-          fieldsInside(children, steps),
-          steps,
-        )
-      : -1;
-    return React.cloneElement(current, undefined, ...visitChildren(children, depth, sectionStep));
+    const heading = children.find(child => React.isValidElement(child) && isHeading(child));
+    const own = heading ? stepForSection(textOf(heading), fieldsInside(children, steps), steps) : -1;
+    const sectionStep = own >= 0 ? own : inherited;
+    return React.cloneElement(current, undefined, ...visitChildren(children, depth, sectionStep, !!heading));
   };
 
-  const visitChildren = (children: React.ReactNode[], depth: number, sectionStep: number | null): React.ReactNode[] => {
+  const visitChildren = (children: React.ReactNode[], depth: number, sectionStep: number, hasHeading: boolean): React.ReactNode[] => {
     const out: React.ReactNode[] = [];
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      if (React.isValidElement(child) && isHeading(child) && sectionStep !== null && sectionStep >= 0) {
+      if (React.isValidElement(child) && isHeading(child) && hasHeading && sectionStep >= 0) {
         const title = textOf((child.props as AnyProps).children).trim();
         out.push(
           <div key={`${child.key ?? i}-change`} className="flex flex-wrap items-baseline justify-between gap-2">
@@ -103,11 +128,13 @@ export function withChangeLinks(node: React.ReactNode, steps: FormStepInfo[], on
         continue;
       }
       const label = React.isValidElement(child) ? labelText(child) : null;
-      const path = label ? fieldForLabel(label, steps) : undefined;
+      const path = label ? fieldForLabel(label, steps, sectionStep) : undefined;
+      // An answer whose question cannot be told apart still gets a link, to its section's step.
+      const target: ChangeTarget | null = path ? { kind: 'field', path } : label && sectionStep >= 0 ? { kind: 'step', index: sectionStep } : null;
       const next = children[i + 1];
-      if (path && label) {
+      if (target && label) {
         const what = label.replace(/:$/, '');
-        const link = <ChangeLink key={`change-${path}`} what={what} onClick={() => onChange({ kind: 'field', path }, what)} />;
+        const link = <ChangeLink key={`change-${path ?? `${sectionStep}-${what}`}`} what={what} onClick={() => onChange(target, what)} />;
         out.push(child);
         if (React.isValidElement(next) && typeof next.type === 'string') {
           // Put the link inside the answer, after the value.
@@ -118,10 +145,10 @@ export function withChangeLinks(node: React.ReactNode, steps: FormStepInfo[], on
         }
         continue;
       }
-      out.push(visit(child, depth + 1));
+      out.push(visit(child, depth + 1, sectionStep));
     }
     return out;
   };
 
-  return visit(node, 0);
+  return visit(node, 0, -1);
 }

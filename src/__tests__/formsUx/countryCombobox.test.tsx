@@ -35,6 +35,14 @@ describe('country data', () => {
     expect(findCountry("Cote d'Ivoire")?.code).toBe('CI');
     expect(findCountry('Atlantis')).toBeUndefined();
   });
+  it('does not take half a word for a country code or a match in the middle of a name', () => {
+    expect(findCountry('Ni')).toBeUndefined();
+    expect(findCountry('NG')?.name).toBe('Nigeria');
+    const names = searchCountries('Ni', 'nationality').map(c => c.nationality);
+    expect(names).toContain('Nicaraguan');
+    expect(names).not.toContain('Albanian');
+    expect(searchCountries('bania', 'country').map(c => c.name)).toContain('Albania');
+  });
 });
 
 describe('CountryInput', () => {

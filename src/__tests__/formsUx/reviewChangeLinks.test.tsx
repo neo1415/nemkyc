@@ -6,6 +6,7 @@ import MultiStepForm from '@/components/common/MultiStepForm';
 import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import { FormField } from '@/components/forms/LegacyFields';
 import { withChangeLinks } from '@/components/common/reviewChangeLinks';
+import type { FormStepInfo } from '@/components/common/formNavigation';
 import { FormRenderer } from '@/formEngine/react/FormRenderer';
 import type { FormSchema } from '@/formEngine/types';
 
@@ -102,6 +103,33 @@ describe('Change links on Check your answers (hand-written forms)', () => {
   it('leaves a review alone when no form frame is on the page', () => {
     const tree = <div><h3>Title</h3><span>First Name:</span><p>Ada</p></div>;
     expect(withChangeLinks(tree, [], () => {})).toBe(tree);
+  });
+
+  it('reads a short label in its own section and links every answer', () => {
+    const steps: FormStepInfo[] = [
+      { index: 0, title: 'Company Information', fields: ['companyAddress', 'telephoneNumber'], labels: { 'company address': 'companyAddress', 'telephone number': 'telephoneNumber', 'registration number': 'registrationNumber' } },
+      { index: 1, title: 'Directors Information', fields: ['directors.0.address'], labels: { address: 'directors.0.address' } },
+    ];
+    const onChange = vi.fn();
+    const tree = (
+      <div>
+        <div><h3>Company Information</h3><div><span>Address:</span><p>1 Marina</p><span>Phone:</span><p>0803</p></div></div>
+        <div><h3>Directors Information</h3><div><span>Address:</span><p>2 Broad St</p></div></div>
+        <div><h3>Company Information</h3><div><span>Number:</span><p>3</p></div></div>
+      </div>
+    );
+    render(<>{withChangeLinks(tree, steps, onChange)}</>);
+    const links = screen.getAllByRole('button', { name: 'Change Address' });
+    fireEvent.click(links[0]);
+    expect(onChange).toHaveBeenLastCalledWith({ kind: 'field', path: 'companyAddress' }, 'Address');
+    fireEvent.click(links[1]);
+    expect(onChange).toHaveBeenLastCalledWith({ kind: 'field', path: 'directors.0.address' }, 'Address');
+    // "Phone" is not a question's wording: it still gets a link, to its section's step.
+    fireEvent.click(screen.getByRole('button', { name: 'Change Phone' }));
+    expect(onChange).toHaveBeenLastCalledWith({ kind: 'step', index: 0 }, 'Phone');
+    // "Number" could be either number question in the step: the link goes to the step, not a guess.
+    fireEvent.click(screen.getByRole('button', { name: 'Change Number' }));
+    expect(onChange).toHaveBeenLastCalledWith({ kind: 'step', index: 0 }, 'Number');
   });
 });
 
