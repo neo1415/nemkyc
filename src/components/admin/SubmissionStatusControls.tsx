@@ -3,7 +3,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import { db } from '../../firebase/config';
 import { useAuth } from '../../contexts/AuthContext';
-import { canOpen } from '../../config/staffAccess';
+import { canOpen, type StaffArea } from '../../config/staffAccess';
 import { useToast } from '../../hooks/use-toast';
 import { sendDecisionEmail } from '../../services/emailService';
 import { HeaderButton } from '../common/SubmissionView';
@@ -15,7 +15,11 @@ import { HeaderButton } from '../common/SubmissionView';
  * customer (POST /send-claim-approval-email, which reads the address from the saved record).
  *
  * Shared by the generic viewer and every special KYC/CDD/NFIU viewer, so the decision works the
- * same everywhere. Shown only to roles that may open the KYC/CDD area (`kycCdd`).
+ * same everywhere. Shown only to roles that may open the KYC/CDD area (`kycCdd`), or the `area`
+ * given.
+ *
+ * Records the browser may not write (Form CMS answers) pass `save`: the server then saves the
+ * status and sends the decision email in one step (PUT /api/forms/:collection/:id/status).
  */
 
 export type SubmissionDecision = 'processing' | 'approved' | 'rejected';
@@ -54,16 +58,23 @@ export interface SubmissionStatusControlsProps {
   hasEmail?: boolean;
   /** Called after the new status is saved. */
   onChange?: (status: SubmissionDecision) => void;
+  /** The staff area whose roles see the buttons. Default `kycCdd`. */
+  area?: StaffArea;
+  /**
+   * Saves the status on the server instead of in the browser. Resolves with whether the decision
+   * email went (null when none was due).
+   */
+  save?: (status: SubmissionDecision) => Promise<{ emailSent: boolean | null }>;
 }
 
-const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ collection, id, status, hasEmail = false, onChange }) => {
+const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ collection, id, status, hasEmail = false, onChange, area = 'kycCdd', save }) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [pending, setPending] = useState<SubmissionDecision | null>(null);
   const [saving, setSaving] = useState(false);
   const current = String(status || '').toLowerCase();
 
-  if (!canOpen(user?.role, 'kycCdd')) return null;
+  if (!canOpen(user?.role, area)) return null;
 
   const close = () => {
     if (!saving) setPending(null);
@@ -73,6 +84,10 @@ const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ col
     if (!pending) return;
     const next = pending;
     setSaving(true);
+    if (save) {
+      await saveOnServer(next, save);
+      return;
+    }
     try {
       await updateDoc(doc(db, collection, id), { status: next, updatedAt: new Date() });
     } catch (error) {
@@ -99,6 +114,26 @@ const SubmissionStatusControls: React.FC<SubmissionStatusControlsProps> = ({ col
       }
     }
     if (!emailFailed) toast({ title: `Marked as ${WORD[next]}` });
+    setSaving(false);
+    setPending(null);
+  };
+
+  const saveOnServer = async (next: SubmissionDecision, saveStatus: NonNullable<SubmissionStatusControlsProps['save']>) => {
+    let emailSent: boolean | null = null;
+    try {
+      ({ emailSent } = await saveStatus(next));
+    } catch (error) {
+      console.error('Error updating status:', error);
+      toast({ title: 'The status was not saved', description: 'Try again. If it keeps failing, tell the IT team.', variant: 'destructive' });
+      setSaving(false);
+      return;
+    }
+    onChange?.(next);
+    if (emailSent === false) {
+      toast({ title: 'Status saved, but the customer was not emailed', description: 'Tell the IT team so they can check the email service.', variant: 'destructive' });
+    } else {
+      toast({ title: `Marked as ${WORD[next]}` });
+    }
     setSaving(false);
     setPending(null);
   };

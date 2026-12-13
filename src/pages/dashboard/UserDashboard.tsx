@@ -6,6 +6,7 @@ import { getUserSubmissions, subscribeToUserSubmissions, type SubmissionCard } f
 import { rolesMatch } from '../../utils/roleNormalization';
 import { CUSTOMER_STAGES, STAGE_LABELS } from '../../lib/claimLifecycle';
 import { FAMILY_LABELS, submissionFamily } from '../../lib/submissionFamilies';
+import { isCmsSubmissionCollection } from '../../config/cmsSubmissions';
 import { formatDate } from '../../formEngine';
 import AccountPanel from '../../components/dashboard/customer/AccountPanel';
 import YourSupportRequests from '../../components/support/YourSupportRequests';
@@ -18,6 +19,23 @@ type TabId = 'overview' | 'account' | 'identity';
 type ClaimItem = { submission: SubmissionCard; summary: ClaimSummary };
 
 const viewPath = (s: SubmissionCard) => `/submission/${s.collection}/${s.id}`;
+
+/** One sent form with its status word; `family` adds the KYC/CDD/NFIU pill. */
+function FormRow({ s, family }: { s: SubmissionCard; family?: string }) {
+  const st = formStatus(s.status);
+  return (
+    <li>
+      <Link to={viewPath(s)} data-testid="form-row" className="flex flex-col gap-1 px-5 py-4 hover:bg-[#fbf8f6] sm:flex-row sm:items-center sm:gap-6">
+        <span className="min-w-0 flex-1">
+          <span className="font-semibold">{formTitle(s.formType)}</span>
+          {family && <span className="ml-2 rounded-full bg-[#f3ece9] px-2 py-0.5 text-xs font-semibold text-[#5b5150]">{family}</span>}
+          <span className="mt-0.5 block text-sm text-[#5b5150]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
+        </span>
+        <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-[#5b5150]'}`}>{st.label}</span>
+      </Link>
+    </li>
+  );
+}
 
 function Progress({ summary }: { summary: ClaimSummary }) {
   const total = CUSTOMER_STAGES.length;
@@ -112,11 +130,14 @@ const UserDashboard: React.FC = () => {
     return () => { live = false; unsubscribe(); };
   }, [user?.email]);
 
-  const { attention, inProgress, finished, forms } = useMemo(() => {
+  const { attention, inProgress, finished, forms, otherForms } = useMemo(() => {
     const claims: ClaimItem[] = [];
     const formsList: SubmissionCard[] = [];
+    const cmsList: SubmissionCard[] = [];
     for (const s of submissions) {
-      if (submissionFamily(s.collection, s.formType) === 'claims') claims.push({ submission: s, summary: summariseClaim(s) });
+      // Forms made in the Form CMS (any area) are listed on their own, with their status word.
+      if (isCmsSubmissionCollection(s.collection)) cmsList.push(s);
+      else if (submissionFamily(s.collection, s.formType) === 'claims') claims.push({ submission: s, summary: summariseClaim(s) });
       else formsList.push(s);
     }
     const byNewest = (a: ClaimItem, b: ClaimItem) => b.submission.submittedAt.getTime() - a.submission.submittedAt.getTime();
@@ -127,6 +148,7 @@ const UserDashboard: React.FC = () => {
       inProgress: claims.filter(c => !c.summary.needsYou && !c.summary.finished).sort(byNewest),
       finished: claims.filter(c => c.summary.finished).sort(byNewest),
       forms: formsList.sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime()),
+      otherForms: cmsList.sort((a, b) => b.submittedAt.getTime() - a.submittedAt.getTime()),
     };
   }, [submissions]);
 
@@ -201,25 +223,20 @@ const UserDashboard: React.FC = () => {
               </section>
             )}
 
+            {otherForms.length > 0 && (
+              <section aria-labelledby="other-forms-heading" data-testid="other-forms">
+                <h2 id="other-forms-heading" className="text-xl font-semibold">Other forms</h2>
+                <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
+                  {otherForms.map(s => <FormRow key={`${s.collection}-${s.id}`} s={s} />)}
+                </ul>
+              </section>
+            )}
+
             {forms.length > 0 && (
               <section aria-labelledby="forms-heading" data-testid="compliance-forms">
                 <h2 id="forms-heading" className="text-xl font-semibold">KYC, CDD and NFIU forms</h2>
                 <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
-                  {forms.map(s => {
-                    const st = formStatus(s.status);
-                    return (
-                      <li key={`${s.collection}-${s.id}`}>
-                        <Link to={viewPath(s)} data-testid="form-row" className="flex flex-col gap-1 px-5 py-4 hover:bg-[#fbf8f6] sm:flex-row sm:items-center sm:gap-6">
-                          <span className="min-w-0 flex-1">
-                            <span className="font-semibold">{formTitle(s.formType)}</span>
-                            <span className="ml-2 rounded-full bg-[#f3ece9] px-2 py-0.5 text-xs font-semibold text-[#5b5150]">{FAMILY_LABELS[submissionFamily(s.collection, s.formType)]}</span>
-                            <span className="mt-0.5 block text-sm text-[#5b5150]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
-                          </span>
-                          <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-[#5b5150]'}`}>{st.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {forms.map(s => <FormRow key={`${s.collection}-${s.id}`} s={s} family={FAMILY_LABELS[submissionFamily(s.collection, s.formType)]} />)}
                 </ul>
               </section>
             )}

@@ -34,8 +34,11 @@ export const hasEnginePage = (formId: string): boolean => ENGINE_PAGE_FORMS.has(
  * What publishing a form in the Form CMS does for customers:
  *  - 'live': the customer page draws the published schema, so new visitors see it;
  *  - 'switched-off': the form has an engine page but this build shows the old page;
- *  - 'not-on-engine': the customer page is still hand-written, so publishing changes nothing there.
+ *  - 'not-on-engine': the customer page is still hand-written, so publishing changes nothing there;
+ *  - 'standalone': a form made in the CMS (e.g. imported from a document) with no hand-written
+ *    page; its public page /forms/:formId draws the published schema.
  */
-export type PublishReach = 'live' | 'switched-off' | 'not-on-engine';
-export const publishReach = (formId: string, enabledForms: ReadonlySet<string> = enabled): PublishReach =>
-  !hasEnginePage(formId) ? 'not-on-engine' : enabledForms.has(formId) ? 'live' : 'switched-off';
+export type PublishReach = 'live' | 'switched-off' | 'not-on-engine' | 'standalone';
+export const publishReach = (formId: string, enabledForms: ReadonlySet<string> = enabled, standalone = false): PublishReach =>
+  standalone && !hasEnginePage(formId) ? 'standalone'
+    : !hasEnginePage(formId) ? 'not-on-engine' : enabledForms.has(formId) ? 'live' : 'switched-off';

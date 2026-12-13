@@ -7,9 +7,12 @@ export function downloadSubmissionDocument(
   submissionId: string,
   fieldKey: string,
   suggestedFileName: string,
+  /** Which file of a multi-file answer (Form CMS records). */
+  index?: number,
 ): Promise<void> {
+  const pick = index ? `?index=${index}` : '';
   return downloadFrom(
-    `/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}/documents/${encodeURIComponent(fieldKey)}`,
+    `/api/forms/${encodeURIComponent(collection)}/${encodeURIComponent(submissionId)}/documents/${encodeURIComponent(fieldKey)}${pick}`,
     suggestedFileName,
   );
 }

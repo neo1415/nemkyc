@@ -534,6 +534,32 @@ service cloud.firestore {
       allow delete: if isAdminOrSuperAdmin();
     }
 
+    // ========== Forms made in the Form CMS ==========
+    // Answers to stand-alone CMS forms, one collection per area (apps/backend/server-utils/
+    // cmsSubmissions.cjs). Only the server writes them (submission, status changes); the customer
+    // who sent one reads it, and so do the staff of the form's area.
+
+    match /cms-claim-submissions/{docId} {
+      allow read: if isClaimStaffFor('cms-claim-submissions') || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    match /cms-compliance-submissions/{docId} {
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    match /cms-other-submissions/{docId} {
+      allow read: if isAdminOrSuperAdmin() || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
     // ========== Identity Collection System ==========
 
     // Identity lists - Admin and broker access with ownership filtering

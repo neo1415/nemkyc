@@ -29,6 +29,8 @@ const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNa
  *                        multi-collection listing, deletion and PDF download logging
  */
 
+const { isCmsSubmissionCollection } = require('../../server-utils/cmsSubmissions.cjs');
+
 /** Storage folders customers upload into (and the only ones a customer may download from). */
 function customerUploadRoots(getAllClaimCollections) {
   return new Set([
@@ -41,6 +43,8 @@ function customerUploadRoots(getAllClaimCollections) {
     'money-insurance-claims', 'employers-liability-claims', 'public-liability-claims',
     'professional-indemnity-claims', 'fidelity-guarantee-claims', 'contractors-claims',
     'group-personal-accident-claims', 'rent-assurance-claims',
+    // Stand-alone Form CMS forms (for example ones imported from a document).
+    'cms-forms',
     // Keep uploads aligned with the canonical claims registry so new and existing
     // Smart, Home, and agricultural claim forms cannot fail at the upload boundary.
     ...getAllClaimCollections()
@@ -866,7 +870,14 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
       }
     }
 
-    return streamSubmissionObject(res, submissionData[field], staffAccess);
+    // Form CMS records keep the customer's answers under `answers`.
+    // A multi-file question stores a list; ?index= picks one file from it.
+    let stored = submissionData[field] !== undefined ? submissionData[field] : (isCmsSubmissionCollection(collection) && submissionData.answers ? submissionData.answers[field] : undefined);
+    if (Array.isArray(stored) && isCmsSubmissionCollection(collection)) {
+      const index = Number.parseInt(String(req.query.index ?? '0'), 10);
+      stored = Number.isInteger(index) && index >= 0 ? stored[index] : undefined;
+    }
+    return streamSubmissionObject(res, stored, staffAccess);
   } catch (error) {
     console.error('Secure document download failed:', error.message);
     if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
@@ -1052,7 +1063,8 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     await db.collection(collection).doc(id).update(updateData);
 
     const userEmail = recipientOf(docBefore.data()).email;
-    const formType = formLabel(collection);
+    // Form CMS records name their own form; the others are named after the collection.
+    const formType = isCmsSubmissionCollection(collection) && beforeData.formTitle ? String(beforeData.formTitle) : formLabel(collection);
 
     // 📝 LOG THE STATUS UPDATE EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1084,17 +1096,22 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     });
 
     // Email the customer at the address on the submission, for a decision only.
+    // null: no decision email was due; true/false: whether it went.
+    let emailSent = null;
     if (userEmail && (status === 'approved' || status === 'rejected')) {
+      emailSent = false;
       try {
         const decision = formStatusEmail({
           formType,
           status,
-          reference: id,
+          // Form CMS customers were given a ticket reference, so the email quotes it.
+          reference: isCmsSubmissionCollection(collection) && beforeData.ticketId ? String(beforeData.ticketId) : id,
           comment,
           dashboardUrl: `${String(process.env.FRONTEND_URL || 'https://nemforms.com').replace(/\/+$/, '')}/signin`,
         });
         const subject = decision.subject;
         await sendEmail(userEmail, subject, decision);
+        emailSent = true;
         
         // 📝 LOG EMAIL SENT EVENT
         await logAction({
@@ -1130,6 +1147,7 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     res.json({
       success: true,
       message: `Status updated to ${status}`,
+      emailSent,
       updatedBy: updaterDetails.displayName || updaterDetails.email,
       timestamp: new Date().toISOString()
     });

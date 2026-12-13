@@ -1805,7 +1805,12 @@ const ALLOWED_COLLECTIONS = [
   'multi-perils-crop-claims',
   
   // General
-  'formSubmissions'
+  'formSubmissions',
+
+  // Forms made in the Form CMS (server-utils/cmsSubmissions.cjs)
+  'cms-claim-submissions',
+  'cms-compliance-submissions',
+  'cms-other-submissions',
 ];
 
 /**
@@ -2417,6 +2422,8 @@ require('./src/routes/birthdays.cjs')(app, ctx);
 require('./src/routes/documentAi.cjs')(app, ctx);
 
 require('./src/routes/formCms.cjs')(app, ctx);
+
+require('./src/routes/formImport.cjs')(app, ctx);
 
 require('./src/routes/support.cjs')(app, ctx);
 
