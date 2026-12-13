@@ -14,6 +14,9 @@
  * POST /api/form-cms/:formId/publish           publish the draft (admins)
  * POST /api/form-cms/:formId/restore/:rev      copy an old revision into the draft
  * POST /api/form-cms/:formId/validate          validate answers with the published schema
+ * POST /api/form-cms/public/:formId/submit     answers to a stand-alone CMS form (one made in the CMS,
+ *                                              e.g. imported from a document; no legacy page)
+ * POST /api/form-cms/import                    see formImport.cjs
  *
  * Nothing here changes how existing forms submit: each legacy form keeps its code path until it is
  * switched over deliberately.
@@ -27,7 +30,7 @@ const FORM_ID = /^[a-z0-9][a-z0-9-]{1,80}$/;
 const MAX_SCHEMA_BYTES = 512 * 1024;
 
 module.exports = function register(app, ctx) {
-  const { db, requireAuth, requireRole, logAction } = ctx;
+  const { db, requireAuth, requireRole, logAction, rateLimit, guestProtection, admin } = ctx;
   const { engine } = policy;
   const defs = db.collection('formDefinitions');
   const revs = (formId) => defs.doc(formId).collection('revisions');
@@ -224,6 +227,56 @@ module.exports = function register(app, ctx) {
     if (typeof answers !== 'object' || Array.isArray(answers)) return res.status(400).json({ error: 'Answers must be an object' });
     const errors = engine.validate(f.published.schema, answers);
     res.json({ ok: errors.length === 0, errors, revision: f.published.revision });
+  });
+
+  // Stand-alone forms (made in the CMS, with no hand-written page): the public page at
+  // /forms/:formId posts here. Checked with the published schema; hidden answers are dropped;
+  // stored in cmsFormSubmissions with the form id and revision.
+  const SUBMISSIONS = 'cmsFormSubmissions';
+  const MAX_ANSWER_BYTES = 256 * 1024;
+  const submitLimiter = rateLimit ? rateLimit({
+    name: 'form-cms-public-submit', windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+    message: { error: 'Too many submissions. Please wait a few minutes and try again.' },
+  }) : (req, res, next) => next();
+  const humanCheck = guestProtection && guestProtection.requireHumanCheck ? guestProtection.requireHumanCheck : (req, res, next) => next();
+  const bucketName = () => { try { return ctx.bucket && ctx.bucket.name; } catch { return null; } };
+
+  /** Uploaded files are kept only as the reference the public upload returned for this form. */
+  function cleanFiles(schema, answers, formId) {
+    const prefix = `gs://${bucketName()}/cms-forms/`;
+    const one = (v) => (v && typeof v === 'object' && typeof v.url === 'string' && v.url.startsWith(prefix)
+      ? { name: String(v.name || '').slice(0, 200), size: Number(v.size) || 0, type: String(v.type || '').slice(0, 100), url: v.url } : null);
+    for (const s of schema.sections) for (const f of s.fields) {
+      if ((f.type !== 'file' && f.type !== 'files') || !(f.key in answers)) continue;
+      const v = answers[f.key];
+      if (Array.isArray(v)) answers[f.key] = v.map(one).filter(Boolean);
+      else { const c = one(v); if (c) answers[f.key] = c; else delete answers[f.key]; }
+    }
+    return answers;
+  }
+
+  app.post('/api/form-cms/public/:formId/submit', submitLimiter, humanCheck, async (req, res) => {
+    if (badId(req, res)) return;
+    const { formId } = req.params;
+    try {
+      const f = await load(formId);
+      if (!f || !f.published || f.def.standalone !== true) return res.status(404).json({ error: 'Form not found' });
+      const answers = (req.body && req.body.answers) || {};
+      if (typeof answers !== 'object' || Array.isArray(answers)) return res.status(400).json({ error: 'Answers must be an object' });
+      if (Buffer.byteLength(JSON.stringify(answers)) > MAX_ANSWER_BYTES) return res.status(413).json({ error: 'The answers are too large' });
+      const schema = f.published.schema;
+      const clean = cleanFiles(schema, engine.pruneHidden(schema, answers), formId);
+      const errors = engine.validate(schema, clean);
+      if (errors.length) return res.status(422).json({ error: 'Some answers need attention', errors, revision: f.published.revision });
+      const FieldValue = admin && admin.firestore && admin.firestore.FieldValue;
+      const ref = await db.collection(SUBMISSIONS).add({
+        formId, formTitle: schema.title, category: f.def.category, revision: f.published.revision, answers: clean,
+        status: 'new', submittedAt: FieldValue ? FieldValue.serverTimestamp() : now(),
+      });
+      res.status(201).json({ ok: true, id: ref.id, revision: f.published.revision });
+    } catch (e) {
+      res.status(500).json({ error: 'Could not send the form. Please try again.' });
+    }
   });
 
   // Exposed for the submission path once a form is switched to the CMS.

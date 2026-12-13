@@ -5,6 +5,7 @@ const CONTENT_TYPE_EXEMPT_PATHS = new Set(['/health', '/csrf-token']);
 
 function isMultipartUploadPath(requestPath) {
   return requestPath === '/api/public/upload' ||
+    requestPath === '/api/form-cms/import' ||
     /^\/api\/identity\/verify\/[^/]+\/upload-document$/.test(requestPath);
 }
 

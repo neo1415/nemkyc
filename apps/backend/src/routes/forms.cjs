@@ -41,6 +41,8 @@ function customerUploadRoots(getAllClaimCollections) {
     'money-insurance-claims', 'employers-liability-claims', 'public-liability-claims',
     'professional-indemnity-claims', 'fidelity-guarantee-claims', 'contractors-claims',
     'group-personal-accident-claims', 'rent-assurance-claims',
+    // Stand-alone Form CMS forms (for example ones imported from a document).
+    'cms-forms',
     // Keep uploads aligned with the canonical claims registry so new and existing
     // Smart, Home, and agricultural claim forms cannot fail at the upload boundary.
     ...getAllClaimCollections()

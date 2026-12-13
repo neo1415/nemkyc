@@ -49,6 +49,7 @@ const FormPreview = import.meta.env.DEV ? lazy(() => import('./pages/dev/FormPre
 const FORM_CMS_ENABLED = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
 const FormCmsList = lazy(() => import('./pages/admin/cms/FormCmsList'));
 const FormCmsEditor = lazy(() => import('./pages/admin/cms/FormCmsEditor'));
+const CmsPublicForm = lazy(() => import('./pages/public/CmsPublicForm'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
@@ -260,6 +261,9 @@ function App() {
               {/* Password Reset Route - Task 17: Authentication Flow Integration */}
               <Route path="auth/password-reset" element={<PasswordResetPage />} />
              
+             {/* Stand-alone Form CMS forms (made in the CMS, e.g. from a paper form) */}
+             {FORM_CMS_ENABLED && <Route path="/forms/:formId" element={<CmsPublicForm />} />}
+
              {/* Claims Routes */}
              <Route path="/claims" element={<ClaimsForms />} />
              <Route path="/claims/motor" element={<MotorClaim />} />

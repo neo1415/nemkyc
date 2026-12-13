@@ -17,11 +17,18 @@ function costPerPage(env = process.env) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** The row for one processor call, without its time fields. Pure. */
-function buildDocumentAiRow({ documentType, mimeType, pages, success, userId }, env = process.env) {
+const tokenCount = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
+
+/**
+ * The row for one processor call, without its time fields. Pure.
+ * Form reader (LLM) calls from the Form CMS import share this store with `provider` set
+ * ('gemini' or 'mock'), the model and token counts; they read no pages, so they never carry a
+ * per-page cost (cost is null: the Gemini price is on the Google bill, not in the code).
+ */
+function buildDocumentAiRow({ documentType, mimeType, pages, success, userId, provider, model, inputTokens, outputTokens }, env = process.env) {
   const pageCount = Number.isInteger(pages) && pages > 0 ? pages : 0;
   const price = costPerPage(env);
-  return {
+  const row = {
     documentType: documentType || 'unknown',
     mimeType: mimeType || 'unknown',
     pages: pageCount,
@@ -29,18 +36,33 @@ function buildDocumentAiRow({ documentType, mimeType, pages, success, userId }, 
     userId: userId || null,
     cost: price === null ? null : pageCount * price,
   };
+  if (provider) {
+    Object.assign(row, { provider: String(provider), model: model ? String(model) : null, inputTokens: tokenCount(inputTokens), outputTokens: tokenCount(outputTokens), cost: null });
+  }
+  return row;
 }
+
+/** Rows written for a form reader (LLM) call rather than a Document AI read. */
+const isFormReaderRow = (row) => Boolean(row && row.provider);
 
 /** Totals for a set of rows. `cost` is null when no row has a known cost. */
 function summariseDocumentAi(rows) {
   const total = { calls: 0, failedCalls: 0, pages: 0, cost: null };
+  let formReaderCalls = 0;
+  let formReaderTokens = 0;
   for (const row of rows) {
+    if (isFormReaderRow(row)) {
+      formReaderCalls++;
+      formReaderTokens += (row.inputTokens || 0) + (row.outputTokens || 0);
+      continue;
+    }
     total.calls++;
     if (row.success !== true) total.failedCalls++;
     total.pages += row.pages || 0;
     if (typeof row.cost === 'number') total.cost = (total.cost || 0) + row.cost;
   }
-  return total;
+  // Form reader calls are counted apart, so they never inflate the Document AI figures.
+  return formReaderCalls ? { ...total, formReaderCalls, formReaderTokens } : total;
 }
 
 /** Write the usage row. Never throws: tracking must not break reading a document. */
@@ -59,4 +81,4 @@ async function trackDocumentAiCall(db, call) {
   }
 }
 
-module.exports = { costPerPage, buildDocumentAiRow, summariseDocumentAi, trackDocumentAiCall };
+module.exports = { costPerPage, buildDocumentAiRow, summariseDocumentAi, trackDocumentAiCall, isFormReaderRow };

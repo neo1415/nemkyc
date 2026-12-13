@@ -2414,6 +2414,8 @@ require('./src/routes/documentAi.cjs')(app, ctx);
 
 require('./src/routes/formCms.cjs')(app, ctx);
 
+require('./src/routes/formImport.cjs')(app, ctx);
+
 require('./src/routes/support.cjs')(app, ctx);
 
 require('./src/routes/dashboard.cjs')(app, ctx);
