@@ -133,7 +133,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.1 - Display document status indicators for each document type
    */
   it('should render document status indicators for corporate lists', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
 
     render(
       <BrowserRouter>
@@ -144,7 +144,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -163,7 +163,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.2 - Show green checkmark for uploaded documents
    */
   it('should show green checkmark for uploaded documents', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
 
     render(
       <BrowserRouter>
@@ -174,7 +174,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -182,16 +182,12 @@ describe('Dashboard Document Status Display', () => {
       expect(screen.getByText(/CAC Documents/i)).toBeInTheDocument();
     });
 
-    // Check for green checkmarks (CheckCircleOutline icons)
-    const listCard = screen.getByText('Corporate List 1').closest('[data-testid]')?.parentElement || screen.getByText('Corporate List 1').closest('.MuiCard-root');
-    expect(listCard).toBeInTheDocument();
-
-    // All three documents should have green background (uploaded status)
-    const documentStatuses = screen.getAllByText(/Certificate|Directors|Share Allotment/i);
-    documentStatuses.forEach(status => {
-      const container = status.closest('div');
-      expect(container).toHaveStyle({ backgroundColor: expect.stringContaining('rgb') });
-    });
+    // Uploaded documents show a green check and open a preview when pressed
+    for (const label of ['Certificate', 'Directors', 'Share Allotment']) {
+      const indicator = screen.getByRole('button', { name: `Open ${label} document` });
+      expect(within(indicator).getByTestId('CheckCircleOutlineIcon')).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('CancelIcon')).not.toBeInTheDocument();
   });
 
   /**
@@ -199,7 +195,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.3 - Show red X for missing documents
    */
   it('should show red X for missing documents', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusMissing);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusMissing);
 
     render(
       <BrowserRouter>
@@ -210,7 +206,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -228,7 +224,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.4 - Display upload timestamps for uploaded documents
    */
   it('should display upload timestamps for uploaded documents', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
 
     render(
       <BrowserRouter>
@@ -239,7 +235,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -265,7 +261,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.5 - Make status indicators clickable to preview documents
    */
   it('should make uploaded document status indicators clickable', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusComplete);
     vi.spyOn(cacMetadataService, 'getDocumentsByType').mockResolvedValue([
       {
         id: 'doc-1',
@@ -298,7 +294,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -324,7 +320,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.5 - Only uploaded documents should be clickable
    */
   it('should not make missing document status indicators clickable', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusMissing);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusMissing);
     const getDocumentsByTypeSpy = vi.spyOn(cacMetadataService, 'getDocumentsByType');
 
     render(
@@ -336,7 +332,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -359,7 +355,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.7 - Update status in real-time when documents are uploaded
    */
   it('should update document status when switching tabs', async () => {
-    const getDocumentStatusSummarySpy = vi.spyOn(cacMetadataService, 'getDocumentStatusSummary')
+    const getDocumentStatusSummarySpy = vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary')
       .mockResolvedValue(mockDocumentStatusMissing);
 
     render(
@@ -371,7 +367,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for initial document status to load (all missing)
@@ -383,7 +379,7 @@ describe('Dashboard Document Status Display', () => {
     expect(getDocumentStatusSummarySpy).toHaveBeenCalledTimes(1);
 
     // Switch to individual tab
-    const individualTab = screen.getByRole('tab', { name: /individual lists/i });
+    const individualTab = screen.getByRole('tab', { name: /people \(nin\)/i });
     fireEvent.click(individualTab);
 
     // Wait for tab switch
@@ -408,7 +404,7 @@ describe('Dashboard Document Status Display', () => {
    * Requirement: 7.1, 7.2, 7.3 - Show mixed status indicators
    */
   it('should show mixed status indicators for partially uploaded documents', async () => {
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockResolvedValue(mockDocumentStatusPartial);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockResolvedValue(mockDocumentStatusPartial);
 
     render(
       <BrowserRouter>
@@ -419,7 +415,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for document status to load
@@ -466,7 +462,7 @@ describe('Dashboard Document Status Display', () => {
       resolvePromise = resolve;
     });
 
-    vi.spyOn(cacMetadataService, 'getDocumentStatusSummary').mockReturnValue(promise as any);
+    vi.spyOn(cacMetadataService, 'getListDocumentStatusSummary').mockReturnValue(promise as any);
 
     render(
       <BrowserRouter>
@@ -477,7 +473,7 @@ describe('Dashboard Document Status Display', () => {
     );
 
     // Switch to corporate tab
-    const corporateTab = screen.getByRole('tab', { name: /corporate lists/i });
+    const corporateTab = screen.getByRole('tab', { name: /companies \(cac\)/i });
     fireEvent.click(corporateTab);
 
     // Wait for lists to load
