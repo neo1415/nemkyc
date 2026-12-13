@@ -1,4 +1,5 @@
 import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
+import DecisionHistory from '@/components/admin/DecisionHistory';
 import React, { useState, useEffect } from 'react';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
@@ -329,12 +330,14 @@ const CorporateCDDViewer: React.FC = () => {
               id={formData.id}
               status={formData.status}
               hasEmail={recordHasEmail(formData)}
-              onChange={(next) => setFormData((prev) => (prev ? { ...prev, status: next } : prev))}
+              onChange={(next, saved) => setFormData((prev) => (prev ? { ...prev, status: next, ...(saved ? { decision: saved.decision, decisionHistory: saved.decisionHistory } : {}) } as typeof prev : prev))}
             />
             <HeaderButton onClick={() => navigate('/admin')}>Close</HeaderButton>
           </>
         }
       />
+
+      <DecisionHistory record={formData as unknown as Record<string, unknown>} />
 
       <div id="corporate-cdd-pdf-content" className="space-y-6 bg-white">
         {/* Company Information */}

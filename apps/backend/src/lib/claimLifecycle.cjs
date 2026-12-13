@@ -235,7 +235,7 @@ function applyTransition(claim, input, actor, now = Date.now()) {
     next.offers[next.offers.length - 1] = { ...latest, status: 'accepted', acceptedAt: now };
   }
   if (step === 'declined') {
-    next.decision = { outcome: 'decline', reason: String(reason).slice(0, 2000), at: now, byUid: actor.uid || null };
+    next.decision = { outcome: 'decline', reason: String(reason).slice(0, 2000), at: now, byUid: actor.uid || null, byName: actor.name || null };
   }
   if (step === 'coverage_confirmed' || step === 'assessed') {
     next.decision = { outcome: 'proceed', reason: String(note || '').slice(0, 2000), at: now, byUid: actor.uid || null };

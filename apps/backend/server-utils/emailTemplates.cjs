@@ -150,7 +150,7 @@ function staffSubmissionEmail({ formType, ticketId, submitterName, submitterEmai
 }
 
 /** To the customer, when staff approve or reject a submission from the review screen. */
-function formStatusEmail({ formType, status, reference, comment, dashboardUrl }) {
+function formStatusEmail({ formType, status, reference, comment, reason = null, dashboardUrl }) {
   const form = firstOr(formType, 'form');
   const approved = status === 'approved';
   const mail = renderEmail({
@@ -162,8 +162,10 @@ function formStatusEmail({ formType, status, reference, comment, dashboardUrl })
         ? `We reviewed your ${form} and approved it.`
         : `We reviewed your ${form} and could not approve it as submitted.` },
       { facts: [['Reference', reference], ['Status', approved ? 'Approved' : 'Rejected']] },
-      comment ? { heading: 'Note from our team' } : null,
-      comment ? { quote: comment } : null,
+      !approved && reason ? { heading: 'The reason we gave' } : null,
+      !approved && reason ? { quote: reason, tone: 'warn' } : null,
+      comment && comment !== reason ? { heading: 'Note from our team' } : null,
+      comment && comment !== reason ? { quote: comment } : null,
     ],
     button: { label: 'Open my dashboard', url: dashboardUrl },
   });

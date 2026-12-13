@@ -102,9 +102,9 @@ export const formCmsApi = {
   submission: (collection: string, submissionId: string) =>
     call<CmsSubmissionRecord>('GET', `/api/forms/${id(collection)}/${id(submissionId)}`),
   /** Saves a status on the server; approving or rejecting emails the customer. */
-  setSubmissionStatus: (collection: string, submissionId: string, status: 'processing' | 'approved' | 'rejected') => {
+  setSubmissionStatus: (collection: string, submissionId: string, status: 'processing' | 'approved' | 'rejected', reason?: string) => {
     const uid = auth.currentUser?.uid ?? '';
-    return call<{ success: boolean; emailSent: boolean | null }>('PUT', `/api/forms/${id(collection)}/${id(submissionId)}/status`, { status, updaterUid: uid });
+    return call<{ success: boolean; emailSent: boolean | null }>('PUT', `/api/forms/${id(collection)}/${id(submissionId)}/status`, { status, updaterUid: uid, ...(reason ? { reason } : {}) });
   },
   validate: (formId: string, answers: Record<string, unknown>) =>
     call<{ ok: boolean; errors: FieldError[]; revision: number }>('POST', `/api/form-cms/${id(formId)}/validate`, { answers }, false),

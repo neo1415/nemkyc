@@ -10,6 +10,7 @@
  */
 const lifecycle = require('../lib/claimLifecycle.cjs');
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
+const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -197,12 +198,19 @@ module.exports = function register(app, ctx) {
       if (lifecycle.STEPS[step].actor === 'customer') {
         return res.status(403).json({ error: 'Forbidden', message: 'Only the customer can perform this step' });
       }
+      // A decline carries a written reason the customer sees (decisionReason.cjs).
+      let declineReason;
+      if (step === 'declined') {
+        const checked = checkDecisionReason(req.body?.reason);
+        if (!checked.ok) return badRequest(res, checked.error, { code: 'MISSING_PAYLOAD' });
+        declineReason = checked.reason;
+      }
       const input = {
         step,
         note: typeof req.body.note === 'string' ? req.body.note : '',
         outstandingDocuments: Array.isArray(req.body.outstandingDocuments) ? req.body.outstandingDocuments.filter((d) => d && d.label) : undefined,
         offer: req.body.offer && typeof req.body.offer === 'object' && Number.isFinite(Number(req.body.offer.amount)) ? req.body.offer : undefined,
-        reason: typeof req.body.reason === 'string' && req.body.reason.trim() ? req.body.reason.trim() : undefined,
+        reason: declineReason,
         payment: req.body.payment && typeof req.body.payment === 'object' && req.body.payment.reference ? req.body.payment : undefined,
       };
       const details = await getUserDetailsForLogging(req.user.uid).catch(() => ({}));

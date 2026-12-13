@@ -22,6 +22,8 @@ import { useFormDraft, useFormDraftView } from '@/hooks/useFormDraft';
 import { fromDraftValues, toDraftValues, toLegacyFormData } from './legacyValues';
 import { SMART_CLAIM_FORMS, type SmartClaimFormId } from './smartClaimForms';
 import { loadSmartClaimSchema } from './publishedSchema';
+import ClaimEvidenceUpload from '@/components/claims/ClaimEvidenceUpload';
+import { evidenceUploadsOf, type EvidenceUpload } from '@/config/evidencePolicy';
 
 export default function SmartProtectionClaimEngine({ formId }: { formId: SmartClaimFormId }) {
   const [loaded, setLoaded] = useState<{ formId: SmartClaimFormId; schema: FormSchema } | null>(null);
@@ -51,15 +53,27 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
   // The answers as the customer last left them. The form itself is not on screen while a saved
   // draft is being offered, so "Continue" fills these before the form first appears.
   const answers = useRef<Answers>({});
+  // Optional photos and videos (uploaded references). Kept outside the schema's answers so the
+  // claim is sent exactly as before when there are none.
+  const [evidence, setEvidenceState] = useState<EvidenceUpload[]>([]);
+  const evidenceRef = useRef<EvidenceUpload[]>([]);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const withEvidence = (values: Record<string, unknown>) =>
+    (evidenceRef.current.length ? { ...values, evidenceFiles: evidenceRef.current } : values);
 
   // useFormDraft was written for react-hook-form; it needs only these two methods.
   const draftTarget = useMemo(() => ({
-    getValues: () => toDraftValues(schema, answers.current),
+    getValues: () => withEvidence(toDraftValues(schema, answers.current)),
     setValue: (key: string, value: unknown) => {
+      if (key === 'evidenceFiles') {
+        evidenceRef.current = evidenceUploadsOf(value);
+        setEvidenceState(evidenceRef.current);
+        return;
+      }
       answers.current = { ...answers.current, ...fromDraftValues(schema, { [key]: value }) };
     },
   }), [schema]);
-  const { saveDraft, clearDraft, phase } = useFormDraft(draftKey, draftTarget);
+  const { saveDraft, clearDraft, phase, noteStep } = useFormDraft(draftKey, draftTarget);
   const draft = useFormDraftView(draftTarget);
 
   const {
@@ -81,6 +95,7 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
   const submit = async () => {
     await handleSubmit({
       ...toLegacyFormData(schema, answers.current),
+      ...(evidenceRef.current.length ? { evidenceFiles: evidenceRef.current } : {}),
       signatureDate: new Date(),
       status: 'processing',
       formType,
@@ -105,10 +120,24 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
               <FormRenderer
                 schema={schema}
                 initialAnswers={answers.current}
-                onChange={next => {
+                onChange={(next, step) => {
                   answers.current = next;
-                  saveDraft(toDraftValues(schema, next));
+                  // The engine's steps are its sections plus "Check your answers".
+                  noteStep(step + 1, schema.sections.length + 1);
+                  saveDraft(withEvidence(toDraftValues(schema, next)));
                 }}
+                reviewExtra={(
+                  <ClaimEvidenceUpload
+                    value={evidence}
+                    onChange={next => {
+                      evidenceRef.current = next;
+                      setEvidenceState(next);
+                      saveDraft(withEvidence(toDraftValues(schema, answers.current)));
+                    }}
+                    onBusyChange={setEvidenceBusy}
+                  />
+                )}
+                submitDisabled={evidenceBusy}
                 // The engine hands over only the answers still on screen. The old pages also kept a
                 // choice whose question was later hidden, so the full answers are sent instead.
                 onSubmit={submit}

@@ -52,6 +52,7 @@ const FormCmsList = lazy(() => import('./pages/admin/cms/FormCmsList'));
 const FormCmsEditor = lazy(() => import('./pages/admin/cms/FormCmsEditor'));
 const CmsPublicForm = lazy(() => import('./pages/public/CmsPublicForm'));
 const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
 const UserFormViewer = lazy(() => import('./pages/dashboard/UserFormViewer'));
@@ -363,6 +364,11 @@ function App() {
            <Route path="admin/profile" element={
              <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
                <AdminProfile />
+             </RoleProtectedRoute>
+           } />
+           <Route path="admin/settings" element={
+             <RoleProtectedRoute allowedRoles={rolesFor('settings')}>
+               <AdminSettings />
              </RoleProtectedRoute>
            } />
 

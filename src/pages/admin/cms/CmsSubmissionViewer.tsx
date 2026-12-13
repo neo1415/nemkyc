@@ -192,8 +192,8 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
             status={record.status}
             area={area?.staffArea}
             hasEmail={Boolean(record.email || record.submittedBy)}
-            save={async (next) => {
-              const r = await formCmsApi.setSubmissionStatus(collection, id, next);
+            save={async (next, reason) => {
+              const r = await formCmsApi.setSubmissionStatus(collection, id, next, reason);
               return { emailSent: r.emailSent ?? null };
             }}
             onChange={(next) => setLoad((prev) => (prev.phase === 'ready' ? { ...prev, record: { ...prev.record, status: next } } : prev))}

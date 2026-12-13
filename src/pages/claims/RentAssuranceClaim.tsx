@@ -872,7 +872,7 @@ const RentAssuranceClaim = () => {
         </div>
 
         <FormProvider {...formMethods}>
-          <MultiStepForm
+          <MultiStepForm claimEvidence
             steps={steps}
             onSubmit={onFinalSubmit}
             formMethods={formMethods}

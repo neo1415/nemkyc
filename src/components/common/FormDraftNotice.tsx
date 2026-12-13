@@ -4,7 +4,7 @@ import { Button } from '../ui/button';
 import type { FormDraftView } from '@/hooks/useFormDraft';
 import { describeSavedAt, formatDraftDate } from '@/utils/formDraft';
 
-/** Shown instead of the form when an unfinished one is saved on this device. */
+/** Shown instead of the form when an unfinished one is saved on this device or in the account. */
 export function DraftBanner({ draft }: { draft: FormDraftView }) {
   if (draft.phase === 'checking') {
     return (
@@ -23,7 +23,7 @@ export function DraftBanner({ draft }: { draft: FormDraftView }) {
         {savedAt ? `You have an unfinished form from ${formatDraftDate(savedAt)}` : 'You have an unfinished form'}
       </h2>
       <p className="mt-1 text-[15px] text-[#5b5150]">
-        It is saved on this device. Continue where you stopped, or start again with an empty form.
+        {draft.savedToAccount ? 'It is saved to your account.' : 'It is saved on this device.'} Continue where you stopped, or start again with an empty form.
       </p>
       {hadFiles && (
         <p className="mt-3 rounded-xl bg-[#fffaeb] px-3 py-2 text-sm text-[#b54708]">
@@ -52,14 +52,16 @@ export function DraftSavedStatus({ draft }: { draft: FormDraftView }) {
   if (draft.saveFailed) {
     return (
       <p role="status" className="text-[13px] text-[#b54708]">
-        Could not save on this device. Keep this page open until you submit.
+        {draft.savedToAccount
+          ? 'Could not save your answers. Keep this page open until you submit.'
+          : 'Could not save on this device. Keep this page open until you submit.'}
       </p>
     );
   }
   if (!draft.savedAt) return null;
   return (
     <p className="text-[13px] text-[#5b5150]">
-      Saved on this device · {describeSavedAt(draft.savedAt, Math.max(now, draft.savedAt))}
+      {draft.savedToAccount ? 'Saved to your account' : 'Saved on this device'} · {describeSavedAt(draft.savedAt, Math.max(now, draft.savedAt))}
     </p>
   );
 }

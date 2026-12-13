@@ -1,4 +1,5 @@
 import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
+import DecisionHistory from '@/components/admin/DecisionHistory';
 import React, { useState, useEffect } from 'react';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -356,11 +357,13 @@ const AgentsCDDViewer: React.FC = () => {
               id={formData.id}
               status={formData.status}
               hasEmail={recordHasEmail(formData)}
-              onChange={(next) => setFormData((prev) => (prev ? { ...prev, status: next } : prev))}
+              onChange={(next, saved) => setFormData((prev) => (prev ? { ...prev, status: next, ...(saved ? { decision: saved.decision, decisionHistory: saved.decisionHistory } : {}) } as typeof prev : prev))}
             />
           </>
         }
       />
+
+      <DecisionHistory record={formData as unknown as Record<string, unknown>} />
 
       {/* Read-only copy used only to draw the PDF. Kept off-screen so the page shows each answer once. */}
       <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0 w-[1000px]">

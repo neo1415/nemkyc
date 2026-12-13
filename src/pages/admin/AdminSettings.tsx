@@ -1,0 +1,243 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Button } from '../../components/ui/button';
+import { Input } from '../../components/ui/input';
+import { Label } from '../../components/ui/label';
+import { PageHeader, ErrorState, SkeletonCards, StatusPill } from '../../components/common/States';
+import { SectionCard } from '../../components/common/StaffCards';
+import StaffPasswordForm from '../../components/admin/StaffPasswordForm';
+import { useAuth } from '../../contexts/AuthContext';
+import { canOpen } from '../../config/staffAccess';
+import {
+  SettingsApiError,
+  getStaffSettings,
+  getSystemSettings,
+  saveNotificationSettings,
+  saveStaffProfile,
+  type StaffSettings,
+  type SystemSettings,
+} from '../../services/staffSettingsApi';
+
+const ROLE_LABEL: Record<string, string> = {
+  'super admin': 'Super admin',
+  admin: 'Admin',
+  claims: 'Claims officer',
+  compliance: 'Compliance',
+};
+
+/** Your details: name and phone. Email and role are set by a super admin. */
+const ProfileCard: React.FC<{ settings: StaffSettings; onSaved: (next: StaffSettings) => void }> = ({ settings, onSaved }) => {
+  const { updateProfileName } = useAuth();
+  const [name, setName] = useState(settings.profile.name);
+  const [phone, setPhone] = useState(settings.profile.phone);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{ message: string; field?: string } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const changed = name.trim() !== settings.profile.name || phone.trim() !== settings.profile.phone;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setSaved(false);
+    setSaving(true);
+    try {
+      const next = await saveStaffProfile({ name, phone });
+      onSaved(next);
+      setName(next.profile.name);
+      setPhone(next.profile.phone);
+      updateProfileName?.(next.profile.name);
+      setSaved(true);
+    } catch (err) {
+      setError({ message: err instanceof Error ? err.message : 'Your details were not saved.', field: err instanceof SettingsApiError ? err.field : undefined });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <SectionCard title="Your details" description="Your name is shown to colleagues and on decisions you record.">
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <Label htmlFor="settings-name" className="text-sm font-medium text-[#1f1a1a]">Name</Label>
+          <Input
+            id="settings-name"
+            value={name}
+            onChange={(e) => { setName(e.target.value); setSaved(false); }}
+            autoComplete="name"
+            maxLength={80}
+            aria-invalid={error?.field === 'name' || undefined}
+            aria-describedby={error?.field === 'name' ? 'settings-error' : undefined}
+            className="h-11 rounded-lg border-[#d9cfcb] text-[15px]"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="settings-phone" className="text-sm font-medium text-[#1f1a1a]">
+            Phone <span className="font-normal text-[#5b5150]">(optional)</span>
+          </Label>
+          <Input
+            id="settings-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => { setPhone(e.target.value); setSaved(false); }}
+            autoComplete="tel"
+            maxLength={20}
+            placeholder="+234 803 123 4567"
+            aria-invalid={error?.field === 'phone' || undefined}
+            aria-describedby={error?.field === 'phone' ? 'settings-error' : undefined}
+            className="h-11 rounded-lg border-[#d9cfcb] text-[15px]"
+          />
+        </div>
+        <dl className="grid grid-cols-1 gap-3 rounded-xl bg-[#fbf8f6] p-3 text-sm sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="text-[#5b5150]">Email</dt>
+            <dd className="break-all font-medium text-[#1f1a1a]">{settings.profile.email || 'Unknown'}</dd>
+          </div>
+          <div>
+            <dt className="text-[#5b5150]">Role</dt>
+            <dd className="font-medium text-[#1f1a1a]">{ROLE_LABEL[settings.profile.role] ?? settings.profile.role}</dd>
+          </div>
+        </dl>
+        <p className="text-sm text-[#5b5150]">Ask a super admin if your email or role is wrong.</p>
+        {error && <p id="settings-error" role="alert" className="rounded-lg bg-[#fef3f2] p-3 text-sm text-[#b42318]">{error.message}</p>}
+        <div className="flex items-center justify-end gap-3">
+          {saved && <span role="status" className="text-sm text-[#067647]">Saved</span>}
+          <Button type="submit" disabled={saving || !changed} className="h-11">{saving ? 'Saving…' : 'Save details'}</Button>
+        </div>
+      </form>
+    </SectionCard>
+  );
+};
+
+/** Email notifications: each saves as soon as it is ticked or cleared. */
+const NotificationsCard: React.FC<{ settings: StaffSettings; onSaved: (next: StaffSettings) => void }> = ({ settings, onSaved }) => {
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
+
+  const toggle = async (key: string, value: boolean) => {
+    setBusyKey(key);
+    setMessage(null);
+    try {
+      const next = await saveNotificationSettings({ [key]: value });
+      onSaved(next);
+      setMessage({ tone: 'ok', text: value ? 'Turned on. You will get this email.' : 'Turned off. You will not get this email.' });
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof Error ? err.message : 'Your choice was not saved. Try again.' });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  return (
+    <SectionCard title="Email notifications" description="Choose which emails you get. Shared team mailboxes still get every email.">
+      {settings.notificationOptions.length === 0 ? (
+        <p className="text-[15px] text-[#5b5150]">There are no emails to choose for your role.</p>
+      ) : (
+        <fieldset className="space-y-1">
+          <legend className="sr-only">Email me when</legend>
+          <p className="mb-2 text-sm font-medium text-[#1f1a1a]">Email me when</p>
+          {settings.notificationOptions.map((option) => (
+            <label key={option.key} className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-[#fbf8f6]">
+              <input
+                type="checkbox"
+                className="h-5 w-5 shrink-0 accent-[#9e3234]"
+                checked={settings.notifications[option.key] !== false}
+                disabled={busyKey !== null}
+                onChange={(e) => toggle(option.key, e.target.checked)}
+                data-testid={`notify-${option.key}`}
+              />
+              <span className="text-[15px] text-[#1f1a1a]">{option.label}</span>
+              {busyKey === option.key && <span className="ml-auto text-sm text-[#5b5150]">Saving…</span>}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {message && (
+        <p role={message.tone === 'error' ? 'alert' : 'status'} className={message.tone === 'error' ? 'mt-3 rounded-lg bg-[#fef3f2] p-3 text-sm text-[#b42318]' : 'mt-3 text-sm text-[#067647]'}>
+          {message.text}
+        </p>
+      )}
+    </SectionCard>
+  );
+};
+
+const YesNo: React.FC<{ value: boolean; yes?: string; no?: string }> = ({ value, yes = 'Yes', no = 'No' }) => (
+  <StatusPill tone={value ? 'success' : 'neutral'}>{value ? yes : no}</StatusPill>
+);
+
+/** Super admin only: what is switched on, as yes/no answers. Changed on the server, not here. */
+const SystemCard: React.FC = () => {
+  const [system, setSystem] = useState<SystemSettings | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    getSystemSettings().then((data) => { if (!cancelled) setSystem(data); }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const rows: { label: string; value: React.ReactNode }[] = system ? [
+    { label: 'Environment', value: <StatusPill tone={system.environment === 'production' ? 'info' : 'warning'}>{system.environment}{system.usingEmulators ? ' (local emulators)' : ''}</StatusPill> },
+    { label: 'Emails are sent', value: <YesNo value={system.email.sending} no={system.email.configured ? 'No, held back' : 'No, not set up'} /> },
+    { label: 'Some addresses held back', value: <YesNo value={system.email.someAddressesHeldBack} /> },
+    { label: 'Identity checks', value: <StatusPill tone={system.verification.mode === 'live' ? 'success' : 'warning'}>{system.verification.mode === 'live' ? 'Live' : system.verification.mode === 'mock' ? 'Test (mock)' : 'Other'}</StatusPill> },
+    { label: 'Test identity answers', value: <YesNo value={system.verification.mockProviders} yes="On" no="Off" /> },
+    { label: 'NIN lookup set up', value: <YesNo value={system.providers.ninLookup} /> },
+    { label: 'CAC lookup set up', value: <YesNo value={system.providers.cacLookup} /> },
+    { label: 'Paystack set up', value: <YesNo value={system.providers.paystack} /> },
+    { label: 'Document reading set up', value: <YesNo value={system.providers.documentReading} /> },
+    { label: 'Human check on guest forms', value: <YesNo value={system.providers.humanCheck} yes="On" no="Off" /> },
+    { label: 'Two-step sign-in required for', value: system.twoStepSignInRoles.length ? system.twoStepSignInRoles.join(', ') : 'Nobody yet' },
+    { label: 'Events log', value: <YesNo value={system.eventsLog} yes="On" no="Off" /> },
+    { label: 'Visitor location lookup', value: <YesNo value={system.ipLocation} yes="On" no="Off" /> },
+    { label: 'Shared request limits', value: <YesNo value={system.sharedRateLimits} yes="On" no="Off" /> },
+  ] : [];
+
+  return (
+    <SectionCard title="System" description="Read only. These are set on the server by the IT team; no keys or passwords are shown." className="lg:col-span-2">
+      {failed && <p role="alert" className="text-[15px] text-[#b42318]">The system settings didn’t load. Refresh the page to try again.</p>}
+      {!failed && !system && <SkeletonCards count={1} label="Loading system settings" />}
+      {system && (
+        <dl className="grid grid-cols-1 gap-x-8 sm:grid-cols-2" data-testid="system-settings">
+          {rows.map((row) => (
+            <div key={row.label} className="flex min-h-[44px] items-center justify-between gap-4 border-b border-[#ece3df] py-2">
+              <dt className="text-sm text-[#5b5150]">{row.label}</dt>
+              <dd className="text-right text-sm font-medium text-[#1f1a1a]">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </SectionCard>
+  );
+};
+
+/** /admin/settings: every staff role. The System card is for super admins only. */
+const AdminSettings: React.FC = () => {
+  const { user } = useAuth();
+  const [settings, setSettings] = useState<StaffSettings | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(() => {
+    setFailed(false);
+    getStaffSettings().then(setSettings).catch(() => setFailed(true));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Settings" description="Your details, password and the emails you get." />
+      {failed && <ErrorState title="Your settings didn’t load" onRetry={load} />}
+      {!failed && !settings && <SkeletonCards count={3} label="Loading your settings" />}
+      {settings && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <ProfileCard settings={settings} onSaved={setSettings} />
+          <SectionCard title="Password" description="At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.">
+            <StaffPasswordForm />
+          </SectionCard>
+          <NotificationsCard settings={settings} onSaved={setSettings} />
+          {canOpen(user?.role, 'systemSettings') && <SystemCard />}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default AdminSettings;
