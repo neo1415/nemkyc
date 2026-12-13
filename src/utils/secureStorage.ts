@@ -134,9 +134,10 @@ async function encrypt(text: string): Promise<string> {
     
     return JSON.stringify(result);
   } catch (error) {
+    // Never fall back to an unencrypted copy (base64 is not encryption): the save fails instead,
+    // and the form says the answers could not be saved on this device.
     console.error('Encryption error:', error);
-    // Fallback to base64 if crypto fails (shouldn't happen in modern browsers)
-    return btoa(text);
+    throw new Error('Could not encrypt the data for this device');
   }
 }
 

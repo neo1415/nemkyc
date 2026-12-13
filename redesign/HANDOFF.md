@@ -49,6 +49,12 @@ See the 5-minute check below.
 - `FORM_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`)
 - Without these, a free rule-based reader drafts the form.
 
+**Retention (optional; the defaults are the decided values):**
+- `RETENTION_DRAFT_DAYS=30`: unfinished forms in a customer's account are deleted 30 days after the last save. The dashboard says "Unfinished forms are kept for 30 days."
+- `RETENTION_UNATTACHED_UPLOAD_DAYS=7`: files uploaded (documents, claim photos and videos) but never sent with a form are deleted after 7 days. Attached files are never deleted; files uploaded before this release have no registry record and are never touched.
+- `CLEANUP_JOB=on` (default). `dry-run` logs what it would delete and deletes nothing; `off` stops it. The job runs hourly inside the backend, one instance at a time (lease in `retention-locks`), and also deletes expired `rate-limit-counters`, `bulk-verification-jobs` and `verified-identities`, so it works with no TTL policy.
+- `ENCRYPTION_KEY` now also encrypts the answers in unfinished forms. Never change it once live.
+
 **Never set in production:**
 - `MOCK_IDENTITY_PROVIDERS`, `SKIP_EMAIL_VERIFY`, `EMAIL_SUPPRESS_PATTERN`
 - the `*_API_URL` / `*_API_BASE_URL` / `DOCUMENT_AI_API_ENDPOINT` overrides (they exist only to point at the fakes)
@@ -68,15 +74,17 @@ See the 5-minute check below.
 2. Deploy the backend.
 3. Deploy the frontend.
 
-New rules cover `form-drafts`, `staff-settings`, the `cms-*-submissions` collections, the server-only decision fields, and `claim-evidence/` in Storage.
+New rules cover `form-drafts` (now server only: the browser goes through `/api/drafts`), `upload-registry` and `retention-locks` (server only), `staff-settings`, the `cms-*-submissions` collections, the server-only decision fields, and `claim-evidence/` in Storage. Deploy the rules and the backend together: a frontend from this release saves drafts only through the backend.
 
 ### Console settings
-- **Firestore TTL policies:**
+- **Retention needs no console set-up.** The backend's hourly clean-up deletes expired drafts (30 days), unattached uploads (7 days) and expired temporary records (see "Retention" above).
+- **Firestore TTL policies (optional, belt and braces):**
   - `verified-identities.expiresAt`
   - `rate-limit-counters.expireAt`
   - `bulk-verification-jobs.expireAt`
-  - optional: `form-drafts.updatedAt`, so abandoned drafts expire. The field is a timestamp, so set the policy on a copy field or accept expiry at the save time; decide the retention, e.g. 90 days.
-- **Storage lifecycle:** delete objects under `claim-evidence/` that were never attached. They are uploaded before submit; attached ones are referenced by the claim, so add a rule only once retention is decided.
+  - `form-drafts.expireAt`
+  - Do **not** add one on `upload-registry`: it would drop the record and leave the file behind (the backend deletes both).
+- **No Storage lifecycle rule:** unattached `claim-evidence/` and document uploads are deleted by the backend through `upload-registry`, which knows which files are attached. A bucket-wide age rule would delete attached files.
 - **Authentication:** password policy 12+ characters, plus email enumeration protection.
 
 ### First live call (5 minutes, with real keys)
@@ -92,7 +100,8 @@ New rules cover `form-drafts`, `staff-settings`, the `cms-*-submissions` collect
 8. Submit one claim with a photo to an address you own, reject it with a reason as compliance or claims staff, and check the email shows the reason.
 
 ### Known limits (decided or waiting for the owner)
-- **Cloud drafts** (signed-in customers) are owner-only in Firestore but not encrypted by the app (they can hold NIN/BVN). Guests' drafts stay on the device, encrypted as before.
+- **Cloud drafts** (signed-in customers) are encrypted at rest by the backend (AES-256-GCM with `ENCRYPTION_KEY`) and only the owner can read them, through `/api/drafts`. The device copy (guests, and signed-in customers' local copy) stays AES-GCM encrypted in the browser and is never written readable. Cloud drafts were never on `main`, so there is nothing to migrate.
+- **Submission answers** (legacy forms and Form CMS forms) are stored as answered, including NIN, BVN and bank account numbers, protected by the rules and Firestore's storage encryption. Encrypting those fields at the application level touches staff views, PDFs, search and duplicate checks: an owner decision, not done in this release.
 - **Remediation** calls Paystack directly and has no fake. A Paystack outage still uses up a customer's try (see section 5).
 - **Imported (Form CMS) forms** use Processing / Approved / Rejected, not the claim lifecycle. Guests get no confirmation email; the success screen shows the reference.
 - **HEIC photos** preview only in Safari; other browsers offer a download.

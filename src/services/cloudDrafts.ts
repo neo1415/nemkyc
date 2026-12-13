@@ -1,27 +1,34 @@
 /**
- * Unfinished forms of signed-in customers, kept in Firestore (`form-drafts/<uid>__<draftKey>`) as
- * well as on the device, so the customer can carry on from another phone or computer.
+ * Unfinished forms of signed-in customers, kept in their account as well as on the device, so the
+ * customer can carry on from another phone or computer.
  *
- * - Only the owner can read, write or delete their drafts (firestore.rules).
+ * - The account copy is saved and read only through the backend (/api/drafts,
+ *   apps/backend/src/routes/drafts.cjs), which encrypts the answers with a server key the browser
+ *   never holds and checks the owner from the verified sign-in. Firestore rules deny the browser.
  * - Files are never sent: the values are what encodeDraftValues keeps (typed answers and links to
- *   files already uploaded), as JSON.
+ *   files already uploaded).
  * - Writes are spaced out: at most one per form every CLOUD_SAVE_DELAY_MS, plus one when the page
  *   is hidden, so typing does not send a write per key press.
- * - Reading picks the newer of the device copy and the cloud copy, so nothing typed is lost when
+ * - Reading picks the newer of the device copy and the account copy, so nothing typed is lost when
  *   one of them is behind.
+ * - The account copy is deleted 30 days after the last save (the backend's RETENTION_DRAFT_DAYS).
  *
- * Firestore and Auth are loaded on first use so this file adds nothing to the first page.
+ * Auth is loaded on first use so this file adds nothing to the first page.
  */
 
-export const CLOUD_DRAFTS_COLLECTION = 'form-drafts';
 export const CLOUD_SAVE_DELAY_MS = 4000;
 /** How long to wait for the cloud copy before using the device copy alone. */
 export const CLOUD_READ_TIMEOUT_MS = 4000;
-/** Firestore rules allow up to 500 000 characters of values. */
+/** The backend keeps up to 500 000 characters of answers. */
 export const CLOUD_VALUES_MAX = 500_000;
+/** How long the account copy is kept after the last save, unless the backend says otherwise. */
+export const CLOUD_DRAFT_KEEP_DAYS = 30;
+/** Browsers send a request while the page closes only when it is under 64 kB. */
+const KEEPALIVE_MAX = 60_000;
 
 const DRAFT_KEY = /^[A-Za-z0-9-]{1,60}$/;
-const PATH = /^\/[A-Za-z0-9/_-]{1,100}$/;
+// One path on this site: no "//host" (a link to another site).
+const PATH = /^\/[A-Za-z0-9_-][A-Za-z0-9/_-]{0,99}$/;
 
 /** What the form page knows about the draft besides its values. */
 export interface DraftMeta {
@@ -59,56 +66,62 @@ export const cloudDraftId = (uid: string, draftKey: string) => `${uid}__${draftK
 const clampInt = (value: unknown, max = 100) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.round(value))) : 0;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
 /** "motorClaim" -> "Motor claim", for drafts saved without a page title. */
 export const titleFromDraftKey = (draftKey: string) => {
   const words = draftKey.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim().toLowerCase();
   return words ? words[0].toUpperCase() + words.slice(1) : 'Unfinished form';
 };
 
-/** The Firestore document for a draft, or null when it cannot be stored in the cloud. */
-export function toCloudDocument(uid: string, draftKey: string, stored: StoredDraft): Record<string, unknown> | null {
-  if (!uid || !DRAFT_KEY.test(draftKey)) return null;
+/** What PUT /api/drafts/:draftKey is sent, or null when the draft cannot be kept in the account. */
+export function toDraftRequest(draftKey: string, stored: StoredDraft): Record<string, unknown> | null {
+  if (!DRAFT_KEY.test(draftKey) || !stored || stored.version !== 2) return null;
   const path = stored.meta?.path ?? '';
   if (!PATH.test(path)) return null;
-  const values = JSON.stringify(stored.values ?? {});
-  if (values.length > CLOUD_VALUES_MAX) return null;
+  const values = stored.values ?? {};
+  if (JSON.stringify(values).length > CLOUD_VALUES_MAX) return null;
   const title = (stored.meta?.title || titleFromDraftKey(draftKey)).replace(/\s+/g, ' ').trim().slice(0, 120);
   return {
-    ownerUid: uid,
-    draftKey,
-    title,
-    path,
-    savedAt: Math.round(stored.savedAt),
-    step: clampInt(stored.meta?.step),
-    steps: clampInt(stored.meta?.steps),
-    hadFiles: stored.hadFiles === true,
     version: 2,
+    savedAt: Math.round(stored.savedAt),
+    hadFiles: stored.hadFiles === true,
     values,
+    meta: { title, path, step: clampInt(stored.meta?.step), steps: clampInt(stored.meta?.steps) },
   };
 }
 
-/** The reverse of toCloudDocument: a draft in the shape the device copy has. */
-export function fromCloudDocument(data: Record<string, unknown> | undefined | null): StoredDraft | null {
-  if (!data || data.version !== 2 || typeof data.savedAt !== 'number' || typeof data.values !== 'string') return null;
-  let values: unknown;
-  try {
-    values = JSON.parse(data.values);
-  } catch {
-    return null;
-  }
-  if (!values || typeof values !== 'object' || Array.isArray(values)) return null;
+/** The draft GET /api/drafts/:draftKey returned, in the shape the device copy has, or null. */
+export function fromDraftResponse(data: unknown): StoredDraft | null {
+  if (!isRecord(data) || data.version !== 2 || typeof data.savedAt !== 'number' || !isRecord(data.values)) return null;
+  const meta = isRecord(data.meta) ? data.meta : {};
   return {
     version: 2,
     savedAt: data.savedAt,
     hadFiles: data.hadFiles === true,
-    values: values as Record<string, unknown>,
+    values: data.values,
     meta: {
-      title: typeof data.title === 'string' ? data.title : '',
-      path: typeof data.path === 'string' ? data.path : '',
-      step: clampInt(data.step),
-      steps: clampInt(data.steps),
-      ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : undefined,
+      title: typeof meta.title === 'string' ? meta.title : '',
+      path: typeof meta.path === 'string' ? meta.path : '',
+      step: clampInt(meta.step),
+      steps: clampInt(meta.steps),
+      ownerUid: typeof meta.ownerUid === 'string' ? meta.ownerUid : undefined,
     },
+  };
+}
+
+/** One dashboard row from GET /api/drafts, or null when malformed. */
+export function toDraftSummary(row: unknown): CloudDraftSummary | null {
+  if (!isRecord(row) || typeof row.draftKey !== 'string' || !DRAFT_KEY.test(row.draftKey) || typeof row.savedAt !== 'number') return null;
+  return {
+    draftKey: row.draftKey,
+    title: typeof row.title === 'string' && row.title ? row.title : titleFromDraftKey(row.draftKey),
+    path: typeof row.path === 'string' && PATH.test(row.path) ? row.path : '/dashboard',
+    savedAt: row.savedAt,
+    step: clampInt(row.step),
+    steps: clampInt(row.steps),
+    hadFiles: row.hadFiles === true,
   };
 }
 
@@ -130,74 +143,106 @@ export function pickNewerDraft(local: unknown, cloud: StoredDraft | null, uid: s
   return savedAtOf(usableLocal) > cloud.savedAt ? { draft: usableLocal, source: 'local' } : { draft: cloud, source: 'cloud' };
 }
 
-/* ---------- Firestore ---------- */
+/* ---------- The backend ---------- */
 
-const loadFirestore = () => Promise.all([import('firebase/firestore'), import('../firebase/config')]);
-
-const currentUid = async (): Promise<string | null> => {
+const currentUser = async () => {
   const { auth } = await import('../firebase/app');
   const user = auth.currentUser;
-  return user && !user.isAnonymous ? user.uid : null;
+  return user && !user.isAnonymous ? user : null;
 };
 
+const currentUid = async (): Promise<string | null> => (await currentUser())?.uid ?? null;
+
+/** Thrown for a refused or failed call; the device copy is always kept. */
+export class CloudDraftError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'CloudDraftError';
+    this.status = status;
+  }
+}
+
+/** One call to /api/drafts as the signed-in user (ID token, plus the CSRF token for changes). */
+async function draftsApi<T>(method: 'GET' | 'PUT' | 'DELETE', path: string, options: { body?: unknown; uid?: string } = {}): Promise<T> {
+  const user = await currentUser();
+  // A save waiting for one account is never sent as another (two people sharing a computer).
+  if (!user || (options.uid && user.uid !== options.uid)) throw new CloudDraftError('Not signed in to this account.', 401);
+  const [{ API_BASE_URL }, { getCSRFToken }] = await Promise.all([import('../config/constants'), import('../utils/csrfToken')]);
+  const token = await user.getIdToken();
+  const csrfToken = method === 'GET' ? '' : await getCSRFToken().catch(() => '');
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+  const response = await fetch(`${API_BASE_URL}/api/drafts${path}`, {
+    method,
+    credentials: 'include',
+    // Lets a save finish while the page closes (only allowed for small bodies).
+    keepalive: method !== 'GET' && (body?.length ?? 0) < KEEPALIVE_MAX,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      // The backend wants a JSON content type on every change, a DELETE included.
+      ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }),
+      ...(csrfToken ? { 'CSRF-Token': csrfToken } : {}),
+    },
+    body,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new CloudDraftError((isRecord(data) && typeof data.error === 'string' && data.error) || 'The account copy could not be reached.', response.status);
+  return data as T;
+}
+
 async function writeCloudDraft(uid: string, draftKey: string, stored: StoredDraft): Promise<boolean> {
-  const data = toCloudDocument(uid, draftKey, stored);
-  if (!data) return false;
-  const [{ doc, setDoc, serverTimestamp }, { db }] = await loadFirestore();
-  await setDoc(doc(db, CLOUD_DRAFTS_COLLECTION, cloudDraftId(uid, draftKey)), { ...data, updatedAt: serverTimestamp() });
+  const body = toDraftRequest(draftKey, stored);
+  if (!body) return false;
+  await draftsApi('PUT', `/${draftKey}`, { body, uid });
   return true;
 }
 
-export async function readCloudDraft(uid: string, draftKey: string): Promise<StoredDraft | null> {
+/** The account copy of a draft (answers decrypted by the backend for its owner), or null. */
+export async function readCloudDraft(draftKey: string): Promise<StoredDraft | null> {
   if (!DRAFT_KEY.test(draftKey)) return null;
-  const [{ doc, getDoc }, { db }] = await loadFirestore();
-  const snap = await getDoc(doc(db, CLOUD_DRAFTS_COLLECTION, cloudDraftId(uid, draftKey)));
-  return snap.exists() ? fromCloudDocument(snap.data()) : null;
+  const data = await draftsApi<{ draft?: unknown }>('GET', `/${draftKey}`);
+  return fromDraftResponse(data?.draft);
 }
 
-export async function deleteCloudDraft(uid: string, draftKey: string): Promise<void> {
+export async function deleteCloudDraft(draftKey: string, uid?: string): Promise<void> {
   if (!DRAFT_KEY.test(draftKey)) return;
-  const [{ doc, deleteDoc }, { db }] = await loadFirestore();
-  await deleteDoc(doc(db, CLOUD_DRAFTS_COLLECTION, cloudDraftId(uid, draftKey)));
+  await draftsApi('DELETE', `/${draftKey}`, { uid });
 }
 
-/** The signed-in customer's drafts, newest first. */
-export async function listCloudDrafts(uid: string): Promise<CloudDraftSummary[]> {
-  const [{ collection, getDocs, query, where }, { db }] = await loadFirestore();
-  const snap = await getDocs(query(collection(db, CLOUD_DRAFTS_COLLECTION), where('ownerUid', '==', uid)));
-  const rows: CloudDraftSummary[] = [];
-  snap.forEach(item => {
-    const data = item.data() as Record<string, unknown>;
-    if (typeof data.draftKey !== 'string' || typeof data.savedAt !== 'number') return;
-    rows.push({
-      draftKey: data.draftKey,
-      title: typeof data.title === 'string' && data.title ? data.title : titleFromDraftKey(data.draftKey),
-      path: typeof data.path === 'string' && PATH.test(data.path) ? data.path : '/dashboard',
-      savedAt: data.savedAt,
-      step: clampInt(data.step),
-      steps: clampInt(data.steps),
-      hadFiles: data.hadFiles === true,
-    });
-  });
-  return rows.sort((a, b) => b.savedAt - a.savedAt);
+/** The signed-in customer's drafts, newest first, and how many days they are kept. Never answers. */
+export async function listCloudDrafts(): Promise<{ drafts: CloudDraftSummary[]; keptForDays: number }> {
+  const data = await draftsApi<{ drafts?: unknown; keptForDays?: unknown }>('GET', '');
+  const rows = Array.isArray(data?.drafts) ? data.drafts : [];
+  const drafts = rows.map(toDraftSummary).filter((row): row is CloudDraftSummary => row !== null)
+    .sort((a, b) => b.savedAt - a.savedAt);
+  const days = typeof data?.keptForDays === 'number' && data.keptForDays >= 1 ? Math.round(data.keptForDays) : CLOUD_DRAFT_KEEP_DAYS;
+  return { drafts, keptForDays: days };
 }
 
 /* ---------- Spaced-out saving ---------- */
 
 interface Queued { uid: string; draftKey: string; stored: StoredDraft; timer: ReturnType<typeof setTimeout> | null }
 const queued = new Map<string, Queued>();
+/** Saves on their way to the backend, so a delete is sent only after them (it must arrive last). */
+const sending = new Map<string, Promise<void>>();
 
 const sendQueued = async (key: string) => {
   const item = queued.get(key);
   if (!item) return;
   queued.delete(key);
   if (item.timer) clearTimeout(item.timer);
-  try {
-    await writeCloudDraft(item.uid, item.draftKey, item.stored);
-  } catch (error) {
-    // The device copy is still there; the next change tries again.
-    console.warn('Could not save the draft to your account', error);
-  }
+  const write = (async () => {
+    try {
+      await sending.get(key);
+      await writeCloudDraft(item.uid, item.draftKey, item.stored);
+    } catch (error) {
+      // The device copy is still there; the next change tries again.
+      console.warn('Could not save the draft to your account', error);
+    }
+  })();
+  sending.set(key, write);
+  await write;
+  if (sending.get(key) === write) sending.delete(key);
 };
 
 /** Saves the draft to the signed-in user's account soon. Does nothing for guests. */
@@ -229,7 +274,8 @@ export async function removeCloudDraft(draftKey: string): Promise<void> {
   if (item?.timer) clearTimeout(item.timer);
   queued.delete(key);
   try {
-    await deleteCloudDraft(uid, draftKey);
+    await sending.get(key);
+    await deleteCloudDraft(draftKey, uid);
   } catch (error) {
     console.warn('Could not remove the draft from your account', error);
   }
@@ -250,7 +296,7 @@ export async function resolveDraft(draftKey: string, local: unknown): Promise<un
   if (!uid) return local;
   // A save still waiting is newer than what the account has.
   const waiting = queued.get(cloudDraftId(uid, draftKey));
-  const cloud = waiting ? waiting.stored : await withTimeout(readCloudDraft(uid, draftKey), CLOUD_READ_TIMEOUT_MS);
+  const cloud = waiting ? waiting.stored : await withTimeout(readCloudDraft(draftKey), CLOUD_READ_TIMEOUT_MS);
   const { draft, source } = pickNewerDraft(local, cloud, uid);
   const localDraft = local as StoredDraft | null;
   if (source === 'local' && localDraft?.version === 2 && localDraft.meta?.ownerUid === uid && savedAtOf(localDraft) > savedAtOf(cloud)) {

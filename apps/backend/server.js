@@ -2224,6 +2224,7 @@ try {
 
 require('./src/routes/decisions.cjs')(app, ctx);
 require('./src/routes/staffSettings.cjs')(app, ctx);
+require('./src/routes/drafts.cjs')(app, ctx);
 require('./src/routes/claimEvidence.cjs')(app, ctx);
 require('./src/routes/email.cjs')(app, ctx);
 
@@ -2484,6 +2485,9 @@ function startServer() {
   // Initialize health monitoring
   console.log('🏥 Initializing health monitoring...');
   initializeHealthMonitor(db);
+
+  // Retention: expired drafts, unattached uploads and expired temporary records (hourly).
+  require('./server-utils/retentionCleanup.cjs').startCleanupJob({ db, bucket, Timestamp: admin.firestore.Timestamp });
   
   // Sample events are opt-in for local diagnostics and never run in production.
   if (process.env.GENERATE_STARTUP_SAMPLE_EVENTS === 'true' && process.env.NODE_ENV !== 'production') {
