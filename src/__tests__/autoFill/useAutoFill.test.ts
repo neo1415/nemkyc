@@ -10,6 +10,11 @@ import { renderHook, act } from '@testing-library/react';
 import { useAutoFill } from '../../hooks/useAutoFill';
 import { IdentifierType } from '../../types/autoFill';
 
+// The hook reads the signed-in user; these tests run as a signed-in user.
+vi.mock('../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { uid: 'user-123', email: 'test@example.com', role: 'user' } })
+}));
+
 describe('useAutoFill Hook - Unit Tests', () => {
   let formElement: HTMLFormElement;
 
