@@ -7,9 +7,40 @@
  */
 const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 const { ROLE_SETS } = require('./roleSets.cjs');
+const { createStaffEmailTwoStep, SECOND_STEP_REQUIRED_RESPONSE } = require('../lib/staffEmailTwoStep.cjs');
 
-function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
+/**
+ * Someone signed in with a temporary password from an admin must choose their own before anything
+ * else (staffInvites.cjs). Only these paths answer until they do; the flag is mirrored on userroles
+ * by the server and users cannot clear it (firestore.rules).
+ */
+const PASSWORD_CHANGE_PATHS = new Set(['/api/users/change-password']);
+const PASSWORD_CHANGE_REQUIRED_RESPONSE = Object.freeze({
+  code: 'PASSWORD_CHANGE_REQUIRED',
+  error: 'Password change required',
+  message: 'Choose your own password before you continue.',
+});
+const requestPath = (req) => String(req.originalUrl || req.url || req.path || '').split('?')[0];
+/** 'blocked' (refuse), 'allowed' (the change itself: skip the two-step check too) or 'none'. */
+function passwordChangeGate(userData, req) {
+  if (userData?.mustChangePassword !== true) return 'none';
+  const path = requestPath(req);
+  // The emailed sign-in code comes first, so its routes stay open too.
+  return PASSWORD_CHANGE_PATHS.has(path) || path.startsWith('/api/auth/second-step') ? 'allowed' : 'blocked';
+}
+
+
+function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env, emailTwoStep = null, sendEmail = null }) {
   const { resolveSession, destroyUserSessions } = sessions;
+  // Staff two-step sign-in by emailed code (on unless STAFF_EMAIL_2FA=off). server.js passes the
+  // shared instance; tests may let the middleware build its own from `env`.
+  const staffEmailTwoStep = emailTwoStep || createStaffEmailTwoStep({
+    db,
+    env,
+    logger,
+    logAuditSecurityEvent,
+    sendEmail: sendEmail || (async () => { throw new Error('email is not configured'); }),
+  });
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
@@ -40,7 +71,7 @@ async function getCachedSession(sessionToken, db) {
     sessionCache.delete(sessionToken);
     return null;
   }
-  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor };
+  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor, sessionAuthTime: session.authTime || null };
   sessionCache.set(sessionToken, { data: userData, timestamp: now });
   return userData;
 }
@@ -164,10 +195,43 @@ const isMfaMissingFor = (role, secondFactor) => isMfaMissing(normalizeRole(role)
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE =============
 
 /**
+ * Staff who still owe the emailed sign-in code are refused here, on every authenticated route
+ * (the same single enforcement point as S-04), with 403 SECOND_STEP_REQUIRED. Only the second-step
+ * endpoints themselves use `requireAuthPendingSecondStep`, which lets such a sign-in through and
+ * marks it with `req.secondStepPending`. Logout needs no authentication at all.
+ */
+async function checkSecondStep(req, res, { secondFactor, authTime, allowPendingSecondStep }) {
+  const pending = await staffEmailTwoStep.isPending({ uid: req.user.uid, role: req.user.role, authTime, secondFactor });
+  req.user.authTime = authTime || null;
+  req.secondStepPending = pending;
+  if (pending && !allowPendingSecondStep) {
+    res.status(403).json(SECOND_STEP_REQUIRED_RESPONSE);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Put before requireAuth on the one route that reports two-step status: there, a staff member who
+ * still has to set up two-step sign-in is let through so the route can answer "set it up" with a
+ * 200, instead of the 403 every other staff route gives. That 403 was written to the events log
+ * as a warning on each such sign-in and page load.
+ */
+function allowMissingSecondFactor(req, _res, next) {
+  req.allowMissingSecondFactor = true;
+  next();
+}
+
+/**
  * Middleware to require authentication
  * Verifies session cookie OR Firebase ID token and attaches user data to request
  */
-const requireAuth = async (req, res, next) => {
+const requireAuth = async (req, res, next) => authenticate(req, res, next, { allowPendingSecondStep: false });
+
+/** requireAuth for the sign-in code endpoints only (verify, send again, status). */
+const requireAuthPendingSecondStep = async (req, res, next) => authenticate(req, res, next, { allowPendingSecondStep: true });
+
+async function authenticate(req, res, next, { allowPendingSecondStep }) {
   try {
     // Accept session token from cookie OR Authorization header (for localhost cross-port)
     let sessionToken = req.cookies.__session;
@@ -210,9 +274,19 @@ const requireAuth = async (req, res, next) => {
             name: userData.name
           };
 
-          if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
+          req.user.secondFactor = decodedToken.firebase?.sign_in_second_factor || null;
+          // Order: the emailed code (checkSecondStep below), then the forced password change, then the rest.
+          const tokenGate = passwordChangeGate(userData, req);
+          if (tokenGate === 'none' && isMfaMissingFor(req.user.role, req.user.secondFactor) && !req.allowMissingSecondFactor) {
             return res.status(403).json(MFA_REQUIRED_RESPONSE);
           }
+          req.authCredential = { type: 'idToken', decodedToken };
+          if (!(await checkSecondStep(req, res, {
+            secondFactor: decodedToken.firebase?.sign_in_second_factor,
+            authTime: decodedToken.auth_time,
+            allowPendingSecondStep,
+          }))) return;
+          if (tokenGate === 'blocked') return res.status(403).json(PASSWORD_CHANGE_REQUIRED_RESPONSE);
 
           isFirebaseIdToken = true;
           return next();
@@ -348,9 +422,19 @@ const requireAuth = async (req, res, next) => {
         ...claimScopeFields(userData)
       };
 
-      if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
+      req.user.secondFactor = userData.sessionSecondFactor || null;
+      // Order: the emailed code (checkSecondStep below), then the forced password change, then the rest.
+      const sessionGate = passwordChangeGate(userData, req);
+      if (sessionGate === 'none' && isMfaMissingFor(req.user.role, req.user.secondFactor) && !req.allowMissingSecondFactor) {
         return res.status(403).json(MFA_REQUIRED_RESPONSE);
       }
+      req.authCredential = { type: 'session', sessionId: sessionToken };
+      if (!(await checkSecondStep(req, res, {
+        secondFactor: userData.sessionSecondFactor,
+        authTime: userData.sessionAuthTime,
+        allowPendingSecondStep,
+      }))) return;
+      if (sessionGate === 'blocked') return res.status(403).json(PASSWORD_CHANGE_REQUIRED_RESPONSE);
 
       console.log('✅ Auth success:', req.user.email, 'Role:', req.user.role);
     }
@@ -365,7 +449,7 @@ const requireAuth = async (req, res, next) => {
       message: 'An error occurred while verifying your session'
     });
   }
-};
+}
 
 /**
  * Middleware to require specific roles
@@ -552,6 +636,7 @@ const requireOwnerOrAdmin = async (req, res, next) => {
 };
 
   return {
+    allowMissingSecondFactor,
     canAccessIdentityEntry,
     canAccessIdentityList,
     getCachedSession,
@@ -566,6 +651,8 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     normalizeRole,
     requireAdmin,
     requireAuth,
+    requireAuthPendingSecondStep,
+    staffEmailTwoStep,
     requireAuthOrGuest,
     optionalAuth,
     requireBrokerOrAdmin,
@@ -577,4 +664,4 @@ const requireOwnerOrAdmin = async (req, res, next) => {
   };
 }
 
-module.exports = { createAuthMiddleware };
+module.exports = { createAuthMiddleware, passwordChangeGate, PASSWORD_CHANGE_REQUIRED_RESPONSE };

@@ -23,8 +23,15 @@ export const STAFF_ACCESS = {
   legacySubmissions: ['admin', 'super admin'],
   /** Events log: who signed in, from where, and what they changed (API `requireAdmin`). */
   events: ['admin', 'super admin'],
-  /** User management (API `requireSuperAdmin`). */
-  users: ['super admin'],
+  /** Users and staff (API `requireAdmin`): admins add and look after claims and compliance staff;
+   *  role changes, deletion and everyone else stay with the super admin. */
+  users: ['admin', 'super admin'],
+  /** Deleting user accounts, one or many (API `requireSuperAdmin`). */
+  deleteUsers: ['super admin'],
+  /** Deleting submissions, one or many (API `requireAdmin`, Firestore `isAdminOrSuperAdmin`). */
+  deleteRecords: ['admin', 'super admin'],
+  /** Publishing and importing forms in the Form CMS (API `requireRole('admin', 'super admin')`). */
+  formCmsPublish: ['admin', 'super admin'],
   /** Staff settings: your details, password and emails (API `requireClaims`). */
   settings: ['claims', 'compliance', 'admin', 'super admin'],
   /** The read-only system card on the settings page (API `requireSuperAdmin`). */

@@ -28,6 +28,7 @@ import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import SuccessModal from '@/components/common/SuccessModal';
 import { cn } from '@/lib/utils';
+import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
 
 // Motor Claim Schema
 const motorClaimSchema = yup.object().shape({
@@ -151,118 +152,6 @@ interface MotorClaimData {
 }
 
 // Form field components with validation (defined outside main component to prevent focus loss)
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  // Phone input restrictions
-  const phoneProps = type === "tel" ? {
-    pattern: "[\\d\\+\\-\\(\\)\\s]*",
-    onKeyPress: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (!/[\d\+\-\(\)\s]/.test(e.key)) {
-        e.preventDefault();
-      }
-    }
-  } : {};
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...phoneProps}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, options, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 const defaultValues: Partial<MotorClaimData> = {
   // Section 1: Insured Detail
   insuredSurname: '',
@@ -635,7 +524,7 @@ const MotorClaim: React.FC = () => {
               </p>
             )}
             
-            <FormField name="signature" label="Full Name (Digital Signature)" required />
+            <FormField name="signature" label="Digital signature" required />
           </div>
         </FormProvider>
       )

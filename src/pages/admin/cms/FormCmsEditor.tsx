@@ -484,7 +484,7 @@ export default function FormCmsEditor() {
           onKeyDown={e => e.key === 'Escape' && setTrying(false)}>
           <div className={`w-full rounded-2xl bg-[#faf7f5] p-5 sm:p-8 ${phone ? 'max-w-[420px]' : 'max-w-[760px]'}`}>
             <div className="mb-6 flex items-center justify-between"><b>Trying the draft. Nothing is sent.</b><button className={btnSecondary} onClick={() => setTrying(false)} autoFocus>Close</button></div>
-            <FormRenderer schema={schema} onSubmit={async a => { setTrying(false); setNotice({ tone: 'ok', text: `Test finished: ${Object.keys(a).length} answers would be saved.` }); }} submitLabel="Finish test" />
+            <FormRenderer schema={schema} onSubmit={async a => { setTrying(false); setNotice({ tone: 'ok', text: `Test finished: ${Object.keys(a).length} answers would be saved.` }); }} submitLabel="Finish test" showHelp={false} />
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import HelpButton from '@/components/support/HelpButton';
 import { FormProvider } from 'react-hook-form';
 import { Button } from '../ui/button';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -8,6 +9,13 @@ import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
 import { plainErrorMessage, stepRendersField } from './multiStepFormHelpers';
 import ClaimEvidenceUpload from '../claims/ClaimEvidenceUpload';
 import { evidenceUploadsOf, type EvidenceUpload } from '@/config/evidencePolicy';
+import {
+  collectStepFields,
+  publishFormSteps,
+  useFormNavigationListener,
+  type FormNavigationRequest,
+} from './formNavigation';
+import { FormHelpStrip } from './ContactHelp';
 
 interface Step {
   id: string;
@@ -31,6 +39,29 @@ interface MultiStepFormProps {
    * `evidenceFiles` (references to uploaded files, so a saved draft keeps them) and sent with it.
    */
   claimEvidence?: boolean;
+}
+
+/** Scrolls so the top of the step frame sits just below the site header. */
+export function scrollFrameToTop(frame: HTMLElement | null) {
+  if (typeof window === 'undefined') return;
+  if (!frame) { window.scrollTo?.({ top: 0 }); return; }
+  const header = document.querySelector<HTMLElement>('header');
+  const headerHeight = header && getComputedStyle(header).position.match(/sticky|fixed/) ? header.offsetHeight : 0;
+  const top = frame.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+  window.scrollTo?.({ top: Math.max(0, top) });
+}
+
+/** Focuses a question by its field path (its input has that id or name) and brings it into view. */
+export function focusField(path: string): boolean {
+  if (typeof document === 'undefined') return false;
+  const escaped = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(path) : path.replace(/(["\\.\[\]])/g, '\\$1');
+  const target = document.getElementById(path)
+    ?? document.querySelector<HTMLElement>(`[name="${escaped}"]`)
+    ?? document.querySelector<HTMLElement>(`[data-field="${escaped}"] input, [data-field="${escaped}"] textarea, [data-field="${escaped}"] button`);
+  if (!target) return false;
+  target.scrollIntoView?.({ behavior: 'auto', block: 'center' });
+  target.focus?.({ preventScroll: true });
+  return true;
 }
 
 /**
@@ -64,15 +95,43 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   // then the field itself gets focus.
   const moveFocusToStep = useRef(false);
 
+  const frameRef = useRef<HTMLDivElement>(null);
+  // Set when the customer came from "Check your answers" to change something: they can go
+  // straight back to it instead of pressing Continue through every step.
+  const [returnToReview, setReturnToReview] = useState(false);
+  // A question to focus once its step is on screen (from a "Change" link or a mismatch).
+  const fieldToFocus = useRef<string | null>(null);
+
+  // Every step change starts at the top of the new step: the frame scrolls into view (below the
+  // site header) and the step's title gets focus, unless a question is to be focused instead.
   useEffect(() => {
+    const path = fieldToFocus.current;
+    if (path) {
+      fieldToFocus.current = null;
+      moveFocusToStep.current = false;
+      // Wait a frame so the step's questions are drawn.
+      window.setTimeout(() => focusField(path), 50);
+      return;
+    }
     if (!moveFocusToStep.current) return;
     moveFocusToStep.current = false;
     headingRef.current?.focus({ preventScroll: true });
-    headingRef.current?.scrollIntoView?.({ block: 'start' });
+    scrollFrameToTop(frameRef.current);
   }, [currentStep]);
 
   // Tell the draft which step the customer is on, for the dashboard's "Step 2 of 5".
   const noteStep = draft?.noteStep;
+  // Continuing a saved draft opens the step the customer was on (useFormDraft.resumeStep).
+  const resumeStep = draft?.resumeStep ?? null;
+  const clearResumeStep = draft?.clearResumeStep;
+  useEffect(() => {
+    if (!resumeStep) return;
+    const target = Math.min(Math.max(resumeStep - 1, 0), steps.length - 1);
+    setCurrentStep(target);
+    onStepChange?.(target);
+    clearResumeStep?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeStep]);
   useEffect(() => {
     noteStep?.(currentStep + 1, steps.length);
   }, [currentStep, noteStep, steps.length]);
@@ -160,6 +219,48 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     onStepChange?.(step);
   };
 
+  /** The step that asks a field: from the step field lists, or from the step's questions. */
+  const stepOfField = (path: string) => {
+    const mapped = steps.findIndex((_, index) =>
+      fieldsForStep(index).some(field => path === field || path.startsWith(`${field}.`) || field.startsWith(`${path}.`)));
+    if (mapped >= 0) return mapped;
+    return steps.findIndex(step => stepRendersField(step.component, path));
+  };
+
+  // Tell "Check your answers" which steps there are and what each asks, for its Change links.
+  const stepInfoKey = steps.map(step => `${step.id}:${step.title}`).join('|');
+  useEffect(() => {
+    publishFormSteps(steps.map((step, index) => {
+      const seen = collectStepFields(step.component);
+      return {
+        index,
+        title: step.title,
+        fields: [...new Set([...fieldsForStep(index), ...seen.fields])],
+        labels: seen.labels,
+      };
+    }));
+    return () => publishFormSteps([]);
+    // Recomputed when the steps themselves change, not on every keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepInfoKey]);
+
+  /** Moves to a step (or a question's step), from outside the frame. */
+  const navigate = (request: FormNavigationRequest) => {
+    const target = request.kind === 'step' ? request.index : stepOfField(request.path);
+    const step = target >= 0 && target < steps.length ? target : currentStep;
+    if (request.returnToReview) setReturnToReview(true);
+    if (request.kind === 'field') fieldToFocus.current = request.path;
+    else moveFocusToStep.current = true;
+    if (step === currentStep) {
+      // Same step: no re-render to wait for.
+      if (request.kind === 'field') { fieldToFocus.current = null; window.setTimeout(() => focusField(request.path), 50); }
+      else { headingRef.current?.focus({ preventScroll: true }); scrollFrameToTop(frameRef.current); moveFocusToStep.current = false; }
+      return;
+    }
+    goToStep(step);
+  };
+  useFormNavigationListener(navigate);
+
   const nextStep = async () => {
     const currentStepFields = fieldsForStep(currentStep);
 
@@ -211,6 +312,44 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
     }
   };
 
+  /**
+   * Checks every answer and, if all is well, hands them to the page (which shows "Check your
+   * answers"). If something is wrong the customer is taken to the step with the problem.
+   */
+  const submitAll = async () => {
+
+    setIsValidating(true);
+
+    try {
+      await formMethods.handleSubmit(
+        async (data: Record<string, unknown>) => {
+          setReturnToReview(false);
+          await onSubmit(data);
+          setIsValidating(false);
+        },
+        (errors: Record<string, unknown>) => {
+          console.error('Form validation failed with errors:', errors);
+          setIsValidating(false);
+          // Take the customer back to the step with the problem, so the message sits
+          // next to the field instead of only in a toast (audit U-04).
+          const step = firstStepWithError(errors);
+          if (step >= 0 && step !== currentStep) goToStep(step);
+          showValidationErrors(errors);
+        }
+      )();
+    } catch (error) {
+      console.error('Error during form submission:', error);
+      setIsValidating(false);
+      toast({
+        title: 'We could not continue your submission',
+        description: error instanceof Error
+          ? error.message
+          : 'Your entries are still saved. Please check your connection and try again.',
+        variant: 'destructive'
+      });
+    }
+  };
+
   const stepNumber = currentStep + 1;
   const progress = (stepNumber / steps.length) * 100;
   const stepTitle = steps[currentStep]?.title;
@@ -236,7 +375,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={(e) => e.preventDefault()} onChangeCapture={noteFileChosen} onDropCapture={noteFileChosen}>
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-[#1f1a1a]">
+        <div ref={frameRef} className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-[#1f1a1a]">
           {/* Where the customer is: the step number, the step's name and a thin bar. */}
           <div className="flex flex-col gap-3">
             <div className="min-w-0">
@@ -279,6 +418,21 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
 
           {/* Back and Continue: pinned to the bottom of a phone screen, under the card on wider screens. */}
           <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-[#ece3df] bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+            {returnToReview && !isLastStep && (
+              <div className="flex flex-col gap-2 rounded-xl border border-[#ece3df] bg-[#fbf8f6] p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
+                <p className="text-sm text-[#5b5150]">Changed what you needed? Your other answers are kept.</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={submitAll}
+                  disabled={isSubmitting || isValidating || evidenceBusy}
+                  className="w-full sm:w-auto"
+                >
+                  Back to check your answers
+                </Button>
+              </div>
+            )}
             <div className="flex items-center gap-3">
               {!isFirstStep && (
                 <Button
@@ -286,6 +440,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                   variant="outline"
                   size="lg"
                   onClick={prevStep}
+                  className="shrink-0"
                 >
                   <ChevronLeft aria-hidden />
                   Back
@@ -296,41 +451,11 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
                 <Button
                   type="button"
                   size="lg"
-                  onClick={async () => {
-
-                    setIsValidating(true);
-
-                    try {
-                      await formMethods.handleSubmit(
-                        async (data: Record<string, unknown>) => {
-                          await onSubmit(data);
-                          setIsValidating(false);
-                        },
-                        (errors: Record<string, unknown>) => {
-                          console.error('Form validation failed with errors:', errors);
-                          setIsValidating(false);
-                          // Take the customer back to the step with the problem, so the message sits
-                          // next to the field instead of only in a toast (audit U-04).
-                          const step = firstStepWithError(errors);
-                          if (step >= 0 && step !== currentStep) goToStep(step);
-                          showValidationErrors(errors);
-                        }
-                      )();
-                    } catch (error) {
-                      console.error('Error during form submission:', error);
-                      setIsValidating(false);
-                      toast({
-                        title: 'We could not continue your submission',
-                        description: error instanceof Error
-                          ? error.message
-                          : 'Your entries are still saved. Please check your connection and try again.',
-                        variant: 'destructive'
-                      });
-                    }
-                  }}
+                  onClick={submitAll}
                   disabled={!canProceed || isSubmitting || isValidating || evidenceBusy}
                   aria-busy={isSubmitting || isValidating || undefined}
-                  className="ml-auto sm:ml-0"
+                  // Long names ("Submit Rent Assurance Claim") wrap on a phone instead of pushing the page wider.
+                  className="ml-auto h-auto min-h-12 min-w-0 whitespace-normal py-2 text-center leading-tight sm:ml-0"
                 >
                   {(isValidating || isSubmitting) && (
                     <Loader2 className="animate-spin motion-reduce:animate-none" aria-hidden />
@@ -352,8 +477,12 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
             </div>
             {draft && <DraftSavedStatus draft={draft} />}
           </div>
+
+          <FormHelpStrip />
         </div>
       </form>
+      {/* Outside the <form>, so the Help dialog's own form and file input never reach this one. */}
+      <HelpButton variant="inline" category="technical" className="mx-auto mt-6 w-full max-w-3xl" />
     </FormProvider>
   );
 };

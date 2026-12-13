@@ -39,6 +39,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { FormField, FormTextarea, FormSelect, FormDatePicker as SharedFormDatePicker } from '@/components/forms/LegacyFields';
 
 const professionalIndemnitySchema = yup.object().shape({
   // Policy Details
@@ -216,147 +217,8 @@ const defaultValues = {
 };
 
 // ========== FORM COMPONENTS (DEFINED OUTSIDE MAIN COMPONENT TO PREVENT FOCUS LOSS) ==========
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  // Phone input restrictions
-  const phoneProps = type === "tel" ? {
-    pattern: "[\\d\\+\\-\\(\\)\\s]*",
-    onKeyPress: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (!/[\d\+\-\(\)\s]/.test(e.key)) {
-        e.preventDefault();
-      }
-    }
-  } : {};
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...phoneProps}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormDatePicker = ({ name, label, required = false }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        type="date"
-        value={value ? (typeof value === 'string' ? value : value.toISOString().split('T')[0]) : ''}
-        onChange={(e) => {
-          const dateValue = e.target.value ? new Date(e.target.value) : undefined;
-          setValue(name, dateValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        className={error ? 'border-destructive' : ''}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
+// This form always did this; see src/components/forms/LegacyFields.tsx.
+const FormDatePicker = (props: React.ComponentProps<typeof SharedFormDatePicker>) => <SharedFormDatePicker storeAs="utc-midnight" {...props} />;
 
 const ProfessionalIndemnityClaimForm: React.FC = () => {
   const { toast } = useToast();

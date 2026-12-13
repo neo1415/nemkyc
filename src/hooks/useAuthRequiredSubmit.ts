@@ -128,7 +128,7 @@ const makeAuthenticatedRequest = async (url: string, data: any, method: string =
 
 export const useAuthRequiredSubmit = (currentStep?: number) => {
   const { user, firebaseUser } = useAuth();
-  const { requestGuestIdentity, setLastGuest } = useGuestIdentity();
+  const { requestGuestIdentity, identifyGuest, setLastGuest } = useGuestIdentity();
   const navigate = useNavigate();
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(null);
   const [showAuthDialog, setShowAuthDialog] = useState(false);
@@ -209,7 +209,7 @@ export const useAuthRequiredSubmit = (currentStep?: number) => {
     let guestIdentity: GuestIdentity | null = null;
     if (!user) {
       // Guests give a name and email and the claim is sent; no account is needed.
-      const choice = await requestGuestIdentity({ formLabel: formType });
+      const choice = await (identifyGuest ?? requestGuestIdentity)({ formLabel: formType });
       if (!choice) return false;
       if (choice.kind === 'signed-in') {
         // The resume effect submits once AuthContext reflects the new session.

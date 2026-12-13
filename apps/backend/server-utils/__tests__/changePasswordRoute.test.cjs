@@ -1,6 +1,6 @@
 'use strict';
 // POST /api/users/change-password: passwords are taken exactly as typed (no trimming), and the
-// strength rule (12+ characters, upper, lower, number, symbol) is enforced on the server.
+// strength rule (8+ characters with a letter and a number) is enforced on the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -27,13 +27,13 @@ function loadRoute() {
       firestore: { FieldValue: { serverTimestamp: () => 'ts', delete: () => 'del' } },
     }),
     body, param, validationResult, validatePasswordComplexity,
-    db: { collection: () => ({ doc: () => ({ update: async () => {} }) }) },
+    db: { collection: () => ({ doc: () => ({ get: async () => ({ exists: false, data: () => undefined }), set: async () => {}, update: async () => {} }) }) },
     destroyOtherSessions: async () => {},
     logAuditSecurityEvent: async () => {},
     requireAuth: (_req, _res, next) => next(),
     handleValidationErrors: (_req, _res, next) => next(),
   };
-  for (const name of ['buildUserRoleClaimAccessUpdate', 'generatePasswordResetEmail', 'generateSecurePassword',
+  for (const name of ['requireAdmin', 'buildUserRoleClaimAccessUpdate', 'generatePasswordResetEmail', 'generateSecurePassword',
     'generateWelcomeEmail', 'getLocationFromIP', 'getUserDetailsForLogging', 'invalidateUserSessionCache', 'isSuperAdmin',
     'logAction', 'normalizeRole', 'requireSuperAdmin', 'revokeUserAccess', 'sendEmailWithRetry', 'userCreationRateLimit']) {
     ctx[name] = ctx[name] || ((_req, _res, next) => (typeof next === 'function' ? next() : undefined));

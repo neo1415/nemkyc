@@ -26,116 +26,9 @@ import { format } from 'date-fns';
 import { formatDate } from '@/utils/dateFormatter';
 import VerifiedDocumentUpload from '@/components/common/VerifiedDocumentUpload';
 import VerifiedIdentifierField from '@/components/common/VerifiedIdentifierField';
+import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
 
 // FORM COMPONENTS DEFINED OUTSIDE TO PREVENT FOCUS LOSS
-const FormField = ({ name, label, required = false, type = "text", maxLength, inputRef, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  const registration = register(name, {
-    onChange: () => {
-      if (error) clearErrors(name);
-    }
-  });
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...registration}
-        ref={(element) => {
-          registration.ref(element);
-          inputRef?.(element);
-        }}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, options, placeholder, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option: any) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 
 
 // VALIDATION SCHEMA OUTSIDE COMPONENT
@@ -596,7 +489,7 @@ const IndividualCDD: React.FC = () => {
 
           <FormField
             name="signature"
-            label="Digital Signature"
+            label="Digital signature"
             required={true}
             placeholder="Type your full name as digital signature"
           />

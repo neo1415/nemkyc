@@ -24,7 +24,7 @@ vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: vi.fn(), setDoc: vi
 vi.mock('../firebase/config', () => ({ auth: {}, db: {} }));
 vi.mock('../firebase/app', () => ({ auth: { currentUser: { getIdToken: async () => 'fresh-id-token' } } }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ clear: vi.fn() }) }));
-vi.mock('../services/authService', () => ({ exchangeToken: vi.fn() }));
+vi.mock('../services/authService', () => ({ exchangeToken: vi.fn(), reportAuthEvent: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 import { AuthProvider, useAuth } from '../contexts/AuthContext';

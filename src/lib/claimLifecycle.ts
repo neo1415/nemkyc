@@ -36,6 +36,9 @@ export interface ClaimHistoryEntry {
   byName: string;
   note: string;
   customerVisible: boolean;
+  /** Set for lines that are not a step change, e.g. "Information requested" (infoRequests.cjs). */
+  label?: string;
+  event?: string;
 }
 
 export interface OutstandingDocument {
@@ -254,6 +257,11 @@ export function resolveClaimBlock(doc: { claim?: Partial<ClaimBlock> | null; sta
  * has no lifecycle `claim` block (older claims, KYC/CDD/NFIU forms). Staff screens show this instead
  * of the old `status` field, which only mirrors the stage roughly ("approved" for a queried offer).
  */
+/** The heading of one claim history line: its own label (information requests), else the step's. */
+export function historyEntryLabel(entry: Pick<ClaimHistoryEntry, 'step' | 'label'>): string {
+  return entry.label || STEPS[entry.step]?.label || String(entry.step);
+}
+
 export function lifecycleStatus(doc: { claim?: Partial<ClaimBlock> | null } | null | undefined): { label: string; tone: 'success' | 'danger' | 'warning' | 'info' } | null {
   const step = doc?.claim?.step;
   if (!step || !isValidStep(step)) return null;

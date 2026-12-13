@@ -9,7 +9,7 @@
 export const SYSTEM_KEYS = new Set([
   'id', 'collection', 'status', 'createdAt', 'updatedAt', 'submittedAt', 'timestamp', 'ticketId',
   'formType', 'formId', 'formVariant', 'submittedBy', 'submittedByUid', 'userUid', 'userId', 'uid',
-  'claim', 'idempotencyKeyHash', 'guestClaimedAt', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
+  'claim', 'lastClaimStep', 'infoRequest', 'idempotencyKeyHash', 'guestClaimedAt', 'statusHistory', 'lastUpdated', 'updatedBy', 'reviewFlags',
   // Staff decisions (decisions.cjs) and claim photos and videos have sections of their own.
   'decision', 'decisionHistory', 'updaterName', 'evidenceFiles',
   // Identity verification. `identityCheck` and `verified` are written by the server (audit S-08)

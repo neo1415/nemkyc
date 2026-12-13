@@ -35,7 +35,11 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
   
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#ece3df] bg-white sm:max-w-[500px]">
+      <DialogContent
+        className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#ece3df] bg-white sm:max-w-[500px]"
+        // Closing takes the customer to the first detail to correct; that field keeps focus.
+        onCloseAutoFocus={event => event.preventDefault()}
+      >
         <DialogHeader className="items-start gap-3 space-y-0 text-left">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
             <AlertCircle className="h-5 w-5 text-[#b42318]" />

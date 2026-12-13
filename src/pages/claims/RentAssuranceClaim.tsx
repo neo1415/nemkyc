@@ -27,6 +27,8 @@ import { CalendarIcon, Loader2, Home, Info } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 const rentAssuranceSchema = yup.object({
   policyNumber: yup.string().required('Policy number is required'),
@@ -136,103 +138,6 @@ interface RentAssuranceClaimData {
 }
 
 // Form field components with validation (defined outside main component to prevent focus loss)
-const FormField = ({ name, label, required = false, type = "text", placeholder, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        placeholder={placeholder}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, placeholder, rows = 3, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        placeholder={placeholder}
-        rows={rows}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 const RentAssuranceClaim = () => {
   const { toast } = useToast();
   const [showSummary, setShowSummary] = useState(false);
@@ -718,7 +623,7 @@ const RentAssuranceClaim = () => {
           
           <div className="bg-[#f3ece9] p-4 rounded-lg">
             <p className="text-sm font-medium text-[#1f1a1a]">
-              For claims status enquiries, call +234 811 793 5563
+              For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
             </p>
           </div>
         </div>
@@ -845,7 +750,7 @@ const RentAssuranceClaim = () => {
 
             <FormField
               name="signature"
-              label="Digital Signature"
+              label="Digital signature"
               required
               placeholder="Type your full name as digital signature"
             />

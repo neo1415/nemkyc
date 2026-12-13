@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { 
   DataGrid, 
   GridColDef, 
-  GridToolbar,
   GridActionsCellItem,
   GridRowId
 } from '@mui/x-data-grid';
@@ -86,6 +88,8 @@ interface FormData {
 
 const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +143,7 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
     if (!selectedFormId) return;
 
     try {
-      await deleteDoc(doc(db, 'smart-students-protection-claims', selectedFormId));
+      await deleteSubmission('smart-students-protection-claims', selectedFormId);
       setForms(forms.filter(form => form.id !== selectedFormId));
       toast({ title: 'Form deleted successfully' });
     } catch (error) {
@@ -247,7 +251,7 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
           label="View"
           onClick={() => handleView(params.id)}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
@@ -255,7 +259,7 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
             setSelectedFormId(params.id as string);
             setDeleteDialogOpen(true);
           }}
-        />
+        />] : [])
       ],
     },
     {
@@ -422,6 +426,14 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
     }
   ];
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions({
+    collection: 'smart-students-protection-claims',
+    decisions: false,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Smart Students Protection claims"
@@ -431,17 +443,8 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
       error={loadError}
       onRetry={fetchForms}
       noun="claim"
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
       filters={
         <>
-          <TextField
-            label="Search"
-            variant="outlined"
-            size="small"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            sx={{ minWidth: 200 }}
-          />
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <InputLabel>Status</InputLabel>
             <Select
@@ -460,25 +463,17 @@ const AdminSmartStudentsProtectionClaimsTable: React.FC = () => {
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
-          slots={{
-            toolbar: GridToolbar,
-          }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-            },
-          }}
           initialState={{
             pagination: {
               paginationModel: { page: 0, pageSize: 25 },
             },
           }}
-          pageSizeOptions={[10, 25, 50, 100]}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

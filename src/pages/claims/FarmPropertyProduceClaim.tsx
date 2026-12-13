@@ -22,6 +22,7 @@ import SuccessModal from '@/components/common/SuccessModal';
 import DatePicker from '@/components/common/DatePicker';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { FormField, FormTextarea as SharedFormTextarea, FormDatePicker } from '@/components/forms/LegacyFields';
 
 // Farm Property and Produce Claim Schema - Matching JSON Schema Exactly
 const farmPropertyProduceSchema = yup.object().shape({
@@ -92,71 +93,8 @@ const defaultValues: Partial<FarmPropertyProduceData> = {
 };
 
 // Form field components
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors } } = useFormContext();
-  const error = get(errors, name);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name)}
-        className={cn(
-          "w-full",
-          error && "border-destructive focus:border-destructive"
-        )}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, formState: { errors } } = useFormContext();
-  const error = get(errors, name);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        maxLength={maxLength}
-        {...register(name)}
-        className={cn(
-          "w-full min-h-[100px] resize-y",
-          error && "border-destructive focus:border-destructive"
-        )}
-        {...props}
-      />
-      <div className="flex justify-between text-xs text-[#5b5150]">
-        <span>{error && <span className="text-destructive">{error.message?.toString()}</span>}</span>
-        <span>{maxLength} characters max</span>
-      </div>
-    </div>
-  );
-};
-
-const FormDatePicker = ({ name, label, required = false }: any) => {
-  return (
-    <DatePicker
-      name={name}
-      label={label}
-      required={required}
-    />
-  );
-};
+// This form always did this; see src/components/forms/LegacyFields.tsx.
+const FormTextarea = (props: React.ComponentProps<typeof SharedFormTextarea>) => <SharedFormTextarea enforceMaxLength {...props} />;
 
 const FarmPropertyProduceClaim: React.FC = () => {
   const { toast } = useToast();
@@ -472,7 +410,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
               </p>
             )}
             
-            <FormField name="signature" label="Full Name (Digital Signature)" required />
+            <FormField name="signature" label="Digital signature" required />
           </div>
         </FormProvider>
       )

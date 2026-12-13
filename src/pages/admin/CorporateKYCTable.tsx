@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { 
   DataGrid, 
   GridColDef, 
-  GridToolbar,
   GridActionsCellItem,
   GridRowId
 } from '@mui/x-data-grid';
@@ -78,6 +80,8 @@ interface FormData {
 
 const CorporateKYCTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,7 +135,7 @@ const CorporateKYCTable: React.FC = () => {
     if (!selectedFormId) return;
 
     try {
-      await deleteDoc(doc(db, 'corporate-kyc-form', selectedFormId));
+      await deleteSubmission('corporate-kyc-form', selectedFormId);
       setForms(forms.filter(form => form.id !== selectedFormId));
       toast({ title: 'Form deleted successfully' });
     } catch (error) {
@@ -305,7 +309,7 @@ const CorporateKYCTable: React.FC = () => {
           label="View"
           onClick={() => handleView(params.id)}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
@@ -313,7 +317,7 @@ const CorporateKYCTable: React.FC = () => {
             setSelectedFormId(params.id as string);
             setDeleteDialogOpen(true);
           }}
-        />
+        />] : [])
       ],
     },
     {
@@ -833,6 +837,14 @@ const CorporateKYCTable: React.FC = () => {
     }
   ];
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions({
+    collection: 'corporate-kyc-form',
+    decisions: true,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Corporate KYC"
@@ -841,17 +853,8 @@ const CorporateKYCTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchForms}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
       filters={
         <>
-          <TextField
-            label="Search"
-            variant="outlined"
-            size="small"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            sx={{ minWidth: 200 }}
-          />
           <FormControl size="small" sx={{ minWidth: 120 }}>
             <InputLabel>Status</InputLabel>
             <Select
@@ -870,25 +873,17 @@ const CorporateKYCTable: React.FC = () => {
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
-          slots={{
-            toolbar: GridToolbar,
-          }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-            },
-          }}
           initialState={{
             pagination: {
               paginationModel: { page: 0, pageSize: 25 },
             },
           }}
-          pageSizeOptions={[10, 25, 50, 100]}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

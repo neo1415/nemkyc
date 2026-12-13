@@ -32,6 +32,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import AuthRequiredSubmit from '@/components/common/AuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
+import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 // Combined GPA & Employers Liability Claim Schema
 const combinedGPAEmployersLiabilityClaimSchema = yup.object().shape({
@@ -245,107 +247,6 @@ interface CombinedGPAEmployersLiabilityClaimData {
 }
 
 // Form field components with validation (defined outside main component to prevent focus loss)
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, options, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 const defaultValues: Partial<CombinedGPAEmployersLiabilityClaimData> = {
   policyNumber: '',
   name: '',
@@ -1172,7 +1073,7 @@ const CombinedGPAEmployersLiabilityClaim: React.FC = () => {
               </div>
               <div className="bg-[#f3ece9] p-4 rounded-lg text-sm">
                 <p className="font-semibold mb-2">For claim status and inquiries:</p>
-                <p>Email: claims@nem-insurance.com</p>
+                <p>Email: <a href={CONTACTS.claimsEmail.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsEmail.label}</a></p>
                 <p>Phone: +234 1 280 0000</p>
                 <p>Address: 32 Adeola Odeku Street, Victoria Island, Lagos</p>
               </div>

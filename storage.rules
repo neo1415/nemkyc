@@ -10,11 +10,12 @@ service firebase.storage {
     }
 
     // Get user role from Firestore (only works if authenticated). A profile disabled by an
-    // administrator has no role (audit S-05).
+    // administrator has no role (audit S-05), nor one still on a temporary password.
     function getUserRole() {
       let profile = request.auth == null ? null : userProfile();
       return profile == null ? null
         : profile.get('disabled', false) == true ? 'disabled'
+        : profile.get('mustChangePassword', false) == true ? 'password-change'
         : profile.role;
     }
     
@@ -460,6 +461,22 @@ service firebase.storage {
     // that the viewer owns the claim or works on its unit. No browser reads or writes them here.
     match /claim-evidence/{allPaths=**} {
       allow read, write: if false;
+    }
+
+    // Files sent back through an information request: stored and served by the backend only
+    // (apps/backend/src/routes/infoRequests.cjs), which checks the link or who is asking.
+    match /info-requests/{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Screenshots and PDFs attached to support tickets. The server checks each file's bytes and stores
+    // it (POST /api/public/support-tickets and the reply routes); staff and super admins open them
+    // through signed links (GET /api/public/support-attachments/:token). No browser writes here.
+    match /support-attachments/{folder}/{fileName} {
+      allow create: if false;
+      allow read: if isAdminOrSuperAdmin();
+      allow update: if false;
+      allow delete: if false;
     }
 
     // ========== Deny Everything Else ==========

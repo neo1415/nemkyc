@@ -24,6 +24,8 @@ import SuccessModal from '@/components/common/SuccessModal';
 import DatePicker from '@/components/common/DatePicker';
 import { createDOBValidation, createFromDateValidation, createToDateValidation, createEmailValidation, createPhoneValidation } from '@/utils/validation';
 import { cn } from '@/lib/utils';
+import { FormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 interface FireSpecialPerilsClaimData {
   // Policy Details
@@ -177,121 +179,6 @@ const schema = yup.object().shape({
 });
 
 // Form field components with validation (defined outside main component to prevent focus loss)
-const FormField = ({ name, label, required = false, type = "text", maxLength, placeholder, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  // Phone input restrictions
-  const phoneProps = type === "tel" ? {
-    pattern: "[\\d\\+\\-\\(\\)\\s]*",
-    onKeyPress: (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (!/[\d\+\-\(\)\s]/.test(e.key)) {
-        e.preventDefault();
-      }
-    }
-  } : {};
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        placeholder={placeholder}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={cn(error ? 'border-destructive' : '')}
-        {...phoneProps}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, placeholder, rows = 3, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        rows={rows}
-        placeholder={placeholder}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={cn(error ? 'border-destructive' : '')}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={cn(error ? 'border-destructive' : '')}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 const FormNumber = ({ name, label, required = false, placeholder, step = "0.01", ...props }: any) => {
   const { register, formState: { errors }, clearErrors } = useFormContext();
   const error = get(errors, name);
@@ -1036,7 +923,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
                 </p>
               )}
               
-              <FormField name="signature" label="Digital Signature" required placeholder="Type your full name as signature" />
+              <FormField name="signature" label="Digital signature" required placeholder="Type your full name as signature" />
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -1069,7 +956,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             </p>
             <div className="bg-[#f3ece9] p-4 rounded-lg">
               <p className="text-sm font-medium text-[#1f1a1a]">
-                For claims status enquiries, call +234 811 793 5563
+                For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
               </p>
             </div>
           </CardContent>

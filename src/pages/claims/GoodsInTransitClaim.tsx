@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SignatureField } from '@/components/forms/SignatureField';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -1824,31 +1825,12 @@ const GoodsInTransitClaim: React.FC = () => {
             </Tooltip>
           </TooltipProvider>
           
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <FormField
-                  control={formMethods.control}
-                  name="signatureOfPolicyholder"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="flex items-center gap-1">
-                        Signature of Policyholder *
-                        <Info className="h-3 w-3" />
-                      </FormLabel>
-                      <FormControl>
-                        <Input placeholder="Type your full name as digital signature" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Type your full legal name as it appears on your identification document to serve as your digital signature</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <SignatureField
+            name="signatureOfPolicyholder"
+            label="Signature of policyholder"
+            hint="Type your full legal name as it is on your ID. This is your signature."
+            required
+          />
           
           <TooltipProvider>
             <Tooltip>

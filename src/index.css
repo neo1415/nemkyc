@@ -193,3 +193,10 @@ All colors MUST be HSL.
   z-index: -999999 !important;
 }
 
+
+/* The typed digital signature (src/components/forms/SignatureField.tsx). Local script fonts only, no download. */
+.font-signature {
+  font-family: "Segoe Script", "Snell Roundhand", "Brush Script MT", "Apple Chancery", cursive;
+  font-style: italic;
+  letter-spacing: 0.01em;
+}

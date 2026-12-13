@@ -16,12 +16,17 @@ export interface TransitionInput {
   queryReason?: string;
   reason?: string;
   payment?: { reference: string; amount?: number | null; currency?: string; paidAt?: number };
+  /** The step and number of history lines the page showed; the server refuses if the claim has moved since. */
+  expectedStep?: ClaimStep;
+  expectedHistory?: number;
 }
 
 export interface TransitionResponse {
   success: true;
   claim: ClaimBlock;
   status: LegacyStatus;
+  /** Staff steps: whether the customer's email went (null when the claim has no address). */
+  emailSent?: boolean | null;
 }
 
 export class ClaimsApiError extends Error {

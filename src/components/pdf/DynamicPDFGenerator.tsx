@@ -12,6 +12,7 @@ import { lifecycleStatus, type ClaimBlock } from '../../lib/claimLifecycle';
 import { statusLabel } from '../common/StaffTablePage';
 import { submittedDate } from '../../utils/submissionStats';
 import { formatDisplayDate } from '../../utils/dateFormatter';
+import { CONTACTS } from '../layout/siteLinks';
 
 export interface PDFSubmissionData {
   [key: string]: any;
@@ -47,12 +48,12 @@ export interface PDFBlueprint {
   };
 }
 
-// Letterhead: one line each for the company, the address and the contact details (numbers and
-// address confirmed from nem-insurance.com).
+// Letterhead: one line each for the company, the address and the contact details (from the
+// shared CONTACTS list, published on nem-insurance.com).
 export const LETTERHEAD = {
   company: 'NEM Insurance Plc',
-  address: '199 Ikorodu Road, Obanikoro, Lagos',
-  contact: 'Head office 0201 448 9560  •  Claims +234 811 793 5563  •  nemsupport@nem-insurance.com',
+  address: CONTACTS.address,
+  contact: `Head office ${CONTACTS.frontDeskPhone.label}  •  Claims ${CONTACTS.claimsPhone.label}  •  ${CONTACTS.email.label}`,
 };
 
 /**

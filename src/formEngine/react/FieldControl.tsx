@@ -1,7 +1,12 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import type { Answers, Field } from '../types';
 import { isFieldRequired, isFieldVisible } from '../conditions';
 import { COMMON_COUNTRIES, NIGERIAN_STATES, normaliseOptions } from './options';
+import { CityInput, CountryInput, StateInput, useStatesForCity } from '@/components/forms/places/PlaceInputs';
+import { findCountry } from '@/components/forms/places/countries';
+import { countryForState, resolveCity } from '@/components/forms/places/cityLookup';
+import { SignatureBox } from '@/components/forms/SignatureField';
+import { keepDigits } from '@/components/forms/digitsOnly';
 
 export type UploadedFile = { name: string; size: number; type: string; url?: string; file?: File };
 export type FileUploader = (field: Field, file: File) => Promise<UploadedFile>;
@@ -21,6 +26,13 @@ type Props = {
   path?: string;
   uploadFile?: FileUploader;
   disabled?: boolean;
+  /** The other questions at the same level (section or repeater row), for city -> state -> country. */
+  peers?: Field[];
+  /**
+   * Sets several questions at the same level at once (this one included), used to fill an empty
+   * state or country from the city.
+   */
+  setPeers?: (updates: Record<string, unknown>) => void;
 };
 
 const inputCls = (invalid: boolean) =>
@@ -28,6 +40,11 @@ const inputCls = (invalid: boolean) =>
   (invalid ? 'border-destructive focus:ring-destructive/20' : 'border-input hover:border-muted-foreground/60 focus:border-primary focus:ring-primary/15');
 
 const NUMERIC_IDS: Field['type'][] = ['nin', 'bvn', 'accountNumber'];
+
+/** NIN and BVN always; an account number when its rule is digits only. Letters cannot be typed. */
+export const isDigitsOnly = (f: Field) =>
+  f.type === 'nin' || f.type === 'bvn'
+  || (f.type === 'accountNumber' && /^\^(\\d|\[0-9\])\+\$$/.test(f.validation?.pattern ?? ''));
 
 const autoComplete = (f: Field): string | undefined => {
   const k = f.key.toLowerCase();
@@ -68,7 +85,92 @@ export function FieldShell({ field, id, required, error, children, as = 'div' }:
   );
 }
 
-export function FieldControl({ field, value, onChange, error, errors = {}, answers, context, row: currentRow, path, uploadFile, disabled }: Props) {
+export function FieldControl(props: Props) {
+  const { field, value } = props;
+  // Country, nationality, city and state get the shared place controls (searchable, with flags).
+  const place = placeKind(field);
+  if (place) return <PlaceControl {...props} kind={place} />;
+  if (field.type === 'signature') return <SignatureControl {...props} />;
+  return <BasicFieldControl {...props} value={value} />;
+}
+
+type PlaceKind = 'country' | 'nationality' | 'city' | 'state';
+const placeKind = (field: Field): PlaceKind | null => {
+  const opts = normaliseOptions(field);
+  const countryLike = opts.length === 0 || opts.filter(o => findCountry(o.value)).length >= Math.ceil(opts.length / 2);
+  if (/nationality$/i.test(field.key) && (field.type === 'text' || field.type === 'select' || field.type === 'country') && countryLike) return 'nationality';
+  if (field.type === 'country' || (field.type === 'select' && /country$/i.test(field.key) && countryLike)) return 'country';
+  if (field.type === 'city') return 'city';
+  if (field.type === 'state' && opts.length === 0) return 'state';
+  return null;
+};
+
+function PlaceControl({ field, value, onChange, error, answers, context, row, path, disabled, peers = [], setPeers, kind }: Props & { kind: PlaceKind }) {
+  const autoId = useId();
+  const id = `f-${(path ?? field.key).replace(/[^\w-]/g, '_')}-${autoId.replace(/:/g, '')}`;
+  const required = isFieldRequired(field, answers, row, context);
+  const describedBy = [field.helpText ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined;
+  const scope = row ?? answers;
+  const peerOf = (type: Field['type']) => peers.find(p => p.type === type && p.key !== field.key);
+  const statePeer = peerOf('state');
+  const countryPeer = peerOf('country');
+  const cityPeer = peerOf('city');
+  const text = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v));
+  const cityStates = useStatesForCity(kind === 'state' && cityPeer ? text(scope[cityPeer.key]) : undefined);
+  // The latest text in this box: a chosen suggestion and the fill it causes arrive in one event.
+  const latest = useRef<string | null>(null);
+  const fill = (values: { state?: string; country?: string }) => {
+    const updates: Record<string, unknown> = {};
+    if (values.state !== undefined && statePeer) updates[statePeer.key] = values.state;
+    if (values.country !== undefined && countryPeer) updates[countryPeer.key] = values.country;
+    if (Object.keys(updates).length === 0 || !setPeers) return;
+    setPeers({ [field.key]: latest.current ?? value, ...updates });
+  };
+  const current = () => ({
+    state: statePeer ? text(scope[statePeer.key]) : 'set',
+    country: countryPeer ? text(scope[countryPeer.key]) : 'set',
+  });
+  const common = {
+    id, value: text(value), onChange: (v: string) => { latest.current = v; onChange(v); }, invalid: !!error, disabled,
+    placeholder: field.placeholder, 'aria-describedby': describedBy, 'aria-required': required,
+  };
+  const extras = normaliseOptions(field).map(o => o.value).filter(v => !findCountry(v));
+  return (
+    <FieldShell field={field} id={id} required={required} error={error}>
+      {kind === 'country' || kind === 'nationality' ? (
+        <CountryInput {...common} kind={kind} extraOptions={extras} />
+      ) : kind === 'city' ? (
+        <CityInput {...common} onPlaces={matches => fill(resolveCity(matches, current()).fill)} />
+      ) : (
+        <StateInput {...common} cityStates={cityStates}
+          country={countryPeer ? text(scope[countryPeer.key]) : undefined}
+          onPlace={match => fill(countryForState(match, current()))} />
+      )}
+    </FieldShell>
+  );
+}
+
+function SignatureControl({ field, value, onChange, error, answers, context, row, path, disabled }: Props) {
+  const autoId = useId();
+  const id = `f-${(path ?? field.key).replace(/[^\w-]/g, '_')}-${autoId.replace(/:/g, '')}`;
+  const required = isFieldRequired(field, answers, row, context);
+  const str = typeof value === 'string' ? value : '';
+  return (
+    <div data-field={field.key}>
+      <SignatureBox
+        id={id}
+        label={<>{field.label}{!required && <span className="ml-1 font-normal text-muted-foreground">(optional)</span>}</>}
+        value={str}
+        error={error}
+        hint={field.helpText}
+        placeholder={field.placeholder}
+        inputProps={{ value: str, disabled, maxLength: field.validation?.maxLength, onChange: e => onChange(e.target.value) }}
+      />
+    </div>
+  );
+}
+
+function BasicFieldControl({ field, value, onChange, error, errors = {}, answers, context, row: currentRow, path, uploadFile, disabled }: Props) {
   const autoId = useId();
   const id = `f-${(path ?? field.key).replace(/[^\w-]/g, '_')}-${autoId.replace(/:/g, '')}`;
   const required = isFieldRequired(field, answers, currentRow, context);
@@ -225,7 +327,8 @@ export function FieldControl({ field, value, onChange, error, errors = {}, answe
                 <FieldControl key={c.key} field={c} value={row[c.key]} onChange={v => setRow(i, c.key, v)}
                   error={errors[`${path ?? field.key}[${i}].${c.key}`]} errors={errors}
                   answers={answers} context={context} row={row} path={`${path ?? field.key}[${i}].${c.key}`}
-                  uploadFile={uploadFile} disabled={disabled} />
+                  uploadFile={uploadFile} disabled={disabled}
+                  peers={children} setPeers={updates => onChange(rows.map((r, j) => (j === i ? { ...r, ...updates } : r)))} />
               ))}
             </div>
           ))}
@@ -242,6 +345,7 @@ export function FieldControl({ field, value, onChange, error, errors = {}, answe
   }
 
   // Text-like inputs.
+  const digitsOnly = isDigitsOnly(field);
   const numeric = NUMERIC_IDS.includes(field.type) || field.type === 'number' || field.type === 'currency' || field.type === 'percent';
   const htmlType =
     field.type === 'email' ? 'email' :
@@ -254,8 +358,9 @@ export function FieldControl({ field, value, onChange, error, errors = {}, answe
   const input = (
     <input {...common} type={htmlType} value={str} placeholder={field.placeholder} list={listId}
       inputMode={numeric ? (field.type === 'currency' || field.type === 'percent' ? 'decimal' : 'numeric') : field.type === 'phone' ? 'tel' : undefined}
-      autoComplete={autoComplete(field)} maxLength={field.validation?.maxLength}
-      onChange={e => onChange(e.target.value)}
+      autoComplete={digitsOnly ? 'off' : autoComplete(field)} maxLength={field.validation?.maxLength}
+      pattern={digitsOnly ? '[0-9]*' : undefined}
+      onChange={e => onChange(digitsOnly ? keepDigits(e.target.value, field.validation?.maxLength) : e.target.value)}
       className={inputCls(!!error) + (field.type === 'currency' ? ' pl-9' : '') + (NUMERIC_IDS.includes(field.type) ? ' font-mono tracking-wider' : '')} />
   );
   return (

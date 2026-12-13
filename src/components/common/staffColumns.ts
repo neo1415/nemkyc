@@ -25,14 +25,18 @@ function firstOf<R extends GridValidRowModel>(columns: readonly GridColDef<R>[],
 }
 
 /** Column order for a phone. Pure, so it is unit-tested on its own. */
-export function phoneColumns<R extends GridValidRowModel>(columns: readonly GridColDef<R>[]): GridColDef<R>[] {
+export function phoneColumns<R extends GridValidRowModel>(
+  columns: readonly GridColDef<R>[],
+  { addTicket = true }: { addTicket?: boolean } = {},
+): GridColDef<R>[] {
   const actions = columns.find((c) => c.field === 'actions' || c.type === 'actions');
-  const ticket: GridColDef<R> = firstOf(columns, TICKET_FIELDS) ?? {
+  const fallbackTicket: GridColDef<R> | undefined = addTicket ? {
     field: 'ticketId',
     headerName: 'Ticket',
     sortable: false,
     valueGetter: (_value: unknown, row: R) => (row as Record<string, unknown>)?.ticketId ?? '—',
-  };
+  } : undefined;
+  const ticket = firstOf(columns, TICKET_FIELDS) ?? fallbackTicket;
   const name = firstOf(columns, NAME_FIELDS);
   const date = firstOf(columns, DATE_FIELDS);
   const status = columns.find((c) => c.field === 'status');
