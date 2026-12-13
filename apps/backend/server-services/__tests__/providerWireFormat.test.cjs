@@ -158,6 +158,14 @@ test('the audit log keeps no registry personal data from a provider answer', () 
   const { maskResponseData } = require('../../server-utils/auditLogger.cjs');
   const masked = maskResponseData({ success: true, data: { firstName: 'TEST', lastName: 'CUSTOMER', dateOfBirth: '01-Jan-1990', phoneNumber: '080', birthstate: 'LAGOS' } });
   assert.deepEqual(Object.values(masked.data), ['[REDACTED]', '[REDACTED]', '[REDACTED]', '[REDACTED]', '[REDACTED]']);
+  // Datapro echoes the NIN back in ResponseInfo.Parameter; VerifyData echoes the RC number.
+  const echoed = JSON.stringify(maskResponseData({
+    responseInfo: { responseCode: '00', parameter: '76800032711', source: 'NIMC' },
+    ResponseInfo: { Parameter: '76800032711' },
+    data: { searchTerm: 'RC123456', name: 'TEST COMPANY LTD' },
+  }));
+  assert.doesNotMatch(echoed, /76800032711|RC123456/);
+  assert.match(echoed, /NIMC/);
 });
 
 test('health: a rejected key on the last real lookup reads "rejected our credentials"', () => {
@@ -196,10 +204,10 @@ test('Document AI: the real client over gRPC, with its own signed credentials, a
   const run = (env, content) => new Promise((resolve) => {
     const script = `
       const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
-      const { documentAiClientOptions } = require(${JSON.stringify(path.resolve(__dirname, '../../src/routes/documentAi.cjs'))});
+      const { documentAiClientOptions, documentAiCallOptions } = require(${JSON.stringify(path.resolve(__dirname, '../../src/routes/documentAi.cjs'))});
       const c = new DocumentProcessorServiceClient(documentAiClientOptions(process.env.GOOGLE_APPLICATION_CREDENTIALS, process.env.DOCUMENT_AI_LOCATION));
       const name = 'projects/' + process.env.GOOGLE_CLOUD_PROJECT_ID + '/locations/' + process.env.DOCUMENT_AI_LOCATION + '/processors/' + process.env.DOCUMENT_AI_PROCESSOR_ID;
-      c.processDocument({ name, rawDocument: { content: Buffer.from(process.argv[1], 'base64'), mimeType: 'application/pdf' } })
+      c.processDocument({ name, rawDocument: { content: Buffer.from(process.argv[1], 'base64'), mimeType: 'application/pdf' } }, documentAiCallOptions())
         .then(([r]) => { console.log(JSON.stringify({ text: r.document.text, pages: r.document.pages.length })); process.exit(0); })
         .catch((e) => { console.log(JSON.stringify({ code: e.code })); process.exit(0); });`;
     execFile(process.execPath, ['-e', script, Buffer.from(content).toString('base64')], { cwd: path.resolve(__dirname, '../..'), env: { ...process.env, ...env }, timeout: 30000 },
@@ -215,6 +223,55 @@ test('Document AI: the real client over gRPC, with its own signed credentials, a
   fs.writeFileSync(other, JSON.stringify({ ...sa, private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }));
   const rejected = await run({ ...fakes.env, GOOGLE_APPLICATION_CREDENTIALS: other }, '%PDF-1.4 /Type /Page');
   assert.equal(rejected.code, 16, 'UNAUTHENTICATED');
+});
+
+test('Document AI: a quota error fails at once (the library alone retried it for 10 minutes); an outage gets one more try', async () => {
+  const { documentAiCallOptions } = require('../../src/routes/documentAi.cjs');
+  const options = documentAiCallOptions({});
+  assert.equal(options.timeout, 60000);
+  assert.deepEqual(options.retry.retryCodes, [14]);
+  assert.equal(options.retry.backoffSettings.maxRetries, 2);
+  assert.equal(documentAiCallOptions({ DOCUMENT_AI_TIMEOUT_MS: '5000' }).timeout, 5000);
+
+  const { execFile } = require('child_process');
+  const run = (content) => new Promise((resolve) => {
+    const script = `
+      const { DocumentProcessorServiceClient } = require('@google-cloud/documentai').v1;
+      const { documentAiClientOptions, documentAiCallOptions } = require(${JSON.stringify(path.resolve(__dirname, '../../src/routes/documentAi.cjs'))});
+      const c = new DocumentProcessorServiceClient(documentAiClientOptions(process.env.GOOGLE_APPLICATION_CREDENTIALS, process.env.DOCUMENT_AI_LOCATION));
+      const name = 'projects/' + process.env.GOOGLE_CLOUD_PROJECT_ID + '/locations/' + process.env.DOCUMENT_AI_LOCATION + '/processors/' + process.env.DOCUMENT_AI_PROCESSOR_ID;
+      const t = Date.now();
+      c.processDocument({ name, rawDocument: { content: Buffer.from(process.argv[1]), mimeType: 'application/pdf' } }, documentAiCallOptions())
+        .then(() => console.log(JSON.stringify({ code: 0 })))
+        .catch((e) => console.log(JSON.stringify({ code: e.code, ms: Date.now() - t })))
+        .finally(() => process.exit(0));`;
+    execFile(process.execPath, ['-e', script, content], { cwd: path.resolve(__dirname, '../..'), env: { ...process.env, ...fakes.env }, timeout: 30000 },
+      (err, stdout) => resolve(JSON.parse(String(stdout).trim().split('\n').pop() || '{}')));
+  });
+  const docaiCalls = () => fakes.calls('documentai').length;
+  let before = docaiCalls();
+  const quota = await run('%PDF-1.4 /Type /Page FAKE_DOCAI:quota');
+  assert.equal(quota.code, 8, 'RESOURCE_EXHAUSTED reaches the route, which answers 429');
+  assert.equal(docaiCalls() - before, 1, 'not retried');
+  assert.ok(quota.ms < 5000, `answered in ${quota.ms}ms`);
+  before = docaiCalls();
+  const down = await run('%PDF-1.4 /Type /Page FAKE_DOCAI:unavailable');
+  assert.equal(down.code, 4, 'gax reports DEADLINE_EXCEEDED once the retries run out');
+  assert.equal(docaiCalls() - before, 2, 'first try and one retry');
+});
+
+test('Document AI: each Google error gets the right status and customer message', () => {
+  const { classifyDocumentAiError: classify } = require('../../src/routes/documentAi.cjs');
+  assert.equal(classify({ code: 8, message: 'Quota exceeded' }).statusCode, 429);
+  assert.equal(classify({ code: 3, message: 'file is corrupt' }).statusCode, 400);
+  for (const code of [4, 14]) {
+    const r = classify({ code, message: 'Exceeded maximum number of retries' });
+    assert.equal(r.statusCode, 503, `code ${code}`);
+    assert.match(r.customerMessage, /temporarily unavailable/);
+  }
+  assert.equal(classify({ code: 16, message: 'UNAUTHENTICATED' }).statusCode, 503);
+  assert.equal(classify({ code: 7, message: 'Permission denied' }).statusCode, 503);
+  assert.equal(classify(new Error('something else')).statusCode, 500);
 });
 
 test('Gemini fake: generateContent with a JSON schema returns JSON in the real envelope; a wrong key is API_KEY_INVALID', async () => {

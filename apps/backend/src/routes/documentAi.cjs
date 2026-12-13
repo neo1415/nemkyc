@@ -25,6 +25,63 @@ function documentAiClientOptions(keyFilename, location, env = process.env) {
 }
 
 /**
+ * Per-call options for processDocument. The library's own policy retries RESOURCE_EXHAUSTED
+ * (quota) as well as UNAVAILABLE, with delays of 1s, 9s, 81s, 90s... for up to 10 minutes, so on
+ * a quota problem the customer's upload hung until the browser gave up and the "temporarily busy"
+ * message never arrived. Here a quota error fails at once (the route answers 429), a brief outage
+ * gets one more try (gax counts the first try in maxRetries), and each try is capped at DOCUMENT_AI_TIMEOUT_MS (default 60s).
+ */
+function documentAiCallOptions(env = process.env) {
+  const timeout = Number(env.DOCUMENT_AI_TIMEOUT_MS) > 0 ? Number(env.DOCUMENT_AI_TIMEOUT_MS) : 60000;
+  return {
+    timeout,
+    retry: {
+      retryCodes: [14], // UNAVAILABLE
+      backoffSettings: {
+        initialRetryDelayMillis: 500,
+        retryDelayMultiplier: 2,
+        maxRetryDelayMillis: 2000,
+        initialRpcTimeoutMillis: timeout,
+        rpcTimeoutMultiplier: 1,
+        maxRpcTimeoutMillis: timeout,
+        maxRetries: 2, // two tries in all
+      },
+    },
+  };
+}
+
+/**
+ * The HTTP status and customer message for a failed processDocument call.
+ * - 8 RESOURCE_EXHAUSTED / quota: 429 "temporarily busy".
+ * - 3 INVALID_ARGUMENT: Google read the request and rejected the FILE (corrupt, unsupported). That
+ *   is the customer's to fix, so a 400, not a 503 the client would retry into "inconclusive".
+ * - 4 DEADLINE_EXCEEDED / 14 UNAVAILABLE (also what the retry policy reports once its retries run
+ *   out): Google is down or slow. 503 "temporarily unavailable"; these used to fall through to
+ *   500 "upload a clear PDF", telling the customer their good document was the problem.
+ * - 5/7/16/401/403/404 or credential wording: our configuration. 503 "temporarily unavailable".
+ */
+function classifyDocumentAiError(error) {
+  const errorCode = error.code || error.status || 'DOCUMENT_PROCESSING_ERROR';
+  const text = error.message || '';
+  const isCapacityError = errorCode === 8 || errorCode === 429 || /quota|resource_exhausted|rate limit/i.test(text);
+  const isBadDocument = errorCode === 3 ||
+    /invalid.*argument|unsupported.*(format|mime)|corrupt|cannot.*parse|page.*limit|too.*large/i.test(text);
+  const isOutage = !isBadDocument && [4, 14].includes(errorCode);
+  const isConfigurationError = !isBadDocument && ([5, 7, 16, 401, 403, 404].includes(errorCode) ||
+    /credential|permission|processor.*not found|unauthenticated/i.test(text));
+  if (isCapacityError) {
+    return { errorCode, statusCode: 429, customerMessage: 'Document verification is temporarily busy. Please wait a few minutes and try again.' };
+  }
+  if (isBadDocument) {
+    return { errorCode, statusCode: 400, customerMessage: 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.' };
+  }
+  if (isOutage || isConfigurationError) {
+    return { errorCode, statusCode: 503, customerMessage: 'Document verification is temporarily unavailable. Please try again later or contact support.' };
+  }
+  return { errorCode, statusCode: 500, customerMessage: 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.' };
+}
+
+/**
  * The name after a label such as "Surname:". OCR often puts the value on the next line, so a line
  * break is allowed, but when the field is empty the next word is the following LABEL ("Middle Name:
  * \n Date of Birth" read "Date" as the middle name). Label words are therefore never a name.
@@ -448,7 +505,7 @@ app.post('/api/document-ai/process',
           content: Buffer.from(document.content, 'base64'),
           mimeType: document.mimeType,
         },
-      });
+      }, documentAiCallOptions());
     } catch (processError) {
       await record(0, false);
       throw processError;
@@ -502,24 +559,7 @@ app.post('/api/document-ai/process',
     });
 
   } catch (error) {
-    const errorCode = error.code || error.status || 'DOCUMENT_PROCESSING_ERROR';
-    const isCapacityError = errorCode === 8 || errorCode === 429 ||
-      /quota|resource_exhausted|rate limit/i.test(error.message || '');
-    // gRPC 3 = INVALID_ARGUMENT: Document AI read the request fine and rejected the FILE
-    // (corrupt, unsupported, unreadable). That is the customer's to fix, so it must be a 400 —
-    // not a 503, which the client treats as a transient outage and retries into "inconclusive".
-    const isBadDocument = errorCode === 3 ||
-      /invalid.*argument|unsupported.*(format|mime)|corrupt|cannot.*parse|page.*limit|too.*large/i.test(error.message || '');
-    const isConfigurationError = !isBadDocument && ([5, 7, 16, 401, 403, 404].includes(errorCode) ||
-      /credential|permission|processor.*not found|unauthenticated/i.test(error.message || ''));
-    const statusCode = isCapacityError ? 429 : isBadDocument ? 400 : (isConfigurationError ? 503 : 500);
-    const customerMessage = isCapacityError
-      ? 'Document verification is temporarily busy. Please wait a few minutes and try again.'
-      : isBadDocument
-        ? 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.'
-        : isConfigurationError
-          ? 'Document verification is temporarily unavailable. Please try again later or contact support.'
-          : 'We could not read this document. Please upload a clear PDF, JPG, or PNG and try again.';
+    const { errorCode, statusCode, customerMessage } = classifyDocumentAiError(error);
 
     console.error('Document AI endpoint error:', { code: errorCode, message: error.message });
     res.status(statusCode).json({
@@ -535,4 +575,4 @@ app.post('/api/document-ai/process',
 // ============= END DOCUMENT AI API ENDPOINT =============
 };
 
-Object.assign(module.exports, { documentAiClientOptions, extractIndividualData, extractCACData, calculateConfidence });
+Object.assign(module.exports, { documentAiClientOptions, documentAiCallOptions, classifyDocumentAiError, extractIndividualData, extractCACData, calculateConfidence });

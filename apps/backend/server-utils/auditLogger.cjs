@@ -425,6 +425,10 @@ const PERSONAL_RECORD_FIELDS = new Set([
   'phonenumber', 'telephoneno', 'birthlga', 'birthstate', 'trackingid', 'photo', 'signature', 'email', 'address',
 ]);
 
+const IDENTITY_NUMBER_FIELDS = new Set([
+  'nin', 'bvn', 'cac', 'password', 'identitynumber', 'parameter', 'regno', 'rcnumber', 'rc_number', 'searchterm',
+]);
+
 function maskResponseData(data) {
   if (!data) return null;
   
@@ -439,34 +443,25 @@ function maskResponseData(data) {
   if (typeof data !== 'object') return '[INVALID_TYPE]';
   
   const masked = { ...data };
-  
-  // Mask sensitive fields
-  const sensitiveFields = ['nin', 'bvn', 'cac', 'password', 'photo', 'signature', 'identityNumber'];
-  
-  for (const field of sensitiveFields) {
-    if (masked[field]) {
-      masked[field] = maskSensitiveData(String(masked[field]));
+
+  for (const key of Object.keys(masked)) {
+    const value = masked[key];
+    if (value === null || value === undefined) continue;
+    const lower = key.toLowerCase();
+    if (IDENTITY_NUMBER_FIELDS.has(lower)) {
+      // Identity numbers, including the ones providers echo back (Datapro's ResponseInfo.Parameter
+      // is the NIN that was looked up; VerifyData's searchTerm is the RC number).
+      masked[key] = maskSensitiveData(String(value));
+    } else if (PERSONAL_RECORD_FIELDS.has(lower)) {
+      // A person's registry record (Datapro's names, birth date, phone, birthplace, photo) never
+      // goes into the audit log (audit S-10): only which fields came back.
+      masked[key] = '[REDACTED]';
+    } else if (typeof value === 'object' && !Array.isArray(value)) {
+      // Every nested block: data, ResponseData, ResponseInfo / responseInfo, ...
+      masked[key] = maskResponseData(value);
     }
   }
 
-  // A person's registry record (Datapro's names, birth date, phone, birthplace, photo) never goes
-  // into the audit log (audit S-10): only which fields came back.
-  for (const key of Object.keys(masked)) {
-    if (PERSONAL_RECORD_FIELDS.has(key.toLowerCase()) && masked[key] !== null && masked[key] !== undefined) {
-      masked[key] = '[REDACTED]';
-    }
-  }
-  
-  // Mask nested data
-  if (masked.data && typeof masked.data === 'object') {
-    masked.data = maskResponseData(masked.data);
-  }
-  
-  if (masked.ResponseData && typeof masked.ResponseData === 'object') {
-    // Datapro response structure
-    masked.ResponseData = maskResponseData(masked.ResponseData);
-  }
-  
   return masked;
 }
 
