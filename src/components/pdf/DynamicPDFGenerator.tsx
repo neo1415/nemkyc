@@ -60,6 +60,46 @@ export const LETTERHEAD = {
  * "Ticket MOT-12345678  •  Status: Accept · Offer queried  •  Submitted 10 Dec 2026".
  * Claims on the lifecycle show their stage and step; other records their status word.
  */
+/**
+ * A label from a saved answer key: "BVNNumber" -> "BVN Number", "GSMno" -> "GSM No",
+ * "taxIDNumber" -> "Tax ID Number", "dateOfBirth" -> "Date Of Birth". Runs of capitals stay together.
+ */
+export function formatPdfLabel(key: string): string {
+  return String(key)
+    .replace(/[_-]+/g, ' ')
+    .replace(/([A-Z]{2,})no\b/g, '$1 No')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (l) => l.toUpperCase());
+}
+
+/** The most columns a PDF table may have before rows are printed as blocks. */
+export const MAX_TABLE_COLUMNS = 6;
+
+/** How many printable columns a list of records would need as a table. */
+export function tableColumnCount(rows: unknown[]): number {
+  const first = rows[0];
+  if (!first || typeof first !== 'object') return 0;
+  return Object.keys(first).filter((key) => !EXCLUDED_FIELDS.includes(key)).length;
+}
+
+/** Collections whose records have no form mapping, so the generic layout prints them. */
+const GENERIC_TITLES: Record<string, string> = {
+  agentsCDD: 'Agents CDD',
+  'agents-kyc': 'Agents CDD',
+  partnersCDD: 'Partners CDD',
+  'partners-kyc': 'Partners CDD',
+};
+
+/** The title of a generic-layout PDF: the record's form name, never a blank "NEM Insurance Form" when it is known. */
+export function genericPdfTitle(data: PDFSubmissionData): string {
+  const formType = typeof data.formType === 'string' ? data.formType.trim() : '';
+  if (formType) return formType;
+  return (data.collection && GENERIC_TITLES[data.collection]) || 'NEM Insurance Form';
+}
+
 export function pdfReferenceLine(data: PDFSubmissionData): string {
   const parts: string[] = [];
   const ticket = data.ticketId || data.formId;
@@ -295,7 +335,7 @@ export class DynamicPDFGenerator {
     });
 
     return {
-      title: 'NEM Insurance Form',
+      title: genericPdfTitle(data),
       sections: [
         {
           title: 'Form Data',
@@ -306,10 +346,7 @@ export class DynamicPDFGenerator {
   }
 
   private formatFieldLabel(key: string): string {
-    return key
-      .replace(/([A-Z])/g, ' $1')
-      .replace(/^./, str => str.toUpperCase())
-      .replace(/\b\w/g, l => l.toUpperCase());
+    return formatPdfLabel(key);
   }
 
   private inferFieldType(key: string, value: any): FormField['type'] {
@@ -472,10 +509,10 @@ export class DynamicPDFGenerator {
     this.checkPageBreak(12);
 
     // Handle complex data structures
-    if (this.isComplexArrayData(value)) {
-      await this.addComplexDataStructure(field.label, field.key, value);
-    } else if (field.type === 'array' && field.key === 'directors') {
+    if (field.key === 'directors' && Array.isArray(value)) {
       await this.addDirectorsArray(value);
+    } else if (this.isComplexArrayData(value)) {
+      await this.addComplexDataStructure(field.label, field.key, value);
     } else if (field.type === 'array') {
       await this.addArrayField(field.label, value);
     } else {
@@ -765,7 +802,9 @@ export class DynamicPDFGenerator {
     }
 
     // Determine formatting based on field type and content
-    if (this.shouldFormatAsTable(key, value)) {
+    // A table only reads well with a few columns; wider records (e.g. directors, with 20+ answers
+    // each) print as one block per entry instead of columns a few millimetres wide.
+    if (this.shouldFormatAsTable(key, value) && tableColumnCount(value) <= MAX_TABLE_COLUMNS) {
       await this.addDataTable(label, value);
     } else {
       await this.addDataSections(label, value);

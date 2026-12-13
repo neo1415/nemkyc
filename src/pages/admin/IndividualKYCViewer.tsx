@@ -1,4 +1,5 @@
 import React from 'react';
+import { LETTERHEAD } from '../../components/pdf/DynamicPDFGenerator';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -76,12 +77,12 @@ const IndividualKYCViewer: React.FC<IndividualKYCViewerProps> = ({ data, onClose
       // NEM Insurance Header
       pdf.setFontSize(20);
       pdf.setTextColor(128, 0, 32); // Burgundy color
-      pdf.text('NEM INSURANCE PLC', 20, 25);
+      pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
       pdf.setTextColor(0, 0, 0);
-      pdf.text('Corporate Head Office: 10 Lokogoma Close, Zone 1, Federal Capital Territory, Abuja', 20, 35);
-      pdf.text('Lagos Head Office: 100 NNL Building, Ralph Shodeinde Street, Central Business District, Lagos', 20, 42);
+      pdf.text(LETTERHEAD.address, 20, 35);
+      pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
       pdf.setDrawColor(128, 0, 32);
