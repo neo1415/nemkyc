@@ -23,6 +23,7 @@ const { URL } = require('url');
 // Import rate limiter
 const { applyDataproRateLimit } = require('../server-utils/rateLimiter.cjs');
 const { safeJSONParse } = require('../server-utils/jsonParser.cjs');
+const { identityTariff } = require('../server-utils/costCalculator.cjs');
 
 // Note: API usage tracking is done in server.js to access Firestore db instance
 
@@ -139,6 +140,14 @@ function httpsGet(url, headers, timeout) {
  * }
  */
 async function verifyNIN(nin) {
+  // Count the HTTP requests actually sent, so usage tracking can tell a lookup that reached the
+  // provider from one refused here (bad input, not configured, our own rate limit).
+  const meter = { httpCalls: 0 };
+  const result = await runVerifyNIN(nin, meter);
+  return { ...result, httpCalls: meter.httpCalls, reachedProvider: meter.httpCalls > 0 };
+}
+
+async function runVerifyNIN(nin, meter) {
   // Validate input
   if (!nin) {
     console.error('[DataproClient] NIN is required');
@@ -205,6 +214,7 @@ async function verifyNIN(nin) {
     try {
       console.log(`[DataproClient] Attempt ${attempt}/${MAX_RETRIES} for NIN: ${maskNIN(nin)}`);
 
+      meter.httpCalls++;
       const response = await httpsGet(url, headers, REQUEST_TIMEOUT);
       const { statusCode, data } = response;
 
@@ -281,7 +291,7 @@ async function verifyNIN(nin) {
         
         return {
           success: true,
-          cost: 100, // Successful NIN verification costs ₦100
+          cost: identityTariff('NIN'), // price from costCalculator (the one place prices live)
           data: {
             firstName: cleanValue(parsedData.ResponseData.FirstName || parsedData.ResponseData.firstname),
             middleName: cleanValue(parsedData.ResponseData.MiddleName || parsedData.ResponseData.middlename),

@@ -15,6 +15,7 @@ const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
+const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -467,6 +468,24 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       collectionName: collectionName,
       requestId
     });
+
+    // Paid lookups this browser made while filling the form (NIN/CAC checks, document reads) now
+    // get a name: the guest's typed name, email and company, or the account if signed in
+    // (server-utils/usageAttribution.cjs). Never blocks or fails the submission.
+    const guestSessionId = guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null;
+    if (guestSessionId) {
+      await linkGuestUsage(db, {
+        guestSessionId,
+        uid: userUid,
+        userName: accountName || null,
+        userEmail: req.user?.email || null,
+        subject: {
+          subjectName: formNameOf(formData) || guestOwner?.guestName || null,
+          subjectEmail: guestOwner?.guestEmail || submitterEmail,
+          subjectCompany: formData?.insured || formData?.companyName || null,
+        },
+      });
+    }
 
     // Audit enrichment is non-critical. A geolocation or logging outage must never
     // turn a durable Firestore write into a customer-visible submission failure.

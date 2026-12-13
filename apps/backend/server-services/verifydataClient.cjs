@@ -24,6 +24,7 @@ const { URL } = require('url');
 // Import rate limiter
 const { applyVerifydataRateLimit } = require('../server-utils/rateLimiter.cjs');
 const { safeJSONParse } = require('../server-utils/jsonParser.cjs');
+const { identityTariff } = require('../server-utils/costCalculator.cjs');
 
 // Note: API usage tracking is done in server.js to access Firestore db instance
 
@@ -139,6 +140,14 @@ function httpsPost(url, body, headers, timeout) {
  * }
  */
 async function verifyCAC(rcNumber) {
+  // Count the HTTP requests actually sent, so usage tracking can tell a lookup that reached the
+  // provider from one refused here (bad input, not configured, our own rate limit).
+  const meter = { httpCalls: 0 };
+  const result = await runVerifyCAC(rcNumber, meter);
+  return { ...result, httpCalls: meter.httpCalls, reachedProvider: meter.httpCalls > 0 };
+}
+
+async function runVerifyCAC(rcNumber, meter) {
   // Validate input
   if (!rcNumber) {
     console.error('[VerifydataClient] RC number is required');
@@ -193,6 +202,7 @@ async function verifyCAC(rcNumber) {
     try {
       console.log(`[VerifydataClient] Attempt ${attempt}/${MAX_RETRIES} for RC: ${maskRCNumber(rcNumber)}`);
 
+      meter.httpCalls++;
       const response = await httpsPost(url, requestBody, {}, REQUEST_TIMEOUT);
       const { statusCode, data } = response;
 
@@ -266,7 +276,7 @@ async function verifyCAC(rcNumber) {
           
           return {
             success: true,
-            cost: 100, // Successful CAC verification costs ₦100
+            cost: identityTariff('CAC'), // price from costCalculator (the one place prices live)
             data: {
               name: cleanValue(parsedData.data.name),
               registrationNumber: cleanValue(parsedData.data.registrationNumber),

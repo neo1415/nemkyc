@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../firebase/config', () => ({ auth: { currentUser: null }, db: {}, storage: {} }));
-vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 import { DocumentAIOCREngine, isDocumentServiceFailure, DocumentAITransientError } from '../../services/documentAIOCREngine';
 import type { ProcessedDocument } from '../../types/geminiDocumentVerification';

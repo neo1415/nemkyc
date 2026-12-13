@@ -14,7 +14,7 @@ vi.mock('../contexts/GuestIdentityContext', () => ({
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({ user: testState.user }),
 }));
-vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 import SuccessModal from '../components/common/SuccessModal';
 import { GuestAccountOffer } from '../components/auth/GuestAccountOffer';

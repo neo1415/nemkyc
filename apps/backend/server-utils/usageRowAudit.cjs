@@ -8,7 +8,7 @@
 
 const { lagosDateKey } = require('./usageMetrics.cjs');
 
-const LEGACY_TARIFF = 100;
+const LEGACY_TARIFF = require('./costCalculator.cjs').LEGACY_TARIFF.datapro;
 
 function rowInstant(row) {
   const t = row.timestamp;

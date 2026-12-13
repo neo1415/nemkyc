@@ -299,120 +299,12 @@ const logger = {
 };
 
 // ============= VERIFICATION LOGGING HELPER =============
-
-/**
- * Helper function to consolidate verification logging
- * Eliminates duplicate audit log entries by combining API usage tracking and audit logging
- * 
- * @param {Object} db - Firestore database instance
- * @param {Object} params - Logging parameters
- * @param {string} params.provider - API provider ('datapro' or 'verifydata')
- * @param {string} params.verificationType - Type of verification ('NIN' or 'CAC')
- * @param {boolean} params.success - Whether verification succeeded (the details matched)
- * @param {boolean} [params.billable] - Whether the provider billed this call. Defaults to
- *   `success`; pass true for a lookup that reached the provider but did not match (AN-06).
- * @param {string} [params.actorUid] - Signed-in user who made the call, for calls with no list (AN-14)
- * @param {string} [params.actorEmail] - Their email
- * @param {string} params.listId - Identity list ID
- * @param {string} params.entryId - Entry ID being verified
- * @param {string} params.identityNumber - Identity number (will be masked)
- * @param {string} params.userId - User ID
- * @param {string} params.userEmail - User email
- * @param {string} params.userName - User name
- * @param {string} params.ipAddress - Client IP address
- * @param {string} params.errorCode - Error code if failed
- * @param {string} params.errorMessage - Error message if failed
- * @param {Object} params.metadata - Additional metadata
- * @returns {Promise<void>}
- */
-async function logVerificationComplete(db, params) {
-  const {
-    provider,
-    verificationType,
-    success,
-    billable = success,
-    actorUid,
-    actorEmail,
-    listId,
-    entryId,
-    identityNumber,
-    userId,
-    userEmail,
-    userName,
-    userType = 'customer', // Default to customer
-    ipAddress,
-    errorCode,
-    errorMessage,
-    metadata = {}
-  } = params;
-
-  try {
-    // Import helper functions from apiUsageTracker
-    const { callCost, lookupBrokerInfo } = require('./server-utils/apiUsageTracker.cjs');
-
-    // Same cost the usage row stores: the tariff for a billable call, nothing otherwise
-    const cost = callCost(provider, billable);
-    
-    // Look up broker information from listId for API usage tracking only
-    const brokerInfo = await lookupBrokerInfo(db, listId);
-    
-    // Track API usage with broker context (for cost attribution)
-    if (provider === 'datapro') {
-      await trackDataproAPICall(db, {
-        nin: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
-        success,
-        billable,
-        actorUid,
-        actorEmail,
-        errorCode: errorCode || null,
-        userId: brokerInfo.userId,
-        listId: listId || null,
-        entryId: entryId || null
-      });
-    } else if (provider === 'verifydata') {
-      await trackVerifydataAPICall(db, {
-        rcNumber: identityNumber ? identityNumber.substring(0, 4) + '*******' : '****',
-        success,
-        billable,
-        actorUid,
-        actorEmail,
-        errorCode: errorCode || null,
-        userId: brokerInfo.userId,
-        listId: listId || null,
-        entryId: entryId || null
-      });
-    }
-    
-    // Log verification attempt with CUSTOMER context (not broker)
-    await logVerificationAttempt({
-      verificationType,
-      identityNumber,
-      userId: userId, // Customer name/ID from params
-      userEmail: userEmail, // Customer email from params
-      userName: userName, // Customer name from params
-      userType: userType, // Customer or broker
-      ipAddress: ipAddress || 'unknown',
-      result: success ? 'success' : 'failure',
-      errorCode: errorCode || null,
-      errorMessage: errorMessage || null,
-      apiProvider: provider,
-      cost,
-      metadata: {
-        ...metadata,
-        listId,
-        entryId,
-        brokerUserId: brokerInfo.userId, // Track broker for reference
-        brokerEmail: brokerInfo.userEmail
-      }
-    });
-    
-    console.log(`📝 [AUDIT] Consolidated logging complete: ${provider} ${verificationType} - ${success ? 'SUCCESS' : 'FAILED'} - User: ${userName}`);
-    
-  } catch (error) {
-    console.error('[LogVerificationComplete] Error in consolidated logging:', error);
-    // Don't throw - logging failure shouldn't break the main flow
-  }
-}
+// One usage row (when the lookup reached the provider) plus one audit row per NIN/CAC lookup.
+const logVerificationComplete = require('./server-utils/verificationLogging.cjs').createLogVerificationComplete({
+  trackDataproAPICall,
+  trackVerifydataAPICall,
+  logVerificationAttempt,
+});
 
 // ============= TICKET ID GENERATOR =============
 /**

@@ -1,21 +1,33 @@
 /**
- * Cost Calculator Utility
- * 
- * Calculates estimated costs for bulk identity verification operations.
- * Supports different pricing for NIN, BVN, and CAC verifications.
- * 
- * Requirements: 9.1, 9.2, 9.3, 9.4
+ * The one place provider prices live (Naira).
+ *
+ * - NIN (Datapro) and CAC (VerifyData): NIN_VERIFICATION_COST / CAC_VERIFICATION_COST, default ₦100.
+ * - Document AI: DOCUMENT_AI_COST_PER_PAGE, no default (see documentAiUsage.cjs).
+ * - LEGACY_TARIFF: the price older usage rows were written with before they stored their own cost;
+ *   used only to read those rows, never to price a new call.
+ *
+ * Usage rows store the cost of the call when it is made (apiUsageTracker.callCost), so a tariff
+ * change applies from then on and never rewrites history. Nothing else in the backend may hard-code
+ * a price: the provider clients, the cache and the bulk "cost saved" figures all read it from here.
  */
+
+const LEGACY_TARIFF = Object.freeze({ datapro: 100, verifydata: 100 });
 
 /**
  * Load API costs from environment variables with defaults
  * @returns {Object} Cost configuration
  */
+// A configured price, or the default when it is unset or not a number. 0 is a valid price.
+const price = (value, fallback) => {
+  const n = parseFloat(value);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+
 function loadCostConfig() {
   return {
-    NIN: parseFloat(process.env.NIN_VERIFICATION_COST) || 100, // Datapro NIN verification costs ₦100
-    BVN: parseFloat(process.env.BVN_VERIFICATION_COST) || 50,
-    CAC: parseFloat(process.env.CAC_VERIFICATION_COST) || 100, // VerifyData CAC verification costs ₦100
+    NIN: price(process.env.NIN_VERIFICATION_COST, 100), // Datapro NIN lookup
+    BVN: price(process.env.BVN_VERIFICATION_COST, 50),
+    CAC: price(process.env.CAC_VERIFICATION_COST, 100), // VerifyData CAC lookup
     currency: process.env.COST_CURRENCY || 'NGN'
   };
 }
@@ -105,7 +117,24 @@ function calculateCost(counts = {}) {
   };
 }
 
+/** Price of one billable lookup for a provider ('datapro' -> NIN, 'verifydata' -> CAC), else 0. */
+function providerTariff(apiProvider) {
+  const config = loadCostConfig();
+  if (apiProvider === 'datapro') return config.NIN;
+  if (apiProvider === 'verifydata') return config.CAC;
+  return 0;
+}
+
+/** Price of one billable lookup by identity type ('NIN' | 'CAC' | 'BVN'); NIN when unknown. */
+function identityTariff(verificationType) {
+  const config = loadCostConfig();
+  return config[String(verificationType || '').toUpperCase()] || config.NIN;
+}
+
 module.exports = {
+  LEGACY_TARIFF,
+  providerTariff,
+  identityTariff,
   calculateCost,
   formatCurrency,
   loadCostConfig

@@ -12,6 +12,7 @@
  * switched on (see redesign/IDENTITY-DATA.md).
  */
 
+const { identityTariff } = require('../../server-utils/costCalculator.cjs');
 const COLLECTION = 'verified-identities';
 const DEFAULT_TTL_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -86,7 +87,7 @@ function createIdentityCache({ db, admin, encryptData, hashForCacheLookup }) {
       formId: formId || null,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + ttlDays() * DAY_MS)),
-      cost: 100, // ₦100 per lookup
+      cost: identityTariff(kind), // what the lookup cost when it was made (costCalculator)
     });
     return verificationData;
   }

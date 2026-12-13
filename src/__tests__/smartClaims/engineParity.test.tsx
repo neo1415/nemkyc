@@ -46,7 +46,7 @@ vi.mock('../../pages/claims/smartEngine/publishedSchema', async () => {
 });
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../../utils/csrfToken', () => ({ getCSRFToken: vi.fn().mockResolvedValue('csrf-token') }));
-vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 // The old pages say "Please review the form" in a toast when an answer is missing.
 vi.mock('@/hooks/use-toast', () => ({ toast: testState.toast, useToast: () => ({ toast: testState.toast }) }));
 

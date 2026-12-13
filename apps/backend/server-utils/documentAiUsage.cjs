@@ -17,8 +17,12 @@ function costPerPage(env = process.env) {
   return Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** The row for one processor call, without its time fields. Pure. */
-function buildDocumentAiRow({ documentType, mimeType, pages, success, userId }, env = process.env) {
+/**
+ * The row for one processor call, without its time fields. Pure.
+ * Google bills pages it read, so a failed call reads 0 pages and costs 0; it is still recorded so
+ * outages show. Who asked: the signed-in account, else the guest session (usageAttribution.cjs).
+ */
+function buildDocumentAiRow({ documentType, mimeType, pages, success, errorCode, userId, userEmail, userName, guestSessionId }, env = process.env) {
   const pageCount = Number.isInteger(pages) && pages > 0 ? pages : 0;
   const price = costPerPage(env);
   return {
@@ -26,7 +30,12 @@ function buildDocumentAiRow({ documentType, mimeType, pages, success, userId }, 
     mimeType: mimeType || 'unknown',
     pages: pageCount,
     success: success === true,
+    errorCode: errorCode || null,
     userId: userId || null,
+    userEmail: userEmail || null,
+    userName: userName || null,
+    actorType: userId ? 'user' : 'guest',
+    guestSessionId: guestSessionId || null,
     cost: price === null ? null : pageCount * price,
   };
 }
