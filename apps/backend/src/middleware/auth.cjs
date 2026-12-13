@@ -164,6 +164,17 @@ const isMfaMissingFor = (role, secondFactor) => isMfaMissing(normalizeRole(role)
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE =============
 
 /**
+ * Put before requireAuth on the one route that reports two-step status: there, a staff member who
+ * still has to set up two-step sign-in is let through so the route can answer "set it up" with a
+ * 200, instead of the 403 every other staff route gives. That 403 was written to the events log
+ * as a warning on each such sign-in and page load.
+ */
+function allowMissingSecondFactor(req, _res, next) {
+  req.allowMissingSecondFactor = true;
+  next();
+}
+
+/**
  * Middleware to require authentication
  * Verifies session cookie OR Firebase ID token and attaches user data to request
  */
@@ -210,7 +221,8 @@ const requireAuth = async (req, res, next) => {
             name: userData.name
           };
 
-          if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
+          req.user.secondFactor = decodedToken.firebase?.sign_in_second_factor || null;
+          if (isMfaMissingFor(req.user.role, req.user.secondFactor) && !req.allowMissingSecondFactor) {
             return res.status(403).json(MFA_REQUIRED_RESPONSE);
           }
 
@@ -348,7 +360,8 @@ const requireAuth = async (req, res, next) => {
         ...claimScopeFields(userData)
       };
 
-      if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
+      req.user.secondFactor = userData.sessionSecondFactor || null;
+      if (isMfaMissingFor(req.user.role, req.user.secondFactor) && !req.allowMissingSecondFactor) {
         return res.status(403).json(MFA_REQUIRED_RESPONSE);
       }
 
@@ -552,6 +565,7 @@ const requireOwnerOrAdmin = async (req, res, next) => {
 };
 
   return {
+    allowMissingSecondFactor,
     canAccessIdentityEntry,
     canAccessIdentityList,
     getCachedSession,

@@ -91,8 +91,9 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/upload","handlers":["<anonymous>","requireHumanCheck","multerMiddleware","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/submit-form","handlers":["<anonymous>","<anonymous>","requireAuthOrGuest","requireHumanCheck","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","middleware","handleValidationErrors","sanitizeHtmlFields","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/logout","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/auth-events","handlers":["<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/exchange-token","handlers":["<anonymous>"]}
-{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["allowMissingSecondFactor","requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/verify/cac","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-nin","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-cac","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}

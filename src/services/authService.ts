@@ -87,6 +87,30 @@ const generateNonce = (): string => {
 };
 
 // Token exchange with backend - frontend handles Firebase auth, backend verifies and logs
+export type BrowserAuthEvent =
+  | { type: 'sign-in-failed'; email: string; code?: string; method?: 'password' | 'two-step' }
+  | { type: 'password-reset-completed'; email: string };
+
+/**
+ * Tells the backend about a sign-in event only the browser sees (Firebase checks the password
+ * here), so the staff events log records it. Sends the email and Firebase's error code; never a
+ * password. Fire and forget: a failure here must not change what the person sees.
+ */
+export const reportAuthEvent = (event: BrowserAuthEvent): Promise<void> => {
+  const email = String(event.email || '').trim();
+  if (!email) return Promise.resolve();
+  const body: Record<string, string> = { type: event.type, email };
+  if (event.type === 'sign-in-failed') {
+    if (event.code) body.code = String(event.code);
+    if (event.method) body.method = event.method;
+  }
+  return fetch(`${API_BASE_URL}${API_ENDPOINTS.AUTH_EVENTS}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(() => undefined, () => undefined);
+};
+
 export const exchangeToken = async (idToken: string): Promise<AuthResponse> => {
   try {
     console.log('📤 Exchanging token with backend');

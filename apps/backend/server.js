@@ -774,6 +774,7 @@ const bucket = getStorage().bucket();
 
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE (src/middleware/auth.cjs; definitions unchanged) =============
 const {
+  allowMissingSecondFactor,
   canAccessIdentityEntry,
   canAccessIdentityList,
   getCachedSession,
@@ -992,8 +993,11 @@ const requestLoggingMiddleware = async (req, res, next) => {
     const path = req.path.toLowerCase();
     const method = req.method;
     
-    // Authentication actions
-    if (path.includes('/exchange-token')) action = 'login';
+    // Authentication actions (routes that log their own success skip this; failures land here)
+    if (path.includes('/change-password')) action = 'password-change';
+    else if (path.includes('/reset-password')) action = 'password-reset-by-admin';
+    else if (path.includes('/forgot-password')) action = 'password-reset-requested';
+    else if (path.includes('/exchange-token')) action = 'login';
     else if (path.includes('/authenticate')) action = 'login';
     else if (path.includes('/register')) action = 'register';
     else if (path.includes('/logout')) action = 'logout';
@@ -1555,7 +1559,7 @@ app.use((req, res, next) => {
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path);
+    && ['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets', '/api/public/auth-events'].includes(req.path);
 
   if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -1593,6 +1597,7 @@ app.use((req, res, next) => {
 const {
   authLimiter,
   authIpLimiter,
+  authEventLimiter,
   submissionLimiter,
   apiLimiter,
   sensitiveOperationLimiter,
@@ -1944,6 +1949,7 @@ const ctx = {
   isAdminOrCompliance,
   isClaimsOrAdminOrCompliance,
   isMfaMissingFor,
+  allowMissingSecondFactor,
   logAction,
   logSecurityEvent,
   logAuditSecurityEvent,
@@ -1974,6 +1980,7 @@ const ctx = {
   bulkVerificationRateLimiter,
   apiLimiter,
   authLimiter,
+  authEventLimiter,
   submissionLimiter,
   sensitiveOperationLimiter,
   emailLimiter,

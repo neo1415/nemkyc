@@ -12,6 +12,7 @@ import { Field, fieldProps } from '../../components/auth/AuthFields';
 import { LoadingState } from '../../components/common/States';
 import { toast } from 'sonner';
 import { MIN_LENGTH, validatePasswordStrength } from '../../utils/passwordValidation';
+import { reportAuthEvent } from '../../services/authService';
 
 /** Returns an error message, or null for a valid date of someone aged 18 or over. */
 export const validateDateOfBirth = (value: string): string | null => {
@@ -132,6 +133,7 @@ const ResetPasswordConfirm: React.FC = () => {
 
     try {
       await confirmPasswordReset(auth, oobCode, newPassword);
+      void reportAuthEvent({ type: 'password-reset-completed', email });
 
       if (isAccountSetup) {
         // Sign in with the new password and store the date of birth on the profile. The password is

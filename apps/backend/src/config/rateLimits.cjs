@@ -55,6 +55,18 @@ const authIpLimiter = rateLimit({
   }
 });
 
+// Sign-in events the browser reports (failed sign-ins, finished password resets). They only write
+// a row to the events log, so the cap is per network and generous enough for a shared office.
+const authEventLimiter = rateLimit({
+  name: 'auth-events',
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.ip || req.connection?.remoteAddress || 'unknown',
+  handler: (req, res) => res.status(429).json({ error: 'Too many requests. Please try again later.' }),
+});
+
 // Form submission rate limiting - prevents spam while allowing legitimate use
 const submissionLimiter = rateLimit({
   name: 'submission',
@@ -203,6 +215,7 @@ const publicUploadLimiter = rateLimit({
   return {
     authLimiter,
     authIpLimiter,
+    authEventLimiter,
     submissionLimiter,
     apiLimiter,
     sensitiveOperationLimiter,
