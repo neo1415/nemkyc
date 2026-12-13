@@ -792,34 +792,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Unfinished forms of signed-in customers, so they can carry on from another device
-    // (src/services/cloudDrafts.ts). Only the owner reads, writes or deletes one. The id is
-    // "<uid>__<draftKey>", so nobody can write a draft under someone else's id. Files are never
-    // stored here: `values` is the JSON of the typed answers (file links only), capped in size.
+    // Unfinished forms of signed-in customers. Server only: the backend encrypts the answers
+    // (ENCRYPTION_KEY) and checks the owner from the verified session (/api/drafts,
+    // apps/backend/src/routes/drafts.cjs). The browser never reads or writes them directly.
     match /form-drafts/{draftId} {
-      function ownsDraftId() {
-        return request.auth != null && draftId.split('__')[0] == request.auth.uid;
-      }
-      function validDraft() {
-        let d = request.resource.data;
-        return d.keys().hasOnly(['ownerUid', 'draftKey', 'title', 'path', 'savedAt', 'step', 'steps', 'hadFiles', 'version', 'values', 'updatedAt'])
-          && d.keys().hasAll(['ownerUid', 'draftKey', 'title', 'path', 'savedAt', 'step', 'steps', 'hadFiles', 'version', 'values', 'updatedAt'])
-          && d.ownerUid == request.auth.uid
-          && d.draftKey is string && d.draftKey.matches('^[A-Za-z0-9-]{1,60}$')
-          && draftId == request.auth.uid + '__' + d.draftKey
-          && d.title is string && d.title.size() <= 120
-          && d.path is string && d.path.matches('^/[A-Za-z0-9/_-]{1,100}$')
-          && d.savedAt is int && d.step is int && d.steps is int
-          && d.step >= 0 && d.step <= 100 && d.steps >= 0 && d.steps <= 100
-          && d.hadFiles is bool
-          && d.version == 2
-          && d.values is string && d.values.size() <= 500000
-          && d.updatedAt == request.time;
-      }
-      allow get, delete: if ownsDraftId() && (resource == null || resource.data.ownerUid == request.auth.uid);
-      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
-      allow create: if ownsDraftId() && validDraft();
-      allow update: if ownsDraftId() && resource.data.ownerUid == request.auth.uid && validDraft();
+      allow read, write: if false;
+    }
+
+    // Uploaded files and whether a submission uses them, for the clean-up of files never sent
+    // (apps/backend/server-utils/uploadRegistry.cjs). Server only.
+    match /upload-registry/{docId} {
+      allow read, write: if false;
+    }
+
+    // The lease that keeps the hourly retention clean-up to one backend instance. Server only.
+    match /retention-locks/{docId} {
+      allow read, write: if false;
     }
 
     // CAC document versions (cacMetadataService); written by the backend.

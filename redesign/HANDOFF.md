@@ -49,6 +49,18 @@ See the 5-minute check below.
 - `FORM_AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`)
 - Without these, a free rule-based reader drafts the form.
 
+**Staff sign-in code by email (on by default):**
+- `STAFF_EMAIL_2FA=on` (the default when unset). After their password, staff (claims, compliance, admin, super admin) get a 6-digit code by email from the normal sender (Resend or SMTP). Brokers and customers are never asked.
+- **Before go-live, check staff can receive it:** sign in once as each staff role on staging and confirm the "Your NEM Forms sign-in code" email arrives (and is not in junk). The very first super admin gets the code at their own account email like everyone else.
+- **Emergency kill switch:** if email sending breaks, set `STAFF_EMAIL_2FA=off` and redeploy/restart the backend; staff then sign in with their password only. Set it back to `on` once email works. Watch the logs for `STAFF SIGN-IN CODE EMAIL FAILED`.
+- Codes and remembered devices are signed with a key derived from `CSRF_SECRET` (or `STAFF_2FA_SECRET` if set). Changing that secret forgets every remembered device.
+- One person's code can be turned off by themselves (Settings > Two-step sign-in) or by a super admin (Admin > Users > "Turn off sign-in code"). Both are recorded in the audit log and the events log.
+**Retention (optional; the defaults are the decided values):**
+- `RETENTION_DRAFT_DAYS=30`: unfinished forms in a customer's account are deleted 30 days after the last save. The dashboard says "Unfinished forms are kept for 30 days."
+- `RETENTION_UNATTACHED_UPLOAD_DAYS=7`: files uploaded (documents, claim photos and videos) but never sent with a form are deleted after 7 days. Attached files are never deleted; files uploaded before this release have no registry record and are never touched.
+- `CLEANUP_JOB=on` (default). `dry-run` logs what it would delete and deletes nothing; `off` stops it. The job runs hourly inside the backend, one instance at a time (lease in `retention-locks`), and also deletes expired `rate-limit-counters`, `bulk-verification-jobs` and `verified-identities`, so it works with no TTL policy.
+- `ENCRYPTION_KEY` now also encrypts the answers in unfinished forms. Never change it once live.
+
 **Never set in production:**
 - `MOCK_IDENTITY_PROVIDERS`, `SKIP_EMAIL_VERIFY`, `EMAIL_SUPPRESS_PATTERN`
 - the `*_API_URL` / `*_API_BASE_URL` / `DOCUMENT_AI_API_ENDPOINT` overrides (they exist only to point at the fakes)
@@ -68,15 +80,17 @@ See the 5-minute check below.
 2. Deploy the backend.
 3. Deploy the frontend.
 
-New rules cover `form-drafts`, `staff-settings`, the `cms-*-submissions` collections, the server-only decision fields, and `claim-evidence/` in Storage.
+New rules cover `form-drafts` (now server only: the browser goes through `/api/drafts`), `upload-registry` and `retention-locks` (server only), `staff-settings`, the `cms-*-submissions` collections, the server-only decision fields, and `claim-evidence/` in Storage. Deploy the rules and the backend together: a frontend from this release saves drafts only through the backend.
 
 ### Console settings
-- **Firestore TTL policies:**
+- **Retention needs no console set-up.** The backend's hourly clean-up deletes expired drafts (30 days), unattached uploads (7 days) and expired temporary records (see "Retention" above).
+- **Firestore TTL policies (optional, belt and braces):**
   - `verified-identities.expiresAt`
   - `rate-limit-counters.expireAt`
   - `bulk-verification-jobs.expireAt`
-  - optional: `form-drafts.updatedAt`, so abandoned drafts expire. The field is a timestamp, so set the policy on a copy field or accept expiry at the save time; decide the retention, e.g. 90 days.
-- **Storage lifecycle:** delete objects under `claim-evidence/` that were never attached. They are uploaded before submit; attached ones are referenced by the claim, so add a rule only once retention is decided.
+  - `form-drafts.expireAt`
+  - Do **not** add one on `upload-registry`: it would drop the record and leave the file behind (the backend deletes both).
+- **No Storage lifecycle rule:** unattached `claim-evidence/` and document uploads are deleted by the backend through `upload-registry`, which knows which files are attached. A bucket-wide age rule would delete attached files.
 - **Authentication:** password policy 12+ characters, plus email enumeration protection.
 
 ### First live call (5 minutes, with real keys)
@@ -92,7 +106,8 @@ New rules cover `form-drafts`, `staff-settings`, the `cms-*-submissions` collect
 8. Submit one claim with a photo to an address you own, reject it with a reason as compliance or claims staff, and check the email shows the reason.
 
 ### Known limits (decided or waiting for the owner)
-- **Cloud drafts** (signed-in customers) are owner-only in Firestore but not encrypted by the app (they can hold NIN/BVN). Guests' drafts stay on the device, encrypted as before.
+- **Cloud drafts** (signed-in customers) are encrypted at rest by the backend (AES-256-GCM with `ENCRYPTION_KEY`) and only the owner can read them, through `/api/drafts`. The device copy (guests, and signed-in customers' local copy) stays AES-GCM encrypted in the browser and is never written readable. Cloud drafts were never on `main`, so there is nothing to migrate.
+- **Submission answers** (legacy forms and Form CMS forms) are stored as answered, including NIN, BVN and bank account numbers, protected by the rules and Firestore's storage encryption. Encrypting those fields at the application level touches staff views, PDFs, search and duplicate checks: an owner decision, not done in this release.
 - **Remediation** calls Paystack directly and has no fake. A Paystack outage still uses up a customer's try (see section 5).
 - **Imported (Form CMS) forms** use Processing / Approved / Rejected, not the claim lifecycle. Guests get no confirmation email; the success screen shows the reference.
 - **HEIC photos** preview only in Safari; other browsers offer a download.
@@ -302,7 +317,42 @@ The critical fixes are on this branch only. To put them live (staging first):
     older submissions until they verify, so it goes with item 16: send the verification email
     first, then require `email_verified` for the email path.
 
-### Turning on two-step sign-in for staff (S-04, branch `wip/staff-mfa`)
+### Staff sign-in code by email (default second step, `STAFF_EMAIL_2FA`)
+
+On unless `STAFF_EMAIL_2FA=off`. How it works (`apps/backend/src/lib/staffEmailTwoStep.cjs`,
+`src/routes/secondStep.cjs`, screen `src/components/auth/EmailCodeStep.tsx`):
+
+- After the Firebase password sign-in, `/api/exchange-token` mints the session as `secondStep:
+  'pending'` and emails a 6-digit code. Until it is entered, `requireAuth` answers 403
+  `SECOND_STEP_REQUIRED` on **every** authenticated route, for the session cookie and for Bearer ID
+  tokens alike (the same enforcement point as S-04). Only `GET /api/auth/second-step` and `POST
+  /api/auth/second-step/{start,resend,verify}` let a pending sign-in through; logout needs no sign-in.
+- A sign-in is identified by uid plus the ID token's `auth_time`; a verified one gets a "pass" in
+  `staff-second-step-passes` for 12 hours (after that the code screen comes back, or a remembered
+  device lets it through). A new password sign-in always needs its own code.
+- Codes: only an HMAC is stored (`staff-second-step-codes`), 10 minutes, once, 5 tries. Sends: 1 per
+  30 seconds and 5 per 15 minutes per user. Every send, failed send, wrong code and success is in the
+  audit log (`STAFF_2FA_*`). Outside production the code is also printed to the backend console.
+- "Remember this device" (ticked by default): a signed httpOnly cookie `nem_trusted_device` (path
+  `/api`, SameSite None+Secure in production, Lax on localhost) bound to the uid, with a record in
+  `staff-remembered-devices`. Forgotten by "Forget remembered devices" in Settings, by any password
+  change (server routes delete the records; a reset done in the browser is caught because the device
+  must be newer than Firebase's `tokensValidAfterTime`) and by turning the code off.
+- Off for one person: their own switch in Settings, or a super admin in Admin > Users (not for their
+  own row; they use Settings). Stored server-side in `staff-settings/{uid}.twoStep`; logged as
+  `STAFF_2FA_TURNED_{OFF,ON}_BY_{USER,ADMIN}` and in the events log as `staff-two-step-off/on`.
+- A TOTP factor (below) counts as the second step: such sign-ins are not sent a code.
+- The new collections have no `match` block in `firestore.rules`, so the browser cannot read them.
+- Not covered (same as TOTP): Firestore and Storage rules do not check the second step, so a pending
+  staff account can still read what the rules allow directly with the client SDK. **(decide later: owner)**
+- Testing: the emulator env from `make-emulator-env.sh` sets `STAFF_EMAIL_2FA=off` so the seed and the
+  older e2e scripts (which sign in as staff with a bare ID token) keep working; `e2e/staff-email-2fa.cjs`
+  runs its own backend with it on and reads the code from a local SMTP sink.
+
+### Turning on two-step sign-in with an authenticator app (optional, S-04, branch `wip/staff-mfa`)
+
+The emailed code above is the default. An authenticator app (TOTP) can be required in addition for
+chosen roles:
 
 Nothing changes until step 4; with `MFA_REQUIRED_ROLES` empty nobody is asked. Do it on staging
 first, then production.
@@ -360,8 +410,9 @@ Status on 2026-12-08: everything below marked **Done** is merged into this branc
    line per list: "x of y confirmed"); the upload dialog opens by itself only for a broker with no
    lists. List counters are now recounted from the entries after every change
    (`server-utils/identityListCounts.cjs`; they used to drift). Remediation: see "Remediation batches" below.
-2. **Done: MFA for staff** (S-04). Off until the owner sets `MFA_REQUIRED_ROLES` and tells staff
-   (section 5). Left: the rules check for the second factor.
+2. **Done: MFA for staff** (S-04). Default: a sign-in code by email for every staff role
+   (`STAFF_EMAIL_2FA`, on; section 5). Authenticator apps stay optional via `MFA_REQUIRED_ROLES`.
+   Left: the rules check for the second factor.
 3. **Done: High audit items** S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-19, L-01, L-02, L-04,
    L-06, L-07, U-01, U-02, U-03, U-04, P-01, and Medium S-17 (identity lists/entries and remediation
    batches/records are written only by the backend; `firestore.rules`, e2e `identity-rules.cjs`). S-20: staff

@@ -240,7 +240,24 @@ async function makeCustomer(email, name) {
 }
 
 const DRAFT_FORM = { route: '/claims/smart-motorist-protection', draftKey: 'smartMotoristProtectionClaim', collection: 'smart-motorist-protection-claims', title: 'Smart Motorist Protection Claim' };
-const draftDoc = (uid) => db.collection('form-drafts').doc(`${uid}__${DRAFT_FORM.draftKey}`);
+const draftDoc = (uid, key = DRAFT_FORM.draftKey) => db.collection('form-drafts').doc(`${uid}__${key}`);
+// Drafts are stored encrypted by the backend (ENCRYPTION_KEY from the env file). The checks read
+// them with the same server utility; the browser never can (firestore.rules).
+const draftCrypto = require(path.join(ROOT, 'apps/backend/server-utils/encryption.cjs'));
+/** The stored draft with its answers decrypted into `values` (JSON text), or null. */
+async function readDraft(uid, key) {
+  const d = (await draftDoc(uid, key).get()).data();
+  if (!d) return null;
+  const values = d.answers ? draftCrypto.decryptData(d.answers.encrypted, d.answers.iv, { audit: false }) : '';
+  return { ...d, values, storedText: JSON.stringify(d) };
+}
+/** Writes a draft the way the backend does (answers encrypted, kept 30 days). */
+function putDraft(uid, { values, key = DRAFT_FORM.draftKey, ...fields }) {
+  return draftDoc(uid, key).set({
+    ownerUid: uid, draftKey: key, title: DRAFT_FORM.title, path: DRAFT_FORM.route, savedAt: Date.now(), step: 1, steps: 5, hadFiles: false,
+    version: 3, answers: draftCrypto.encryptData(JSON.stringify(values), { audit: false }), updatedAt: new Date(), expireAt: new Date(Date.now() + 30 * 86400000), ...fields,
+  });
+}
 const engineControl = (page, key) => page.locator(`[data-field="${key}"]`).locator('input, textarea, select').first();
 
 async function signInAs(page, email, password) {
@@ -266,26 +283,24 @@ async function drafts(browser) {
   const ada = await makeCustomer(`nf.drafts.${TAG}@example.com`, 'Adaeze Okafor (TEST)');
   const other = await makeCustomer(`nf.other.${TAG}@example.com`, 'Tunde Bakare (TEST)');
 
-  // Rules: only the owner, only under their own id, only the expected shape.
+  // The browser cannot touch drafts at all (server only); the API serves only the owner.
   const a = await signIn(ada.email, pass);
   const b = await signIn(other.email, pass);
   const F = firestoreClient;
-  const valid = (uid, extra = {}) => ({ ownerUid: uid, draftKey: 'motorClaim', title: 'Motor Insurance Claim', path: '/claims/motor', savedAt: Date.now(), step: 1, steps: 6, hadFiles: false, version: 2, values: '{"insuredSurname":"Okafor"}', updatedAt: F.serverTimestamp(), ...extra });
   const tries = async (fn) => { try { await fn(); return true; } catch (e) { if (!/permission/i.test(String(e.code))) console.log('  ', e.code, e.message); return false; } };
-  check('a customer can save a draft under their own id', await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid))));
-  check('a draft cannot be written under someone else’s id', !(await tries(() => F.setDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid)))));
-  check('a draft cannot claim another owner', !(await tries(() => F.setDoc(F.doc(b.store, 'form-drafts', `${b.uid}__motorClaim`), valid(a.uid)))));
-  check('another customer cannot read the draft', !(await tries(() => F.getDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`)))));
-  check('another customer cannot list the draft', !(await tries(() => F.getDocs(F.query(F.collection(b.store, 'form-drafts'), F.where('ownerUid', '==', a.uid))))));
-  check('another customer cannot delete the draft', !(await tries(() => F.deleteDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`)))));
-  check('a draft with extra fields is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { status: 'approved' })))));
-  check('a draft pointing off the site is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { path: '//evil.example/x' })))));
-  check('a draft holding a file-sized blob is refused', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), valid(a.uid, { values: 'x'.repeat(500001) })))));
-  check('the owner can list and delete their draft', await tries(async () => {
-    const list = await F.getDocs(F.query(F.collection(a.store, 'form-drafts'), F.where('ownerUid', '==', a.uid)));
-    if (list.size !== 1) throw Object.assign(new Error('list'), { code: 'list-size' });
-    await F.deleteDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`));
-  }));
+  const plainDoc = { ownerUid: a.uid, draftKey: 'motorClaim', title: 'Motor Insurance Claim', path: '/claims/motor', savedAt: Date.now(), step: 1, steps: 6, hadFiles: false, version: 2, values: '{"insuredSurname":"Okafor"}', updatedAt: F.serverTimestamp() };
+  check('a customer cannot write a draft straight to Firestore, even their own', !(await tries(() => F.setDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`), plainDoc))));
+  await putDraft(a.uid, { key: 'motorClaim', values: { insuredSurname: 'Okafor', NIN: '12345678901' }, path: '/claims/motor' });
+  check('a customer cannot read their own draft straight from Firestore', !(await tries(() => F.getDoc(F.doc(a.store, 'form-drafts', `${a.uid}__motorClaim`)))));
+  check('nor list or delete drafts there', !(await tries(() => F.getDocs(F.query(F.collection(a.store, 'form-drafts'), F.where('ownerUid', '==', a.uid))))) && !(await tries(() => F.deleteDoc(F.doc(b.store, 'form-drafts', `${a.uid}__motorClaim`)))));
+  const ownRead = await api('GET', '/api/drafts/motorClaim', a.token);
+  check('the API returns the owner their answers, decrypted', ownRead.status === 200 && ownRead.body.draft?.values?.NIN === '12345678901', String(ownRead.status));
+  const otherRead = await api('GET', '/api/drafts/motorClaim', b.token);
+  check('another customer gets nothing for the same form', otherRead.status === 200 && otherRead.body.draft === null);
+  const list = await api('GET', '/api/drafts', a.token);
+  check('the list has the form name and step, never the answers', list.body.drafts?.length === 1 && !JSON.stringify(list.body).includes('12345678901') && list.body.keptForDays === 30);
+  check('a guest (no sign-in) cannot use the drafts API', (await api('GET', '/api/drafts', null)).status === 401);
+  await draftDoc(a.uid, 'motorClaim').delete();
 
   // Device 1 (a phone): start the claim, stop on step 2.
   const phone = await newPage(browser, PHONE);
@@ -298,10 +313,12 @@ async function drafts(browser) {
   await phone.getByRole('button', { name: 'Continue' }).click();
   await engineControl(phone, 'nameOfInsured').fill('Adaeze Okafor (TEST)');
   await phone.getByText(/Saved to your account/).waitFor({ timeout: 15000 });
-  const saved = await waitFor(async () => { const d = (await draftDoc(ada.uid).get()).data(); return d && /Adaeze/.test(d.values) ? d : null; });
+  const saved = await waitFor(async () => { const d = await readDraft(ada.uid); return d && /Adaeze/.test(d.values) ? d : null; });
   check('typing on one device saves the draft to the account (spaced out, not per key)', Boolean(saved), saved ? `${saved.title} · step ${saved.step} of ${saved.steps}` : 'nothing saved');
   check('the saved draft has the form name, page and step', saved?.title.startsWith(DRAFT_FORM.title) && saved?.path === DRAFT_FORM.route && saved?.step === 2 && saved?.steps > 2, JSON.stringify(saved && { title: saved.title, path: saved.path, step: saved.step, steps: saved.steps }));
   check('the saved draft holds only text answers', saved && !/blob:|data:/.test(saved.values));
+  check('the answers are stored encrypted (no typed text in the stored document)', saved && !saved.storedText.includes('Adaeze') && !saved.storedText.includes(TAG) && !('values' in JSON.parse(saved.storedText)));
+  check('the draft carries its expiry, 30 days from the save', saved && Math.abs(saved.expireAt.toMillis() - Date.now() - 30 * 86400000) < 3600000);
   await shot(phone, 'drafts-1-phone-saved');
 
   // Device 2 (a computer): the dashboard lists it; Continue fills the form.
@@ -320,7 +337,7 @@ async function drafts(browser) {
 
   // Newer wins: change it on the computer; the phone opens the newer answers.
   await engineControl(desk, 'policyNumber').fill(`NEM/SP/${TAG}-B (TEST)`);
-  const updated = await waitFor(async () => { const d = (await draftDoc(ada.uid).get()).data(); return d && d.values.includes(`${TAG}-B`) ? d : null; });
+  const updated = await waitFor(async () => { const d = await readDraft(ada.uid); return d && d.values.includes(`${TAG}-B`) ? d : null; });
   check('the change is saved to the account', Boolean(updated));
   await phone.goto(`${SITE}${DRAFT_FORM.route}`);
   await phone.getByRole('button', { name: 'Continue' }).first().click();
@@ -329,13 +346,13 @@ async function drafts(browser) {
 
   // A newer copy on the device beats an older one in the account (e.g. the last write failed).
   await engineControl(desk, 'policyNumber').fill(`NEM/SP/${TAG}-C (TEST)`);
-  await waitFor(async () => (await draftDoc(ada.uid).get()).data()?.values.includes(`${TAG}-C`));
-  await draftDoc(ada.uid).update({ savedAt: Date.now() - 86400000, values: JSON.stringify({ policyNumber: 'OLDER IN THE ACCOUNT' }) });
+  await waitFor(async () => (await readDraft(ada.uid))?.values.includes(`${TAG}-C`));
+  await draftDoc(ada.uid).update({ savedAt: Date.now() - 86400000, answers: draftCrypto.encryptData(JSON.stringify({ policyNumber: 'OLDER IN THE ACCOUNT' }), { audit: false }) });
   await desk.reload();
   await desk.getByRole('button', { name: 'Continue' }).first().click();
   await engineControl(desk, 'policyNumber').waitFor({ timeout: 30000 });
   check('a newer copy on this device wins over an older account copy', (await engineControl(desk, 'policyNumber').inputValue()) === `NEM/SP/${TAG}-C (TEST)`);
-  const pushed = await waitFor(async () => (await draftDoc(ada.uid).get()).data()?.values.includes(`${TAG}-C`));
+  const pushed = await waitFor(async () => (await readDraft(ada.uid))?.values.includes(`${TAG}-C`));
   check('and the newer copy is sent back to the account', Boolean(pushed));
 
   // Submitting deletes the draft everywhere.
@@ -375,7 +392,7 @@ async function drafts(browser) {
   check('the dashboard no longer lists it', (await desk.getByTestId('draft-row').count()) === 0);
 
   // Discard from the dashboard.
-  await draftDoc(ada.uid).set({ ownerUid: ada.uid, draftKey: DRAFT_FORM.draftKey, title: DRAFT_FORM.title, path: DRAFT_FORM.route, savedAt: Date.now(), step: 1, steps: 5, hadFiles: true, version: 2, values: '{"policyNumber":"TO DISCARD"}', updatedAt: new Date() });
+  await putDraft(ada.uid, { hadFiles: true, values: { policyNumber: 'TO DISCARD' } });
   await desk.reload();
   await desk.getByTestId('draft-discard').first().click();
   await shot(desk, 'drafts-4-discard-confirm');
@@ -386,14 +403,15 @@ async function drafts(browser) {
   await desk.goto(`${SITE}/claims/motor`);
   await desk.locator('input[name="insuredSurname"]').first().waitFor({ timeout: 30000 });
   await desk.locator('input[name="insuredSurname"]').first().fill('Okafor (TEST)');
-  const motor = await waitFor(async () => (await db.collection('form-drafts').doc(`${ada.uid}__motorClaim`).get()).data());
+  const motor = await waitFor(async () => readDraft(ada.uid, 'motorClaim'));
   check('a hand-written form page (Motor) saves to the account too', motor && /Okafor/.test(motor.values) && motor.path === '/claims/motor' && motor.step === 1 && motor.steps > 1, JSON.stringify(motor && { title: motor.title, step: motor.step, steps: motor.steps }));
   await db.collection('form-drafts').doc(`${ada.uid}__motorClaim`).delete();
 
   // Phone layout of the list.
-  await draftDoc(ada.uid).set({ ownerUid: ada.uid, draftKey: DRAFT_FORM.draftKey, title: DRAFT_FORM.title, path: DRAFT_FORM.route, savedAt: Date.now() - 600000, step: 3, steps: 5, hadFiles: false, version: 2, values: '{"policyNumber":"PHONE"}', updatedAt: new Date() });
+  await putDraft(ada.uid, { savedAt: Date.now() - 600000, step: 3, values: { policyNumber: 'PHONE' } });
   await phone.goto(`${SITE}/dashboard`);
   await phone.getByTestId('draft-row').first().waitFor({ timeout: 20000 });
+  check('the list says how long unfinished forms are kept', /Unfinished forms are kept for 30 days\./.test(await phone.getByTestId('drafts-retention').innerText()));
   check('the list has no sideways scroll on a phone', await noSidewaysScroll(phone));
   await shot(phone, 'drafts-5-dashboard-phone');
   await draftDoc(ada.uid).delete();

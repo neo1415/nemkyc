@@ -19,6 +19,7 @@ const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
 const claimEvidence = require('../../server-utils/claimEvidence.cjs');
+const uploadRegistry = require('../../server-utils/uploadRegistry.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -315,6 +316,9 @@ app.post('/api/public/upload', publicUploadLimiter, guestProtection.requireHuman
       }
     });
 
+    // Recorded so the file can be deleted if it is never sent with a form (retentionCleanup.cjs).
+    await uploadRegistry.recordUpload(db, { objectName, kind: 'document', Timestamp: admin.firestore.Timestamp });
+
     return res.status(201).json({ url: `gs://${bucket.name}/${objectName}` });
   } catch (error) {
     console.error('Public document upload failed:', error);
@@ -452,6 +456,9 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
     const idempotencyRef = db.collection('form-submission-idempotency').doc(idempotencyHash);
     const docRef = db.collection(collectionName).doc();
     let duplicateSubmission = null;
+    // Uploaded files this submission refers to: marked attached in the same transaction, so the
+    // unattached-upload clean-up can never delete them (server-utils/uploadRegistry.cjs).
+    const referencedUploads = uploadRegistry.referencedObjects(submissionData, bucket.name);
 
     await db.runTransaction(async transaction => {
       const existingSubmission = await transaction.get(idempotencyRef);
@@ -459,6 +466,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
         duplicateSubmission = existingSubmission.data();
         return;
       }
+      const attachUploads = await uploadRegistry.prepareAttach(transaction, db, referencedUploads);
 
       transaction.set(docRef, {
         ...submissionData,
@@ -475,6 +483,7 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
         transaction.set(guestSubmissions.indexRef(collectionName, docRef.id),
           guestSubmissions.indexEntry(guest, collectionName, docRef.id));
       }
+      attachUploads({ collection: collectionName, id: docRef.id }, admin.firestore.FieldValue);
     });
 
     if (duplicateSubmission) {

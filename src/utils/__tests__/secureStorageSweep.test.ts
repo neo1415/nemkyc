@@ -36,3 +36,30 @@ describe('secureStorageClearExpired', () => {
     expect(isEncryptedEnvelope('{not json')).toBe(false);
   });
 });
+
+// The device copy of a draft (guests, and signed-in customers' local copy) is AES-GCM encrypted.
+// It must never be written readable, not even as base64 when encryption fails.
+describe('the device copy of a draft', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('is stored as an AES-GCM envelope, with no answer readable', async () => {
+    await secureStorageSet('formDraft_individualKYC', { values: { NIN: '12345678901', bvn: '22233344455' } }, 1);
+    const raw = localStorage.getItem('formDraft_individualKYC')!;
+    expect(isEncryptedEnvelope(raw)).toBe(true);
+    expect(raw).not.toContain('12345678901');
+    expect(raw).not.toContain('NIN');
+    expect(await secureStorageGet('formDraft_individualKYC')).toEqual({ values: { NIN: '12345678901', bvn: '22233344455' } });
+  });
+
+  it('is not saved at all when encryption fails, rather than saved readable', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const encrypt = vi.spyOn(crypto.subtle, 'encrypt').mockRejectedValue(new Error('no crypto'));
+    try {
+      expect(await secureStorageSet('formDraft_x', { values: { NIN: '12345678901' } }, 1)).toBe(false);
+      expect(localStorage.getItem('formDraft_x')).toBeNull();
+    } finally {
+      encrypt.mockRestore();
+      errors.mockRestore();
+    }
+  });
+});

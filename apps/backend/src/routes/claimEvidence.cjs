@@ -11,6 +11,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const evidence = require('../../server-utils/claimEvidence.cjs');
+const uploadRegistry = require('../../server-utils/uploadRegistry.cjs');
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 
 module.exports = function register(app, ctx) {
@@ -77,6 +78,8 @@ module.exports = function register(app, ctx) {
         validation: 'crc32c',
         metadata: { contentType, cacheControl: 'private, max-age=0, no-store' },
       });
+      // Recorded so the file can be deleted if it is never added to a claim (retentionCleanup.cjs).
+      await uploadRegistry.recordUpload(db, { objectName, kind: 'evidence', Timestamp: admin.firestore.Timestamp });
       return res.status(201).json({ url: `gs://${bucket().name}/${objectName}`, name, contentType, size: req.file.size });
     } catch (error) {
       console.error('Claim evidence upload failed:', error.message);
@@ -120,12 +123,14 @@ module.exports = function register(app, ctx) {
       let list = current;
       await db.runTransaction(async (transaction) => {
         const fresh = await transaction.get(ref);
+        const attachUploads = await uploadRegistry.prepareAttach(transaction, db, uploadRegistry.referencedObjects(stamped, bucket().name));
         const latest = Array.isArray(fresh.data()?.evidenceFiles) ? fresh.data().evidenceFiles : [];
         if (latest.length + stamped.length > evidence.EVIDENCE_MAX_PER_CLAIM) {
           throw Object.assign(new Error('full'), { userMessage: `A claim can hold up to ${evidence.EVIDENCE_MAX_PER_CLAIM} photos and videos.`, statusCode: 400 });
         }
         list = [...latest, ...stamped];
         transaction.update(ref, { evidenceFiles: list, updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+        attachUploads({ collection, id: String(id) }, admin.firestore.FieldValue);
       });
 
       logAction({

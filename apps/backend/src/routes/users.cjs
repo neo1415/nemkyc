@@ -6,6 +6,7 @@
  */
 
 const { checkCurrentPassword } = require('../../server-utils/currentPassword.cjs');
+const { AUTH_ACTIONS, authEvent } = require('../../server-utils/authEvents.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -30,6 +31,7 @@ module.exports = function register(app, ctx) {
     requireSuperAdmin,
     revokeUserAccess,
     sendEmailWithRetry,
+    staffEmailTwoStep,
     userCreationRateLimit,
     validatePasswordComplexity,
     validationResult,
@@ -113,11 +115,20 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
     // Fetch all users from userroles collection
     const usersSnapshot = await db.collection('userroles').get();
     const withSecondFactor = await uidsWithSecondFactor();
+    // Staff whose emailed sign-in code a super admin turned off (staff-settings, server-only).
+    const emailTwoStepOff = new Set();
+    try {
+      const settingsSnapshot = await db.collection('staff-settings').get();
+      settingsSnapshot.docs.forEach((d) => { if (d.data()?.twoStep?.emailOff === true) emailTwoStepOff.add(d.id); });
+    } catch (error) {
+      console.error('Could not read two-step settings:', error.message);
+    }
     const users = usersSnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
       // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
       mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
+      emailTwoStepOff: emailTwoStepOff.has(doc.id),
     }));
 
     // 📝 LOG USERS FETCH EVENT
@@ -897,6 +908,8 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
       });
     }
 
+    // Logged below as "Password reset by admin"; the general log called this POST "create user".
+    req.skipGeneralLogging = true;
     const { userId } = req.params;
     const superAdminId = req.user.uid;
     const superAdminName = req.user.name;
@@ -922,6 +935,11 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
     // Update Firebase Auth password
     await admin.auth().updateUser(userId, {
       password: temporaryPassword
+    });
+
+    // A new password forgets every remembered device (emailed sign-in code).
+    await staffEmailTwoStep?.forgetDevices(userId, { reason: 'password reset by admin', by: superAdminId }).catch((err) => {
+      console.error('Password reset: could not forget remembered devices:', err.message);
     });
 
     // Update Firestore user document
@@ -966,6 +984,14 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
         temporaryPasswordExpires: expiresAt.toISOString()
       }
     });
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_RESET_BY_ADMIN,
+      req,
+      user: { uid: superAdminId, email: req.user.email, name: superAdminName, role: req.user.role },
+      target: { uid: userId, email: userData.email },
+      details: { temporaryPasswordExpires: expiresAt.toISOString() },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
 
     res.json({
       success: true
@@ -1059,12 +1085,26 @@ app.post('/api/users/change-password', requireAuth, [
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
+    // A new password forgets every remembered device, so the emailed code is asked for again.
+    await staffEmailTwoStep?.forgetDevices(userId, { reason: 'password changed' }).catch((err) => {
+      console.error('Password change: could not forget remembered devices:', err.message);
+    });
+
     // Sign out everywhere else: a session opened with the old password must not outlive it.
     await destroyOtherSessions(userId, req.cookies?.__session).catch((err) => {
       console.error('Password change: could not end other sessions:', err.message);
     });
 
     console.log(`✅ Password changed successfully for: ${userEmail}`);
+
+    req.skipGeneralLogging = true; // the explicit "Password changed" row below replaces it
+    await Promise.resolve(logAction(authEvent({
+      action: AUTH_ACTIONS.PASSWORD_CHANGED,
+      req,
+      user: { uid: userId, email: userEmail, name: req.user.name, role: req.user.role },
+      details: { firstTimeChange: req.user.mustChangePassword || false },
+      location: await getLocationFromIP(req.ipData?.raw || '0.0.0.0'),
+    }))).catch(() => {});
 
     // Log audit event
     await logAuditSecurityEvent({

@@ -23,6 +23,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
 import { formatDisplayDate } from '../../utils/dateFormatter';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 interface FormData {
   id: string;
@@ -172,7 +173,7 @@ const AgentsCDDViewer: React.FC = () => {
       
       pdf.setFontSize(10);
       pdf.setTextColor(0, 0, 0);
-      pdf.text('199, Ikorodu Road, Obanikoro Lagos', 20, 35);
+      pdf.text(CONTACTS.address, 20, 35);
       
       // Burgundy line
       pdf.setDrawColor(128, 0, 32);

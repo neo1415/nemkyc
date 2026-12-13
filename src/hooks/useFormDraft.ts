@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { CLOUD_DRAFTS_ENABLED } from '../services/cloudDrafts';
 import {
   buildStoredDraft,
   encodeDraftValues,
@@ -97,7 +96,7 @@ export const useFormDraft = (formType: string, formMethods: any) => {
   const { saveFormDraft, getFormDraft, clearFormDraft, firebaseUser, loading: authLoading } = useAuth();
   // Signed-in customers may have this form saved in their account from another device, so the
   // form waits for that check too (and for sign-in to finish restoring after a reload).
-  const savedToAccount = CLOUD_DRAFTS_ENABLED && Boolean(firebaseUser && !firebaseUser.isAnonymous);
+  const savedToAccount = Boolean(firebaseUser && !firebaseUser.isAnonymous);
 
   const [phase, setPhaseState] = useState<DraftPhase>(() => (
     hasStoredDraft(formType) || authLoading || savedToAccount ? 'checking' : 'ready'
