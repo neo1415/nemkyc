@@ -4,12 +4,13 @@ import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import logoImage from '../../assets/nem-logo-small.webp';
 import { SECTION_LINKS, accountPath } from './siteLinks';
+import HelpButton from '../support/HelpButton';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 /**
- * Public and customer navbar. Three links to the landing page sections, plus Sign in or
- * My account. On phones the links sit in a full-width panel behind a Menu button.
+ * Public and customer navbar. Three links to the landing page sections, Help (the support form,
+ * on every page), plus Sign in or My account. On phones the links sit in a full-width panel behind a Menu button.
  */
 const Navbar = () => {
   const { user, logout, isAdmin } = useAuth();
@@ -68,11 +69,14 @@ const Navbar = () => {
               Sign out
             </button>
           )}
+          <HelpButton variant="nav" />
           <Link to={account.to} className={`ml-2 inline-flex min-h-[48px] items-center rounded-xl border border-[#d9cfcb] px-5 text-[15px] font-semibold hover:border-primary hover:text-primary ${focusRing}`}>
             {account.label}
           </Link>
         </div>
 
+        <div className="flex items-center md:hidden">
+        <HelpButton variant="nav" className="px-2" />
         <button
           ref={buttonRef}
           type="button"
@@ -84,6 +88,7 @@ const Navbar = () => {
           {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
           {open ? 'Close' : 'Menu'}
         </button>
+        </div>
       </nav>
 
       {open && (

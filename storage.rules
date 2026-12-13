@@ -462,6 +462,16 @@ service firebase.storage {
       allow read, write: if false;
     }
 
+    // Screenshots and PDFs attached to support tickets. The server checks each file's bytes and stores
+    // it (POST /api/public/support-tickets and the reply routes); staff and super admins open them
+    // through signed links (GET /api/public/support-attachments/:token). No browser writes here.
+    match /support-attachments/{folder}/{fileName} {
+      allow create: if false;
+      allow read: if isAdminOrSuperAdmin();
+      allow update: if false;
+      allow delete: if false;
+    }
+
     // ========== Deny Everything Else ==========
     match /{allPaths=**} {
       allow read, write: if false;

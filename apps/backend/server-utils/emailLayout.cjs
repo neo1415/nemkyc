@@ -17,6 +17,7 @@
  *   { small: text }                  grey small print
  *   { heading: text }                a sub-heading inside the body
  *   { link: url }                    the button's address written out, for clients that hide buttons
+ *   { links: [[label, url, note], ...] } a list of links (e.g. attached files); note is grey text after
  */
 
 const COLORS = {
@@ -94,6 +95,13 @@ function blockHtml(block) {
   if (block.small !== undefined) {
     return `<p style="margin:0 0 12px 0;color:${COLORS.muted};font-size:13px;line-height:1.5;">${inlineHtml(block.small)}</p>`;
   }
+  if (block.links) {
+    const items = block.links.filter((item) => item && item[0]);
+    if (!items.length) return '';
+    return `<ul style="margin:0 0 16px 0;padding-left:22px;color:${COLORS.body};font-size:15px;line-height:1.6;">${items
+      .map(([label, url, note]) => `<li style="margin:0 0 4px 0;"><a href="${escapeHtml(safeUrl(url))}" style="color:${COLORS.accent};word-break:break-all;">${escapeHtml(label)}</a>${note ? ` <span style="color:${COLORS.muted};font-size:13px;">${escapeHtml(note)}</span>` : ''}</li>`)
+      .join('')}</ul>`;
+  }
   if (block.link !== undefined) {
     const url = safeUrl(block.link);
     return `<p style="margin:0 0 16px 0;color:${COLORS.muted};font-size:13px;line-height:1.5;">If the button does not work, copy this address into your browser:<br><a href="${escapeHtml(url)}" style="color:${COLORS.accent};word-break:break-all;">${escapeHtml(url)}</a></p>`;
@@ -113,6 +121,10 @@ function blockText(block) {
   if (block.list) return block.list.filter(Boolean).map((item, i) => `${block.ordered ? `${i + 1}.` : '-'} ${inlineText(item)}`).join('\n');
   if (block.quote !== undefined) return String(block.quote).split(/\r?\n/).map((line) => `> ${line}`).join('\n');
   if (block.small !== undefined) return inlineText(block.small);
+  if (block.links) {
+    return block.links.filter((item) => item && item[0])
+      .map(([label, url, note]) => `- ${label}${note ? ` (${note})` : ''}: ${safeUrl(url)}`).join('\n');
+  }
   if (block.link !== undefined) return '';
   return '';
 }

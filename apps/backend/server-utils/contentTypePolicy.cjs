@@ -9,6 +9,12 @@ function isMultipartUploadPath(requestPath) {
     /^\/api\/identity\/verify\/[^/]+\/upload-document$/.test(requestPath);
 }
 
+/** Support routes take JSON, or multipart/form-data when screenshots or PDFs come with the message. */
+function acceptsOptionalMultipart(requestPath) {
+  return requestPath === '/api/public/support-tickets' ||
+    /^\/api\/support-tickets\/(mine\/)?NEM-T-\d{4,9}\/messages$/.test(requestPath);
+}
+
 function validateRequestContentType({ method, path, contentType }) {
   if (BODYLESS_METHODS.has(String(method || '').toUpperCase()) || CONTENT_TYPE_EXEMPT_PATHS.has(path)) {
     return null;
@@ -23,6 +29,10 @@ function validateRequestContentType({ method, path, contentType }) {
         message: 'This document upload must use multipart/form-data.'
       };
     }
+    return null;
+  }
+
+  if (acceptsOptionalMultipart(path) && normalizedContentType.startsWith('multipart/form-data;') && normalizedContentType.includes('boundary=')) {
     return null;
   }
 
@@ -43,4 +53,4 @@ function validateRequestContentType({ method, path, contentType }) {
   return null;
 }
 
-module.exports = { isMultipartUploadPath, validateRequestContentType };
+module.exports = { acceptsOptionalMultipart, isMultipartUploadPath, validateRequestContentType };
