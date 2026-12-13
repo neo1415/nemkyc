@@ -28,7 +28,8 @@ describe('customer password change', () => {
     expect(button()).toBeDisabled();
     expect(screen.getByText('Your password needs:')).toBeInTheDocument();
     expect(screen.queryByText(/At least 6 characters/)).toBeNull();
-    expect(screen.getAllByText(/At least 12 characters/).length).toBeGreaterThan(0);
+    // The live rule (main): 8+ characters with a letter and a number.
+    expect(screen.getAllByText(/At least 8 characters/).length).toBeGreaterThan(0);
   });
 
   it('sends a strong password exactly as typed to the server, not to Firebase directly', async () => {

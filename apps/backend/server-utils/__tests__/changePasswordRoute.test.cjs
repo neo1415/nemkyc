@@ -82,9 +82,10 @@ test('a 6-character password is refused by the strength rule', async () => {
   assert.equal(updates.length, before);
 });
 
-test('12 characters without a symbol is still refused', async () => {
+// The live rule (main): 8+ characters with at least one letter and one number.
+test('12 letters without a number is still refused', async () => {
   const { handlers } = loadRoute();
-  const res = await call(handlers, { currentPassword: 'Old-Password-1!', newPassword: 'Abcdefghij12' });
+  const res = await call(handlers, { currentPassword: 'Old-Password-1!', newPassword: 'Abcdefghijkl' });
   assert.equal(res.payload.code, 'WEAK_PASSWORD');
 });
 
