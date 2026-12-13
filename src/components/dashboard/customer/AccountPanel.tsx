@@ -7,8 +7,8 @@ import { PasswordRules } from '@/components/auth/AuthFields';
 
 type AccountUser = { name?: string; email: string; phone?: string | null; createdAt?: Date; notificationPreference?: string };
 
-/** The same rule as sign-up and the server: 12+ characters, upper, lower, number and symbol. */
-const PASSWORD_RULE_TEXT = 'At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.';
+/** The same rule as sign-up and the server: 8+ characters with a letter and a number. */
+const PASSWORD_RULE_TEXT = 'At least 8 characters, with at least one letter and one number. Any symbols are fine.';
 
 const field = 'mt-1.5 h-12 w-full rounded-xl border border-[#d9cfcb] bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20';
 
@@ -36,11 +36,9 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
   const mismatch = form.confirm.length > 0 && form.next !== form.confirm;
   const tooWeak = form.next.length > 0 && !strength.valid;
   const rules = [
-    { key: 'length', label: 'At least 12 characters', valid: strength.requirements.hasMinLength },
-    { key: 'upper', label: 'One upper-case letter (A-Z)', valid: strength.requirements.hasUppercase },
-    { key: 'lower', label: 'One lower-case letter (a-z)', valid: strength.requirements.hasLowercase },
-    { key: 'number', label: 'One number (0-9)', valid: strength.requirements.hasNumber },
-    { key: 'symbol', label: 'One symbol, such as ! @ # or ?', valid: strength.requirements.hasSpecialChar },
+    { key: 'length', label: 'At least 8 characters', valid: strength.requirements.hasMinLength },
+    { key: 'letter', label: 'At least one letter', valid: strength.requirements.hasUppercase || strength.requirements.hasLowercase },
+    { key: 'number', label: 'At least one number (0-9)', valid: strength.requirements.hasNumber },
   ];
 
   const submit = async (e: FormEvent) => {
@@ -99,7 +97,7 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
           </label>
           <label className="text-[15px] font-medium">
             New password
-            <input type="password" autoComplete="new-password" required minLength={12} value={form.next}
+            <input type="password" autoComplete="new-password" required minLength={8} value={form.next}
               aria-invalid={tooWeak || undefined} aria-describedby={tooWeak ? 'new-password-hint password-rules' : 'new-password-hint'}
               onChange={e => setForm(f => ({ ...f, next: e.target.value }))} className={field} />
             <span id="new-password-hint" className="mt-1.5 block text-sm font-normal text-[#5b5150]">

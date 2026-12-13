@@ -101,20 +101,21 @@ function validatePasswordComplexity(password) {
     };
   }
   
+  // Same rule as the frontend (src/utils/passwordValidation.ts): 8+ characters with a letter and
+  // a number. Uppercase and symbols are reported but no longer required.
   const requirements = {
-    hasMinLength: password.length >= 12,
+    hasMinLength: password.length >= 8,
+    hasLetter: /[A-Za-z]/.test(password),
     hasUppercase: /[A-Z]/.test(password),
     hasLowercase: /[a-z]/.test(password),
     hasNumber: /[0-9]/.test(password),
-    hasSpecialChar: /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/.test(password)
+    hasSpecialChar: /[^A-Za-z0-9]/.test(password)
   };
-  
+
   const errors = [];
-  if (!requirements.hasMinLength) errors.push('Password must be at least 12 characters');
-  if (!requirements.hasUppercase) errors.push('Password must contain at least one uppercase letter');
-  if (!requirements.hasLowercase) errors.push('Password must contain at least one lowercase letter');
+  if (!requirements.hasMinLength) errors.push('Password must be at least 8 characters');
+  if (!requirements.hasLetter) errors.push('Password must contain at least one letter');
   if (!requirements.hasNumber) errors.push('Password must contain at least one number');
-  if (!requirements.hasSpecialChar) errors.push('Password must contain at least one special character');
   
   return {
     valid: errors.length === 0,

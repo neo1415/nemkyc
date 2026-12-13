@@ -229,7 +229,7 @@ const AdminSettings: React.FC = () => {
       {settings && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ProfileCard settings={settings} onSaved={setSettings} />
-          <SectionCard title="Password" description="At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.">
+          <SectionCard title="Password" description="At least 8 characters, with at least one letter and one number. Any symbols are fine.">
             <StaffPasswordForm />
           </SectionCard>
           <NotificationsCard settings={settings} onSaved={setSettings} />

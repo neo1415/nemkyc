@@ -26,24 +26,25 @@ export type PasswordStrength = 'weak' | 'medium' | 'strong';
 
 // ========== Constants ==========
 
-const MIN_LENGTH = 12;
+export const MIN_LENGTH = 8;
 const UPPERCASE_REGEX = /[A-Z]/;
 const LOWERCASE_REGEX = /[a-z]/;
 const NUMBER_REGEX = /[0-9]/;
-const SPECIAL_CHAR_REGEX = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/;
+// Any symbol counts (/, ~, ', £, spaces...). A fixed list made people's passwords fail for
+// "missing a special character" when they had typed one.
+const SPECIAL_CHAR_REGEX = /[^A-Za-z0-9]/;
 
 // ========== Validation Functions ==========
 
 /**
  * Validate password strength and requirements
- * 
- * Requirements:
- * - Minimum 12 characters
- * - At least 1 uppercase letter
- * - At least 1 lowercase letter
+ *
+ * Required (NIST SP 800-63B style: length over composition rules):
+ * - Minimum 8 characters
+ * - At least 1 letter
  * - At least 1 number
- * - At least 1 special character
- * 
+ * Uppercase, a longer password and symbols are not required; they raise the strength shown.
+ *
  * @param password - Password to validate
  * @returns Validation result with requirements and strength
  * 
@@ -81,17 +82,11 @@ export function validatePasswordStrength(password: string): PasswordValidationRe
   if (!requirements.hasMinLength) {
     errors.push(`Password must be at least ${MIN_LENGTH} characters`);
   }
-  if (!requirements.hasUppercase) {
-    errors.push('Password must contain at least one uppercase letter');
-  }
-  if (!requirements.hasLowercase) {
-    errors.push('Password must contain at least one lowercase letter');
+  if (!requirements.hasUppercase && !requirements.hasLowercase) {
+    errors.push('Password must contain at least one letter');
   }
   if (!requirements.hasNumber) {
     errors.push('Password must contain at least one number');
-  }
-  if (!requirements.hasSpecialChar) {
-    errors.push('Password must contain at least one special character (!@#$%^&*()_+-=[]{}|;:,.<>?)');
   }
 
   // Calculate strength

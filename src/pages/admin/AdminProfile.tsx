@@ -46,7 +46,7 @@ const AdminProfile: React.FC = () => {
           </dl>
         </SectionCard>
 
-        <SectionCard title="Change password" description="At least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.">
+        <SectionCard title="Change password" description="At least 8 characters, with at least one letter and one number. Any symbols are fine.">
           <StaffPasswordForm />
         </SectionCard>
       </div>

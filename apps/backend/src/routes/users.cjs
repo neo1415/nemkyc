@@ -1018,7 +1018,7 @@ app.post('/api/users/change-password', requireAuth, [
     if (!validation.valid) {
       return res.status(400).json({
         success: false,
-        error: 'Your new password needs at least 12 characters, with an upper-case letter, a lower-case letter, a number and a symbol.',
+        error: 'Your new password needs at least 8 characters, with at least one letter and one number.',
         code: 'WEAK_PASSWORD',
         details: validation.errors
       });

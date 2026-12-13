@@ -52,7 +52,9 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
   const label = getStrengthLabel(strength);
 
   // Requirement items for display
-  const minLength = requirements.minLength !== undefined ? requirements.minLength : 12;
+  // Only what validatePasswordStrength actually requires is listed; uppercase and symbols are
+  // shown only when a caller opts in, since they are no longer mandatory.
+  const minLength = requirements.minLength !== undefined ? requirements.minLength : MIN_LENGTH;
   const requirementItems = [
     {
       key: 'minLength',
@@ -61,28 +63,28 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
       show: requirements.minLength !== 0
     },
     {
-      key: 'uppercase',
-      met: reqs.hasUppercase,
-      label: 'One uppercase letter (A-Z)',
-      show: requirements.requireUppercase !== false
-    },
-    {
-      key: 'lowercase',
-      met: reqs.hasLowercase,
-      label: 'One lowercase letter (a-z)',
+      key: 'letter',
+      met: reqs.hasUppercase || reqs.hasLowercase,
+      label: 'At least one letter',
       show: requirements.requireLowercase !== false
     },
     {
       key: 'number',
       met: reqs.hasNumber,
-      label: 'One number (0-9)',
+      label: 'At least one number',
       show: requirements.requireNumber !== false
+    },
+    {
+      key: 'uppercase',
+      met: reqs.hasUppercase,
+      label: 'One uppercase letter (A-Z)',
+      show: requirements.requireUppercase === true
     },
     {
       key: 'specialChar',
       met: reqs.hasSpecialChar,
-      label: 'One special character (!@#$%^&*...)',
-      show: requirements.requireSpecialChar !== false
+      label: 'One symbol (any, e.g. ! / ~ #)',
+      show: requirements.requireSpecialChar === true
     }
   ].filter(item => item.show);
 

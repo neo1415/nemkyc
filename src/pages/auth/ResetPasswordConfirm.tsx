@@ -11,7 +11,7 @@ import AuthLayout, { AuthError } from '../../components/auth/AuthLayout';
 import { Field, fieldProps } from '../../components/auth/AuthFields';
 import { LoadingState } from '../../components/common/States';
 import { toast } from 'sonner';
-import { validatePasswordStrength } from '../../utils/passwordValidation';
+import { MIN_LENGTH, validatePasswordStrength } from '../../utils/passwordValidation';
 
 /** Returns an error message, or null for a valid date of someone aged 18 or over. */
 export const validateDateOfBirth = (value: string): string | null => {
@@ -266,7 +266,7 @@ const ResetPasswordConfirm: React.FC = () => {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={MIN_LENGTH}
             {...fieldProps('newPassword', undefined, true)}
           />
         </Field>
@@ -278,7 +278,7 @@ const ResetPasswordConfirm: React.FC = () => {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
-            minLength={6}
+            minLength={MIN_LENGTH}
             {...fieldProps('confirmPassword', undefined)}
           />
         </Field>

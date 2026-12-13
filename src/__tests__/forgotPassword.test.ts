@@ -38,6 +38,27 @@ describe('forgot password', () => {
     expect(firebase.sendPasswordResetEmail).toHaveBeenCalledWith(expect.anything(), 'a@b.com');
   });
 
+  // Firebase keeps only the newest reset code, so a second email would break the NEM link.
+  it('does not send Firebase’s email once the backend may have issued a link', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(502, { error: 'We could not send the reset email.', linkIssued: true })));
+    await expect(requestPasswordReset('a@b.com')).rejects.toThrow('could not send');
+    expect(firebase.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it('does not send Firebase’s email when the backend is only slow', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    })));
+    await expect(requestPasswordReset('a@b.com', 10)).rejects.toThrow('longer than expected');
+    expect(firebase.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it('falls back when the human check refuses the request (403)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(403)));
+    await requestPasswordReset('a@b.com');
+    expect(firebase.sendPasswordResetEmail).toHaveBeenCalledWith(expect.anything(), 'a@b.com');
+  });
+
   it('shows an invalid address instead of falling back', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(400, { error: 'Please enter a valid email address.' })));
     await expect(requestPasswordReset('nope')).rejects.toThrow('valid email');
