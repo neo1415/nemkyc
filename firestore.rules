@@ -751,6 +751,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Staff email choices (settings page). Written only by /api/staff/settings, which checks the
+    // keys and values; the owner may read their own.
+    match /staff-settings/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
     // CAC document versions (cacMetadataService); written by the backend.
     match /cac-document-version-history/{docId} {
       allow read: if isAdminOrSuperAdmin();

@@ -89,6 +89,8 @@ interface AuthContextType {
   cancelMfaSignIn: () => void;
   /** After enrolling: continue with a two-step session, or sign out so the user signs in again. */
   completeMfaEnrollment: () => Promise<'signed-in' | 'sign-in-again'>;
+  /** After staff change their name on the settings page, so the menu shows it at once. */
+  updateProfileName?: (name: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -628,6 +630,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const updateProfileName = useCallback((name: string) => {
+    setUser((current) => (current ? { ...current, name } : current));
+  }, []);
+
   const value = {
     user,
     firebaseUser,
@@ -648,7 +654,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkEmailVerification,
     completeMfaSignIn,
     cancelMfaSignIn,
-    completeMfaEnrollment
+    completeMfaEnrollment,
+    updateProfileName
   };
 
   return (

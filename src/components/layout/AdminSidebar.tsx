@@ -15,6 +15,7 @@ import {
   FileEdit,
   LifeBuoy,
   ListChecks,
+  Settings,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -40,6 +41,7 @@ export function resolveSidebarAccess(rawRole: string | undefined) {
     // Support tickets: admins and super admins reply; only super admins are emailed.
     canViewSupport: canOpen(role, 'support'),
     canViewRemediation: canOpen(role, 'remediation'),
+    canViewSettings: canOpen(role, 'settings'),
   };
 }
 
@@ -162,7 +164,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
 
   const hasSubmissions = access.canViewClaims || access.canViewKYCCDD;
   const hasCustomers = access.canViewIdentityCollection || access.canViewRemediation || access.canViewSupport;
-  const hasManage = access.canViewUsers || access.canViewEvents || (cmsOn && hasSubmissions);
+  const hasManage = access.canViewUsers || access.canViewEvents || access.canViewSettings || (cmsOn && hasSubmissions);
 
   return (
     <>
@@ -219,6 +221,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewUsers && <SideLink item={{ name: 'Users', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
               {access.canViewEvents && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
               {cmsOn && hasSubmissions && <SideLink item={{ name: 'Form CMS', href: '/admin/forms', icon: FileEdit }} onNavigate={onClose} />}
+              {access.canViewSettings && <SideLink item={{ name: 'Settings', href: '/admin/settings', icon: Settings }} onNavigate={onClose} />}
             </Section>
           )}
           {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}

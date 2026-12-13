@@ -16,6 +16,7 @@ const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/
 const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
+const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -524,15 +525,18 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
 
       // Claims: the unit's shared mailbox plus every account whose role/assignment covers this
       // collection (admins, super admins, assigned claims officers). Compliance: role-based.
+      // Staff who turned this email off on their settings page are left out; the unit's shared
+      // mailbox is not a person and always gets it (server-utils/staffNotificationPrefs.cjs).
+      const preference = isClaimsForm ? 'newClaim' : 'newComplianceSubmission';
       let notificationEmails = [];
       if (isClaimsForm) {
         const unitMailbox = claimRouting ? normalizeNotificationEmails([claimRouting.unitRecipientEmail]) : [];
-        const staff = await getClaimStaffEmails(collectionName);
+        const staff = await withoutOptedOut(db, await getClaimStaffEmails(collectionName), preference);
         notificationEmails = normalizeNotificationEmails([...unitMailbox, ...staff]);
       }
       if (notificationEmails.length === 0) {
         const adminRoles = isClaimsForm ? ['claims'] : ['compliance'];
-        notificationEmails = await getEmailsByRoles(adminRoles);
+        notificationEmails = await withoutOptedOut(db, await getEmailsByRoles(adminRoles), preference);
       }
 
       if (notificationEmails.length > 0) {
