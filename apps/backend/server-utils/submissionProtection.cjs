@@ -433,6 +433,20 @@ function deepEqual(a, b) {
   return ka.every((k) => Object.prototype.hasOwnProperty.call(b, k) && deepEqual(a[k], b[k]));
 }
 
+/**
+ * The Firestore update that turns `stored` into `next`: only the top-level keys that changed (an
+ * edited answer, new masks, the envelope), and a delete for an envelope that went away. Writing
+ * only these keys leaves Timestamps and everything else on the document exactly as it was.
+ */
+function updateFor(stored, next, deleteSentinel) {
+  const update = {};
+  for (const key of Object.keys(next)) {
+    if (!deepEqual(next[key], stored[key])) update[key] = next[key];
+  }
+  if (FIELD in stored && !(FIELD in next)) update[FIELD] = deleteSentinel;
+  return update;
+}
+
 /** Whether protection of new submissions is on (PROTECT_SUBMISSIONS=off turns it off). */
 const protectionEnabled = (env = process.env) => String(env.PROTECT_SUBMISSIONS || 'on').toLowerCase() !== 'off';
 
@@ -454,4 +468,5 @@ module.exports = {
   protectionEnabled,
   crc32c,
   deepEqual,
+  updateFor,
 };

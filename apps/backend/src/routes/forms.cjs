@@ -1151,11 +1151,7 @@ app.patch('/api/forms/:collection/:id/answers', requireAuth, requireClaims, asyn
         ? await submissionProtection.protectRecord(record, { collection, docId: id, keyService: submissionKeys })
         : record;
       // Write only the top-level keys that changed (the edited answer, any masks, the envelope).
-      const update = {};
-      for (const key of new Set([...Object.keys(next), ...Object.keys(stored)])) {
-        if (key in next && !submissionProtection.deepEqual(next[key], stored[key])) update[key] = next[key];
-        if (!(key in next) && key === submissionProtection.FIELD) update[key] = admin.firestore.FieldValue.delete();
-      }
+      const update = submissionProtection.updateFor(stored, next, admin.firestore.FieldValue.delete());
       update.updatedAt = admin.firestore.FieldValue.serverTimestamp();
       tx.update(ref, update);
       return { status: 200, value: record[field] };

@@ -263,3 +263,11 @@ test('configuration errors fail at start-up', () => {
 test('crc32c matches the published check value', () => {
   assert.equal(sp.crc32c(Buffer.from('123456789')), 0xe3069283);
 });
+
+test('updateFor writes only the changed top-level keys', async () => {
+  const stored = { NIN: '12345678901', firstName: 'Ada', directors: [{ BVNNumber: '22211133344' }], submittedAt: { t: 1 } };
+  const next = await sp.protectRecord(stored, opts('Individual-kyc-form'));
+  const update = sp.updateFor(stored, next, 'DELETE');
+  assert.deepEqual(Object.keys(update).sort(), ['NIN', 'directors', sp.FIELD].sort());
+  assert.deepEqual(sp.updateFor(next, { ...stored }, 'DELETE')[sp.FIELD], 'DELETE');
+});

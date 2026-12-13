@@ -1,7 +1,9 @@
 # Plan: encrypt identity and bank numbers on submitted forms
 
-Status: **approved by the owner** (with the instruction to follow today's industry standard; see §0,
-which supersedes the earlier choices where they differ).
+Status: **built and tested on the local Firebase emulators** (approved by the owner, with the
+instruction to follow today's industry standard; §0 supersedes the earlier choices where they
+differ). Not deployed, and the migration has not been run on the live project. See §8 for what was
+built and how it was tested, and §5 for what the owner needs to do to deploy.
 
 The owner asked: "Anything that is personal, please let it be encrypted." Today the two submit
 routes store answers as sent, so NIN, BVN, CAC/RC, tax and bank account numbers sit in Firestore
@@ -306,6 +308,64 @@ The order means no screen ever receives a record it can't show.
 - **Cloud drafts (`form-drafts`)** are written by the browser and turned off. The
   `fix/drafts-encryption-retention` branch is not on the remote; that work stays separate.
 - **Key rotation:** `protectedAnswers.v` leaves room for it; not built now.
-- **Already broken, found in passing:** `AdminUnifiedTable`'s status dropdown writes `status` with
-  `updateDoc`, which the current rules forbid, so it already fails. It will be switched to the
-  existing `PUT /api/forms/:collection/:id/status`.
+- `AdminUnifiedTable` has a status-change function that wrote `status` from the browser (which the
+  rules forbid). It turned out to be unused (nothing calls it); it now calls the server status route
+  in case it is wired up later.
+- `POST /api/forms/multiple` used `orderBy('timestamp')`, which silently leaves out records without
+  that field. It now reads the whole collection and sorts newest first in memory, so no record is
+  left out of a table.
+
+## 8. What was built, and how it was tested
+
+Built:
+
+| Piece | Where |
+|---|---|
+| Classification, envelope encryption, masks, Cloud KMS and local key providers | `apps/backend/server-utils/submissionProtection.cjs` |
+| Encryption on submit (legacy and CMS forms) | `src/routes/forms.cjs` (`/api/submit-form`), `src/routes/formCms.cjs` |
+| Masked lists, decrypted single record (audit-logged with a count), answer edit route | `src/routes/forms.cjs` (`GET /api/forms/:collection`, `POST /api/forms/multiple`, `GET /api/forms/:collection/:id`, `PATCH /api/forms/:collection/:id/answers`) |
+| Key service set up once at start-up (warns in production without Cloud KMS) | `server.js` |
+| Browser client for records | `src/services/submissionRecordsApi.ts` |
+| Screens switched to it | the 7 KYC/CDD/NFIU tables, `AdminUnifiedTable` (Agents and Partners CDD), `FormViewer`, `AgentsCDDViewer`, `PartnersCDDViewer`, `CorporateCDDViewer`, `UserFormViewer` |
+| Rules | `firestore.rules`: no browser updates to KYC/CDD/NFIU records; `protectedAnswers` server-only on claims |
+| Migration (emulator only, dry run, apply, verify, rewrap) | `apps/backend/scripts/encrypt-submission-fields.cjs` |
+| End-to-end check | `redesign/tools/check-submission-encryption.cjs` |
+
+Configuration (backend):
+
+| Variable | Meaning |
+|---|---|
+| `SUBMISSION_KEK_PROVIDER` | `gcp-kms` (production) or `local` (default; emulators, tests, switch-over) |
+| `SUBMISSION_KMS_KEY` | Cloud KMS CryptoKey resource name, e.g. `projects/<p>/locations/<l>/keyRings/nem-forms/cryptoKeys/submission-kek` |
+| `PROTECT_SUBMISSIONS` | `off` stops encrypting new submissions (reading encrypted ones still works). Default on |
+| `ENCRYPTION_KEY` | Unchanged. Also the source of the local key-encryption key, and needed to read records wrapped with it until they are re-wrapped |
+
+Tested (all locally; the live project was never touched):
+
+- Unit tests: 20 in `submissionProtection.test.cjs`, including a round trip over all 37 seed forms;
+  a check that every seed field typed nin/bvn/cac/tin/accountNumber is caught by key name alone;
+  tampering, wrong key, records copied to another id or collection, the Cloud KMS path (with a fake
+  KMS client) including CRC32C checks, and Timestamps kept intact. The full backend suite passes
+  (404 tests), as does the frontend critical suite (new `submissionRecordsApi.test.ts`; rules
+  regression updated for the stricter rules).
+- Firebase emulators (project `demo-nemforms`, seeded with 153 plain records across 35 collections):
+  - dry run: 60 KYC/CDD/NFIU records to protect, 93 claims with nothing to protect, and the motor
+    claims' vehicle `registrationNumber` correctly left alone;
+  - `--apply` wrote 60 records, `--verify` found all 60 readable, and a second `--apply` wrote
+    nothing;
+  - all 153 records decrypt to exactly the data that was there before the migration, and none of the
+    463 identity and bank values appears anywhere in the stored records;
+  - API, 27 checks: lists masked with no ciphertext; record page decrypted for compliance and
+    admin; refused for a motor claims officer and another customer; the owner sees their own record;
+    edits re-encrypt and server-owned fields are refused; a new submission is stored masked, the
+    server identity check still ran on the real NIN, and the customer sees their real numbers; a
+    compliance browser's direct Firestore update is refused, and a direct read sees only masks;
+  - audit log: views record `protectedFieldsRevealed` (a count) and edits record the field name;
+    no values;
+  - browser (Playwright, as compliance and as a customer): all 9 tables and 5 record pages render
+    without errors. Each table's CSV export has masks only (none of 398 real values, no
+    "[object Object]"), and the record pages show the real numbers.
+
+Not tested end to end: a stand-alone CMS form submission (the seed has no published stand-alone
+form; the CMS path is covered by unit tests), and real Google Cloud KMS (needs the owner's
+project).
