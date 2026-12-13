@@ -1,6 +1,7 @@
 import React from 'react';
 import { LETTERHEAD } from '../../components/pdf/DynamicPDFGenerator';
-import { Answer, AnswerList, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
+import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
+import { Answer, AnswerList, DocumentList, DocumentRow, SubmissionStatus, HeaderButton, SubmissionHeader, formatSubmittedDate } from '@/components/common/SubmissionView';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -15,9 +16,12 @@ interface CorporateNFIUViewerProps {
   statusControls?: React.ReactNode;
   data: any;
   onClose: () => void;
+  collection?: string;
+  submissionId?: string;
 }
 
-const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose, statusControls }) => {
+const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose, statusControls, collection, submissionId }) => {
+  const openDocument = useSubmissionDocument(collection, submissionId ?? data?.id, data);
   // Helper function to format values
   const formatValue = (value: any, isFile: boolean = false) => {
     if (!value || value === '') {
@@ -293,6 +297,44 @@ const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose
           </CardContent>
         </Card>
 
+        {/* Account details, document and signature */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              Account Details & Files
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Local Account Details</h4>
+              <AnswerList>
+                <Answer label="Bank Name" value={formatValue(data.localBankName)} />
+                <Answer label="Bank Branch" value={formatValue(data.localBankBranch)} />
+                <Answer label="Account Number" value={formatValue(data.localAccountNumber)} />
+                <Answer label="Account Opening Date" value={formatDate(data.localAccountOpeningDate)} />
+              </AnswerList>
+            </div>
+            <Separator />
+            <div>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Foreign Account Details</h4>
+              <AnswerList>
+                <Answer label="Bank Name" value={formatValue(data.foreignBankName)} />
+                <Answer label="Bank Branch" value={formatValue(data.foreignBankBranch)} />
+                <Answer label="Account Number" value={formatValue(data.foreignAccountNumber)} />
+                <Answer label="Account Opening Date" value={formatDate(data.foreignAccountOpeningDate)} />
+              </AnswerList>
+            </div>
+            <Separator />
+            <div>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+              <DocumentList>
+                <DocumentRow name="Verification Document" available={Boolean(data.verificationDocUrl)} onDownload={() => openDocument(['verificationDocUrl'], 'Verification Document')} />
+              </DocumentList>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* System Information */}
         <Card>
           <CardHeader>
@@ -305,6 +347,7 @@ const CorporateNFIUViewer: React.FC<CorporateNFIUViewerProps> = ({ data, onClose
             <AnswerList>
               <Answer label="Status" value={data.status ? <SubmissionStatus status={data.status} /> : null} />
               <Answer label="Submitted At" value={formatDate(data.submittedAt || data.createdAt || data.timestamp)} />
+              <Answer label="Signature" value={formatValue(data.signature)} />
             </AnswerList>
           </CardContent>
         </Card>

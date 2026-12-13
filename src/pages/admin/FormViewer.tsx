@@ -1016,6 +1016,8 @@ const FormViewer: React.FC = () => {
         <CorporateNFIUViewer
           data={formData}
           statusControls={statusControls}
+          collection={collection}
+          submissionId={id}
           onClose={() => navigate(-1)}
         />
       </div>
