@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { 
   DataGrid, 
   GridColDef, 
-  GridToolbar,
   GridActionsCellItem,
   GridRowId,
   GridFilterModel
@@ -73,6 +75,8 @@ const AdminUnifiedTable: React.FC<AdminUnifiedTableProps> = ({
   isClaim = false
 }) => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -482,12 +486,12 @@ const fetchForms = async () => {
             label="View"
             onClick={() => navigate(`/admin/form/${collectionName}/${params.id}`)}
           />,
-          <GridActionsCellItem
+          ...(canDelete ? [<GridActionsCellItem
             key="delete"
             icon={<Delete />}
             label="Delete"
             onClick={() => handleDeleteClick(params.id as string)}
-          />
+          />] : [])
         ];
 
         // Claim lifecycle actions live in FormViewer (ClaimTransitionDialog), not in the table.
@@ -796,7 +800,7 @@ const fetchForms = async () => {
     if (!selectedFormId) return;
 
     try {
-      await deleteDoc(doc(db, collectionName, selectedFormId));
+      await deleteSubmission(collectionName, selectedFormId);
       setForms(forms.filter(form => form.id !== selectedFormId));
       toast({ title: 'Form deleted successfully' });
     } catch (error) {
@@ -849,6 +853,16 @@ const fetchForms = async () => {
     return matchesSearch && matchesStatus;
   });
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions<any>({
+    collection: collectionName,
+    noun: isClaim ? 'claim' : 'submission',
+    // Agents and Partners CDD are decided like any KYC/CDD form; claims move through the claim steps.
+    decisions: !isClaim,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title={title}
@@ -858,17 +872,8 @@ const fetchForms = async () => {
       error={loadError}
       onRetry={fetchForms}
       noun={isClaim ? 'claim' : 'submission'}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
       filters={
         <>
-          <TextField
-            label="Search"
-            variant="outlined"
-            size="small"
-            value={filterValue}
-            onChange={(e) => setFilterValue(e.target.value)}
-            sx={{ minWidth: 200 }}
-          />
           {isClaim && (
             <FormControl size="small" sx={{ minWidth: 140 }}>
               <InputLabel>Status</InputLabel>
@@ -889,31 +894,18 @@ const fetchForms = async () => {
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
           getRowClassName={getRowClassName}
-          slots={{
-            toolbar: GridToolbar,
-          }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              csvOptions: {
-                fileName: `${collectionName}-export`,
-                delimiter: ',',
-                includeHeaders: true,
-              },
-            },
-          }}
           initialState={{
             pagination: {
               paginationModel: { page: 0, pageSize: 25 },
             },
           }}
-          pageSizeOptions={[10, 25, 50, 100]}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

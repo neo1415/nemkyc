@@ -23,6 +23,8 @@ describe('staff access table matches the backend', () => {
     ['support', 'admin'],
     ['users', 'superAdmin'],
     ['settings', 'claims'],        // /api/staff/settings
+    ['deleteRecords', 'admin'],    // DELETE /api/forms/:collection/:id and bulk-delete
+    ['formCmsPublish', 'admin'],   // /api/form-cms/:formId/publish and /api/form-cms/import
     ['systemSettings', 'superAdmin'], // /api/staff/settings/system
   ] as const)('%s uses the same roles as the %s API guard', (area, guard) => {
     expect(sorted(STAFF_ACCESS[area])).toEqual(sorted(ROLE_SETS[guard]));

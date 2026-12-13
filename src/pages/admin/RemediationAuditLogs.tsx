@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { StaffTablePage } from '@/components/common/StaffTablePage';
 import {
   DataGrid,
   GridColDef,
@@ -345,90 +347,58 @@ const RemediationAuditLogs: React.FC = () => {
 
   if (!user || !isAdmin()) return null;
 
+  const hasFilters = Boolean(batchIdFilter || recordIdFilter || actionFilter || startDate || endDate);
   return (
     <>
       <Box>
-        {/* Header */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', gap: 2, mb: 3 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, minWidth: 0 }}>
-            <IconButton aria-label="Back to remediation batches" onClick={() => navigate('/admin/remediation')}>
-              <ArrowBack />
-            </IconButton>
-            <div>
-              <Typography component="h1" sx={{ fontSize: 24, fontWeight: 600, color: '#1f1a1a', lineHeight: 1.25 }}>
-                Remediation audit log
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {loading && logs.length === 0
-                  ? 'Loading activity…'
-                  : `${totalCount.toLocaleString('en-NG')} ${totalCount === 1 ? 'entry' : 'entries'} of remediation activity`}
-              </Typography>
-            </div>
-          </Box>
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={fetchLogs}
-              disabled={loading}
-            >
-              Refresh
-            </Button>
-            <Button
-              variant="outlined"
-              startIcon={<GetApp />}
-              onClick={handleExportCSV}
-              disabled={logs.length === 0}
-            >
-              Export CSV
-            </Button>
-          </Box>
-        </Box>
-
-        {/* Filters Card */}
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-              {/* Batch ID Filter */}
+        <Button startIcon={<ArrowBack />} onClick={() => navigate('/admin/remediation')} sx={{ textTransform: 'none', color: 'text.secondary', ml: -1, mb: 1 }}>
+          Remediation batches
+        </Button>
+        <StaffTablePage
+          title="Remediation audit log"
+          count={totalCount}
+          loading={loading}
+          error={loadError}
+          onRetry={fetchLogs}
+          noun="entry"
+          filtered={hasFilters}
+          description={loading && logs.length === 0 ? undefined : `${totalCount.toLocaleString('en-NG')} ${totalCount === 1 ? 'entry' : 'entries'} of remediation activity`}
+          emptyTitle="No activity yet"
+          emptyDescription="Uploads, emails and reviews in remediation batches appear here."
+          filters={
+            <>
               <TextField
                 label="Batch ID"
-                variant="outlined"
                 size="small"
                 value={batchIdFilter}
                 onChange={(e) => {
                   setBatchIdFilter(e.target.value);
                   setPaginationModel({ ...paginationModel, page: 0 });
                 }}
-                sx={{ minWidth: 200 }}
-                placeholder="Filter by batch..."
+                sx={{ width: 160 }}
               />
-
-              {/* Record ID Filter */}
               <TextField
                 label="Record ID"
-                variant="outlined"
                 size="small"
                 value={recordIdFilter}
                 onChange={(e) => {
                   setRecordIdFilter(e.target.value);
                   setPaginationModel({ ...paginationModel, page: 0 });
                 }}
-                sx={{ minWidth: 200 }}
-                placeholder="Filter by record..."
+                sx={{ width: 160 }}
               />
-
-              {/* Action Type Filter */}
-              <FormControl size="small" sx={{ minWidth: 180 }}>
-                <InputLabel>Action Type</InputLabel>
+              <FormControl size="small" sx={{ minWidth: 160 }}>
+                <InputLabel id="audit-action-label">Action</InputLabel>
                 <Select
+                  labelId="audit-action-label"
                   value={actionFilter}
-                  label="Action type"
+                  label="Action"
                   onChange={(e: SelectChangeEvent) => {
                     setActionFilter(e.target.value);
                     setPaginationModel({ ...paginationModel, page: 0 });
                   }}
                 >
-                  <MenuItem value="">All Actions</MenuItem>
+                  <MenuItem value="">All actions</MenuItem>
                   {ACTION_TYPES.map((action) => (
                     <MenuItem key={action} value={action}>
                       {formatActionLabel(action)}
@@ -436,80 +406,39 @@ const RemediationAuditLogs: React.FC = () => {
                   ))}
                 </Select>
               </FormControl>
-
-              {/* Date Filter Button */}
               <Button
                 variant="outlined"
                 startIcon={<CalendarToday />}
                 onClick={(e) => setDateFilterAnchor(e.currentTarget)}
-                sx={{
-                  minWidth: 140,
-                  borderColor: startDate || endDate ? 'primary.main' : 'grey.400',
-                  color: startDate || endDate ? 'primary.main' : 'text.secondary',
-                }}
+                sx={{ textTransform: 'none', borderColor: startDate || endDate ? 'primary.main' : '#d9cfcb', color: startDate || endDate ? 'primary.main' : 'text.secondary' }}
               >
-                {startDate || endDate ? 'Date Set' : 'Date Filter'}
+                {startDate || endDate ? 'Dates set' : 'Dates'}
               </Button>
-
-              {/* Clear Filters Button */}
-              <Button
-                variant="text"
-                startIcon={<FilterList />}
-                onClick={handleClearFilters}
-                disabled={!batchIdFilter && !recordIdFilter && !actionFilter && !startDate && !endDate}
-              >
-                Clear filters
-              </Button>
-            </Stack>
-          </CardContent>
-        </Card>
-
-        {/* Data Grid */}
-        {loadError && logs.length === 0 && !loading ? (
-          <ErrorState title="The audit log didn’t load" onRetry={fetchLogs} />
-        ) : (
-        <Card variant="outlined" sx={{ borderRadius: 4, borderColor: '#ece3df', boxShadow: 'none' }}>
-          <CardContent sx={{ p: 0 }}>
-            <DataGrid
+              {hasFilters && (
+                <Button variant="text" startIcon={<FilterList />} onClick={handleClearFilters} sx={{ textTransform: 'none' }}>
+                  Clear filters
+                </Button>
+              )}
+            </>
+          }
+        >
+          <div style={{ height: 640, width: '100%' }}>
+            <StaffDataGrid
               rows={logs}
               columns={columns}
               loading={loading}
+              noun="entry"
+              onExport={handleExportCSV}
+              exportDisabled={logs.length === 0}
               paginationMode="server"
               paginationModel={paginationModel}
               onPaginationModelChange={setPaginationModel}
               rowCount={totalCount}
-              pageSizeOptions={[25, 50, 100]}
-              disableRowSelectionOnClick
               getRowHeight={() => 'auto'}
-              sx={{
-                '& .MuiDataGrid-cell': {
-                  borderColor: 'divider',
-                  padding: '8px',
-                  whiteSpace: 'normal',
-                  wordWrap: 'break-word',
-                },
-                // MUI X 8 paints each header cell itself, so a coloured row background left white text
-                // on white cells (audit U-08 F11). Same style as the CDD tables.
-                '& .MuiDataGrid-columnHeaders': {
-                  backgroundColor: '#fbf8f6',
-                  borderBottom: '2px solid #ece3df',
-                },
-                '& .MuiDataGrid-columnHeaderTitle': {
-                  fontWeight: 600,
-                },
-                '& .MuiDataGrid-row:hover': {
-                  backgroundColor: 'action.hover',
-                },
-                '& .MuiDataGrid-row': {
-                  minHeight: '52px !important',
-                },
-                border: 'none',
-                minHeight: 500,
-              }}
+              sx={{ '& .MuiDataGrid-cell': { py: 1, whiteSpace: 'normal', wordWrap: 'break-word' } }}
             />
-          </CardContent>
-        </Card>
-        )}
+          </div>
+        </StaffTablePage>
 
         {/* Date Filter Popover */}
         <Popover

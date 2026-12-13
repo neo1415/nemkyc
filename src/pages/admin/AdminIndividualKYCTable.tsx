@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
-import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
+import { DataGrid, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -18,7 +21,7 @@ import { formatDisplayDate } from '../../utils/dateFormatter';
 const AdminIndividualKYCTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
   // Firestore only lets admins delete these records, so only they see the button.
-  const canDelete = hasAnyRole(user?.role, ['admin', 'super admin']);
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const { toast } = useToast();
   const [kycForms, setKycForms] = useState<any[]>([]);
@@ -70,7 +73,7 @@ const AdminIndividualKYCTable: React.FC = () => {
     if (!deleteDialog.id) return;
     
     try {
-      await deleteDoc(doc(db, 'Individual-kyc-form', deleteDialog.id));
+      await deleteSubmission('Individual-kyc-form', deleteDialog.id);
       setKycForms(prev => prev.filter(form => form.id !== deleteDialog.id));
       toast({
         title: 'Success',
@@ -454,6 +457,14 @@ const AdminIndividualKYCTable: React.FC = () => {
     return null;
   }
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions<any>({
+    collection: 'Individual-kyc-form',
+    decisions: true,
+    onDeleted: (ids) => setKycForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setKycForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Individual KYC"
@@ -461,31 +472,18 @@ const AdminIndividualKYCTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchKYCForms}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={kycForms.length === 0} />}
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={kycForms.length === 0}
+          bulkActions={bulkActions}
           rows={kycForms}
           columns={columns}
           loading={loading}
-          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 500 },
-              // The page has its own Export CSV button.
-              csvOptions: { disableToolbarButton: true },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
           initialState={{
             pagination: { paginationModel: { pageSize: 25 } },
           }}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

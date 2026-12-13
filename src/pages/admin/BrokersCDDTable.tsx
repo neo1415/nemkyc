@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { canOpen } from '@/config/staffAccess';
 import { useNavigate } from 'react-router-dom';
 import { 
   DataGrid, 
   GridColDef, 
-  GridToolbar,
   GridActionsCellItem,
   GridRowId
 } from '@mui/x-data-grid';
@@ -59,6 +61,8 @@ interface FormData {
 
 const BrokersCDDTable: React.FC = () => {
   const { user, isAdmin } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const navigate = useNavigate();
   const [forms, setForms] = useState<FormData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,7 +115,7 @@ const BrokersCDDTable: React.FC = () => {
     if (!selectedFormId) return;
     
     try {
-      await deleteDoc(doc(db, 'brokers-kyc', selectedFormId));
+      await deleteSubmission('brokers-kyc', selectedFormId);
       setForms(forms.filter(form => form.id !== selectedFormId));
       setDeleteDialogOpen(false);
       setSelectedFormId(null);
@@ -275,7 +279,7 @@ const BrokersCDDTable: React.FC = () => {
           label="View"
           onClick={() => handleView(params.id)}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
@@ -283,7 +287,7 @@ const BrokersCDDTable: React.FC = () => {
             setSelectedFormId(params.id as string);
             setDeleteDialogOpen(true);
           }}
-        />
+        />] : [])
       ]
     },
     // Created At column
@@ -1082,6 +1086,14 @@ const BrokersCDDTable: React.FC = () => {
     }
   ];
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions<any>({
+    collection: 'brokers-kyc',
+    decisions: true,
+    onDeleted: (ids) => setForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Brokers CDD"
@@ -1090,39 +1102,22 @@ const BrokersCDDTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchForms}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={forms.length === 0} />}
       filters={
         <>
-          <TextField
-            label="Search"
-            variant="outlined"
-            size="small"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search by company name, email, or incorporation number..."
-            sx={{ minWidth: 300 }}
-          />
         </>
       }
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={forms.length === 0}
+          bulkActions={bulkActions}
           rows={filteredForms}
           columns={columns}
           loading={loading}
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 500 },
-            },
-          }}
-          pageSizeOptions={[5, 10, 25, 50]}
           initialState={{
             pagination: { paginationModel: { pageSize: 25 } },
           }}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

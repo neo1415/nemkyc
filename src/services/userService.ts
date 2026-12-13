@@ -143,7 +143,8 @@ export const turnOffTwoStepSignIn = async (userId: string): Promise<void> => {
   }
 };
 
-export const deleteUser = async (userId: string, userName: string): Promise<void> => {
+/** `quiet` leaves the toast to the caller (bulk delete reports once for the whole selection). */
+export const deleteUser = async (userId: string, userName: string, options: { quiet?: boolean } = {}): Promise<void> => {
   try {
     console.log(`📤 Deleting user via backend: ${userId} (${userName})`);
     
@@ -160,10 +161,10 @@ export const deleteUser = async (userId: string, userName: string): Promise<void
     }
 
     console.log('✅ User deleted successfully via backend');
-    toast.success('User deleted successfully');
+    if (!options.quiet) toast.success('User deleted successfully');
   } catch (error) {
     console.error('Error deleting user:', error);
-    toast.error('Failed to delete user');
+    if (!options.quiet) toast.error('Failed to delete user');
     throw error;
   }
 };

@@ -3,6 +3,7 @@ import { submittedDate } from '../../utils/submissionStats';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { canAccessClaimCollection, isClaimCollection } from '../../config/claimAccessPolicy';
+import { canOpenCollection } from '../../config/collectionAccess';
 import { SUBMISSION_COLLECTIONS } from '../../config/submissionCatalog';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
@@ -96,7 +97,9 @@ const FormViewer: React.FC = () => {
       navigate('/unauthorized');
       return;
     }
-    if (collection && !canAccessClaimCollection(user, collection)) {
+    // Same rule as the API and Firestore: claims staff never open KYC/CDD/NFIU, compliance never
+    // opens claims, and claims officers only their assigned claim types.
+    if (collection && (!canAccessClaimCollection(user, collection) || !canOpenCollection(user, collection))) {
       setLoadState('no-access');
       setLoading(false);
       return;

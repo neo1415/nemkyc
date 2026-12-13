@@ -25,6 +25,10 @@ export const STAFF_ACCESS = {
   events: ['admin', 'super admin'],
   /** User management (API `requireSuperAdmin`). */
   users: ['super admin'],
+  /** Deleting submissions, one or many (API `requireAdmin`, Firestore `isAdminOrSuperAdmin`). */
+  deleteRecords: ['admin', 'super admin'],
+  /** Publishing and importing forms in the Form CMS (API `requireRole('admin', 'super admin')`). */
+  formCmsPublish: ['admin', 'super admin'],
   /** Staff settings: your details, password and emails (API `requireClaims`). */
   settings: ['claims', 'compliance', 'admin', 'super admin'],
   /** The read-only system card on the settings page (API `requireSuperAdmin`). */

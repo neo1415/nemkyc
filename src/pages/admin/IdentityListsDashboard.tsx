@@ -6,13 +6,18 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { GridActionsCellItem, type GridColDef } from '@mui/x-data-grid';
+import StaffDataGrid, { type StaffBulkAction } from '../../components/common/StaffDataGrid';
+import { StaffTablePage } from '../../components/common/StaffTablePage';
+import { rolesFor } from '../../config/staffAccess';
+import { runEachItem } from '../../services/bulkActionsApi';
+import { toMillisSafe } from '../../utils/toDateSafe';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Box,
   Typography,
   Button,
   LinearProgress,
-  IconButton,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -21,13 +26,11 @@ import {
   Alert,
   CircularProgress,
   Tooltip,
-  Tabs,
-  Tab,
 } from '@mui/material';
 import {
   Add as AddIcon,
   Delete as DeleteIcon,
-  Refresh as RefreshIcon,
+  Visibility,
   CheckCircleOutline as CheckIcon,
   Cancel as CancelIcon,
 } from '@mui/icons-material';
@@ -42,12 +45,20 @@ import { getListDocumentStatusSummary } from '../../services/cacMetadataService'
 import { DocumentStatusSummary, DocumentStatus, CACDocumentType } from '../../types/cacDocuments';
 import { CACDocumentPreview, useDocumentPreview } from '../../components/identity/CACDocumentPreview';
 import { getDocumentsByType } from '../../services/cacMetadataService';
-import { ErrorState, PageHeader, SkeletonRows } from '../../components/common/States';
 
 // Import tour reset utility for testing (makes it available in console)
 import '../../utils/resetBrokerTour';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+
+async function deleteListOnServer(listId: string) {
+  const response = await fetch(`${API_BASE_URL}/api/identity/lists/${encodeURIComponent(listId)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) throw new Error(response.status === 403 ? 'You cannot delete this list.' : 'Not deleted. Try again.');
+}
 
 interface IdentityListsDashboardProps {
   isEmbedded?: boolean;
@@ -189,16 +200,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
 
     try {
       setDeleting(true);
-      const response = await fetch(`${API_BASE_URL}/api/identity/lists/${deleteListId}`, {
-        method: 'DELETE',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete list');
-      }
-
+      await deleteListOnServer(deleteListId);
       setDeleteDialogOpen(false);
       setDeleteListId(null);
       fetchLists();
@@ -353,145 +355,167 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
     </Button>
   );
 
-  return (
-    <Box sx={{ maxWidth: 1100 }}>
-      <PageHeader
-        className="mb-6"
-        title="Customer lists"
-        description="Upload a list of your customers, then send each one a link to confirm their NIN or CAC number."
-        actions={uploadButton('Upload a list', 'upload-button')}
-      />
+  const firstListId = filteredLists[0]?.id;
+  const columns: GridColDef<ListSummary>[] = [
+    {
+      field: 'actions',
+      type: 'actions',
+      headerName: 'Actions',
+      width: 100,
+      getActions: ({ row }) => [
+        <GridActionsCellItem key="open" icon={<Visibility />} label="Open" onClick={() => handleListClick(row.id)} />,
+        <GridActionsCellItem key="delete" icon={<DeleteIcon />} label={`Delete ${row.name}`} onClick={() => handleDeleteClick(row.id)} showInMenu={false} />,
+      ],
+    },
+    {
+      field: 'name',
+      headerName: 'List',
+      flex: 1,
+      minWidth: 220,
+      renderCell: ({ row }) => (
+        <button
+          type="button"
+          data-tour={row.id === firstListId ? 'list-card' : undefined}
+          onClick={() => handleListClick(row.id)}
+          className="min-w-0 truncate text-left font-medium text-[#1f1a1a] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          {row.name}
+        </button>
+      ),
+    },
+    {
+      field: 'progress',
+      headerName: 'Confirmed',
+      width: 260,
+      valueGetter: (_v, row) => row.progress || 0,
+      renderCell: ({ row }) => (
+        <div className="flex w-full items-center gap-2">
+          <LinearProgress
+            variant="determinate"
+            value={Math.min(100, row.progress || 0)}
+            aria-label={confirmedText(row)}
+            sx={{ width: 64, flexShrink: 0, height: 6, borderRadius: 3, bgcolor: '#f3ece9', '& .MuiLinearProgress-bar': { bgcolor: row.progress >= 100 ? '#067647' : '#9e3234' } }}
+          />
+          <span className="truncate text-sm">{confirmedText(row)}</span>
+        </div>
+      ),
+    },
+    {
+      field: 'failed',
+      headerName: "Didn't match",
+      width: 160,
+      valueGetter: (_v, row) => failedText(row) || '',
+      renderCell: ({ value }) => (value ? <span className="text-sm text-[#b42318]">{String(value)}</span> : '—'),
+    },
+    { field: 'originalFileName', headerName: 'File', width: 200, valueGetter: (_v, row) => row.originalFileName || '' },
+    {
+      field: 'createdAt',
+      headerName: 'Uploaded',
+      width: 130,
+      valueGetter: (_v, row) => toMillisSafe(row.createdAt),
+      renderCell: ({ row }) => {
+        const uploaded = toDate(row.createdAt);
+        return uploaded ? shortDate(uploaded) : '—';
+      },
+    },
+    ...(currentTab === 'corporate'
+      ? [
+          {
+            field: 'cacDocuments',
+            headerName: 'CAC documents',
+            width: 330,
+            sortable: false,
+            filterable: false,
+            renderCell: ({ row }) => {
+              const docStatus = documentStatuses.get(row.id);
+              if (loadingDocumentStatuses) return <CircularProgress size={16} />;
+              if (!docStatus) return <span className="text-sm text-[#5b5150]">Not checked yet</span>;
+              return (
+                <div className="flex items-center gap-1">
+                  {renderDocumentStatus(row.id, CACDocumentType.CERTIFICATE_OF_INCORPORATION, docStatus.certificateOfIncorporation, docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION])}
+                  {renderDocumentStatus(row.id, CACDocumentType.PARTICULARS_OF_DIRECTORS, docStatus.particularsOfDirectors, docStatus.uploadTimestamps[CACDocumentType.PARTICULARS_OF_DIRECTORS])}
+                  {renderDocumentStatus(row.id, CACDocumentType.SHARE_ALLOTMENT, docStatus.shareAllotment, docStatus.uploadTimestamps[CACDocumentType.SHARE_ALLOTMENT])}
+                </div>
+              );
+            },
+          } satisfies GridColDef<ListSummary>,
+        ]
+      : []),
+  ];
 
+  // Plain value: this runs after an early return, so it cannot be a hook.
+  const bulkActions: StaffBulkAction<ListSummary>[] = [
+    {
+      key: 'delete',
+      label: 'Delete',
+      tone: 'danger',
+      roles: rolesFor('identity'),
+      confirmTitle: (count) => `Delete ${count} ${count === 1 ? 'list' : 'lists'}?`,
+      confirmBody: () => 'Each list and everyone on it are removed for good. Links already sent stop working.',
+      confirmLabel: (count) => `Delete ${count} ${count === 1 ? 'list' : 'lists'}`,
+      doneMessage: (done) => `${done} ${done === 1 ? 'list' : 'lists'} deleted`,
+      run: (rows) => runEachItem(rows, (row) => deleteListOnServer(row.id)),
+      onDone: (ids) => setLists((current) => current.filter((list) => !ids.includes(list.id))),
+    },
+  ];
+
+  const tabButton = (value: 'individual' | 'corporate', label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={currentTab === value}
+      onClick={() => setCurrentTab(value)}
+      className={`min-h-[40px] rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${currentTab === value ? 'bg-white text-primary shadow-sm' : 'text-[#5b5150] hover:text-[#1f1a1a]'}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+    <StaffTablePage
+      title="Customer lists"
+      count={filteredLists.length}
+      loading={loading}
+      error={Boolean(error) && lists.length === 0}
+      onRetry={fetchLists}
+      noun="list"
+      // The other tab may have lists; keep the toolbar (with the tab switch) on an empty tab.
+      filtered={lists.length > 0}
+      description={summary ?? 'Upload a list of your customers, then send each one a link to confirm their NIN or CAC number.'}
+      actions={uploadButton('Upload a list', 'upload-button')}
+      emptyTitle="No customer lists yet"
+      emptyDescription={
+        <>
+          Download the template in the upload window, fill in one row per person or company, and upload it. You choose who gets a link after that.
+          <span className="mt-4 block">{uploadButton('Upload your first list')}</span>
+        </>
+      }
+      filters={
+        <div role="tablist" aria-label="List type" className="inline-flex rounded-xl bg-[#f3ece9] p-1">
+          {tabButton('individual', 'People (NIN)')}
+          {tabButton('corporate', 'Companies (CAC)')}
+        </div>
+      }
+    >
       {error && lists.length > 0 && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
           {error}
         </Alert>
       )}
-
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}>
-        <Tabs
-          value={currentTab}
-          onChange={(_, newValue) => setCurrentTab(newValue)}
-          sx={{
-            '& .MuiTab-root': { textTransform: 'none', fontSize: '1rem', fontWeight: 500 },
-          }}
-        >
-          <Tab label="People (NIN)" value="individual" />
-          <Tab label="Companies (CAC)" value="corporate" />
-        </Tabs>
-      </Box>
-
-      {summary && !loading && (
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 2 }}>
-          <Typography color="text.secondary">{summary}</Typography>
-          <Button size="small" startIcon={<RefreshIcon />} onClick={fetchLists} disabled={loading} sx={{ textTransform: 'none', color: 'text.secondary' }}>
-            Refresh
-          </Button>
-        </Box>
-      )}
-
-      {loading && lists.length === 0 ? (
-        <SkeletonRows rows={4} label="Loading your lists" />
-      ) : error && lists.length === 0 ? (
-        <ErrorState
-          title="Your lists didn’t load"
-          description="Check your connection and try again. Nothing on your lists has changed."
-          onRetry={fetchLists}
+      <div style={{ height: 560, width: '100%' }}>
+        <StaffDataGrid<ListSummary>
+          rows={filteredLists}
+          columns={columns}
+          loading={loading}
+          noun="list"
+          bulkActions={bulkActions}
+          searchPlaceholder="Search lists"
+          initialState={{ sorting: { sortModel: [{ field: 'createdAt', sort: 'desc' }] } }}
         />
-      ) : filteredLists.length === 0 ? (
-        <Box sx={{ border: '1px dashed', borderColor: '#d9cfcb', borderRadius: 4, bgcolor: '#fff', p: { xs: 3, sm: 5 }, textAlign: 'center' }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }} gutterBottom>
-            {currentTab === 'individual' ? 'No lists of people yet' : 'No lists of companies yet'}
-          </Typography>
-          <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 520, mx: 'auto' }}>
-            Download the template in the upload window, fill in one row per{' '}
-            {currentTab === 'individual' ? 'person' : 'company'}, and upload it. You choose who gets a
-            link after that.
-          </Typography>
-          {uploadButton('Upload your first list')}
-        </Box>
-      ) : (
-        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: 1.5 }}>
-          {filteredLists.map((list, index) => {
-            const uploaded = toDate(list.createdAt);
-            const failed = failedText(list);
-            const docStatus = list.listType === 'corporate' ? documentStatuses.get(list.id) : undefined;
-            return (
-              <Box
-                component="li"
-                key={list.id}
-                data-tour={index === 0 ? 'list-card' : undefined}
-                sx={{ minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 4, bgcolor: 'background.paper', '&:hover': { borderColor: '#d9cfcb', bgcolor: '#fffdfc' } }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 2 }}>
-                  <Box
-                    component="button"
-                    type="button"
-                    onClick={() => handleListClick(list.id)}
-                    sx={{ flex: 1, minWidth: 0, textAlign: 'left', background: 'none', border: 0, p: 0, cursor: 'pointer', font: 'inherit', color: 'inherit' }}
-                  >
-                    <Typography sx={{ fontWeight: 600, fontSize: '1.05rem', overflowWrap: 'anywhere' }}>
-                      {list.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" noWrap>
-                      {list.originalFileName}
-                      {uploaded ? ` · uploaded ${shortDate(uploaded)}` : ''}
-                    </Typography>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5, mt: 1.5 }}>
-                      <LinearProgress
-                        variant="determinate"
-                        value={Math.min(100, list.progress || 0)}
-                        aria-label={confirmedText(list)}
-                        sx={{
-                          flex: '1 1 140px', maxWidth: 360, height: 6, borderRadius: 3, bgcolor: '#f3ece9',
-                          '& .MuiLinearProgress-bar': { bgcolor: list.progress >= 100 ? '#067647' : '#9e3234' },
-                        }}
-                      />
-                      <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>
-                        {confirmedText(list)}
-                      </Typography>
-                      {failed && (
-                        <Typography variant="body2" sx={{ color: '#b42318', whiteSpace: 'nowrap' }}>
-                          · {failed}
-                        </Typography>
-                      )}
-                    </Box>
-                  </Box>
-                  <Tooltip title="Delete list">
-                    <IconButton
-                      size="small"
-                      aria-label={`Delete ${list.name}`}
-                      onClick={() => handleDeleteClick(list.id)}
-                      sx={{ color: 'text.secondary', '&:hover': { color: '#b42318' } }}
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
+      </div>
 
-                {list.listType === 'corporate' && (
-                  <Box sx={{ px: 2, pb: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75 }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
-                      CAC Documents
-                    </Typography>
-                    {loadingDocumentStatuses ? (
-                      <CircularProgress size={16} />
-                    ) : docStatus ? (
-                      <>
-                        {renderDocumentStatus(list.id, CACDocumentType.CERTIFICATE_OF_INCORPORATION, docStatus.certificateOfIncorporation, docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION])}
-                        {renderDocumentStatus(list.id, CACDocumentType.PARTICULARS_OF_DIRECTORS, docStatus.particularsOfDirectors, docStatus.uploadTimestamps[CACDocumentType.PARTICULARS_OF_DIRECTORS])}
-                        {renderDocumentStatus(list.id, CACDocumentType.SHARE_ALLOTMENT, docStatus.shareAllotment, docStatus.uploadTimestamps[CACDocumentType.SHARE_ALLOTMENT])}
-                      </>
-                    ) : (
-                      <Typography variant="caption" color="text.secondary">Not checked yet</Typography>
-                    )}
-                  </Box>
-                )}
-              </Box>
-            );
-          })}
-        </Box>
-      )}
+    </StaffTablePage>
 
       {/* Upload Dialog */}
       <UploadDialog
@@ -530,6 +554,6 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </>
   );
 }

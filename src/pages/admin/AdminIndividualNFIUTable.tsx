@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
-import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
+import { DataGrid, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +19,8 @@ import { formatDisplayDate } from '../../utils/dateFormatter';
 
 const AdminIndividualNFIUTable: React.FC = () => {
   const { user } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const allowed = canOpen(user?.role, 'kycCdd');
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -69,7 +73,7 @@ const AdminIndividualNFIUTable: React.FC = () => {
     if (!deleteDialog.id) return;
     
     try {
-      await deleteDoc(doc(db, 'individual-nfiu-form', deleteDialog.id));
+      await deleteSubmission('individual-nfiu-form', deleteDialog.id);
       setNfiuForms(prev => prev.filter(form => form.id !== deleteDialog.id));
       toast({
         title: 'Success',
@@ -181,12 +185,12 @@ const AdminIndividualNFIUTable: React.FC = () => {
           label="View"
           onClick={() => navigate(`/admin/form/individual-nfiu-form/${params.row.id}`)}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
           onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
-        />,
+        />] : []),
       ],
     },
     // Created At column second (as per changelog)
@@ -451,6 +455,14 @@ const AdminIndividualNFIUTable: React.FC = () => {
     return null;
   }
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions<any>({
+    collection: 'individual-nfiu-form',
+    decisions: true,
+    onDeleted: (ids) => setNfiuForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setNfiuForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Individual NFIU"
@@ -458,31 +470,18 @@ const AdminIndividualNFIUTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchNFIUForms}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={nfiuForms.length === 0} />}
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={nfiuForms.length === 0}
+          bulkActions={bulkActions}
           rows={nfiuForms}
           columns={columns}
           loading={loading}
-          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 500 },
-              // The page has its own Export CSV button.
-              csvOptions: { disableToolbarButton: true },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
           initialState={{
             pagination: { paginationModel: { pageSize: 25 } },
           }}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

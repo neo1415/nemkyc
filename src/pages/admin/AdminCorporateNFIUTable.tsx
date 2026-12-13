@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
+import { deleteSubmission } from '@/services/bulkActionsApi';
 import { toMillisSafe } from '../../utils/toDateSafe';
-import { DataGrid, GridColDef, GridToolbar, GridActionsCellItem } from '@mui/x-data-grid';
+import { DataGrid, GridColDef, GridActionsCellItem } from '@mui/x-data-grid';
 import { Box, Button, Typography, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import { Visibility, Delete, GetApp } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -18,6 +20,8 @@ import { formatDisplayDate } from '../../utils/dateFormatter';
 
 const AdminCorporateNFIUTable: React.FC = () => {
   const { user } = useAuth();
+  // Only roles the server lets delete see the Delete action (admin, super admin).
+  const canDelete = canOpen(user?.role, 'deleteRecords');
   const allowed = canOpen(user?.role, 'kycCdd');
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -111,18 +115,10 @@ const AdminCorporateNFIUTable: React.FC = () => {
     if (!deleteDialog.id) return;
     
     try {
-      // Try to delete from corporate-nfiu-form collection first
-      try {
-        await deleteDoc(doc(db, 'corporate-nfiu-form', deleteDialog.id));
-      } catch (error: any) {
-        // If not found in corporate-nfiu-form, try formSubmissions
-        if (error.code === 'not-found') {
-          await deleteDoc(doc(db, 'formSubmissions', deleteDialog.id));
-        } else {
-          throw error;
-        }
-      }
-      
+      // Older records sit in formSubmissions; each row knows where it came from.
+      const row = nfiuForms.find((form) => form.id === deleteDialog.id);
+      await deleteSubmission(row?._sourceCollection || 'corporate-nfiu-form', deleteDialog.id);
+
       setNfiuForms(prev => prev.filter(form => form.id !== deleteDialog.id));
       
       // Log admin action
@@ -316,12 +312,12 @@ const AdminCorporateNFIUTable: React.FC = () => {
             navigate(`/admin/form/${sourceCollection}/${params.row.id}`);
           }}
         />,
-        <GridActionsCellItem
+        ...(canDelete ? [<GridActionsCellItem
           key="delete"
           icon={<Delete />}
           label="Delete"
           onClick={() => setDeleteDialog({ open: true, id: params.row.id as string })}
-        />,
+        />] : []),
       ],
     },
     {
@@ -786,6 +782,14 @@ const AdminCorporateNFIUTable: React.FC = () => {
     return null;
   }
 
+  // Bulk actions: each shown only to the roles that may take it one record at a time.
+  const bulkActions = submissionBulkActions<any>({
+    collection: (row) => row._sourceCollection || 'corporate-nfiu-form',
+    decisions: true,
+    onDeleted: (ids) => setNfiuForms((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+    onStatusChanged: (ids, status) => setNfiuForms((prev) => prev.map((row) => (ids.includes(String(row.id)) ? { ...row, status } : row))),
+  });
+
   return (
     <StaffTablePage
       title="Corporate NFIU"
@@ -793,31 +797,18 @@ const AdminCorporateNFIUTable: React.FC = () => {
       loading={loading}
       error={loadError}
       onRetry={fetchNFIUForms}
-      actions={<ExportCsvButton onClick={exportToCSV} disabled={nfiuForms.length === 0} />}
     >
       <div style={{ height: 600, width: '100%' }}>
         <StaffDataGrid
+          onExport={exportToCSV}
+          exportDisabled={nfiuForms.length === 0}
+          bulkActions={bulkActions}
           rows={nfiuForms}
           columns={columns}
           loading={loading}
-          // MUI X 8 renders the toolbar (and its search box) only with showToolbar (audit U-08).
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 500 },
-              // The page has its own Export CSV button.
-              csvOptions: { disableToolbarButton: true },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
           initialState={{
             pagination: { paginationModel: { pageSize: 25 } },
           }}
-          checkboxSelection
-          disableRowSelectionOnClick
         />
       </div>
 

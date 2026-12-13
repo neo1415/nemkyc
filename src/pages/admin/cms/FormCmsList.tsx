@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { GridColDef } from '@mui/x-data-grid';
+import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { StaffTablePage } from '@/components/common/StaffTablePage';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { normalizeRole } from '@/utils/roleNormalization';
@@ -31,7 +34,6 @@ export default function FormCmsList() {
   const [forms, setForms] = useState<FormDefinition[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState('claims');
-  const [q, setQ] = useState('');
   const [importing, setImporting] = useState(false);
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -47,79 +49,95 @@ export default function FormCmsList() {
   const visibleTabs = useMemo(() => TABS.filter(t => !forms || forms.some(f => t.match(f.category))), [forms]);
   const rows = useMemo(() => (forms ?? [])
     .filter(f => (TABS.find(t => t.id === tab) ?? TABS[0]).match(f.category))
-    .filter(f => !q || f.title.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => a.title.localeCompare(b.title)), [forms, tab, q]);
+    .sort((a, b) => a.title.localeCompare(b.title)), [forms, tab]);
+
+  const columns = useMemo<GridColDef<FormDefinition>[]>(() => [
+    {
+      field: 'title',
+      headerName: 'Form',
+      flex: 1,
+      minWidth: 240,
+      renderCell: ({ row }) => (
+        <span className="min-w-0 py-1 leading-tight">
+          <b className="block truncate">{row.title}</b>
+          <span className="block truncate text-xs text-muted-foreground">{row.route}</span>
+        </span>
+      ),
+    },
+    {
+      field: 'status',
+      headerName: 'Status',
+      width: 300,
+      valueGetter: (_v, row) => (row.publishedRevision ? `Published v${row.publishedRevision}` : 'Not published'),
+      renderCell: ({ row }) => <Status d={row} />,
+    },
+    {
+      field: 'updatedAt',
+      headerName: 'Last change',
+      width: 170,
+      valueGetter: (_v, row) => (row.updatedAt ? formatDate(row.updatedAt, true) : '—'),
+    },
+    {
+      field: 'edit',
+      headerName: 'Actions',
+      width: 110,
+      sortable: false,
+      filterable: false,
+      renderCell: ({ row }) => (
+        <Link to={`/admin/forms/${row.formId}`} className="inline-flex min-h-[36px] items-center rounded-lg border border-input px-4 font-semibold text-primary hover:bg-primary/5">
+          Edit<span className="sr-only"> {row.title}</span>
+        </Link>
+      ),
+    },
+  ], []);
 
   return (
-    <div className="flex flex-col gap-6 p-4 sm:p-7">
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Form CMS</p>
-          <h1 className="text-2xl font-semibold sm:text-3xl">Forms</h1>
-          <p className="mt-1 text-muted-foreground">Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet.</p>
-        </div>
-        {canImport && (
+    <>
+    {importing && <ImportDocumentDialog onClose={() => setImporting(false)} onImported={formId => navigate(`/admin/forms/${formId}`)} />}
+    <StaffTablePage
+      title="Forms"
+      count={forms?.length ?? 0}
+      loading={!forms && !error}
+      error={Boolean(error)}
+      onRetry={load}
+      noun="form"
+      filtered={(forms?.length ?? 0) > 0}
+      description="Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet."
+      emptyTitle="No forms in the CMS yet"
+      emptyDescription="An admin loads the existing forms with apps/backend/scripts/seed-form-cms.cjs. They arrive as drafts."
+      actions={
+        canImport && (
           <button type="button" onClick={() => setImporting(true)}
             className="inline-flex min-h-[40px] items-center rounded-lg border border-input bg-white px-4 text-sm font-semibold text-primary hover:bg-primary/5">
             Start from a document
           </button>
-        )}
-      </div>
-      {importing && <ImportDocumentDialog onClose={() => setImporting(false)} onImported={formId => navigate(`/admin/forms/${formId}`)} />}
-
-      <div className="flex flex-wrap items-center gap-3 border-b border-border">
-        <div role="tablist" aria-label="Form areas" className="flex gap-1">
+        )
+      }
+      filters={
+        <div role="tablist" aria-label="Form areas" className="inline-flex rounded-xl bg-[#f3ece9] p-1">
           {visibleTabs.map(t => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className={`-mb-px border-b-2 px-3.5 py-3 text-sm font-semibold ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+              className={`min-h-[40px] rounded-lg px-3 text-sm font-medium ${tab === t.id ? 'bg-white text-primary shadow-sm' : 'text-[#5b5150] hover:text-[#1f1a1a]'}`}>
               {t.label} {forms && <span className="ml-1 text-xs text-muted-foreground">{forms.filter(f => t.match(f.category)).length}</span>}
             </button>
           ))}
         </div>
-        <input aria-label="Search forms" placeholder="Search forms" value={q} onChange={e => setQ(e.target.value)}
-          className="mb-2 ml-auto h-10 w-full rounded-lg border border-input px-3 text-sm sm:w-64" />
+      }
+    >
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid<FormDefinition>
+          rows={rows}
+          columns={columns}
+          getRowId={(row) => row.formId}
+          noun="form"
+          // Form definitions are not records: nothing to tick or delete in bulk here.
+          selectable={false}
+          searchPlaceholder="Search forms"
+          getRowHeight={() => 'auto'}
+          sx={{ '& .MuiDataGrid-cell': { py: 1, display: 'flex', alignItems: 'center' } }}
+        />
       </div>
-
-      {error && (
-        <div role="alert" className="flex items-center justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <span><b>We couldn't load the forms.</b> {error}</span>
-          <button onClick={load} className="rounded-lg border border-input bg-white px-3 py-2 font-semibold">Try again</button>
-        </div>
-      )}
-
-      {!forms && !error && (
-        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading forms">
-          {Array.from({ length: 6 }, (_, i) => <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />)}
-        </div>
-      )}
-
-      {forms && forms.length === 0 && (
-        <div className="rounded-2xl border border-border bg-white p-8 text-center">
-          <h2 className="text-lg font-semibold">No forms in the CMS yet</h2>
-          <p className="mt-1 text-muted-foreground">An admin loads the existing forms with <code className="rounded bg-muted px-1">apps/backend/scripts/seed-form-cms.cjs</code>. They arrive as drafts.</p>
-        </div>
-      )}
-
-      {forms && rows.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
-              <tr><th className="px-4 py-3 font-semibold">Form</th><th className="px-4 py-3 font-semibold">Status</th><th className="px-4 py-3 font-semibold">Last change</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr>
-            </thead>
-            <tbody>
-              {rows.map(f => (
-                <tr key={f.formId} className="border-t border-border">
-                  <td className="px-4 py-3"><b>{f.title}</b><br /><span className="text-xs text-muted-foreground">{f.route}</span></td>
-                  <td className="px-4 py-3"><Status d={f} /></td>
-                  <td className="px-4 py-3 text-muted-foreground">{f.updatedAt ? formatDate(f.updatedAt, true) : '—'}</td>
-                  <td className="px-4 py-3 text-right"><Link to={`/admin/forms/${f.formId}`} className="inline-flex min-h-[40px] items-center rounded-lg border border-input px-4 font-semibold text-primary hover:bg-primary/5">Edit<span className="sr-only"> {f.title}</span></Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {forms && forms.length > 0 && rows.length === 0 && <p className="text-muted-foreground">No forms match "{q}".</p>}
-    </div>
+    </StaffTablePage>
+    </>
   );
 }

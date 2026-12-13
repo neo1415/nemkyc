@@ -43,6 +43,36 @@ function buildDecision({ status, reason, actor, now = new Date() }) {
   };
 }
 
+/**
+ * Stores a decision on one record in a transaction and returns the record before the change and
+ * the new history. Throws an error with code NOT_FOUND when the record does not exist. Shared by
+ * the single route below and the bulk route (bulkActions.cjs).
+ */
+async function saveDecision({ admin, db }, collection, id, decision, actor) {
+  const ref = db.collection(collection).doc(String(id));
+  let before = null;
+  let history = [];
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists) {
+      const err = new Error('not found');
+      err.code = 'NOT_FOUND';
+      throw err;
+    }
+    before = snap.data();
+    history = [...(Array.isArray(before.decisionHistory) ? before.decisionHistory : []), decision].slice(-MAX_HISTORY);
+    transaction.update(ref, {
+      status: decision.status,
+      decision,
+      decisionHistory: history,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedBy: actor.uid,
+      updaterName: actor.name,
+    });
+  });
+  return { before, history };
+}
+
 function register(app, ctx) {
   const { admin, db, requireAuth, requireClaims, sensitiveOperationLimiter, validateCollectionName, getUserDetailsForLogging, logAction, normalizeRole } = ctx;
 
@@ -72,27 +102,7 @@ function register(app, ctx) {
     const { decision } = built;
 
     try {
-      const ref = db.collection(collection).doc(String(id));
-      let before = null;
-      let history = [];
-      await db.runTransaction(async (transaction) => {
-        const snap = await transaction.get(ref);
-        if (!snap.exists) {
-          const err = new Error('not found');
-          err.code = 'NOT_FOUND';
-          throw err;
-        }
-        before = snap.data();
-        history = [...(Array.isArray(before.decisionHistory) ? before.decisionHistory : []), decision].slice(-MAX_HISTORY);
-        transaction.update(ref, {
-          status: decision.status,
-          decision,
-          decisionHistory: history,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedBy: actor.uid,
-          updaterName: actor.name,
-        });
-      });
+      const { before, history } = await saveDecision({ admin, db }, collection, id, decision, actor);
 
       logAction({
         action: 'status-update',
@@ -121,4 +131,5 @@ function register(app, ctx) {
 
 module.exports = register;
 module.exports.buildDecision = buildDecision;
+module.exports.saveDecision = saveDecision;
 module.exports.DECISION_STATUSES = DECISION_STATUSES;

@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import type { GridColDef } from '@mui/x-data-grid';
+import StaffDataGrid, { type StaffBulkAction } from '../../components/common/StaffDataGrid';
+import { rolesFor } from '../../config/staffAccess';
+import { runEachItem } from '../../services/bulkActionsApi';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/use-toast';
 import { getAllUsers, updateUserRole, deleteUser } from '../../services/userService';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table';
 import { Button } from '../../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import {
@@ -189,122 +192,159 @@ const AdminUsersTable: React.FC = () => {
     />
   );
 
-  const UserTable = ({ usersList, emptyTitle, emptyText }: { usersList: UserRole[]; emptyTitle: string; emptyText: string }) =>
+  // One column set for both tabs; the shared staff grid adds search, columns, density, export and ticking.
+  // Not memoised: the cells call handlers that read the latest list of users.
+  const columns: GridColDef<UserRole>[] = [
+    {
+      field: 'name',
+      headerName: 'Name',
+      flex: 1,
+      minWidth: 220,
+      valueGetter: (_v, row) => `${row.name || ''} ${row.email || ''}`.trim(),
+      renderCell: ({ row }) => (
+        <div className="min-w-0 py-1 leading-tight">
+          <p className="truncate font-medium text-[#1f1a1a]">{row.name || '—'}</p>
+          <p className="truncate text-[13px] text-[#5b5150]">{row.email}</p>
+        </div>
+      ),
+    },
+    {
+      field: 'role',
+      headerName: 'Role',
+      width: 280,
+      valueGetter: (_v, row) => roleLabel(row.role),
+      renderCell: ({ row }) => {
+        const requested = requestedRoleOf(row);
+        return (
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusPill>{roleLabel(row.role)}</StatusPill>
+            {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
+            <Select value={row.role} onValueChange={(value) => handleRoleChange(row.id, value)}>
+              <SelectTrigger aria-label={`Change role for ${row.name || row.email}`} className="h-8 w-auto gap-1 rounded-lg border-[#d9cfcb] px-2 text-[13px] text-[#5b5150]">
+                <span>Change</span>
+              </SelectTrigger>
+              <SelectContent>
+                {ROLE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      },
+    },
+    {
+      field: 'claimAccess',
+      headerName: 'Claim access',
+      width: 260,
+      valueGetter: (_v, row) => (normalizeRole(row.role) === 'claims' ? formatClaimAccessSummary(row.role, row.email, row.assignedClaimCollections, row.claimAccessAll) : ''),
+      renderCell: ({ row, value }) =>
+        normalizeRole(row.role) === 'claims' ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-sm text-[#1f1a1a]">{String(value)}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`Edit claim access for ${row.name || row.email}`}
+              onClick={() => {
+                setSelectedClaimsUser(row);
+                setClaimAccessModalOpen(true);
+              }}
+            >
+              <Shield aria-hidden />
+              Edit
+            </Button>
+          </div>
+        ) : (
+          <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
+        ),
+    },
+    {
+      field: 'created',
+      headerName: 'Created',
+      width: 170,
+      valueGetter: (_v, row) => toDateSafe(row.dateCreated || row.createdAt)?.getTime() ?? 0,
+      renderCell: ({ row }) => <span className="text-[#5b5150]">{formatDateTime(row.dateCreated || row.createdAt)}</span>,
+    },
+    {
+      field: 'dateModified',
+      headerName: 'Last changed',
+      width: 170,
+      valueGetter: (_v, row) => toDateSafe(row.dateModified)?.getTime() ?? 0,
+      renderCell: ({ row }) => <span className="text-[#5b5150]">{formatDateTime(row.dateModified)}</span>,
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      width: 170,
+      sortable: false,
+      filterable: false,
+      renderCell: ({ row }) => (
+        <div className="flex items-center justify-end gap-2">
+          {row.mfaEnrolled && row.id !== user?.uid && (
+            <TurnOffTwoStepButton userId={row.id} userName={row.name} onDone={(result) => handleTwoStepTurnedOff(row.id, result)} />
+          )}
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="icon" className="h-9 w-9 text-[#b42318] hover:border-[#b42318] hover:text-[#b42318]" aria-label={`Delete ${row.name || row.email}`}>
+                <Trash2 aria-hidden />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete {row.name || row.email}?</AlertDialogTitle>
+                <AlertDialogDescription>Their account is removed and they can no longer sign in. This can’t be undone.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleDeleteUser(row.id, row.name)} className="bg-[#b42318] text-white hover:bg-[#912018]">
+                  Delete user
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      ),
+    },
+  ];
+
+  // Bulk delete: super admins only (the same check as deleting one account), never your own account.
+  const bulkActions = useMemo<StaffBulkAction<UserRole>[]>(() => [
+    {
+      key: 'delete',
+      label: 'Delete',
+      tone: 'danger',
+      roles: rolesFor('users'),
+      confirmTitle: (count) => `Delete ${count} ${count === 1 ? 'account' : 'accounts'}?`,
+      confirmBody: () => 'Each account is removed and can no longer sign in. Your own account is never deleted here. This can’t be undone.',
+      confirmLabel: (count) => `Delete ${count} ${count === 1 ? 'account' : 'accounts'}`,
+      doneMessage: (done) => `${done} ${done === 1 ? 'account' : 'accounts'} deleted`,
+      run: (rows) =>
+        runEachItem(rows, async (row) => {
+          if (row.id === user?.uid) throw new Error('You cannot delete your own account.');
+          await deleteUser(row.id, row.name, { quiet: true });
+        }),
+      onDone: (ids) => setUsers((prev) => prev.filter((u) => !ids.includes(u.id))),
+    },
+  ], [user?.uid]);
+
+  const renderUserTable = (usersList: UserRole[], emptyTitle: string, emptyText: string) =>
     usersList.length === 0 ? (
       <EmptyState title={emptyTitle} description={emptyText} />
     ) : (
-      <div className="overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
-        <Table className="min-w-[820px]">
-          <TableHeader className="bg-[#fbf8f6]">
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Claim access</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead className="hidden xl:table-cell">Last changed</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {usersList.map((userRole) => {
-              const requested = requestedRoleOf(userRole);
-              return (
-                <TableRow key={userRole.id}>
-                  <TableCell>
-                    <p className="font-medium text-[#1f1a1a]">{userRole.name || '—'}</p>
-                    <p className="text-[13px] text-[#5b5150]">{userRole.email}</p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill>{roleLabel(userRole.role)}</StatusPill>
-                      {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
-                      <Select value={userRole.role} onValueChange={(value) => handleRoleChange(userRole.id, value)}>
-                        <SelectTrigger
-                          aria-label={`Change role for ${userRole.name || userRole.email}`}
-                          className="h-8 w-auto gap-1 rounded-lg border-[#d9cfcb] px-2 text-[13px] text-[#5b5150]"
-                        >
-                          <span>Change</span>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLE_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {normalizeRole(userRole.role) === 'claims' ? (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm text-[#1f1a1a]">
-                          {formatClaimAccessSummary(userRole.role, userRole.email, userRole.assignedClaimCollections, userRole.claimAccessAll)}
-                        </span>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          aria-label={`Edit claim access for ${userRole.name || userRole.email}`}
-                          onClick={() => {
-                            setSelectedClaimsUser(userRole);
-                            setClaimAccessModalOpen(true);
-                          }}
-                        >
-                          <Shield aria-hidden />
-                          Edit
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-[#5b5150]">{formatDateTime(userRole.dateCreated || userRole.createdAt)}</TableCell>
-                  <TableCell className="hidden whitespace-nowrap text-[#5b5150] xl:table-cell">{formatDateTime(userRole.dateModified)}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-2">
-                      {userRole.mfaEnrolled && userRole.id !== user?.uid && (
-                        <TurnOffTwoStepButton
-                          userId={userRole.id}
-                          userName={userRole.name}
-                          onDone={(result) => handleTwoStepTurnedOff(userRole.id, result)}
-                        />
-                      )}
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-9 w-9 text-[#b42318] hover:border-[#b42318] hover:text-[#b42318]"
-                            aria-label={`Delete ${userRole.name || userRole.email}`}
-                          >
-                            <Trash2 aria-hidden />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete {userRole.name || userRole.email}?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Their account is removed and they can no longer sign in. This can’t be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => handleDeleteUser(userRole.id, userRole.name)}
-                              className="bg-[#b42318] text-white hover:bg-[#912018]"
-                            >
-                              Delete user
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      <div style={{ height: 600, width: '100%' }}>
+        <StaffDataGrid<UserRole>
+          rows={usersList}
+          columns={columns}
+          loading={loading}
+          noun="account"
+          searchPlaceholder="Search name or email"
+          bulkActions={bulkActions}
+          getRowHeight={() => 'auto'}
+          sx={{ '& .MuiDataGrid-cell': { py: 1, display: 'flex', alignItems: 'center' } }}
+        />
       </div>
     );
 
@@ -376,19 +416,11 @@ const AdminUsersTable: React.FC = () => {
         </TabsList>
 
         <TabsContent value="regular" className="mt-4">
-          <UserTable
-            usersList={regularUsers}
-            emptyTitle="No customers or brokers yet"
-            emptyText="People who sign up on the website appear here."
-          />
+          {renderUserTable(regularUsers, 'No customers or brokers yet', 'People who sign up on the website appear here.')}
         </TabsContent>
 
         <TabsContent value="admin" className="mt-4">
-          <UserTable
-            usersList={adminUsers}
-            emptyTitle="No staff accounts yet"
-            emptyText="Use Create user to add a claims, compliance or admin account."
-          />
+          {renderUserTable(adminUsers, 'No staff accounts yet', 'Use Create user to add a claims, compliance or admin account.')}
         </TabsContent>
       </Tabs>
 

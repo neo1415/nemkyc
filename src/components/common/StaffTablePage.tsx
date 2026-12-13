@@ -3,10 +3,12 @@ import { Download } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from './States';
 import { cn } from '../../lib/utils';
 import { lifecycleStatus } from '../../lib/claimLifecycle';
+import { StaffTableFiltersContext, pluralOf } from './StaffGridToolbar';
 
 /**
- * The frame every staff submissions table shares: a page header with the record count and the
- * Export CSV action, then exactly one of loading, error, empty or the table itself.
+ * The frame every staff table shares: a page header with the record count, then exactly one of
+ * loading, error, empty or the table itself. The table's toolbar (StaffDataGrid) carries search,
+ * the page's filters, columns, density and Export CSV, so every table has them in the same place.
  * The grid keeps its own columns, queries, masking and row actions; this only draws around it.
  */
 
@@ -82,7 +84,7 @@ export const RecordStatusPill: React.FC<{ record: { claim?: unknown; status?: un
 };
 
 /** "1 submission", "1,204 submissions". */
-export function countLabel(count: number, singular = 'submission', plural = `${singular}s`): string {
+export function countLabel(count: number, singular = 'submission', plural = pluralOf(singular)): string {
   return `${count.toLocaleString('en-NG')} ${count === 1 ? singular : plural}`;
 }
 
@@ -112,14 +114,21 @@ export interface StaffTablePageProps {
   loading: boolean;
   error?: boolean;
   onRetry?: () => void;
-  /** Header actions, usually <ExportCsvButton />. */
+  /** Header actions (not Export CSV, which is in the table toolbar). */
   actions?: React.ReactNode;
-  /** Search and filter controls shown above the table. */
+  /** Extra filter controls (e.g. a status select), shown in the table toolbar after the search box. */
   filters?: React.ReactNode;
   emptyTitle?: string;
   emptyDescription?: React.ReactNode;
   /** Word used in the count line, e.g. "claim". */
   noun?: string;
+  /**
+   * Search or filters done by the server are on. With nothing found the table (and its toolbar)
+   * stays, saying nothing matches, instead of the "nothing yet" page.
+   */
+  filtered?: boolean;
+  /** Replaces the count line under the title. */
+  description?: string;
   className?: string;
   /** The table (usually a DataGrid). */
   children: React.ReactNode;
@@ -137,38 +146,45 @@ export const StaffTablePage: React.FC<StaffTablePageProps> = ({
   emptyTitle = 'No submissions yet',
   emptyDescription = 'New submissions appear here as soon as customers send this form.',
   noun = 'submission',
+  filtered = false,
+  description: fixedDescription,
   className,
   children,
 }) => {
-  const firstLoad = loading && count === 0;
+  const firstLoad = loading && count === 0 && !filtered;
+  const many = pluralOf(noun);
+  const Many = many.charAt(0).toUpperCase() + many.slice(1);
   let description: string;
-  if (firstLoad) description = 'Loading submissions…';
-  else if (error && count === 0) description = 'Submissions could not be loaded.';
+  if (firstLoad) description = `Loading ${many}…`;
+  else if (error && count === 0) description = `${Many} could not be loaded.`;
   else if (shownCount !== undefined && shownCount !== count) description = `Showing ${shownCount.toLocaleString('en-NG')} of ${countLabel(count, noun)}`;
   else description = countLabel(count, noun);
+  if (fixedDescription && !firstLoad) description = fixedDescription;
 
   let body: React.ReactNode;
   if (error && count === 0 && !loading) {
     body = (
       <ErrorState
-        title="Submissions didn’t load"
+        title={`${Many} didn’t load`}
         description="Check your connection and try again. If it keeps happening, tell the IT team."
         onRetry={onRetry}
       />
     );
   } else if (firstLoad) {
-    body = <SkeletonRows rows={6} label="Loading submissions" />;
-  } else if (count === 0) {
+    body = <SkeletonRows rows={6} label={`Loading ${many}`} />;
+  } else if (count === 0 && !filtered) {
     body = <EmptyState title={emptyTitle} description={emptyDescription} />;
   } else {
-    body = <div className="w-full overflow-x-auto">{children}</div>;
+    // The grid scrolls sideways inside its own frame on a phone; the page never does.
+    body = <div className="w-full min-w-0">{children}</div>;
   }
 
   return (
-    <div className={cn('space-y-6', className)}>
-      <PageHeader title={title} description={description} actions={actions} />
-      {filters && count > 0 && <div className="flex flex-wrap items-center gap-3">{filters}</div>}
-      {body}
-    </div>
+    <StaffTableFiltersContext.Provider value={filters ?? null}>
+      <div className={cn('min-w-0 space-y-6', className)}>
+        <PageHeader title={title} description={description} actions={actions} />
+        {body}
+      </div>
+    </StaffTableFiltersContext.Provider>
   );
 };

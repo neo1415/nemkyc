@@ -6,9 +6,10 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { GridActionsCellItem, GridToolbar, type GridColDef } from '@mui/x-data-grid';
+import { GridActionsCellItem, type GridColDef } from '@mui/x-data-grid';
 import { Visibility } from '@mui/icons-material';
 import StaffDataGrid from '@/components/common/StaffDataGrid';
+import { submissionBulkActions } from '@/components/common/submissionBulkActions';
 import { StaffTablePage, RecordStatusPill } from '@/components/common/StaffTablePage';
 import { useAuth } from '@/contexts/AuthContext';
 import { canOpenCmsArea, cmsAreaByName, type CmsArea, type CmsSubmissionRecord } from '@/config/cmsSubmissions';
@@ -80,6 +81,18 @@ export default function CmsSubmissionsTable({ area: areaName }: { area: CmsArea 
     { field: 'sender', headerName: 'Sent by', width: 220, valueGetter: (_v, row) => row.submittedBy || row.email || 'Guest' },
   ], [area, navigate]);
 
+  // Delete only: these records change status in their viewer, through the Form CMS status route.
+  const bulkActions = useMemo(
+    () =>
+      area
+        ? submissionBulkActions<CmsSubmissionRecord>({
+            collection: area.collection,
+            onDeleted: (ids) => setRows((prev) => prev.filter((row) => !ids.includes(String(row.id)))),
+          })
+        : [],
+    [area],
+  );
+
   if (!area || !allowed) return null;
 
   return (
@@ -96,21 +109,11 @@ export default function CmsSubmissionsTable({ area: areaName }: { area: CmsArea 
           rows={rows}
           columns={columns}
           loading={loading}
-          showToolbar
-          slots={{ toolbar: GridToolbar }}
-          slotProps={{
-            toolbar: {
-              showQuickFilter: true,
-              quickFilterProps: { debounceMs: 300 },
-              printOptions: { disableToolbarButton: true },
-            },
-          }}
-          pageSizeOptions={[25, 50, 100]}
+          bulkActions={bulkActions}
           initialState={{
             pagination: { paginationModel: { pageSize: 25 } },
             sorting: { sortModel: [{ field: 'submittedAt', sort: 'desc' }] },
           }}
-          disableRowSelectionOnClick
         />
       </div>
     </StaffTablePage>
