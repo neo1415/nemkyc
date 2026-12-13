@@ -98,9 +98,26 @@ const PDF_LAYOUT_FOR_COLLECTION: Record<string, string> = {
 };
 
 // System fields to exclude from PDF
+/** Plain text for any stored value, so a nested answer never prints as "[object Object]". */
+export function describeValue(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value)) return value.map(describeValue).filter(Boolean).join(', ');
+  if (value instanceof Date) return value.toDateString();
+  if (typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => ({ k, v: describeValue(v) }))
+      .filter(({ v }) => v !== '')
+      .map(({ k, v }) => `${k}: ${v}`)
+      .join('; ');
+  }
+  return String(value);
+}
+
 const EXCLUDED_FIELDS = [
   'id', '_id', 'formId', 'status', 'createdAt', 'updatedAt', 'submittedAt', 
-  'timestamp', '__v', 'collection', 'queueId', 'requestId'
+  'timestamp', '__v', 'collection', 'queueId', 'requestId',
+  // Written by the server, not answered by the customer; the staff viewer shows them as a notice.
+  'identityCheck', 'verified', 'verificationData'
 ];
 
 // File fields to handle as attachments only
@@ -691,7 +708,7 @@ export class DynamicPDFGenerator {
         formattedValue = value ? 'Yes' : 'No';
         break;
       default:
-        formattedValue = String(value);
+        formattedValue = describeValue(value);
     }
     
     return this.sanitizeText(formattedValue);

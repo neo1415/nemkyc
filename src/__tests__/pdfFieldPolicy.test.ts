@@ -33,3 +33,12 @@ describe('pdfFieldPolicy', () => {
     expect(labels.some((label) => label.includes('firebasestorage'))).toBe(false);
   });
 });
+
+describe('describeValue', () => {
+  it('never prints [object Object] for nested answers', async () => {
+    const { describeValue } = await import('../components/pdf/DynamicPDFGenerator');
+    expect(describeValue({ status: 'verified', type: 'NIN' })).toBe('status: verified; type: NIN');
+    expect(describeValue([{ a: 1 }, 'x'])).toBe('a: 1, x');
+    expect(describeValue('Lagos')).toBe('Lagos');
+  });
+});

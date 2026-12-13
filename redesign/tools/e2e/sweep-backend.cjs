@@ -85,8 +85,11 @@ function startSink(cert) {
 (async () => {
   const cert = makeCert();
   const sink = await startSink(cert);
-  const seeded = JSON.parse(fs.readFileSync(process.env.SEED_OUTPUT || path.join(ROOT, 'redesign/tools/.seed-output.json'), 'utf8'));
-  const staff = Object.values(seeded.users).map((u) => u.email);
+  // The seeded staff and customers (the seed may not have run yet when this starts).
+  const seedFile = process.env.SEED_OUTPUT || path.join(ROOT, 'redesign/tools/.seed-output.json');
+  const staff = fs.existsSync(seedFile)
+    ? Object.values(JSON.parse(fs.readFileSync(seedFile, 'utf8')).users).map((u) => u.email)
+    : [];
   const qa = ['qa.tester502@gmail.com', 'qa.broker502@gmail.com', 'qa.tester503@gmail.com'];
   const child = spawn(process.execPath, ['apps/backend/server.js'], {
     cwd: ROOT,
@@ -99,7 +102,7 @@ function startSink(cert) {
       EMAIL_PORT: String(sink.address().port),
       EMAIL_SECURE: 'false',
       EMAIL_SUPPRESS_PATTERN: '',
-      EMAIL_ALLOWLIST: [...qa, ...staff].join(','),
+      EMAIL_ALLOWLIST: staff.length ? [...qa, ...staff].join(',') : '',
       SKIP_EMAIL_VERIFY: 'true',
       NODE_EXTRA_CA_CERTS: cert.certPath,
     },

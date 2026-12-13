@@ -110,6 +110,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       pdf.setFontSize(16);
       pdf.setTextColor(0, 0, 0);
       pdf.text('Brokers CDD Form', 20, 65);
+      if (data.ticketId) pdf.text(`Ticket ${data.ticketId}`, 190, 65, { align: 'right' });
       
       // Add the form content
       const imgWidth = 170;

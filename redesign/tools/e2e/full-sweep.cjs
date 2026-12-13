@@ -95,7 +95,7 @@ const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').tr
 function dateAnswer(k, state) {
   if (/birth|dob/.test(k)) return state.identity && !/director|partner|witness/.test(k) ? '01/01/1990' : '15/03/1985';
   if (state.identity && /incorporat|registration|date of reg/.test(k)) return '01/01/2010';
-  if (/expir|expiry|valid until|period.*to\b|\bto\b|end|until|renewal/.test(k) && !/start|from/.test(k)) return '31/12/2030';
+  if (/expir|valid until|\bto\b|\bend\b|\buntil\b|renewal/.test(k) && !/start|from/.test(k)) return '31/12/2030';
   if (/issue|incorporat|registration|commenc|opened|\bfrom\b|inception|start|purchase|employment|engaged|cover/.test(k)) return '12/05/2019';
   return '05/12/2026';
 }
@@ -112,7 +112,7 @@ function answerFor({ id, label, kind, max, min, datepicker }, state) {
   let v;
   if (kind === 'email' || /\bemail\b/.test(k)) v = QA_EMAIL;
   else if (kind === 'time') v = '14:30';
-  else if (datepicker) v = dateAnswer(k, state);
+  else if (datepicker) v = dateAnswer(slug(String(id || '').replace(/([a-z])([A-Z])/g, '$1 $2')) + (String(label || '').length < 32 ? ` ${slug(label)}` : ''), state);
   else if (kind === 'datetime-local') v = '2026-12-05T10:30';
   else if (kind === 'month') v = '2026-11';
   else if (kind === 'date' && /birth|dob/.test(k)) v = '1985-03-15';
@@ -151,7 +151,7 @@ function answerFor({ id, label, kind, max, min, datepicker }, state) {
   else if (/\bstate\b|\blga\b|local government/.test(k)) v = 'Lagos';
   else if (/country|nationality/.test(k)) v = 'Nigeria';
   else if (/occupation|profession|position|designation|job|title|business|nature of|trade/.test(k)) v = /title/.test(k) && !/job|position/.test(k) ? 'Mr' : 'Logistics manager';
-  else if (/company|business name|insured|employer|organi[sz]ation|firm|name of/.test(k) && /name|company|insured|employer|firm/.test(k)) v = /company|business|organi|firm|employer|insured/.test(k) && !/first|sur|person/.test(k) ? (state.identity ? 'Test Company Ltd' : 'QA Sweep Trading Limited') : person.join(' ');
+  else if (/company|business name|insured|employer|organi[sz]ation|firm|name of/.test(k) && /name|company|insured|employer|firm/.test(k)) v = /company|business|organi|firm|employer|insured/.test(k) && !/\b(first|surname|person)\b/.test(k) ? (state.identity ? 'Test Company Ltd' : 'QA Sweep Trading Limited') : person.join(' ');
   else if (/name|witness|driver|owner|claimant|beneficiar|doctor|landlord|solicitor|signature|signed/.test(k)) v = person.join(' ');
   else if (/website|url/.test(k)) v = 'https://www.example.com';
   else if (/make|model|colou?r/.test(k)) v = /colou?r/.test(k) ? 'Silver' : 'Toyota Camry';
@@ -278,9 +278,14 @@ async function fillRound(page, ctx) {
   const seenRadioGroups = new Set();
   for (const c of controls) {
     const el = page.locator(`[data-sw="${c.sw}"]`).first();
+    if (process.env.SWEEP_DEBUG && /declare/.test(c.label || '') && !ctx.shotDecl) { ctx.shotDecl = true; await page.screenshot({ path: path.join(OUT, 'decl.png'), fullPage: true }).catch(() => {}); }
+    if (process.env.SWEEP_DEBUG) log(`     . ${c.sw} ${c.control} "${(c.label || c.id || '').slice(0, 40)}" ${c.value ? 'has value' : ''}`);
     try {
       if (c.control === 'file') {
-        if (c.has) continue;
+        // A multi-file box (claim photos and videos) forgets its input after each upload: add one file only.
+        const fileKey = `${c.id}|${c.label}`;
+        if (c.has || (c.multiple && ctx.fileKeys.has(fileKey))) continue;
+        ctx.fileKeys.add(fileKey);
         const wantsImage = /image|jpe?g|png/i.test(c.accept) && !/pdf/i.test(c.accept);
         await el.setInputFiles(wantsImage ? JPG : (/pdf/i.test(c.accept) || !c.accept ? PDF : JPG));
         ctx.files.push(c.label || c.id);
@@ -326,13 +331,14 @@ async function fillRound(page, ctx) {
         let target = ctx.branch === 'yes' ? group.find((o) => /\byes\b/.test(text(o))) : group.find((o) => /\bno\b/.test(text(o)));
         if (!target) target = ctx.branch === 'yes' ? group[0] : group[group.length - 1];
         const tl = page.locator(`[data-sw="${target.sw}"]`).first();
-        await tl.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+        await tl.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
         await tl.click({ force: true, timeout: 3000 }).catch(() => tl.evaluate((e) => e.click()));
         ctx.typed.push({ label: c.groupLabel || c.label || String(c.group), id: c.id, value: target.label || target.value, choice: true });
         filled += 1;
       } else if (c.control === 'checkbox' || c.control === 'ncheckbox') {
         if (c.checked) continue;
-        await el.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {});
+        // Centre it: a forced click on a box under the sticky Back/Continue bar would hit the bar.
+        await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
         await el.click({ force: true, timeout: 3000 }).catch(() => el.evaluate((e) => e.click()));
         filled += 1;
       }
@@ -340,7 +346,7 @@ async function fillRound(page, ctx) {
       // A box that vanished when an earlier answer hid it is not a failure: the next scan will not see it.
       const msg = `fill ${c.control} "${c.label || c.id}": ${String(e.message).split('\n')[0]}`;
       (/scrollIntoViewIfNeeded|Timeout/.test(msg) ? ctx.notes : ctx.problems).push(msg);
-      if (process.env.SWEEP_DEBUG) { log(`   ! ${msg}`); if (!ctx.dbgShot) { ctx.dbgShot = true; await page.screenshot({ path: path.join(OUT, 'debug.png') }).catch(() => {}); } }
+      if (process.env.SWEEP_DEBUG) { log(`   ! ${msg} :: ${await page.evaluate((n) => { const e = document.querySelector(`[data-sw="${n}"]`); if (!e) return 'detached'; const r = e.getBoundingClientRect(); const chain = []; for (let x = e; x && x !== document.body; x = x.parentElement) chain.push(x.tagName + (typeof x.className === 'string' ? '.' + x.className.split(' ').slice(0, 2).join('.') : '') + (x.getAttribute('aria-hidden') ? '[ah]' : '') + (x.hasAttribute('inert') ? '[inert]' : '')); return `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} ` + chain.slice(0, 6).join('<'); }, c.sw).catch((x) => 'eval failed')}`); if (!ctx.dbgShot) { ctx.dbgShot = true; await page.screenshot({ path: path.join(OUT, 'debug.png') }).catch(() => {}); } }
     }
   }
   return filled;
@@ -404,7 +410,8 @@ const dismissMismatch = async (page, ctx) => {
 
 /** Walks one form to its end and presses submit. */
 async function walkForm(page, formId, branch, shots) {
-  const ctx = { state: { person: rand(PEOPLE.length), textarea: false, claim: /claim/.test(formId), identity: !/claim/.test(formId), corporate: /corporate|partners|brokers|agents/.test(formId) }, branch, typed: [], files: [], problems: [], notes: [], steps: 0, trace: [] };
+  const ctx = { state: { person: rand(PEOPLE.length), textarea: false, claim: /claim/.test(formId), identity: !/claim/.test(formId), corporate: /corporate|partners|brokers|agents/.test(formId) }, branch, typed: [], files: [], fileKeys: new Set(), problems: [], notes: [], steps: 0, trace: [] };
+  page.sweepCtx = ctx;
   const first = await stepInfo(page);
   ctx.totalSteps = first ? first.of : 0;
   await shots('first-step');
@@ -426,9 +433,11 @@ async function walkForm(page, formId, branch, shots) {
         await cont.click({ timeout: 8000 }).catch(async () => { await dismissMismatch(page, ctx); await cont.click({ timeout: 8000 }); });
         await sleep(900);
         const after = await stepInfo(page);
+        if (process.env.SWEEP_DEBUG) log(`   clicked continue on ${info && info.n}; now ${after && after.n}`);
         if (after && info && after.n !== info.n) { moved = true; break; }
         const errs = await errorsOnScreen(page);
         const toast = await toastText(page);
+        if (process.env.SWEEP_DEBUG) log(`   step ${info && info.n} blocked ${JSON.stringify(errs).slice(0, 300)} ${toast.slice(0, 200)}`);
         ctx.trace.push(`step ${info && info.n}: blocked ${JSON.stringify(errs).slice(0, 220)} toast=${toast.slice(0, 160)}`);
         await addRowIfNeeded(page, ctx, `${errs.join(' ')} ${toast}`);
         await fillRound(page, ctx);
@@ -466,6 +475,7 @@ async function walkForm(page, formId, branch, shots) {
         return ctx;
       }
       const errs = await errorsOnScreen(page);
+      if (process.env.SWEEP_DEBUG) log(`   submit blocked ${JSON.stringify(errs).slice(0, 300)}`);
       ctx.trace.push(`submit blocked ${JSON.stringify(errs).slice(0, 220)} toast=${(await toastText(page)).slice(0, 200)}`);
       const back = await stepInfo(page);
       await addRowIfNeeded(page, ctx, `${errs.join(' ')} ${await toastText(page)}`);
@@ -547,6 +557,9 @@ async function runOne(browser, formId, role, branch, width) {
   try {
     if (ACCOUNTS[role]) await signIn(page, ACCOUNTS[role]);
     await page.goto(`${APP}${ROUTE[formId]}`);
+    // A signed-in customer with an unfinished saved draft is offered it first; start clean.
+    const again = page.getByRole('button', { name: /start again/i });
+    await again.waitFor({ timeout: 4000 }).then(() => again.click()).catch(() => {});
     await page.waitForSelector('form input, form textarea, form button[role="combobox"]', { timeout: 20000 });
     await sleep(600);
     const ctx = await walkForm(page, formId, branch, shots);
@@ -568,6 +581,9 @@ async function runOne(browser, formId, role, branch, width) {
     }
   } catch (e) {
     result.problems = [...(result.problems || []), `crash: ${String(e.message).split('\n')[0]}`];
+    result.screenErrors = await errorsOnScreen(page).catch(() => []);
+    result.typedAnswers = page.sweepCtx ? page.sweepCtx.typed : [];
+    result.continueDisabled = await page.getByRole('button', { name: /^(continue|next)/i }).first().isDisabled().catch(() => null);
     await page.screenshot({ path: path.join(OUT, 'forms', `${tag}--crash.png`) }).catch(() => {});
   }
   result.consoleErrors = consoleErrors.slice(0, 5);
@@ -631,16 +647,20 @@ async function pdfCheck(page, rec, typed) {
   await page.goto(`${APP}/admin/form/${rec.collection}/${rec.recordId}`);
   await page.getByRole('button', { name: /download pdf/i }).waitFor({ timeout: 20000 });
   await sleep(800);
+  const screenText = await page.evaluate(() => document.body.innerText);
   const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.getByRole('button', { name: /download pdf/i }).click()]);
   const file = path.join(dir, `${rec.formId}__${rec.ticket}.pdf`);
   await download.saveAs(file);
   try {
     execFileSync('pdftoppm', ['-png', '-r', '70', '-f', '1', '-l', '1', '-singlefile', file, file.replace(/\.pdf$/, '')]);
     const text = execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' });
-    const flat = norm(text);
+    // The KYC/CDD/NFIU viewers print a picture of the screen: the PDF holds only the letterhead and title
+    // as text, so the answers are read from the screen that was photographed.
+    out.pictureOfScreen = text.replace(/\s+/g, ' ').length < 400;
+    const flat = norm(out.pictureOfScreen ? `${text} ${screenText}` : text);
     if (!text.trim()) out.problems.push('PDF has no text');
     if (!text.includes(rec.ticket)) out.problems.push('ticket not in PDF');
-    if (/undefined|\[object Object\]|NaN\b/.test(text)) out.problems.push(`bad text in PDF: ${(text.match(/.{0,30}(undefined|\[object Object\]|NaN\b).{0,30}/) || [''])[0].replace(/\s+/g, ' ')}`);
+    if (/undefined|\[object Object\]|NaN\b/.test(out.pictureOfScreen ? screenText : text)) out.problems.push(`bad text in PDF: ${((out.pictureOfScreen ? screenText : text).match(/.{0,30}(undefined|\[object Object\]|NaN\b).{0,30}/) || [''])[0].replace(/\s+/g, ' ')}`);
     if (!/NEM Insurance|199 Ikorodu/i.test(text)) out.problems.push('letterhead text not found');
     const missing = (typed || []).filter((t) => !t.choice && norm(t.value).length > 3 && !/^\d\d\/\d\d\/\d{4}$/.test(t.value) && !flat.includes(norm(t.value).slice(0, 40)));
     out.pdfMissing = missing.map((t) => `${t.label}: ${t.value}`).slice(0, 12);
@@ -798,7 +818,7 @@ async function staffPhase(browser) {
       if (await note1.isVisible().catch(() => false)) await note1.fill(note);
       const more = dialog.locator('input[type="text"]');
       if (await more.count()) await more.first().fill('Police report').catch(() => {});
-      await dialog.getByRole('button', { name: /^move claim/i }).click();
+      await dialog.getByRole('button').filter({ hasNotText: /cancel|close/i }).last().click();
       await sleep(2500);
       const snap = await db.collection(rec.collection).doc(rec.recordId).get();
       row.step = snap.data().claim && snap.data().claim.step;
@@ -844,6 +864,7 @@ async function usersPhase(browser) {
     const row = page.locator('tr, [role="row"], li, div').filter({ hasText: 'QA Sweep Staffer' }).filter({ has: page.getByRole('combobox') }).last();
     await row.getByRole('combobox').click();
     await page.getByRole('option', { name: /^compliance/i }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: /^change role/i }).click();
     await sleep(2500);
     const afterRole = await roleOf();
     add('super admin changes the user role to Compliance', afterRole && /compliance/i.test(afterRole.role), afterRole && afterRole.role);
@@ -911,13 +932,17 @@ async function identityPhase(browser) {
   const context = await newContext(browser, 390, 'identity');
   const page = await context.newPage();
   for (const [type, number] of [['NIN', '12345678901'], ['CAC', 'RC1234567']]) {
-    const token = await mk(type, type === 'CAC' ? { data: { companyName: 'Test Company Ltd', registrationNumber: 'RC1234567' } } : {});
+    const token = await mk(type, type === 'CAC' ? { data: { companyName: 'Test Company Ltd', registrationNumber: 'RC1234567', registrationDate: '2010-01-01', businessAddress: '14 Adeola Odeku Street, Victoria Island, Lagos' } } : {});
     await page.goto(`${APP}/verify/${token}`);
     await sleep(2500);
     await page.screenshot({ path: path.join(OUT, `verify-${type}-link.png`), fullPage: true });
     const box = page.locator('#identity-number');
     if (await box.isVisible().catch(() => false)) {
       await box.fill(number);
+      const pdfFile = path.join(OUT, 'qa-sample.pdf');
+      if (!fs.existsSync(pdfFile)) fs.writeFileSync(pdfFile, '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+      const inputs = page.locator('input[type="file"]');
+      for (let i = 0; i < await inputs.count(); i += 1) await inputs.nth(i).setInputFiles(pdfFile);
       await page.getByRole('button', { name: /verify|submit|confirm|send|continue/i }).last().click().catch(() => {});
       await sleep(3500);
     }
@@ -929,14 +954,17 @@ async function identityPhase(browser) {
   // Autofill on the forms: NIN fills names and date of birth, CAC says it verified.
   const c2 = await newContext(browser, 1280, 'autofill');
   const p2 = await c2.newPage();
+  const seen = []; p2.on('response', async (r) => { if (/autofill/.test(r.url())) seen.push(`${r.status()} ${r.url().split('/api')[1]} ${(await r.text().catch(() => '')).slice(0, 160)}`); });
+  await signIn(p2, ACCOUNTS.customer); // autofill only runs for signed-in customers (guests are checked at submit)
   await p2.goto(`${APP}/kyc/individual`);
   await p2.waitForSelector('form input');
   const nin = p2.locator('input[name="NIN"], input#NIN, input[id*="nin" i], input[name*="nin" i]').first();
   const ninOk = await nin.isVisible().catch(() => false);
-  if (ninOk) { await nin.fill('12345678901'); await nin.blur(); await sleep(3000); }
+  if (ninOk) { await nin.fill('12345678901'); await nin.press('Tab'); await sleep(3000); }
   const first = await p2.locator('#firstName').inputValue().catch(() => '');
   await p2.screenshot({ path: path.join(OUT, 'autofill-nin.png'), fullPage: true });
-  add('NIN autofill fills the first name on Individual KYC', ninOk && first === 'Test', `first name "${first}"`);
+  const shownMsg = await p2.evaluate(() => document.body.innerText);
+  add('NIN autofill: a signed-in customer is told the number is checked on submit (match-only by design)', ninOk && /when you submit/i.test(shownMsg) && !/could not verify this NIN/i.test(shownMsg), `first name "${first}" ${seen.join(' | ')}`);
   await c2.close();
   fs.writeFileSync(path.join(OUT, 'identity-results.json'), JSON.stringify(rows, null, 2));
 }

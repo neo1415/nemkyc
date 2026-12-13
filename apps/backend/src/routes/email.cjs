@@ -54,7 +54,7 @@ module.exports = function register(app, ctx) {
       if (status === 'rejected' && !reason) {
         return res.status(409).json({ error: 'Save the rejection with its reason first' });
       }
-      const mail = decisionEmail({ collection, decision: status, name, reason, siteUrl: process.env.FRONTEND_URL });
+      const mail = decisionEmail({ collection, decision: status, name, reason, formType: data.formType, siteUrl: process.env.FRONTEND_URL });
       await sendEmail(email, mail.subject, mail);
       res.status(200).json({ message: 'Email sent', status });
     } catch (error) {

@@ -40,8 +40,18 @@ function rejectionReasonOf(data = {}) {
   return reason || null;
 }
 
-function decisionEmail({ collection, decision, name, siteUrl, reason = null }) {
-  const label = formLabel(collection);
+/**
+ * What to call the form. CDD forms are stored in the older "kyc" collections (individual-kyc,
+ * corporate-kyc, brokers-kyc), so the collection name would call an approved Corporate CDD a
+ * "Corporate KYC". The record's own `formType` ("Corporate CDD") is the customer-facing name.
+ */
+function labelOf(collection, formType) {
+  const own = String(formType || '').replace(/\s+/g, ' ').trim();
+  return own && own.length <= 60 ? own : formLabel(collection);
+}
+
+function decisionEmail({ collection, decision, name, siteUrl, reason = null, formType = null }) {
+  const label = labelOf(collection, formType);
   const link = `${String(siteUrl || 'https://nemforms.com').replace(/\/+$/, '')}/signin`;
   const approved = decision === 'approved';
   const subject = approved ? `Your ${label} has been approved` : `Update on your ${label}`;
