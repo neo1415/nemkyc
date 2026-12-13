@@ -7,6 +7,9 @@ export interface AuthResponse {
   role?: string;
   requireMFAEnrollment?: boolean;
   requireEmailVerification?: boolean;
+  /** Staff: the session waits for the emailed 6-digit code (apps/backend/src/routes/secondStep.cjs). */
+  secondStepRequired?: boolean;
+  secondStep?: { method: 'email'; emailHint: string; sent: boolean; error?: string; errorCode?: string; retryAfterSeconds?: number };
   message?: string;
   loginCount?: number;
   email?: string;

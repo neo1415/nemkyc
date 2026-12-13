@@ -1,6 +1,6 @@
 'use strict';
 // POST /api/users/change-password: passwords are taken exactly as typed (no trimming), and the
-// strength rule (12+ characters, upper, lower, number, symbol) is enforced on the server.
+// strength rule (8+ characters with a letter and a number) is enforced on the server.
 const test = require('node:test');
 const assert = require('node:assert');
 const path = require('node:path');
@@ -82,9 +82,9 @@ test('a 6-character password is refused by the strength rule', async () => {
   assert.equal(updates.length, before);
 });
 
-test('12 characters without a symbol is still refused', async () => {
+test('a password without a number is refused (rule: 8+ characters, a letter and a number)', async () => {
   const { handlers } = loadRoute();
-  const res = await call(handlers, { currentPassword: 'Old-Password-1!', newPassword: 'Abcdefghij12' });
+  const res = await call(handlers, { currentPassword: 'Old-Password-1!', newPassword: 'Abcdefghijkl' });
   assert.equal(res.payload.code, 'WEAK_PASSWORD');
 });
 

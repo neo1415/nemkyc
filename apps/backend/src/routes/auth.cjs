@@ -7,6 +7,7 @@
  */
 
 const { MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
+const secondStepRoutes = require('./secondStep.cjs');
 
 module.exports = function register(app, ctx) {
   const {
@@ -24,7 +25,9 @@ module.exports = function register(app, ctx) {
     normalizeRole,
     requireAuth,
     resolveAssignedClaimCollections,
+    staffEmailTwoStep,
   } = ctx;
+  const { beginSecondStep } = secondStepRoutes.helpers(ctx);
 
 // ============= AUTHENTICATION BACKEND ENDPOINTS =============
 
@@ -155,6 +158,27 @@ app.post('/api/exchange-token', async (req, res) => {
       return res.status(403).json({ ...MFA_REQUIRED_RESPONSE, success: false, requireMFAEnrollment: true });
     }
 
+    // Staff then owe the emailed sign-in code (STAFF_EMAIL_2FA, on by default): the session is
+    // minted as 'pending', and requireAuth refuses it on every other route until the code is right.
+    // A remembered device on this browser skips the code.
+    const authTime = decodedToken.auth_time || null;
+    let secondStep = null;
+    let secondStepBody = null;
+    if (await staffEmailTwoStep.isPending({ uid, role: normalizeRole(userData.role), authTime, secondFactor })) {
+      const outcome = await beginSecondStep(req, { uid, email, authTime });
+      if (!outcome.passed) {
+        secondStep = 'pending';
+        secondStepBody = {
+          method: 'email',
+          emailHint: outcome.emailHint,
+          sent: outcome.sent === true || outcome.alreadySent === true,
+          error: outcome.reason ? secondStepRoutes.ERRORS[outcome.reason].error : undefined,
+          errorCode: outcome.reason ? secondStepRoutes.ERRORS[outcome.reason].code : undefined,
+          retryAfterSeconds: outcome.retryAfterSeconds || 0,
+        };
+      }
+    }
+
     // Get or create login metadata document
     const loginMetaRef = db.collection('loginMetadata').doc(uid);
     const loginMetaDoc = await loginMetaRef.get();
@@ -195,6 +219,7 @@ app.post('/api/exchange-token', async (req, res) => {
         loginMethod: 'token-exchange',
         loginCount: loginCount,
         secondFactor,
+        secondStep: secondStep || (staffEmailTwoStep.appliesToRole(normalizeRole(userData.role)) ? 'passed-or-exempt' : 'not-required'),
         success: true
       },
       ipMasked: req.ipData?.masked,
@@ -208,7 +233,7 @@ app.post('/api/exchange-token', async (req, res) => {
 
     // Set httpOnly session cookie with user UID for subsequent authenticated requests
     // Note: For localhost cross-port (8080 -> 3001), we use 'lax' which works for same-site different ports
-    const sessionId = await createSession(uid, req, { secondFactor });
+    const sessionId = await createSession(uid, req, { secondFactor, authTime, secondStep });
     res.cookie('__session', sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production', // Secure only in production (HTTPS required)
@@ -240,7 +265,8 @@ app.post('/api/exchange-token', async (req, res) => {
       user: { uid, email, displayName: userData.name },
       loginCount: loginCount,
       assignedClaimCollections,
-      claimAccessAll: userData.claimAccessAll === true
+      claimAccessAll: userData.claimAccessAll === true,
+      ...(secondStepBody ? { secondStepRequired: true, secondStep: secondStepBody } : {})
     });
 
   } catch (error) {

@@ -23,10 +23,14 @@ import { normalizeRole, isAdminRole } from '../../utils/roleNormalization';
 import { CreateUserModal } from '../../components/admin/CreateUserModal';
 import { EditUserClaimAccessModal } from '../../components/admin/EditUserClaimAccessModal';
 import { TurnOffTwoStepButton } from '../../components/admin/TurnOffTwoStepButton';
+import { EmailTwoStepButton } from '../../components/admin/EmailTwoStepButton';
 import { formatClaimAccessSummary } from '../../config/claimAccessPolicy';
 import { toDateSafe } from '../../utils/toDateSafe';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from '../../components/common/States';
 import { formatDisplayDateTime } from '../../utils/dateFormatter';
+
+/** Staff roles get the emailed sign-in code; brokers and customers never do. */
+const STAFF_ROLES = ['super admin', 'admin', 'compliance', 'claims'];
 
 interface UserRole {
   id: string;
@@ -38,6 +42,7 @@ interface UserRole {
   createdAt?: unknown;
   dateModified?: any;
   mfaEnrolled?: boolean | null;
+  emailTwoStepOff?: boolean;
   assignedClaimCollections?: string[] | null;
   claimAccessAll?: boolean;
   brokerRequest?: { status?: string } | null;
@@ -140,6 +145,19 @@ const AdminUsersTable: React.FC = () => {
     }
     setUsers(prevUsers => prevUsers.map(u => (u.id === userId ? { ...u, mfaEnrolled: false } : u)));
     toast({ title: 'Two-step sign-in turned off', description: 'They will set it up again at their next sign-in if their role needs it.', duration: 5000 });
+  };
+
+  const handleEmailTwoStepChanged = (userId: string, result: { ok: true; off: boolean } | { ok: false; message: string }) => {
+    if ('message' in result) {
+      toast({ title: 'Sign-in code not changed', description: result.message, variant: 'destructive' });
+      return;
+    }
+    setUsers(prevUsers => prevUsers.map(u => (u.id === userId ? { ...u, emailTwoStepOff: result.off } : u)));
+    toast({
+      title: result.off ? 'Sign-in code turned off' : 'Sign-in code turned on',
+      description: result.off ? 'They sign in with their password only until you turn it back on.' : 'They will get a code by email at their next sign-in.',
+      duration: 5000,
+    });
   };
 
   // Declining keeps the current role; the server records the request as declined.
@@ -262,6 +280,14 @@ const AdminUsersTable: React.FC = () => {
                   <TableCell className="hidden whitespace-nowrap text-[#5b5150] xl:table-cell">{formatDateTime(userRole.dateModified)}</TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-2">
+                      {STAFF_ROLES.includes(normalizeRole(userRole.role)) && userRole.id !== user?.uid && (
+                        <EmailTwoStepButton
+                          userId={userRole.id}
+                          userName={userRole.name || userRole.email}
+                          off={userRole.emailTwoStepOff === true}
+                          onDone={(result) => handleEmailTwoStepChanged(userRole.id, result)}
+                        />
+                      )}
                       {userRole.mfaEnrolled && userRole.id !== user?.uid && (
                         <TurnOffTwoStepButton
                           userId={userRole.id}

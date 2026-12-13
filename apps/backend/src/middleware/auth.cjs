@@ -7,9 +7,19 @@
  */
 const { parseRequiredRoles, isMfaMissing, MFA_REQUIRED_RESPONSE } = require('../lib/mfaPolicy.cjs');
 const { ROLE_SETS } = require('./roleSets.cjs');
+const { createStaffEmailTwoStep, SECOND_STEP_REQUIRED_RESPONSE } = require('../lib/staffEmailTwoStep.cjs');
 
-function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env }) {
+function createAuthMiddleware({ db, admin, logger, logAuditSecurityEvent, logSecurityEvent, sessions, env = process.env, emailTwoStep = null, sendEmail = null }) {
   const { resolveSession, destroyUserSessions } = sessions;
+  // Staff two-step sign-in by emailed code (on unless STAFF_EMAIL_2FA=off). server.js passes the
+  // shared instance; tests may let the middleware build its own from `env`.
+  const staffEmailTwoStep = emailTwoStep || createStaffEmailTwoStep({
+    db,
+    env,
+    logger,
+    logAuditSecurityEvent,
+    sendEmail: sendEmail || (async () => { throw new Error('email is not configured'); }),
+  });
 
 // ========================================
 // SESSION CACHE (to reduce Firestore reads)
@@ -40,7 +50,7 @@ async function getCachedSession(sessionToken, db) {
     sessionCache.delete(sessionToken);
     return null;
   }
-  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor };
+  const userData = { ...userDoc.data(), uid, sessionSecondFactor: session.secondFactor, sessionAuthTime: session.authTime || null };
   sessionCache.set(sessionToken, { data: userData, timestamp: now });
   return userData;
 }
@@ -164,10 +174,32 @@ const isMfaMissingFor = (role, secondFactor) => isMfaMissing(normalizeRole(role)
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE =============
 
 /**
+ * Staff who still owe the emailed sign-in code are refused here, on every authenticated route
+ * (the same single enforcement point as S-04), with 403 SECOND_STEP_REQUIRED. Only the second-step
+ * endpoints themselves use `requireAuthPendingSecondStep`, which lets such a sign-in through and
+ * marks it with `req.secondStepPending`. Logout needs no authentication at all.
+ */
+async function checkSecondStep(req, res, { secondFactor, authTime, allowPendingSecondStep }) {
+  const pending = await staffEmailTwoStep.isPending({ uid: req.user.uid, role: req.user.role, authTime, secondFactor });
+  req.user.authTime = authTime || null;
+  req.secondStepPending = pending;
+  if (pending && !allowPendingSecondStep) {
+    res.status(403).json(SECOND_STEP_REQUIRED_RESPONSE);
+    return false;
+  }
+  return true;
+}
+
+/**
  * Middleware to require authentication
  * Verifies session cookie OR Firebase ID token and attaches user data to request
  */
-const requireAuth = async (req, res, next) => {
+const requireAuth = async (req, res, next) => authenticate(req, res, next, { allowPendingSecondStep: false });
+
+/** requireAuth for the sign-in code endpoints only (verify, send again, status). */
+const requireAuthPendingSecondStep = async (req, res, next) => authenticate(req, res, next, { allowPendingSecondStep: true });
+
+async function authenticate(req, res, next, { allowPendingSecondStep }) {
   try {
     // Accept session token from cookie OR Authorization header (for localhost cross-port)
     let sessionToken = req.cookies.__session;
@@ -213,6 +245,12 @@ const requireAuth = async (req, res, next) => {
           if (isMfaMissingFor(req.user.role, decodedToken.firebase?.sign_in_second_factor)) {
             return res.status(403).json(MFA_REQUIRED_RESPONSE);
           }
+          req.authCredential = { type: 'idToken', decodedToken };
+          if (!(await checkSecondStep(req, res, {
+            secondFactor: decodedToken.firebase?.sign_in_second_factor,
+            authTime: decodedToken.auth_time,
+            allowPendingSecondStep,
+          }))) return;
 
           isFirebaseIdToken = true;
           return next();
@@ -351,6 +389,12 @@ const requireAuth = async (req, res, next) => {
       if (isMfaMissingFor(req.user.role, userData.sessionSecondFactor)) {
         return res.status(403).json(MFA_REQUIRED_RESPONSE);
       }
+      req.authCredential = { type: 'session', sessionId: sessionToken };
+      if (!(await checkSecondStep(req, res, {
+        secondFactor: userData.sessionSecondFactor,
+        authTime: userData.sessionAuthTime,
+        allowPendingSecondStep,
+      }))) return;
 
       console.log('✅ Auth success:', req.user.email, 'Role:', req.user.role);
     }
@@ -365,7 +409,7 @@ const requireAuth = async (req, res, next) => {
       message: 'An error occurred while verifying your session'
     });
   }
-};
+}
 
 /**
  * Middleware to require specific roles
@@ -566,6 +610,8 @@ const requireOwnerOrAdmin = async (req, res, next) => {
     normalizeRole,
     requireAdmin,
     requireAuth,
+    requireAuthPendingSecondStep,
+    staffEmailTwoStep,
     requireAuthOrGuest,
     optionalAuth,
     requireBrokerOrAdmin,

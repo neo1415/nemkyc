@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   saveStaffProfile: vi.fn(),
   saveNotificationSettings: vi.fn(),
   getSystemSettings: vi.fn(),
+  forgetRememberedDevices: vi.fn(),
 }));
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ user: mocks.user, updateProfileName: mocks.updateProfileName }) }));
@@ -23,6 +24,7 @@ vi.mock('../services/staffSettingsApi', async (importOriginal) => {
     saveStaffProfile: mocks.saveStaffProfile,
     saveNotificationSettings: mocks.saveNotificationSettings,
     getSystemSettings: mocks.getSystemSettings,
+    forgetRememberedDevices: mocks.forgetRememberedDevices,
   };
 });
 
@@ -54,6 +56,29 @@ describe('staff settings page', () => {
     expect(screen.getByLabelText('A new claim for a unit I work on')).toBeChecked();
     expect(screen.queryByText('System')).toBeNull();
     expect(mocks.getSystemSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows two-step sign-in as on by email, and forgets remembered devices', async () => {
+    mocks.getStaffSettings.mockResolvedValue({ ...claimsSettings, twoStep: { on: true, method: 'email', offReason: null, rememberedDevices: 2 } });
+    mocks.forgetRememberedDevices.mockResolvedValue({ success: true, forgotten: 2 });
+    renderPage();
+    expect(await screen.findByText('Two-step sign-in')).toBeInTheDocument();
+    expect(screen.getByText('On, by email')).toBeInTheDocument();
+    expect(screen.getByText(/we email a 6-digit code to ngozi@example.com/)).toBeInTheDocument();
+    expect(screen.getByText(/2 devices skip the code/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /turn off/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Forget remembered devices' }));
+    await waitFor(() => expect(mocks.forgetRememberedDevices).toHaveBeenCalled());
+    expect(await screen.findByText(/Every device will ask for a code/)).toBeInTheDocument();
+    expect(screen.getByText(/No devices are remembered/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Forget remembered devices' })).toBeDisabled();
+  });
+
+  it('says why two-step sign-in is off when a super admin turned it off', async () => {
+    mocks.getStaffSettings.mockResolvedValue({ ...claimsSettings, twoStep: { on: false, method: 'email', offReason: 'turned-off-by-admin', rememberedDevices: 0 } });
+    renderPage();
+    expect(await screen.findByText('Off')).toBeInTheDocument();
+    expect(screen.getByText(/A super admin turned it off for your account/)).toBeInTheDocument();
   });
 
   it('turning an email off saves straight away and says so', async () => {
