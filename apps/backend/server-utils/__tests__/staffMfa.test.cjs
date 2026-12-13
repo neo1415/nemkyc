@@ -107,7 +107,10 @@ async function staffRequest({ role, env, secondFactor, credential }) {
   }
 }
 
-const REQUIRED = { MFA_REQUIRED_ROLES: 'super admin,admin' };
+// The TOTP policy on its own: the emailed staff code is switched off here and tested in
+// staffEmailTwoStep.test.cjs.
+const NO_EMAIL_CODE = { STAFF_EMAIL_2FA: 'off' };
+const REQUIRED = { MFA_REQUIRED_ROLES: 'super admin,admin', ...NO_EMAIL_CODE };
 
 // ---------- policy ----------
 
@@ -147,7 +150,7 @@ for (const credential of ['idToken', 'session']) {
   });
 
   test(`${credential}: with MFA_REQUIRED_ROLES unset nobody is forced`, async () => {
-    const res = await staffRequest({ role: 'super admin', env: {}, credential });
+    const res = await staffRequest({ role: 'super admin', env: NO_EMAIL_CODE, credential });
     assert.equal(res.status, 200);
   });
 }
@@ -174,6 +177,7 @@ async function exchange({ role, secondFactor, env = REQUIRED }) {
     normalizeRole: auth.normalizeRole,
     requireAuth: auth.requireAuth,
     resolveAssignedClaimCollections: () => null,
+    staffEmailTwoStep: auth.staffEmailTwoStep,
   };
   const server = await serve((app) => registerAuthRoutes(app, ctx));
   try {
@@ -195,14 +199,14 @@ test('exchange-token refuses a session to a required staff role without a second
 test('exchange-token records the second factor in the session it mints', async () => {
   const res = await exchange({ role: 'super admin', secondFactor: 'totp' });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.sessions, [{ uid: 'u1', secondFactor: 'totp' }]);
+  assert.deepEqual(res.sessions, [{ uid: 'u1', secondFactor: 'totp', authTime: null, secondStep: null }]);
 });
 
 test('exchange-token still serves customers and brokers without a second factor', async () => {
   for (const role of ['default', 'broker']) {
     const res = await exchange({ role });
     assert.equal(res.status, 200, role);
-    assert.deepEqual(res.sessions, [{ uid: 'u1', secondFactor: null }]);
+    assert.deepEqual(res.sessions, [{ uid: 'u1', secondFactor: null, authTime: null, secondStep: null }]);
   }
 });
 

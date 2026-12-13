@@ -17,6 +17,8 @@ export interface UserRole {
   claimAccessAll?: boolean;
   /** True when the account has two-step sign-in; null when the server could not tell. */
   mfaEnrolled?: boolean | null;
+  /** True when a super admin turned off this staff user's emailed sign-in code. */
+  emailTwoStepOff?: boolean;
 }
 
 // Helper function to get CSRF token
@@ -140,6 +142,15 @@ export const turnOffTwoStepSignIn = async (userId: string): Promise<void> => {
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.error || 'Failed to turn off two-step sign-in');
+  }
+};
+
+/** Super admin only: turns another staff user's emailed sign-in code off or back on. */
+export const setEmailTwoStep = async (userId: string, enabled: boolean): Promise<void> => {
+  const response = await makeAuthenticatedRequest(`${API_BASE_URL}/api/users/${userId}/email-two-step`, 'PUT', { enabled });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Two-step sign-in was not changed. Try again.');
   }
 };
 

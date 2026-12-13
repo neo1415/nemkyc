@@ -30,6 +30,7 @@ module.exports = function register(app, ctx) {
     requireSuperAdmin,
     revokeUserAccess,
     sendEmailWithRetry,
+    staffEmailTwoStep,
     userCreationRateLimit,
     validatePasswordComplexity,
     validationResult,
@@ -113,11 +114,20 @@ app.get('/api/users', requireAuth, requireSuperAdmin, async (req, res) => {
     // Fetch all users from userroles collection
     const usersSnapshot = await db.collection('userroles').get();
     const withSecondFactor = await uidsWithSecondFactor();
+    // Staff whose emailed sign-in code a super admin turned off (staff-settings, server-only).
+    const emailTwoStepOff = new Set();
+    try {
+      const settingsSnapshot = await db.collection('staff-settings').get();
+      settingsSnapshot.docs.forEach((d) => { if (d.data()?.twoStep?.emailOff === true) emailTwoStepOff.add(d.id); });
+    } catch (error) {
+      console.error('Could not read two-step settings:', error.message);
+    }
     const users = usersSnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
       // Lets the screen offer "Turn off two-step sign-in"; null when Firebase Auth could not be read.
       mfaEnrolled: withSecondFactor ? withSecondFactor.has(doc.id) : null,
+      emailTwoStepOff: emailTwoStepOff.has(doc.id),
     }));
 
     // 📝 LOG USERS FETCH EVENT
@@ -924,6 +934,11 @@ app.post('/api/users/:userId/reset-password', requireAuth, requireSuperAdmin, [
       password: temporaryPassword
     });
 
+    // A new password forgets every remembered device (emailed sign-in code).
+    await staffEmailTwoStep?.forgetDevices(userId, { reason: 'password reset by admin', by: superAdminId }).catch((err) => {
+      console.error('Password reset: could not forget remembered devices:', err.message);
+    });
+
     // Update Firestore user document
     await db.collection('users').doc(userId).update({
       mustChangePassword: true,
@@ -1057,6 +1072,11 @@ app.post('/api/users/change-password', requireAuth, [
       passwordChangedAt: admin.firestore.FieldValue.serverTimestamp(),
       temporaryPasswordExpiresAt: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // A new password forgets every remembered device, so the emailed code is asked for again.
+    await staffEmailTwoStep?.forgetDevices(userId, { reason: 'password changed' }).catch((err) => {
+      console.error('Password change: could not forget remembered devices:', err.message);
     });
 
     // Sign out everywhere else: a session opened with the old password must not outlive it.

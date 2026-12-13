@@ -48,6 +48,10 @@ APP_URL=http://localhost:5173
 SUPER_ADMIN_EMAIL=superadmin@example.invalid
 # Support tickets: every test and screenshot run comes from this one machine, so lift the per-connection limit.
 SUPPORT_TICKETS_PER_IP_PER_HOUR=1000
+# Staff sign-in codes by email are on in production. The seed and the older e2e scripts sign in
+# as staff with a bare ID token, so this test stack turns them off; e2e/staff-email-2fa.cjs starts
+# its own backend with them on (the code goes to a local SMTP sink and to the console).
+STAFF_EMAIL_2FA=off
 EOF
 chmod 600 "$out/backend.env" "$out/throwaway.pem"
 echo "wrote $out/backend.env"

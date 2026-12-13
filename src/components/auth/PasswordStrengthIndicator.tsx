@@ -17,6 +17,7 @@ import {
   getStrengthColor,
   getStrengthLabel,
   getPasswordStrengthPercentage,
+  MIN_LENGTH,
   type PasswordRequirements
 } from '../../utils/passwordValidation';
 

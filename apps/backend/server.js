@@ -649,6 +649,7 @@ const {
   hashSessionId,
   createSession,
   resolveSession,
+  markSecondStepPassed,
   destroySession,
   destroyUserSessions,
   destroyOtherSessions,
@@ -773,6 +774,15 @@ const upload = multer({
 const bucket = getStorage().bucket();
 
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE (src/middleware/auth.cjs; definitions unchanged) =============
+// Staff two-step sign-in by emailed code (STAFF_EMAIL_2FA, on by default). sendEmail is defined
+// further down; it is only called at request time.
+const staffEmailTwoStep = require('./src/lib/staffEmailTwoStep.cjs').createStaffEmailTwoStep({
+  db,
+  logger,
+  logAuditSecurityEvent,
+  sendEmail: (...args) => sendEmail(...args),
+});
+
 const {
   canAccessIdentityEntry,
   canAccessIdentityList,
@@ -788,6 +798,7 @@ const {
   normalizeRole,
   requireAdmin,
   requireAuth,
+  requireAuthPendingSecondStep,
   requireAuthOrGuest,
   optionalAuth,
   requireBrokerOrAdmin,
@@ -803,6 +814,7 @@ const {
   logAuditSecurityEvent,
   logSecurityEvent,
   sessions: { resolveSession, destroyUserSessions },
+  emailTwoStep: staffEmailTwoStep,
 });
 
 // ============= INPUT VALIDATION MIDDLEWARE (src/middleware/validation.cjs; definitions unchanged) =============
@@ -1901,6 +1913,9 @@ const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSu
 const ctx = {
   claimLifecycle,
   destroyOtherSessions,
+  markSecondStepPassed,
+  staffEmailTwoStep,
+  requireAuthPendingSecondStep,
   app,
   express,
   admin,
@@ -2299,6 +2314,8 @@ const setSuperAdminOnStartup = async () => {
 };
 
 require('./src/routes/auth.cjs')(app, ctx);
+
+require('./src/routes/secondStep.cjs')(app, ctx);
 
 require('./src/routes/verification.cjs')(app, ctx);
 
