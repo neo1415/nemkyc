@@ -77,7 +77,7 @@ function blockHtml(block) {
     const rows = block.facts.filter(([, value]) => value !== null && value !== undefined && String(value) !== '');
     if (!rows.length) return '';
     return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px 0;border-top:1px solid ${COLORS.rule};">${rows
-      .map(([label, value, options = {}]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.muted};font-size:14px;width:38%;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.ink};font-size:${options.mono ? '16px' : '14px'};vertical-align:top;${options.mono ? `font-family:${MONO};letter-spacing:0.04em;` : ''}">${linesHtml(value)}</td></tr>`)
+      .map(([label, value, options = {}]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.muted};font-size:14px;width:38%;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.ink};font-size:${options.mono ? '16px' : '14px'};vertical-align:top;word-break:break-word;${options.mono ? `font-family:${MONO};letter-spacing:0.04em;` : ''}">${linesHtml(value)}</td></tr>`)
       .join('')}</table>`;
   }
   if (block.list) {

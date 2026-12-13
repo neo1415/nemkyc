@@ -113,7 +113,7 @@ describe('Help button', () => {
   it('opens the support form with the category choices and the page filled in', async () => {
     authState.user = null;
     render(<MemoryRouter initialEntries={['/claims/motor']}><HelpButton /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Support' }));
     const dialog = await screen.findByTestId('help-dialog');
     expect(within(dialog).getByRole('heading', { name: 'Get help' })).toBeInTheDocument();
     await within(dialog).findByTestId('support-form');

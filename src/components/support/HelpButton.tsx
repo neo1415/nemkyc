@@ -11,7 +11,7 @@ type Variant = 'nav' | 'staff' | 'inline';
 
 interface HelpButtonProps {
   /**
-   * 'nav': the site navbar (icon and "Help"); 'staff': the staff panel's top bar;
+   * 'nav': the site navbar (icon and "Support"); 'staff': the staff panel's top bar ("Help");
    * 'inline': a quiet line inside a form frame ("Problem with this form? Get help").
    */
   variant?: Variant;
@@ -48,7 +48,7 @@ const HelpButtonAt: React.FC<HelpButtonProps & { page: string }> = ({ variant = 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {variant === 'inline' ? (
-        <p className={`text-[15px] text-[#5b5150] ${className}`}>
+        <p className={`flex flex-wrap items-center gap-x-1 text-[15px] text-[#5b5150] ${className}`}>
           Problem with this form?{' '}
           <button type="button" onClick={() => setOpen(true)} className={TRIGGER.inline} data-testid="help-button">
             <LifeBuoy className="h-4 w-4" aria-hidden /> Get help
@@ -57,7 +57,8 @@ const HelpButtonAt: React.FC<HelpButtonProps & { page: string }> = ({ variant = 
       ) : (
         <button type="button" onClick={() => setOpen(true)} className={`${TRIGGER[variant]} ${className}`} data-testid="help-button" aria-haspopup="dialog">
           <LifeBuoy className="h-[18px] w-[18px]" aria-hidden />
-          Help
+          {/* The site navbar already has a "Help" section link, so the button there says Support. */}
+          {variant === 'nav' ? 'Support' : 'Help'}
         </button>
       )}
       <DialogContent

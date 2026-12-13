@@ -116,7 +116,7 @@ const AdminSupportTickets: React.FC = () => {
         </div>
       </div>
 
-      <div className="mt-5 grid gap-3 rounded-lg border border-[#ece3df] bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))]" data-testid="ticket-filters">
+      <div className="mt-5 grid gap-3 rounded-lg border border-[#ece3df] bg-white p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(200px,1fr)_minmax(180px,1fr)_minmax(150px,0.8fr)_minmax(150px,0.8fr)]" data-testid="ticket-filters">
         <div>
           <label htmlFor="support-search" className={label}>Search</label>
           <input
@@ -233,7 +233,7 @@ export const TicketList: React.FC<{ tickets: StaffTicket[] }> = ({ tickets }) =>
 export const TicketBoard: React.FC<{ tickets: StaffTicket[]; onMove: (ref: string, status: TicketStatus) => void }> = ({ tickets, onMove }) => {
   const [over, setOver] = useState<TicketStatus | null>(null);
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" data-testid="tickets-board">
+    <div className="relative -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" data-testid="tickets-board">
       <div className="flex min-w-max gap-3 lg:grid lg:min-w-0 lg:grid-cols-4">
         {TICKET_STATUSES.map((status) => {
           const column = tickets.filter((t) => t.status === status);
@@ -242,7 +242,7 @@ export const TicketBoard: React.FC<{ tickets: StaffTicket[]; onMove: (ref: strin
               key={status} aria-labelledby={`col-${status}`} data-testid={`board-column-${status}`}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setOver(status); }}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }}
-              onDrop={(e) => { e.preventDefault(); setOver(null); const ref = e.dataTransfer.getData('text/plain'); if (ref) onMove(ref, status); }}
+              onDrop={(e) => { e.preventDefault(); setOver(null); const ref = e.dataTransfer.getData(DRAG_TYPE) || e.dataTransfer.getData('text/plain'); if (/^NEM-T-\d+$/.test(ref)) onMove(ref, status); }}
               className={`flex w-[78vw] max-w-[300px] shrink-0 flex-col rounded-lg border bg-[#f6f1ee] lg:w-auto lg:max-w-none ${over === status ? 'border-[#9e3234]' : 'border-[#ece3df]'}`}
             >
               <h2 id={`col-${status}`} className="flex items-center justify-between px-3 py-2.5 text-sm font-semibold">
@@ -261,14 +261,16 @@ export const TicketBoard: React.FC<{ tickets: StaffTicket[]; onMove: (ref: strin
   );
 };
 
+const DRAG_TYPE = 'application/x-nem-support-ticket';
+
 const BoardCard: React.FC<{ ticket: StaffTicket; onMove: (ref: string, status: TicketStatus) => void }> = ({ ticket, onMove }) => (
   <li
     draggable
-    onDragStart={(e) => { e.dataTransfer.setData('text/plain', ticket.ref); e.dataTransfer.effectAllowed = 'move'; }}
-    className="cursor-grab rounded-md border border-[#ece3df] bg-white p-3 shadow-[0_1px_0_rgba(31,26,26,0.04)] active:cursor-grabbing"
+    onDragStart={(e) => { e.dataTransfer.setData(DRAG_TYPE, ticket.ref); e.dataTransfer.setData('text/plain', ticket.ref); e.dataTransfer.effectAllowed = 'move'; }}
+    className="relative cursor-grab rounded-md border border-[#ece3df] bg-white p-3 shadow-[0_1px_0_rgba(31,26,26,0.04)] active:cursor-grabbing"
     data-testid="board-card" data-ref={ticket.ref}
   >
-    <Link to={`/admin/support/${ticket.ref}`} className="block rounded hover:text-[#9e3234] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3234]">
+    <Link to={`/admin/support/${ticket.ref}`} draggable={false} className="block rounded hover:text-[#9e3234] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3234]">
       <span className="line-clamp-3 text-[15px] font-semibold [overflow-wrap:anywhere]">{ticket.summary}</span>
       <Meta ticket={ticket} />
     </Link>

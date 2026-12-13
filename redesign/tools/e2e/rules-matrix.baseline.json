@@ -1342,5 +1342,17 @@
     "admin": "readOwn:Y createOwn:Y deleteOwn:Y readOther:Y createOther:Y deleteOther:Y",
     "superAdmin": "readOwn:Y createOwn:Y deleteOwn:Y readOther:Y createOther:Y deleteOther:Y",
     "disabledAdmin": "readOwn:n createOwn:n deleteOwn:n readOther:n createOther:n deleteOther:n"
+  },
+  "storage:support-attachments": {
+    "signedOut": "read:n create:n delete:n",
+    "customer": "read:n create:n delete:n",
+    "noProfile": "read:n create:n delete:n",
+    "broker": "read:n create:n delete:n",
+    "claimsMotor": "read:n create:n delete:n",
+    "claimsAll": "read:n create:n delete:n",
+    "compliance": "read:n create:n delete:n",
+    "admin": "read:Y create:n delete:n",
+    "superAdmin": "read:Y create:n delete:n",
+    "disabledAdmin": "read:n create:n delete:n"
   }
 }
