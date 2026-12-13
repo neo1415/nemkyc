@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, LogOut, ExternalLink, UserRound } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import HelpButton from '../support/HelpButton';
 
 interface HeaderProps {
   onMenuClick: () => void;
@@ -24,6 +25,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
       <span className="whitespace-nowrap text-[15px] font-semibold text-[#1f1a1a] lg:hidden">NEM Forms</span>
 
       <div className="ml-auto flex items-center gap-1">
+        {/* Staff report problems too; admins also get a link to the support desk inside. */}
+        <HelpButton variant="staff" />
         {/* Your own customer dashboard (submissions, claims, account), as customers see it. */}
         <Link
           to="/dashboard"
@@ -31,7 +34,8 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
         >
           <UserRound className="h-4 w-4" aria-hidden />
           <span className="hidden sm:inline">My customer dashboard</span>
-          <span className="sm:hidden">My account</span>
+          {/* Phones: the icon alone, so Help and Sign out still fit on one line. */}
+          <span className="sr-only sm:hidden">My account</span>
         </Link>
         <Link
           to="/"

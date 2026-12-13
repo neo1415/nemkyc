@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { CLOUD_DRAFTS_ENABLED } from '../services/cloudDrafts';
 import {
   buildStoredDraft,
   encodeDraftValues,
@@ -9,6 +8,7 @@ import {
   readStoredDraft,
   type FormDraft,
 } from '../utils/formDraft';
+import { registerActiveForm } from '../utils/activeForms';
 
 /** At most one write to storage per second while the customer types. */
 export const DRAFT_SAVE_INTERVAL_MS = 1000;
@@ -35,6 +35,9 @@ export interface FormDraftView {
   noteStep: (step: number, steps: number) => void;
   /** True when the customer is signed in, so the draft is also kept in their account. */
   savedToAccount: boolean;
+  /** After an automatic Continue (dashboard or sign-in again): the step (1 = first) to open, once. MultiStepForm moves there and clears it. */
+  resumeStep: number | null;
+  clearResumeStep: () => void;
 }
 
 type Values = Record<string, unknown>;
@@ -97,7 +100,7 @@ export const useFormDraft = (formType: string, formMethods: any) => {
   const { saveFormDraft, getFormDraft, clearFormDraft, firebaseUser, loading: authLoading } = useAuth();
   // Signed-in customers may have this form saved in their account from another device, so the
   // form waits for that check too (and for sign-in to finish restoring after a reload).
-  const savedToAccount = CLOUD_DRAFTS_ENABLED && Boolean(firebaseUser && !firebaseUser.isAnonymous);
+  const savedToAccount = Boolean(firebaseUser && !firebaseUser.isAnonymous);
 
   const [phase, setPhaseState] = useState<DraftPhase>(() => (
     hasStoredDraft(formType) || authLoading || savedToAccount ? 'checking' : 'ready'
@@ -105,6 +108,8 @@ export const useFormDraft = (formType: string, formMethods: any) => {
   const [found, setFound] = useState<FormDraft | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [resumeStep, setResumeStep] = useState<number | null>(null);
+  const clearResumeStep = useCallback(() => setResumeStep(null), []);
   const savedAtRef = useRef<number | null>(null);
   savedAtRef.current = savedAt;
 
@@ -186,7 +191,7 @@ export const useFormDraft = (formType: string, formMethods: any) => {
     setPhase('ready');
   }, [setPhase, showFound]);
 
-  const continueRef = useRef<() => void>(() => {});
+  const continueRef = useRef<(options?: { atSavedStep?: boolean }) => void>(() => {});
 
   // Look for a draft once (after sign-in has been restored). Nothing is restored until the
   // customer presses Continue, here or on the dashboard.
@@ -202,7 +207,7 @@ export const useFormDraft = (formType: string, formMethods: any) => {
       if (draft && encodedJson(draft.values) !== initialJson.current) {
         showFound(draft);
         setPhase('found');
-        if (takeResumeRequest(formType)) continueRef.current();
+        if (takeResumeRequest(formType)) continueRef.current({ atSavedStep: true });
         return;
       }
       // Expired, empty or unreadable: remove it and let the form save normally.
@@ -231,6 +236,9 @@ export const useFormDraft = (formType: string, formMethods: any) => {
     };
   }, []);
 
+  // Lets a sign-out for being away save this form first (hooks/useInactivityTimeout.ts).
+  useEffect(() => registerActiveForm(formType, () => flushRef.current()), [formType]);
+
   // A submission resumed elsewhere (after sign-in) clears the draft directly.
   useEffect(() => onFormDraftCleared(type => {
     if (type === formType) resetAfterClear();
@@ -249,7 +257,9 @@ export const useFormDraft = (formType: string, formMethods: any) => {
     resetAfterClear();
   }, [clearFormDraft, formType, resetAfterClear]);
 
-  const continueDraft = useCallback(() => {
+  // atSavedStep: opened from "Continue" on the dashboard or after signing in again, so open the
+  // step they were on. The banner's own Continue keeps starting at step 1 so they can check it.
+  const continueDraft = useCallback((options?: { atSavedStep?: boolean }) => {
     const draft = foundRef.current;
     if (!draft) return;
     hadFiles.current = draft.hadFiles;
@@ -263,6 +273,7 @@ export const useFormDraft = (formType: string, formMethods: any) => {
     }
     showFound(null);
     setSavedAt(draft.savedAt);
+    setResumeStep(options?.atSavedStep && draft.step && draft.step > 1 ? draft.step : null);
     setPhase('ready');
   }, [formMethods, setPhase, showFound]);
   continueRef.current = continueDraft;
@@ -304,8 +315,10 @@ export const useFormDraft = (formType: string, formMethods: any) => {
       noteFileChosen,
       noteStep,
       savedToAccount,
+      resumeStep,
+      clearResumeStep,
     });
-  }, [continueDraft, formMethods, found, noteFileChosen, noteStep, phase, saveFailed, savedAt, savedToAccount, startAgain]);
+  }, [clearResumeStep, continueDraft, formMethods, found, noteFileChosen, noteStep, phase, resumeStep, saveFailed, savedAt, savedToAccount, startAgain]);
 
   useEffect(() => {
     const key = viewKey(formMethods);

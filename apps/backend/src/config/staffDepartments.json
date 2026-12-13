@@ -1,0 +1,13 @@
+{
+  "_comment": "The departments offered when staff are added. Edit this list only: the backend and the Add staff dialog both read it.",
+  "departments": [
+    "Compliance",
+    "Claims",
+    "Underwriting",
+    "IT",
+    "Customer Service",
+    "Finance",
+    "Management",
+    "Other"
+  ]
+}

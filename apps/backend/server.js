@@ -649,6 +649,7 @@ const {
   hashSessionId,
   createSession,
   resolveSession,
+  markSecondStepPassed,
   destroySession,
   destroyUserSessions,
   destroyOtherSessions,
@@ -773,7 +774,17 @@ const upload = multer({
 const bucket = getStorage().bucket();
 
 // ============= AUTHENTICATION & AUTHORIZATION MIDDLEWARE (src/middleware/auth.cjs; definitions unchanged) =============
+// Staff two-step sign-in by emailed code (STAFF_EMAIL_2FA, on by default). sendEmail is defined
+// further down; it is only called at request time.
+const staffEmailTwoStep = require('./src/lib/staffEmailTwoStep.cjs').createStaffEmailTwoStep({
+  db,
+  logger,
+  logAuditSecurityEvent,
+  sendEmail: (...args) => sendEmail(...args),
+});
+
 const {
+  allowMissingSecondFactor,
   canAccessIdentityEntry,
   canAccessIdentityList,
   getCachedSession,
@@ -788,6 +799,7 @@ const {
   normalizeRole,
   requireAdmin,
   requireAuth,
+  requireAuthPendingSecondStep,
   requireAuthOrGuest,
   optionalAuth,
   requireBrokerOrAdmin,
@@ -803,6 +815,7 @@ const {
   logAuditSecurityEvent,
   logSecurityEvent,
   sessions: { resolveSession, destroyUserSessions },
+  emailTwoStep: staffEmailTwoStep,
 });
 
 // ============= INPUT VALIDATION MIDDLEWARE (src/middleware/validation.cjs; definitions unchanged) =============
@@ -992,8 +1005,11 @@ const requestLoggingMiddleware = async (req, res, next) => {
     const path = req.path.toLowerCase();
     const method = req.method;
     
-    // Authentication actions
-    if (path.includes('/exchange-token')) action = 'login';
+    // Authentication actions (routes that log their own success skip this; failures land here)
+    if (path.includes('/change-password')) action = 'password-change';
+    else if (path.includes('/reset-password')) action = 'password-reset-by-admin';
+    else if (path.includes('/forgot-password')) action = 'password-reset-requested';
+    else if (path.includes('/exchange-token')) action = 'login';
     else if (path.includes('/authenticate')) action = 'login';
     else if (path.includes('/register')) action = 'register';
     else if (path.includes('/logout')) action = 'logout';
@@ -1554,8 +1570,10 @@ app.use((req, res, next) => {
   // The public upload and guest-session endpoints never read a cookie or token, so there is no
   // ambient credential for a cross-site page to ride on; the cookie check only broke uploads in
   // browsers that block third-party cookies (Safari/iOS, Brave).
+  // The information-request link carries its own single-use token in the path and reads no cookie.
   const isCredentialFreePublicEndpoint = req.method === 'POST'
-    && ['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets'].includes(req.path);
+    && (['/api/public/upload', '/api/public/evidence-upload', '/api/public/guest-session', '/api/public/guest-account', '/api/public/guest-account/confirm', '/api/public/forgot-password', '/api/public/support-tickets', '/api/public/auth-events'].includes(req.path)
+      || /^\/api\/public\/info-requests\/[A-Za-z0-9_-]{43}(\/files)?$/.test(req.path));
 
   if (hasBearerAuth || isGuestSubmission || isCredentialFreePublicEndpoint ||
     req.path === '/api/logout' ||
@@ -1593,6 +1611,7 @@ app.use((req, res, next) => {
 const {
   authLimiter,
   authIpLimiter,
+  authEventLimiter,
   submissionLimiter,
   apiLimiter,
   sensitiveOperationLimiter,
@@ -1901,6 +1920,9 @@ const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSu
 const ctx = {
   claimLifecycle,
   destroyOtherSessions,
+  markSecondStepPassed,
+  staffEmailTwoStep,
+  requireAuthPendingSecondStep,
   app,
   express,
   admin,
@@ -1944,6 +1966,7 @@ const ctx = {
   isAdminOrCompliance,
   isClaimsOrAdminOrCompliance,
   isMfaMissingFor,
+  allowMissingSecondFactor,
   logAction,
   logSecurityEvent,
   logAuditSecurityEvent,
@@ -1974,6 +1997,7 @@ const ctx = {
   bulkVerificationRateLimiter,
   apiLimiter,
   authLimiter,
+  authEventLimiter,
   submissionLimiter,
   sensitiveOperationLimiter,
   emailLimiter,
@@ -2136,7 +2160,8 @@ const createEmailTransporter = () => {
       greetingTimeout: 10000,
       socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
-      debug: process.env.NODE_ENV !== 'production'
+      // Never log SMTP traffic: it holds whole emails, including temporary passwords and reset links.
+      debug: false
     });
   } else {
     // ✅ FALLBACK: App-specific password (still secure if using app password)
@@ -2162,7 +2187,8 @@ const createEmailTransporter = () => {
       greetingTimeout: 10000,
       socketTimeout: 30000,
       logger: process.env.NODE_ENV !== 'production',
-      debug: process.env.NODE_ENV !== 'production',
+      // Never log SMTP traffic: it holds whole emails, including temporary passwords and reset links.
+      debug: false,
       // Additional Office365 specific options
       requireTLS: true,
       tls: {
@@ -2225,8 +2251,10 @@ try {
 require('./src/routes/decisions.cjs')(app, ctx);
 require('./src/routes/bulkActions.cjs')(app, ctx);
 require('./src/routes/staffSettings.cjs')(app, ctx);
+require('./src/routes/drafts.cjs')(app, ctx);
 require('./src/routes/claimEvidence.cjs')(app, ctx);
 require('./src/routes/email.cjs')(app, ctx);
+require('./src/routes/infoRequests.cjs')(app, ctx);
 
 require('./src/routes/users.cjs')(app, ctx);
 
@@ -2300,6 +2328,8 @@ const setSuperAdminOnStartup = async () => {
 };
 
 require('./src/routes/auth.cjs')(app, ctx);
+
+require('./src/routes/secondStep.cjs')(app, ctx);
 
 require('./src/routes/verification.cjs')(app, ctx);
 
@@ -2485,6 +2515,9 @@ function startServer() {
   // Initialize health monitoring
   console.log('🏥 Initializing health monitoring...');
   initializeHealthMonitor(db);
+
+  // Retention: expired drafts, unattached uploads and expired temporary records (hourly).
+  require('./server-utils/retentionCleanup.cjs').startCleanupJob({ db, bucket, Timestamp: admin.firestore.Timestamp });
   
   // Sample events are opt-in for local diagnostics and never run in production.
   if (process.env.GENERATE_STARTUP_SAMPLE_EVENTS === 'true' && process.env.NODE_ENV !== 'production') {

@@ -52,7 +52,10 @@ export interface ClaimTransitionDialogProps {
   id: string;
   /** The submission document as loaded from Firestore (claim block optional for legacy docs). */
   doc: Parameters<typeof resolveClaimBlock>[0];
-  onUpdated: (claim: ClaimBlock, status: LegacyStatus) => void;
+  /** Called with the saved claim, its status word, and whether the customer's email went. */
+  onUpdated: (claim: ClaimBlock, status: LegacyStatus, emailSent?: boolean | null) => void;
+  /** A step chosen before opening (the "Can move to" buttons on the claim). */
+  initialStep?: ClaimStep;
 }
 
 interface DocumentRow {
@@ -102,7 +105,7 @@ function renderDetails(details: unknown): React.ReactNode {
   );
 }
 
-const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onClose, collection, id, doc, onUpdated }) => {
+const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onClose, collection, id, doc, onUpdated, initialStep }) => {
   const current = useMemo(() => resolveClaimBlock(doc), [doc]);
   const isTerminal = TERMINAL_STEPS.includes(current.step);
   const stageNumber = Math.max(1, CUSTOMER_STAGES.indexOf(current.stage) + 1);
@@ -132,7 +135,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
   // Reset the form whenever the dialog is (re)opened for a claim.
   useEffect(() => {
     if (!open) return;
-    setTargetStep(options.length === 1 ? options[0] : '');
+    setTargetStep(initialStep && options.includes(initialStep) ? initialStep : options.length === 1 ? options[0] : '');
     setNote('');
     setDocuments([emptyDocumentRow()]);
     setOfferAmount('');
@@ -147,7 +150,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
     setValidationError(null);
     setServerError(null);
     setSubmitting(false);
-  }, [open, options]);
+  }, [open, options, initialStep]);
 
   const needsDocuments = requiresField(targetStep, 'outstandingDocuments');
   const needsOffer = requiresField(targetStep, 'offer');
@@ -156,7 +159,9 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
 
   const buildPayload = (): TransitionInput | string => {
     if (!targetStep) return 'Choose the step to move this claim to.';
-    const payload: TransitionInput = { step: targetStep, note: note.trim() };
+    // What this page saw: a second click, or a claim another officer moved meanwhile, is refused.
+    const savedHistory = doc.claim && Array.isArray(doc.claim.history) ? doc.claim.history.length : undefined;
+    const payload: TransitionInput = { step: targetStep, note: note.trim(), expectedStep: current.step, ...(savedHistory !== undefined ? { expectedHistory: savedHistory } : {}) };
 
     if (needsDocuments) {
       const rows = documents
@@ -223,7 +228,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
     setSubmitting(true);
     try {
       const result = await transitionClaim(collection, id, payload);
-      onUpdated(result.claim, result.status);
+      onUpdated(result.claim, result.status, result.emailSent);
       onClose();
     } catch (error) {
       if (error instanceof ClaimsApiError) {
@@ -243,10 +248,10 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
 
   return (
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth aria-labelledby="move-claim-title" aria-describedby="move-claim-description">
-      <DialogTitle id="move-claim-title" sx={{ pb: 0.5 }}>Move claim</DialogTitle>
+      <DialogTitle id="move-claim-title" sx={{ pb: 0.5 }}>Change claim status</DialogTitle>
       <DialogContent dividers sx={{ borderColor: '#ece3df' }}>
         <Typography id="move-claim-description" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Stage {stageNumber} of {CUSTOMER_STAGES.length} · <strong>{STAGE_LABELS[current.stage]}</strong> — {STEPS[current.step].label}
+          Now: <strong>{STEPS[current.step].label}</strong> (stage {stageNumber} of {CUSTOMER_STAGES.length}, {STAGE_LABELS[current.stage]})
         </Typography>
 
         {offerStillAhead && (
@@ -262,7 +267,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
         ) : (
           <>
             <FormControl component="fieldset" fullWidth sx={{ mb: 2 }}>
-              <FormLabel component="legend">Next step</FormLabel>
+              <FormLabel component="legend">Change to</FormLabel>
               <RadioGroup value={targetStep} onChange={(e) => setTargetStep(e.target.value as ClaimStep)}>
                 {options.map((step) => (
                   <FormControlLabel
@@ -445,14 +450,22 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
             <Divider sx={{ mb: 2 }} />
             <TextField
               fullWidth
-              label="Note"
-              helperText="Internal note recorded in the claim history."
+              label="Note to the customer (optional)"
+              helperText="Shown to the customer in their claim history and in the email about this change."
               multiline
               minRows={2}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
           </>
+        )}
+
+        {targetStep && !isTerminal && (
+          <Alert severity={targetStep === 'declined' ? 'warning' : 'info'} sx={{ mt: 2 }} role="status" data-testid="transition-summary">
+            <strong>{STEPS[current.step].label}</strong> will change to <strong>{STEPS[targetStep].label}</strong>.
+            {' '}The customer sees this on their dashboard and gets an email about it.
+            {targetStep === 'declined' && ' A declined claim cannot be reopened.'}
+          </Alert>
         )}
 
         {validationError && (
@@ -462,7 +475,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
         )}
         {serverError && (
           <Alert severity="error" sx={{ mt: 2 }} role="alert">
-            <AlertTitle>The claim could not be moved</AlertTitle>
+            <AlertTitle>The status was not changed</AlertTitle>
             <Typography variant="body2" sx={{ mb: serverError.details ? 1 : 0 }}>{serverError.message}</Typography>
             {renderDetails(serverError.details)}
           </Alert>
@@ -479,7 +492,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
         >
           {targetStep === 'declined'
             ? (submitting ? 'Declining…' : 'Decline claim')
-            : (submitting ? 'Moving…' : 'Move claim')}
+            : (submitting ? 'Saving…' : 'Change status')}
         </Button>
       </DialogActions>
     </Dialog>

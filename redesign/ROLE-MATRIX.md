@@ -34,7 +34,7 @@ sidebar shows it, the URL opens and the API allows it. "No" means all three refu
 | Customer lists (`/admin/identity`) | No | Yes (own lists, no sidebar) | No | Yes | Yes | Yes |
 | Remediation | No | No | No | No | Yes | Yes |
 | Support | No | No | No | No | Yes | Yes |
-| Users | No | No | No | No | No | Yes |
+| Users and staff | No | No | No | No | Yes (claims and compliance staff) | Yes (everyone) |
 | Events log | No | No | No | No | Yes | Yes |
 | Form CMS (`/admin/forms`) | No | No | Yes (drafts) | Yes (drafts, approve) | Yes (publish) | Yes (publish) |
 | Settings | No | No | Yes | Yes | Yes | Yes |
@@ -57,7 +57,9 @@ open everything.
 | Delete identity lists, one or many | No | Yes | Yes | Yes | `requireBrokerOrAdmin` (brokers: own lists) |
 | Delete remediation batches, one or many | No | No | Yes | Yes | `requireAdmin` |
 | Email remediation links, one or many | No | No | Yes | Yes | `requireAdmin` |
-| Delete users, one or many | No | No | No | Yes (not own account) | `requireSuperAdmin` |
+| Delete users, one or many | No | No | No | Yes (not own account) | `requireSuperAdmin` (`deleteUsers`) |
+| Deactivate, resend invite or new temporary password, one (deactivate also many) | No | No | Claims and compliance staff | Everyone except themselves | `requireAdmin` + server `canManage` |
+| Change role, claim access, staff sign-in code | No | No | No | Yes | `requireSuperAdmin` |
 | Publish or import forms in the Form CMS | No | No | Yes | Yes | `requireRole('admin', 'super admin')` |
 | Approve a Form CMS draft | No | Yes | Yes | Yes | `requireRole('compliance', 'admin', 'super admin')` |
 | Export CSV (visible rows or ticked rows) | Yes | Yes | Yes | Yes | Rows the role can already read |

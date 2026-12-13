@@ -17,6 +17,7 @@
  *   { small: text }                  grey small print
  *   { heading: text }                a sub-heading inside the body
  *   { link: url }                    the button's address written out, for clients that hide buttons
+ *   { links: [[label, url, note], ...] } a list of links (e.g. attached files); note is grey text after
  */
 
 const COLORS = {
@@ -33,7 +34,9 @@ const COLORS = {
 const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const MONO = "ui-monospace, Menlo, Consolas, 'Courier New', monospace";
 
-const COMPANY_LINE = 'NEM Insurance Plc · 199 Ikorodu Road, Obanikoro, Lagos';
+const { NEM_CONTACTS } = require('./nemContacts.cjs');
+
+const COMPANY_LINE = `NEM Insurance Plc · ${NEM_CONTACTS.address}`;
 
 function escapeHtml(value) {
   if (value === null || value === undefined) return '';
@@ -76,7 +79,7 @@ function blockHtml(block) {
     const rows = block.facts.filter(([, value]) => value !== null && value !== undefined && String(value) !== '');
     if (!rows.length) return '';
     return `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 16px 0;border-top:1px solid ${COLORS.rule};">${rows
-      .map(([label, value, options = {}]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.muted};font-size:14px;width:38%;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.ink};font-size:${options.mono ? '16px' : '14px'};vertical-align:top;${options.mono ? `font-family:${MONO};letter-spacing:0.04em;` : ''}">${linesHtml(value)}</td></tr>`)
+      .map(([label, value, options = {}]) => `<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.muted};font-size:14px;width:38%;vertical-align:top;">${escapeHtml(label)}</td><td style="padding:8px 0;border-bottom:1px solid ${COLORS.rule};color:${COLORS.ink};font-size:${options.mono ? '16px' : '14px'};vertical-align:top;word-break:break-word;${options.mono ? `font-family:${MONO};letter-spacing:0.04em;` : ''}">${linesHtml(value)}</td></tr>`)
       .join('')}</table>`;
   }
   if (block.list) {
@@ -93,6 +96,13 @@ function blockHtml(block) {
   }
   if (block.small !== undefined) {
     return `<p style="margin:0 0 12px 0;color:${COLORS.muted};font-size:13px;line-height:1.5;">${inlineHtml(block.small)}</p>`;
+  }
+  if (block.links) {
+    const items = block.links.filter((item) => item && item[0]);
+    if (!items.length) return '';
+    return `<ul style="margin:0 0 16px 0;padding-left:22px;color:${COLORS.body};font-size:15px;line-height:1.6;">${items
+      .map(([label, url, note]) => `<li style="margin:0 0 4px 0;"><a href="${escapeHtml(safeUrl(url))}" style="color:${COLORS.accent};word-break:break-all;">${escapeHtml(label)}</a>${note ? ` <span style="color:${COLORS.muted};font-size:13px;">${escapeHtml(note)}</span>` : ''}</li>`)
+      .join('')}</ul>`;
   }
   if (block.link !== undefined) {
     const url = safeUrl(block.link);
@@ -113,6 +123,10 @@ function blockText(block) {
   if (block.list) return block.list.filter(Boolean).map((item, i) => `${block.ordered ? `${i + 1}.` : '-'} ${inlineText(item)}`).join('\n');
   if (block.quote !== undefined) return String(block.quote).split(/\r?\n/).map((line) => `> ${line}`).join('\n');
   if (block.small !== undefined) return inlineText(block.small);
+  if (block.links) {
+    return block.links.filter((item) => item && item[0])
+      .map(([label, url, note]) => `- ${label}${note ? ` (${note})` : ''}: ${safeUrl(url)}`).join('\n');
+  }
   if (block.link !== undefined) return '';
   return '';
 }

@@ -45,7 +45,7 @@ const YourSupportRequests: React.FC = () => {
                     {answered && <> · <span className="font-medium text-[#8a5a00]">NEM replied {whenInSentence(last?.at)}</span></>}
                   </span>
                 </span>
-                <span><StatusPill status={ticket.status} /></span>
+                <span><StatusPill status={ticket.status} viewer="customer" /></span>
               </Link>
             </li>
           );

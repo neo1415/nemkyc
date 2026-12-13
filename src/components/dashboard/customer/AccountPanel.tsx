@@ -4,6 +4,7 @@ import { formatDate } from '@/formEngine';
 import { changePassword, type ChangePasswordResponse } from '@/services/userManagementService';
 import { validatePasswordStrength } from '@/utils/passwordValidation';
 import { PasswordRules } from '@/components/auth/AuthFields';
+import { CONTACTS } from '@/components/layout/siteLinks';
 
 type AccountUser = { name?: string; email: string; phone?: string | null; createdAt?: Date; notificationPreference?: string };
 
@@ -76,7 +77,7 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
     <div className="grid gap-6 lg:grid-cols-2">
       <section aria-labelledby="profile-heading" className="rounded-3xl border border-[#ece3df] bg-white p-6 sm:p-8">
         <h2 id="profile-heading" className="text-xl font-semibold">Your details</h2>
-        <p className="mt-1 text-[15px] text-[#5b5150]">To change your name or email, call us on +234 811 793 5563 or write to nemsupport@nem-insurance.com.</p>
+        <p className="mt-1 text-[15px] text-[#5b5150]">To change your name or email, call us on <a href={CONTACTS.supportPhone.href} className="font-semibold text-[#1f1a1a] hover:text-primary">{CONTACTS.supportPhone.label}</a> or write to <a href={CONTACTS.email.href} className="break-all font-semibold text-[#1f1a1a] hover:text-primary">{CONTACTS.email.label}</a>.</p>
         <dl className="mt-6 divide-y divide-[#ece3df]">
           {details.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-[15px]">

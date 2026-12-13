@@ -21,7 +21,7 @@ describe('staff access table matches the backend', () => {
     ['identity', 'brokerOrAdmin'],
     ['remediation', 'admin'],
     ['support', 'admin'],
-    ['users', 'superAdmin'],
+    ['users', 'admin'],
     ['settings', 'claims'],        // /api/staff/settings
     ['deleteRecords', 'admin'],    // DELETE /api/forms/:collection/:id and bulk-delete
     ['formCmsPublish', 'admin'],   // /api/form-cms/:formId/publish and /api/form-cms/import

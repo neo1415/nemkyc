@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import HelpButton from '@/components/support/HelpButton';
 import { FormProvider } from 'react-hook-form';
 import { Button } from '../ui/button';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -8,6 +9,7 @@ import { DraftBanner, DraftSavedStatus } from './FormDraftNotice';
 import { plainErrorMessage, stepRendersField } from './multiStepFormHelpers';
 import ClaimEvidenceUpload from '../claims/ClaimEvidenceUpload';
 import { evidenceUploadsOf, type EvidenceUpload } from '@/config/evidencePolicy';
+import { FormHelpStrip } from './ContactHelp';
 
 interface Step {
   id: string;
@@ -73,6 +75,17 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
 
   // Tell the draft which step the customer is on, for the dashboard's "Step 2 of 5".
   const noteStep = draft?.noteStep;
+  // Continuing a saved draft opens the step the customer was on (useFormDraft.resumeStep).
+  const resumeStep = draft?.resumeStep ?? null;
+  const clearResumeStep = draft?.clearResumeStep;
+  useEffect(() => {
+    if (!resumeStep) return;
+    const target = Math.min(Math.max(resumeStep - 1, 0), steps.length - 1);
+    setCurrentStep(target);
+    onStepChange?.(target);
+    clearResumeStep?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeStep]);
   useEffect(() => {
     noteStep?.(currentStep + 1, steps.length);
   }, [currentStep, noteStep, steps.length]);
@@ -352,8 +365,12 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
             </div>
             {draft && <DraftSavedStatus draft={draft} />}
           </div>
+
+          <FormHelpStrip />
         </div>
       </form>
+      {/* Outside the <form>, so the Help dialog's own form and file input never reach this one. */}
+      <HelpButton variant="inline" category="technical" className="mx-auto mt-6 w-full max-w-3xl" />
     </FormProvider>
   );
 };

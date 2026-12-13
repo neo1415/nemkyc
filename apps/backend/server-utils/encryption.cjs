@@ -59,6 +59,7 @@ function getEncryptionKey() {
  * Encrypts plaintext data using AES-256-GCM
  * 
  * @param {string} plaintext - The data to encrypt (e.g., NIN, BVN, CAC)
+ * @param {{ dataType?: string, audit?: boolean }} [options] - what is logged; audit:false logs failures only
  * @returns {Object} Object containing encrypted data and IV
  * @returns {string} return.encrypted - Base64 encoded encrypted data with auth tag
  * @returns {string} return.iv - Base64 encoded initialization vector
@@ -68,7 +69,7 @@ function getEncryptionKey() {
  * const { encrypted, iv } = encryptData('12345678901');
  * // Store both encrypted and iv in database
  */
-function encryptData(plaintext) {
+function encryptData(plaintext, { dataType = 'identity_data', audit = true } = {}) {
   if (!plaintext || typeof plaintext !== 'string') {
     throw new Error('Plaintext must be a non-empty string');
   }
@@ -95,11 +96,12 @@ function encryptData(plaintext) {
       authTag
     ]).toString('base64');
     
-    // Log encryption operation (async, don't wait)
-    if (typeof logEncryptionOperation === 'function') {
+    // Log encryption operation (async, don't wait). Frequent writers (form drafts) skip the
+    // success row; failures are always logged.
+    if (audit && typeof logEncryptionOperation === 'function') {
       logEncryptionOperation({
         operation: 'encrypt',
-        dataType: 'identity_data',
+        dataType,
         result: 'success'
       }).catch(err => console.error('Failed to log encryption:', err.message));
     }
@@ -115,7 +117,7 @@ function encryptData(plaintext) {
     if (typeof logEncryptionOperation === 'function') {
       logEncryptionOperation({
         operation: 'encrypt',
-        dataType: 'identity_data',
+        dataType,
         result: 'failure',
         errorMessage: error.message
       }).catch(err => console.error('Failed to log encryption:', err.message));
@@ -137,7 +139,7 @@ function encryptData(plaintext) {
  * const plaintext = decryptData(encrypted, iv);
  * // Use plaintext for verification, then clear from memory
  */
-function decryptData(encryptedData, ivBase64) {
+function decryptData(encryptedData, ivBase64, { dataType = 'identity_data', audit = true } = {}) {
   if (!encryptedData || typeof encryptedData !== 'string') {
     throw new Error('Encrypted data must be a non-empty string');
   }
@@ -164,10 +166,10 @@ function decryptData(encryptedData, ivBase64) {
     decrypted += decipher.final('utf8');
     
     // Log decryption operation (async, don't wait)
-    if (typeof logEncryptionOperation === 'function') {
+    if (audit && typeof logEncryptionOperation === 'function') {
       logEncryptionOperation({
         operation: 'decrypt',
-        dataType: 'identity_data',
+        dataType,
         result: 'success'
       }).catch(err => console.error('Failed to log decryption:', err.message));
     }
@@ -180,7 +182,7 @@ function decryptData(encryptedData, ivBase64) {
     if (typeof logEncryptionOperation === 'function') {
       logEncryptionOperation({
         operation: 'decrypt',
-        dataType: 'identity_data',
+        dataType,
         result: 'failure',
         errorMessage: error.message
       }).catch(err => console.error('Failed to log decryption:', err.message));

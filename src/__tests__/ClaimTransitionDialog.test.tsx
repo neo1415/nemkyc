@@ -96,10 +96,11 @@ describe('ClaimTransitionDialog', () => {
     await waitFor(() => expect(mocks.transitionClaim).toHaveBeenCalledTimes(1));
     expect(mocks.transitionClaim).toHaveBeenCalledWith('motor-claims', 'claim-1', {
       step: 'declined',
+      expectedStep: 'registered',
       note: 'Reviewed with underwriting',
       reason: 'Loss not covered by the policy',
     });
-    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ step: 'declined' }), 'rejected'));
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(expect.objectContaining({ step: 'declined' }), 'rejected', undefined));
   });
 
   it('posts a settlement offer through transitionClaim and reports the result', async () => {
@@ -120,15 +121,17 @@ describe('ClaimTransitionDialog', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Settlement offer issued/ }));
     fireEvent.change(screen.getByLabelText(/Amount \(NGN\)/), { target: { value: '250000' } });
     fireEvent.change(screen.getByLabelText(/Basis of settlement/), { target: { value: 'Repair estimate' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Move claim' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change status' }));
 
     await waitFor(() => expect(mocks.transitionClaim).toHaveBeenCalledTimes(1));
     expect(mocks.transitionClaim).toHaveBeenCalledWith('motor-claims', 'claim-1', {
       step: 'offer_issued',
+      expectedStep: 'assessed',
+      expectedHistory: 0,
       note: '',
       offer: { amount: 250000, currency: 'NGN', basis: 'Repair estimate', excess: null, deductions: [], dvUrl: null },
     });
-    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updatedClaim, 'approved'));
+    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updatedClaim, 'approved', undefined));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -153,6 +156,6 @@ describe('ClaimTransitionDialog', () => {
 
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.getByText(/This claim is closed/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Move claim' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Change status' })).toBeDisabled();
   });
 });

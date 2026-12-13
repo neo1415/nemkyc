@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { applyActionCode, confirmPasswordReset, signInWithEmailAndPassword, verifyPasswordResetCode } from 'firebase/auth';
+import { exchangeToken } from '../../services/authService';
 import { doc, updateDoc } from 'firebase/firestore';
 import { auth, db } from '../../firebase/config';
 import { Button } from '../../components/ui/button';
@@ -12,6 +13,7 @@ import { Field, fieldProps } from '../../components/auth/AuthFields';
 import { LoadingState } from '../../components/common/States';
 import { toast } from 'sonner';
 import { MIN_LENGTH, validatePasswordStrength } from '../../utils/passwordValidation';
+import { reportAuthEvent } from '../../services/authService';
 
 /** Returns an error message, or null for a valid date of someone aged 18 or over. */
 export const validateDateOfBirth = (value: string): string | null => {
@@ -132,12 +134,16 @@ const ResetPasswordConfirm: React.FC = () => {
 
     try {
       await confirmPasswordReset(auth, oobCode, newPassword);
+      void reportAuthEvent({ type: 'password-reset-completed', email });
 
       if (isAccountSetup) {
         // Sign in with the new password and store the date of birth on the profile. The password is
         // already set at this point, so a failure here must not look like the reset failed.
         try {
           const { user } = await signInWithEmailAndPassword(auth, email, newPassword);
+          // Open the server session too, as the sign-in page does; without it the dashboard's
+          // first calls could fail and look like being signed out.
+          await exchangeToken(await user.getIdToken()).catch(() => undefined);
           await Promise.all([
             updateDoc(doc(db, 'userroles', user.uid), { dateOfBirth }),
             updateDoc(doc(db, 'users', user.uid), { dateOfBirth }),
@@ -259,7 +265,7 @@ const ResetPasswordConfirm: React.FC = () => {
           </Field>
         )}
 
-        <Field id="newPassword" label="New password" hint="At least 6 characters.">
+        <Field id="newPassword" label="New password" hint="At least 8 characters, with a letter and a number.">
           <PasswordInput
             id="newPassword"
             autoComplete="new-password"

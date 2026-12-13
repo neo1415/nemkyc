@@ -4,6 +4,8 @@ import { answerSummary } from '../format';
 import type { Answers, FormSchema } from '../types';
 import { validate, type FieldError } from '../validate';
 import { FieldControl, type FileUploader } from './FieldControl';
+import HelpButton from '@/components/support/HelpButton';
+import { FormHelpStrip } from '@/components/common/ContactHelp';
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
 
@@ -26,11 +28,13 @@ type Props = {
   reviewExtra?: ReactNode;
   /** Holds back Submit, e.g. while a photo is still uploading. */
   submitDisabled?: boolean;
+  /** "Problem with this form? Get help" under the form. Off in the form editor's test run. */
+  showHelp?: boolean;
 };
 
 const SAVE_TEXT: Record<SaveStatus, string> = { idle: '', saving: 'Saving…', saved: 'Saved', offline: "Offline: we'll save when you're back", error: "Couldn't save. Keep this page open." };
 
-export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, context, onChange, onSubmit, uploadFile, saveStatus = 'idle', intro, submitLabel = 'Submit', reviewExtra, submitDisabled = false }: Props) {
+export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, context, onChange, onSubmit, uploadFile, saveStatus = 'idle', intro, submitLabel = 'Submit', reviewExtra, submitDisabled = false, showHelp = true }: Props) {
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const [step, setStep] = useState(initialStep);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -179,6 +183,9 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
           </div>
         </div>
       )}
+      {showHelp && <HelpButton variant="inline" category="technical" />}
+
+      <FormHelpStrip />
     </div>
   );
 }
