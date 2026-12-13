@@ -101,6 +101,7 @@
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id/documents/:field","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id/claim-documents/:key","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/forms/:collection/:id","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PATCH"],"path":"/api/forms/:collection/:id/answers","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/transition","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/offer/:version/accept","handlers":["requireAuth","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/claims/:collection/:id/offer/:version/query","handlers":["requireAuth","<anonymous>","<anonymous>"]}
@@ -164,6 +165,7 @@
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/audit/logs","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/audit/stats","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/status","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/health/check","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/history","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/error-rate","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/usage","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
@@ -194,6 +196,9 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/publish","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/restore/:rev","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/validate","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/public/:formId/revisions/:rev","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/public/:formId/submit","handlers":["<anonymous>","optionalAuth","requireHumanCheck","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/import","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","receiveFile","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/support-tickets","handlers":["<anonymous>","bearerOnlyAuth","<anonymous>","requireHumanCheck","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine/:ref","handlers":["requireAuth","<anonymous>"]}

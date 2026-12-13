@@ -19,6 +19,7 @@ const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
 const { checkDecisionReason } = require('../lib/decisionReason.cjs');
 const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
 const claimEvidence = require('../../server-utils/claimEvidence.cjs');
+const submissionProtection = require('../../server-utils/submissionProtection.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -423,9 +424,17 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       }
     }
 
+    // Identity and bank numbers are encrypted before anything is stored (submissionProtection.cjs):
+    // each one stays at its key as a mask, the real values go in `protectedAnswers`, bound to this
+    // collection and document. The identity check above has already used the plain values.
+    const docRef = db.collection(collectionName).doc();
+    const storedAnswers = submissionProtection.protectionEnabled()
+      ? await submissionProtection.protectRecord(answers, { collection: collectionName, docId: docRef.id, keyService: ctx.submissionKeys })
+      : answers;
+
     // Add metadata to form data
     const submissionData = {
-      ...answers,
+      ...storedAnswers,
       ticketId: ticketId,
       formType: formType,
       timestamp: admin.firestore.FieldValue.serverTimestamp(),
@@ -450,7 +459,6 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       .update(`${formType}:${rawIdempotencyKey}`)
       .digest('hex');
     const idempotencyRef = db.collection('form-submission-idempotency').doc(idempotencyHash);
-    const docRef = db.collection(collectionName).doc();
     let duplicateSubmission = null;
 
     await db.runTransaction(async transaction => {
@@ -774,6 +782,20 @@ module.exports.dataRoutes = function dataRoutes(app, ctx) {
 const { staffCanAccessCollection, customerOwnsSubmission } = require('../lib/formAccess.cjs');
 const { createPdfDownloadHandler } = require('../lib/pdfDownloadLog.cjs');
 const denyCollection = (res) => res.status(403).json({ error: 'You do not have access to this form type' });
+const { submissionKeys } = ctx;
+
+/** Milliseconds of a record's submission date (Firestore Timestamp, Date, ISO or day-first text), 0 if none. */
+function submittedMillis(record) {
+  for (const value of [record.timestamp, record.submittedAt, record.createdAt]) {
+    if (!value) continue;
+    if (typeof value.toMillis === 'function') return value.toMillis();
+    if (typeof value._seconds === 'number') return value._seconds * 1000;
+    if (value instanceof Date) return value.getTime();
+    const parsed = Date.parse(value);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return 0;
+}
 
 // ============= DATA RETRIEVAL BACKEND ENDPOINTS =============
 
@@ -814,9 +836,11 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
     query = query.limit(limitNum);
     const snapshot = await query.get();
     
+    // Lists carry masks only; full identity and bank numbers are decrypted only when one record is
+    // opened (GET /api/forms/:collection/:id), which is audit-logged.
     const data = snapshot.docs.map((doc) => ({
       id: doc.id,
-      ...doc.data(),
+      ...submissionProtection.maskForList(doc.data(), { collection }),
     }));
 
     // Total for pagination: a count() aggregate instead of downloading the collection (P-02).
@@ -1045,6 +1069,11 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       }
     }
 
+    // The one place full identity and bank numbers leave the server: staff allowed this form type,
+    // or the customer who owns the record. The view is audit-logged below (key count, never values).
+    const revealed = await submissionProtection.revealRecord(doc.data(), { collection, docId: id, keyService: submissionKeys });
+    const record = { id: doc.id, ...revealed.record };
+
     // 📝 LOG THE DOCUMENT VIEW EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
     await logAction({
@@ -1057,7 +1086,9 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       targetId: id,
       details: {
         viewType: 'form-detail',
-        formType: data.formType || 'unknown'
+        formType: data.formType || 'unknown',
+        protectedFieldsRevealed: revealed.revealed,
+        ...(revealed.unreadable ? { protectedAnswersUnreadable: true } : {})
       },
       ipMasked: req.ipData?.masked,
       ipHash: req.ipData?.hash,
@@ -1070,7 +1101,7 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
       }
     });
 
-    res.json(data);
+    res.json(record);
 
   } catch (error) {
     console.error(`Error fetching document ${req.params.id} from ${req.params.collection}:`, error);
@@ -1079,6 +1110,84 @@ app.get('/api/forms/:collection/:id', requireAuth, async (req, res) => {
 });
 
 // ============= FORM EDITING AND STATUS UPDATE ENDPOINTS =============
+
+// Staff correction of one answer (the inline edit on the record pages). Replaces the browser's direct
+// Firestore update so identity and bank numbers are re-encrypted on the server. Same people as the
+// status route: claims, compliance and admins, within the form types they may open.
+const SERVER_OWNED_FIELDS = new Set([
+  submissionProtection.FIELD, 'status', 'decision', 'decisionHistory', 'identityCheck', 'verified',
+  'reviewRequired', 'reviewReasons', 'claim', 'evidenceFiles', 'ticketId', 'formType', 'formId',
+  'cmsRevision', 'category', 'answers', 'submittedBy', 'submittedByUid', 'userUid', 'guestEmail',
+  'guestName', 'idempotencyKeyHash', 'timestamp', 'createdAt', 'submittedAt', 'updatedAt', 'id',
+  'protectedAnswersUnreadable',
+]);
+const ANSWER_FIELD = /^[A-Za-z][A-Za-z0-9_]{0,99}$/;
+const MAX_ANSWER_BYTES = 64 * 1024;
+
+app.patch('/api/forms/:collection/:id/answers', requireAuth, requireClaims, async (req, res) => {
+  try {
+    const { collection, id } = req.params;
+    validateCollectionName(collection);
+    if (!staffCanAccessCollection(req.user, collection)) return denyCollection(res);
+    if (collection.startsWith('cms-')) return res.status(400).json({ error: 'Answers to forms made in the Form CMS cannot be edited here' });
+    const { field, value } = req.body || {};
+    if (typeof field !== 'string' || !ANSWER_FIELD.test(field) || SERVER_OWNED_FIELDS.has(field)) {
+      return res.status(400).json({ error: 'This field cannot be edited' });
+    }
+    if (value === undefined || Buffer.byteLength(JSON.stringify(value)) > MAX_ANSWER_BYTES) {
+      return res.status(400).json({ error: 'The new value is missing or too large' });
+    }
+
+    const ref = db.collection(collection).doc(id);
+    const outcome = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return { status: 404 };
+      const stored = snap.data();
+      const { record, unreadable } = await submissionProtection.revealRecord(stored, { collection, docId: id, keyService: submissionKeys });
+      // Never re-encrypt masks as if they were answers.
+      if (unreadable) return { status: 409, body: { error: 'This record\'s protected answers cannot be read, so it cannot be edited. Please report it.' } };
+      record[field] = value;
+      const next = submissionProtection.protectionEnabled() || submissionProtection.isProtected(stored)
+        ? await submissionProtection.protectRecord(record, { collection, docId: id, keyService: submissionKeys })
+        : record;
+      // Write only the top-level keys that changed (the edited answer, any masks, the envelope).
+      const update = {};
+      for (const key of new Set([...Object.keys(next), ...Object.keys(stored)])) {
+        if (key in next && !submissionProtection.deepEqual(next[key], stored[key])) update[key] = next[key];
+        if (!(key in next) && key === submissionProtection.FIELD) update[key] = admin.firestore.FieldValue.delete();
+      }
+      update.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+      tx.update(ref, update);
+      return { status: 200, value: record[field] };
+    });
+    if (outcome.status === 404) return res.status(404).json({ error: 'Document not found' });
+    if (outcome.status !== 200) return res.status(outcome.status).json(outcome.body);
+
+    const viewerDetails = await getUserDetailsForLogging(req.user.uid);
+    await logAction({
+      action: 'update',
+      actorUid: req.user.uid,
+      actorDisplayName: viewerDetails.displayName,
+      actorEmail: viewerDetails.email,
+      actorRole: viewerDetails.role,
+      targetType: collection,
+      targetId: id,
+      // The field name only: never the old or new value.
+      details: { viewType: 'answer-edit', field },
+      ipMasked: req.ipData?.masked,
+      ipHash: req.ipData?.hash,
+      rawIP: req.ipData?.raw,
+      userAgent: req.headers['user-agent'] || 'Unknown',
+      meta: { collection, documentId: id },
+    }).catch(() => {});
+
+    res.json({ success: true, field, value: outcome.value });
+  } catch (error) {
+    console.error(`Error editing an answer on ${req.params.collection}/${req.params.id}:`, error.message);
+    res.status(500).json({ error: 'Failed to save the change' });
+  }
+});
+
 require('./claims.cjs')(app, ctx);
 
 // Update form status with event logging
@@ -1272,32 +1381,16 @@ app.post('/api/forms/multiple', requireAuth, requireClaims, async (req, res) => 
     
     for (const collectionName of collections) {
       try {
-        const formsRef = db.collection(collectionName);
-        let snapshot;
-        
-        // Try different timestamp fields for ordering
-        try {
-          snapshot = await formsRef.orderBy('timestamp', 'desc').get();
-          if (snapshot.docs.length === 0) {
-            snapshot = await formsRef.orderBy('submittedAt', 'desc').get();
-            if (snapshot.docs.length === 0) {
-              snapshot = await formsRef.orderBy('createdAt', 'desc').get();
-              if (snapshot.docs.length === 0) {
-                snapshot = await formsRef.get();
-              }
-            }
-          }
-        } catch (error) {
-          snapshot = await formsRef.get();
-        }
-        
-        snapshot.docs.forEach(doc => {
-          allForms.push({
-            id: doc.id,
-            collection: collectionName,
-            ...doc.data()
-          });
-        });
+        // Whole collection, newest first. Sorted here rather than with orderBy so records that lack
+        // one of the date fields are not left out. Masks only, as for the paged list.
+        const snapshot = await db.collection(collectionName).get();
+        const rows = snapshot.docs.map(doc => ({
+          id: doc.id,
+          collection: collectionName,
+          ...submissionProtection.maskForList(doc.data(), { collection: collectionName })
+        }));
+        rows.sort((a, b) => submittedMillis(b) - submittedMillis(a));
+        allForms.push(...rows);
         
         totalRecords += snapshot.docs.length;
         console.log(`✅ Fetched ${snapshot.docs.length} forms from ${collectionName}`);

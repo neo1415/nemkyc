@@ -1,6 +1,7 @@
 # Plan: encrypt identity and bank numbers on submitted forms
 
-Status: **proposal, waiting for the owner's approval.** Nothing below has been built yet.
+Status: **approved by the owner** (with the instruction to follow today's industry standard; see §0,
+which supersedes the earlier choices where they differ).
 
 The owner asked: "Anything that is personal, please let it be encrypted." Today the two submit
 routes store answers as sent, so NIN, BVN, CAC/RC, tax and bank account numbers sit in Firestore
@@ -13,6 +14,45 @@ for the customer who owns the record.
 Rules this plan keeps: no form field, key or required rule changes; no answer is lost (every
 encrypted value is checked to decrypt back to exactly what was submitted before it is stored);
 testing happens only on the local Firebase emulators.
+
+## 0. Today's industry standard, and what it changes
+
+Researched December 2026. Sources: [OWASP Cryptographic Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html),
+[OWASP Key Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Key_Management_Cheat_Sheet.html),
+[Google Cloud KMS: envelope encryption](https://docs.cloud.google.com/kms/docs/data-encryption-keys),
+[Google Cloud KMS: client-side encryption with Tink](https://docs.cloud.google.com/kms/docs/client-side-encryption),
+[NIST SP 800-38D and its 2025 revision notice](https://csrc.nist.gov/news/2024/nist-to-revise-sp-80038d-gcm-and-gmac-modes),
+[C2SP XAES-256-GCM](https://github.com/C2SP/C2SP/blob/main/XAES-256-GCM.md),
+Nigeria Data Protection Act 2023 s.39 and the NDPC GAID 2025 (via [KPMG's review](https://assets.kpmg.com/content/dam/kpmg/ng/pdf/2025/05/Review%20of%20the%20NDPA%20General%20Application%20and%20Implementation%20Directive%20(GAID)%202025.pdf);
+the NDPC's own PDF refused automated download, so article numbers should be checked against it).
+
+| Standard practice | Source | What we do |
+|---|---|---|
+| AES-256 in an authenticated mode (GCM) | OWASP | AES-256-GCM |
+| **Envelope encryption**: data encrypted with a data key (DEK); the DEK wrapped by a key-encryption key (KEK) held in a KMS/HSM | OWASP, Google Cloud KMS | A fresh random DEK per record write, wrapped by a KEK. The wrapped DEK is stored with the record |
+| "Generate a new DEK every time you write the data"; "do not use the same DEK to encrypt data from two different users" | Google Cloud KMS | One DEK per record, per write |
+| **Keys not in environment variables**; keys kept apart from the data, in a KMS, HSM or secrets manager | OWASP | Production KEK lives in **Google Cloud KMS** and never leaves it. A local KEK (derived from `ENCRYPTION_KEY`) exists only for emulators, tests and development, and is refused in production unless explicitly allowed during the switch-over |
+| One key, one purpose | OWASP Key Management | The local KEK is derived with HKDF-SHA256 under its own label, separate from the existing encryption and lookup-hash uses of `ENCRYPTION_KEY` |
+| Bind ciphertext to its context with AEAD associated data | Google (Tink samples bind to object location) | Associated data = format version + collection + document id. A ciphertext copied to another record, or another collection, will not decrypt |
+| GCM nonce limits (random 96-bit IV, at most 2^32 uses per key; NIST revising) | NIST SP 800-38D, OWASP | 96-bit random IVs, and each DEK encrypts exactly one message, so the limit cannot be approached. The new XAES-256-GCM/wGCM modes are not final at NIST and are not needed with per-record DEKs |
+| Rotation: regular and after suspected compromise; keep old versions for decryption | OWASP, Google | Cloud KMS automatic KEK rotation (recommended every 90 days); each record stores the KEK version that wrapped it; a `--rewrap` mode in the migration script re-wraps DEKs without touching data |
+| Data minimisation; least privilege; audit access | NDPA s.24 principles, s.39 (security measures include pseudonymisation and encryption), GAID 2025 | Lists and tables receive **masked** values only. Full numbers are decrypted only when a person opens one record (viewer, PDF, edit), each opening is audit-logged, and only staff allowed that form type, or the owning customer, get them |
+| Log key use, not data | OWASP Key Management | Audit entries record who opened which record and how many protected fields were revealed, never values |
+
+Changes from the earlier draft below:
+
+- **§2 decision 2 is now "masked in lists".** In practice little changes for staff: today the tables
+  already mask NIN, BVN, ID and account numbers *before* search and CSV. What changes is that CAC,
+  incorporation, registration, tax and second-account numbers, which some tables showed in full,
+  now appear masked in tables and CSVs too. Searching by their last four characters still works,
+  and the full number is on the record page and PDF.
+- **§3.1 format** becomes an envelope: each record holds `protectedAnswers = { v: 2, alg:
+  "A256GCM", kek: "<KMS key version or local:v1>", wrappedDek, iv, ct, paths }`.
+- **Production needs a Cloud KMS key** before encryption is switched on (owner action; see §5).
+  Tink, Google's library for this pattern, has no official Node.js version, so the same pattern
+  is built from Node's `crypto` and Google's official `@google-cloud/kms` client.
+- **Cost:** Cloud KMS charges per operation (one wrap per submission, one unwrap per record opened);
+  lists cost nothing because they are never decrypted.
 
 ---
 
@@ -234,6 +274,12 @@ Script `apps/backend/scripts/encrypt-submission-fields.cjs`, built on the existi
   listed by id.
 
 ## 5. Rollout order (when the owner later deploys)
+
+0. Owner (or whoever runs Google Cloud): create a Cloud KMS key ring and a symmetric key (e.g.
+   `nem-forms / submission-kek`, automatic rotation every 90 days) in the same project; grant the
+   backend's service account `roles/cloudkms.cryptoKeyEncrypterDecrypter` on that key only; set
+   `SUBMISSION_KEK_PROVIDER=gcp-kms` and `SUBMISSION_KMS_KEY=projects/…/cryptoKeys/submission-kek`
+   on the backend.
 
 1. Deploy the server reveal and the browser switch-over. These are no-ops on today's plain records.
 2. Turn on encryption for new submissions (`PROTECT_SUBMISSIONS=true`; on by default once

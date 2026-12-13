@@ -159,6 +159,8 @@ test('company forms are checked against the CAC record; claims carry no verified
 test('the submit handler saves the server decision, not the browser data (source check)', () => {
   const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../src/routes/forms.cjs'), 'utf8');
   assert.match(source, /withServerIdentityDecision\(formData, identityCheck\)/);
-  assert.match(source, /const submissionData = \{\s*\.\.\.answers,/);
+  // What is stored is the server's answers, with identity and bank numbers encrypted.
+  assert.match(source, /protectRecord\(answers, \{ collection: collectionName, docId: docRef\.id/);
+  assert.match(source, /: answers;\s*\n[\s\S]{0,80}const submissionData = \{\s*\.\.\.storedAnswers,/);
   assert.doesNotMatch(source, /const submissionData = \{\s*\.\.\.formData,/);
 });

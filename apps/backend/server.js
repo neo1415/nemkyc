@@ -1663,6 +1663,9 @@ const ALLOWED_COLLECTIONS = [
   'agentsCDD',
   'brokers-kyc',  // Brokers CDD form goes to brokers-kyc collection
   'partnersCDD',
+  // Older names of the Agents and Partners CDD collections (still read by their viewers).
+  'agents-kyc',
+  'partners-kyc',
   
   // Claims Forms
   'combined-gpa-employers-liability-claims',
@@ -1898,6 +1901,15 @@ const guestSubmissions = require('./src/lib/guestSubmissions.cjs').createGuestSu
 // Handles and helpers handed to every src/routes/*.cjs module (see REFACTOR.md).
 // Built once; modules only read from it. `transporter` is exposed through a getter because it is a
 // `let` assigned later in this file (email configuration); every module registers after that point.
+// Identity and bank numbers on submitted forms are encrypted at rest (server-utils/
+// submissionProtection.cjs). Production should wrap data keys with Google Cloud KMS; the local key
+// derived from ENCRYPTION_KEY is meant for emulators, tests and the switch-over.
+const { keyServiceFromEnv: submissionKeyServiceFromEnv } = require('./server-utils/submissionProtection.cjs');
+const submissionKeyService = submissionKeyServiceFromEnv();
+if (process.env.NODE_ENV === 'production' && submissionKeyService.provider !== 'gcp-kms') {
+  console.warn('Submission answers are encrypted with the local key. Set SUBMISSION_KEK_PROVIDER=gcp-kms and SUBMISSION_KMS_KEY to keep the key-encryption key in Cloud KMS.');
+}
+
 const ctx = {
   claimLifecycle,
   destroyOtherSessions,
@@ -2018,6 +2030,8 @@ const ctx = {
   isEncrypted,
   clearSensitiveData,
   hashForCacheLookup,
+  // Envelope encryption for identity and bank numbers on submissions (submissionProtection.cjs).
+  submissionKeys: submissionKeyService,
   dataproVerifyNIN,
   dataproMatchFields,
   dataproGetUserFriendlyError,

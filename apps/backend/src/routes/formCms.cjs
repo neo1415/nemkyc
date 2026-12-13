@@ -23,6 +23,7 @@
  */
 
 const policy = require('../../server-utils/formCmsPolicy.cjs');
+const protection = require('../../server-utils/submissionProtection.cjs');
 
 const { ROLE_SETS } = require('../middleware/roleSets.cjs');
 const STAFF = ROLE_SETS.claims;
@@ -295,11 +296,17 @@ module.exports = function register(app, ctx) {
       const owner = req.user && req.user.uid ? {
         submittedBy: String(req.user.email || '').trim().toLowerCase() || null, submittedByUid: req.user.uid, userUid: req.user.uid,
       } : { submittedBy: null, submittedByUid: null, userUid: null };
-      const ref = await db.collection(collection).add({
+      const ref = db.collection(collection).doc();
+      const record = {
         formId, formTitle: schema.title, formType: schema.title, category: f.def.category, cmsRevision: f.published.revision,
         answers: clean, email: cms.emailFromAnswers(schema, clean), ticketId, status: 'pending',
         submittedAt: stamp(), createdAt: stamp(), timestamp: stamp(), ...owner,
-      });
+      };
+      // Identity and bank answers (by question type in the published schema, or by key name for
+      // imported text questions) are encrypted before the record is stored.
+      await ref.set(protection.protectionEnabled()
+        ? await protection.protectRecord(record, { collection, docId: ref.id, schema, keyService: ctx.submissionKeys })
+        : record);
       res.status(201).json({ ok: true, id: ref.id, ticketId, collection, revision: f.published.revision });
     } catch (e) {
       res.status(500).json({ error: 'Could not send the form. Please try again.' });
