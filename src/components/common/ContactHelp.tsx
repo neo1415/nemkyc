@@ -16,14 +16,13 @@ export function FormHelpStrip() {
     <aside
       aria-label="Help with this form"
       data-testid="form-help-strip"
-      className="rounded-xl border border-[#ece3df] bg-white px-4 py-3 text-sm leading-relaxed text-[#5b5150]"
+      className="flex flex-col gap-y-1 rounded-xl border border-[#ece3df] bg-white px-4 py-3 text-sm leading-relaxed text-[#5b5150] sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
     >
-      <span className="font-semibold text-[#1f1a1a]">Need help? </span>
-      {items.map((item, i) => (
-        <span key={item.label} className="inline">
-          {i > 0 && <span aria-hidden className="mx-1.5 text-[#c9bcb7]">·</span>}
+      <span className="font-semibold text-[#1f1a1a]">Need help?</span>
+      {items.map(item => (
+        <span key={item.label}>
           {item.label}{' '}
-          <a href={item.link.href} className={`${inlineLink} break-all sm:break-normal`}>{item.link.label}</a>
+          <a href={item.link.href} className={inlineLink}>{item.link.label}</a>
         </span>
       ))}
     </aside>

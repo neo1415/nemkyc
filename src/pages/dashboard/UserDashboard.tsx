@@ -159,7 +159,7 @@ const UserDashboard: React.FC = () => {
   if (!user) return null;
   const firstName = (user.name || '').trim().split(/\s+/)[0];
   const nothingYet = !loading && !loadError && submissions.length === 0;
-  const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account'], ['help', 'Help and contacts']];
+  const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account'], ['help', 'Help']];
 
   return (
     <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">

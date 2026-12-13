@@ -6,8 +6,8 @@ describe('events log wording for sign-in', () => {
     const row = { action: 'login', targetType: 'user', targetId: 'u1', details: { loginMethod: 'password', secondFactor: null, success: true } };
     expect(eventLabel(row)).toBe('Signed in');
     expect(eventTone(row)).toBe('neutral');
-    expect(eventSummary(row)).toBe('Signed in with email and password');
-    expect(eventSummary({ ...row, details: { loginMethod: 'password', secondFactor: 'totp' } })).toBe('Signed in with email and password and two-step code');
+    expect(eventSummary(row)).toBe('Email and password');
+    expect(eventSummary({ ...row, details: { loginMethod: 'password', secondFactor: 'totp' } })).toBe('Email and password + two-step code');
   });
 
   it('a wrong password and a refused session say why', () => {

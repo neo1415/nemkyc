@@ -47,8 +47,8 @@ export function eventTone(event: EventLike): Tone {
 }
 
 const METHODS: Record<string, string> = {
-  password: 'with email and password',
-  'google.com': 'with Google',
+  password: 'Email and password',
+  'google.com': 'Google account',
 };
 
 /** The "What" column: for sign-in rows, how or why; otherwise the target as before. */
@@ -58,8 +58,8 @@ export function eventSummary(event: EventLike): string {
   switch (event.action) {
     case 'login': {
       const method = METHODS[String(details.loginMethod)] ?? '';
-      const twoStep = details.secondFactor ? ' and two-step code' : '';
-      return method ? `Signed in ${method}${twoStep}` : 'Signed in';
+      const twoStep = details.secondFactor ? ' + two-step code' : '';
+      return method ? `${method}${twoStep}` : 'Signed in';
     }
     case 'failed-login':
       return reasonText || 'Sign-in did not work';
