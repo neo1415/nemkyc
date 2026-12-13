@@ -93,6 +93,13 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/logout","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/exchange-token","handlers":["<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/mfa-status/:uid","handlers":["requireAuth","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/auth/second-step","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/start","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/resend","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/auth/second-step/verify","handlers":["requireAuthPendingSecondStep","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/staff/settings/two-step/forget-devices","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/staff/settings/two-step","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["PUT"],"path":"/api/users/:userId/email-two-step","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/verify/cac","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-nin","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/autofill/verify-cac","handlers":["optionalAuth","requireHumanCheck","identityMatchOnly","<anonymous>","perIdentityLimit","guestDailyCap","<anonymous>"]}
@@ -164,6 +171,7 @@
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/audit/logs","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/audit/stats","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/status","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/health/check","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/history","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/error-rate","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/health/usage","handlers":["requireAuth","requireRole(super admin)","<anonymous>"]}
@@ -194,6 +202,9 @@
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/publish","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/restore/:rev","handlers":["requireAuth","requireRole(claims|compliance|admin|super admin)","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/:formId/validate","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["GET"],"path":"/api/form-cms/public/:formId/revisions/:rev","handlers":["<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/public/:formId/submit","handlers":["<anonymous>","optionalAuth","requireHumanCheck","<anonymous>"]}
+{"kind":"route","mounts":[],"methods":["POST"],"path":"/api/form-cms/import","handlers":["requireAuth","requireRole(admin|super admin)","<anonymous>","receiveFile","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["POST"],"path":"/api/public/support-tickets","handlers":["<anonymous>","bearerOnlyAuth","<anonymous>","requireHumanCheck","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine","handlers":["requireAuth","<anonymous>"]}
 {"kind":"route","mounts":[],"methods":["GET"],"path":"/api/support-tickets/mine/:ref","handlers":["requireAuth","<anonymous>"]}
