@@ -24,6 +24,7 @@ import SuccessModal from '@/components/common/SuccessModal';
 import FileUpload from '@/components/common/FileUpload';
 import { cn } from '@/lib/utils';
 import { formatNaira } from '../../utils/naira';
+import { FormField as SharedFormField, FormTextarea } from '@/components/forms/LegacyFields';
 
 interface FidelityGuaranteeClaimData {
   // Policy Details
@@ -121,86 +122,8 @@ const schema = yup.object().shape({
 });
 
 // Form field components with validation
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  // Add phone restrictions if field name contains 'phone'
-  const isPhoneField = name.toLowerCase().includes('phone');
-  const phoneProps = isPhoneField ? {
-    type: "tel",
-    pattern: "[0-9+\\-\\(\\)\\s]*",
-    onKeyPress: (e: React.KeyboardEvent) => {
-      const allowedChars = /[0-9+\-\(\)\s]/;
-      if (!allowedChars.test(e.key)) {
-        e.preventDefault();
-      }
-    }
-  } : {};
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...phoneProps}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, rows = 3, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="text-destructive ml-1">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        rows={rows}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
+// This form always did this; see src/components/forms/LegacyFields.tsx.
+const FormField = (props: React.ComponentProps<typeof SharedFormField>) => <SharedFormField phoneByName {...props} />;
 
 
 const YesNoCheckbox = ({ name, label, required = false }: any) => {

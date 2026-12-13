@@ -16,6 +16,12 @@ interface DatePickerProps {
   required?: boolean;
   onBlur?: (e: React.FocusEvent) => void;
   className?: string;
+  /**
+   * How the picked day is stored. 'local-date' (default): a Date at local midnight.
+   * 'utc-midnight': a Date at midnight UTC, as two older claim forms stored it
+   * (`new Date('YYYY-MM-DD')`), so their saved answers do not change.
+   */
+  storeAs?: 'local-date' | 'utc-midnight';
 }
 
 /**
@@ -32,7 +38,7 @@ interface DatePickerProps {
  * Usage:
  * <DatePicker name="dateOfBirth" label="Date of Birth" required />
  */
-export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = false, onBlur, className }) => {
+export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = false, onBlur, className, storeAs = 'local-date' }) => {
   const { setValue, watch, formState: { errors }, clearErrors, register } = useFormContext();
   const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
@@ -48,15 +54,28 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
   React.useEffect(() => {
   }, [value, name]);
   
+  /** A day picked or typed (local midnight) in the form this field stores. */
+  const toStored = (day: Date) =>
+    storeAs === 'utc-midnight' ? new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())) : day;
+
+  /** The stored value as a local day, for the calendar. */
+  const asLocalDay = (stored: unknown): Date | undefined => {
+    if (!stored) return undefined;
+    const d = typeof stored === 'string' ? new Date(stored) : (stored as Date);
+    if (!(d instanceof Date) || isNaN(d.getTime())) return undefined;
+    return storeAs === 'utc-midnight' ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) : d;
+  };
+
   // Format date for display (DD/MM/YYYY)
   const formatDisplayDate = (date: any) => {
     if (!date) return '';
     try {
       const d = typeof date === 'string' ? new Date(date) : date;
       if (isNaN(d.getTime())) return '';
-      const day = String(d.getDate()).padStart(2, '0');
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const year = d.getFullYear();
+      const utc = storeAs === 'utc-midnight';
+      const day = String(utc ? d.getUTCDate() : d.getDate()).padStart(2, '0');
+      const month = String((utc ? d.getUTCMonth() : d.getMonth()) + 1).padStart(2, '0');
+      const year = utc ? d.getUTCFullYear() : d.getFullYear();
       return `${day}/${month}/${year}`;
     } catch {
       return '';
@@ -80,7 +99,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
           date.getDate() === day && 
           date.getMonth() === month &&
           date.getFullYear() === year) {
-        return date;
+        return toStored(date);
       }
     }
     return null;
@@ -129,8 +148,9 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
     }
   };
 
-  const handleCalendarSelect = (date: Date | undefined) => {
-    if (date) {
+  const handleCalendarSelect = (picked: Date | undefined) => {
+    if (picked) {
+      const date = toStored(picked);
       setValue(name, date);
       setInputValue(formatDisplayDate(date));
       if (error) clearErrors(name);
@@ -186,10 +206,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
           <PopoverContent className="w-auto rounded-xl p-0" align="end">
             <Calendar
               mode="single"
-              selected={value ? (typeof value === 'string' ? new Date(value) : value) : undefined}
+              selected={asLocalDay(value)}
               onSelect={handleCalendarSelect}
               initialFocus
-              defaultMonth={value ? (typeof value === 'string' ? new Date(value) : value) : undefined}
+              defaultMonth={asLocalDay(value)}
             />
           </PopoverContent>
         </Popover>

@@ -1,4 +1,5 @@
 
+import { SignatureField } from '@/components/forms/SignatureField';
 import React, { useState, useEffect } from 'react';
 import { useForm, useFieldArray, FormProvider, useFormContext } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -917,19 +918,7 @@ const GroupPersonalAccidentClaim: React.FC = () => {
               </p>
             )}
             
-            <FormField
-              control={formMethods.control}
-              name="signature"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Digital Signature *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Type your full name as signature" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <SignatureField name="signature" required />
 
             <div>
               <Label>Date</Label>

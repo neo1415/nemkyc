@@ -40,6 +40,9 @@ import { DocumentUploadSection, type DocumentVerificationStatus } from '@/compon
 import { formSubmissionController } from '@/services/geminiFormSubmissionController';
 import { createDOBValidation, createPhoneValidation } from '@/utils/validation';
 import { AttachedDocumentRow } from '../../components/common/AttachedDocumentRow';
+import { FormField, FormTextarea, FormSelect, FieldError } from '@/components/forms/LegacyFields';
+import { digitsInputProps, digitsOnlyChange } from '@/components/forms/digitsOnly';
+import { SignatureField } from '@/components/forms/SignatureField';
 
 
 // Form validation schema
@@ -182,100 +185,6 @@ const defaultValues = {
 };
 
 // Form field components with validation
-const FormField = ({ name, label, required = false, type = "text", ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = errors[name];
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={cn(error && "border-destructive")}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = errors[name];
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={cn(error && "border-destructive")}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = errors[name];
-  
-  return (
-    <div className="space-y-2">
-      <Label>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(val) => {
-          setValue(name, val);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={cn(error && "border-destructive")}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
 const IndividualKYC: React.FC = () => {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -440,6 +349,9 @@ const IndividualKYC: React.FC = () => {
       formMethods.clearErrors('NIN');
     }
   };
+
+  const ninError = formMethods.formState.errors.NIN?.message?.toString()
+    || (ninValidation && !ninValidation.valid ? ninValidation.error : undefined);
 
   const ninMessage = "Enter your NIN and press Tab to auto-fill. It will be checked again when you submit.";
 
@@ -695,12 +607,17 @@ const IndividualKYC: React.FC = () => {
                 <Input
                   id="NIN"
                   maxLength={11}
+                  {...digitsInputProps(11)}
+                  aria-invalid={ninError ? true : undefined}
+                  aria-describedby={ninError ? 'NIN-error' : undefined}
                   {...(() => {
                     const { ref, ...rest } = formMethods.register('NIN', {
                       onChange: handleNINChange
                     });
                     return {
                       ...rest,
+                      // Letters are dropped as they are typed, so the only message left is the length.
+                      onChange: digitsOnlyChange(rest.onChange, 11),
                       ref: (e: HTMLInputElement | null) => {
                         // Call both refs
                         ref(e);
@@ -709,6 +626,7 @@ const IndividualKYC: React.FC = () => {
                     };
                   })()}
                   className={cn(
+                    "tabular-nums tracking-wide",
                     formMethods.formState.errors.NIN && "border-destructive",
                     ninValidation && !ninValidation.valid && "border-destructive",
                     ninValidation && ninValidation.valid && "border-[#067647]"
@@ -728,9 +646,6 @@ const IndividualKYC: React.FC = () => {
                 <Info className="h-3 w-3" />
                 {ninMessage}
               </p>
-              {ninValidation && !ninValidation.valid && (
-                <p className="text-sm text-destructive">{ninValidation.error}</p>
-              )}
               {autoFillState.state.status === 'success' && (
                 <p className="text-sm text-[#067647] flex items-center gap-1">
                   <Check className="h-4 w-4" />
@@ -744,9 +659,8 @@ const IndividualKYC: React.FC = () => {
                   {autoFillState.state.error.message}
                 </p>
               )}
-              {formMethods.formState.errors.NIN && (
-                <p className="text-sm text-destructive">{formMethods.formState.errors.NIN.message?.toString()}</p>
-              )}
+              {/* One message only: the form's rule, or while typing the format check. */}
+              <FieldError id="NIN-error" error={ninError} />
             </div>
 
             <FormSelect name="identificationType" label="ID Type" required placeholder="Choose ID Type">
@@ -808,7 +722,7 @@ const IndividualKYC: React.FC = () => {
               <h3 className="text-lg font-semibold">Local Account Details</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField name="bankName" label="Bank Name" required />
-                <FormField name="accountNumber" label="Account Number" required />
+                <FormField name="accountNumber" digitsOnly label="Account Number" required />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormField name="bankBranch" label="Bank Branch" required />
@@ -1025,26 +939,7 @@ const IndividualKYC: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="signature">
-                  Digital Signature <span className="required-asterisk">*</span>
-                </Label>
-                <Textarea
-                  id="signature"
-                  placeholder="Type your full name as digital signature"
-                  {...formMethods.register('signature', {
-                    onChange: () => {
-                      if (formMethods.formState.errors.signature) {
-                        formMethods.clearErrors('signature');
-                      }
-                    }
-                  })}
-                  className={cn(formMethods.formState.errors.signature && "border-destructive")}
-                />
-                {formMethods.formState.errors.signature && (
-                  <p className="text-sm text-destructive">{formMethods.formState.errors.signature.message?.toString()}</p>
-                )}
-              </div>
+              <SignatureField name="signature" required />
 
               <div>
                 <Label>Date</Label>

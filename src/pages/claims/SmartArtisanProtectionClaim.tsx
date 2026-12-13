@@ -24,6 +24,7 @@ import FormSummaryDialog from '@/components/common/FormSummaryDialog';
 import SuccessModal from '@/components/common/SuccessModal';
 import { ErrorModal } from '@/components/common/ErrorModal';
 import DatePicker from '@/components/common/DatePicker';
+import { FormField, FormTextarea as SharedFormTextarea, FormSelect, FormDatePicker } from '@/components/forms/LegacyFields';
 
 // Smart Artisan Protection Claim Schema
 const smartArtisanProtectionSchema = yup.object().shape({
@@ -117,102 +118,8 @@ const defaultValues: Partial<SmartArtisanProtectionData> = {
 };
 
 // Form field components following Motor Claims pattern exactly
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors } } = useFormContext();
-  const error = get(errors, name);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name)}
-        className={cn(
-          "w-full",
-          error && "border-destructive focus:border-destructive"
-        )}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, formState: { errors } } = useFormContext();
-  const error = get(errors, name);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        maxLength={maxLength}
-        {...register(name)}
-        className={cn(
-          "w-full min-h-[100px] resize-y",
-          error && "border-destructive focus:border-destructive"
-        )}
-        {...props}
-      />
-      <div className="flex justify-between text-xs text-[#5b5150]">
-        <span>{error && <span className="text-destructive">{error.message?.toString()}</span>}</span>
-        <span>{maxLength} characters max</span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, options, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors } } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select value={value || ""} onValueChange={(val) => setValue(name, val)} {...props}>
-        <SelectTrigger className={cn(
-          "w-full",
-          error && "border-destructive focus:border-destructive"
-        )}>
-          <SelectValue placeholder={placeholder} />
-        </SelectTrigger>
-        <SelectContent>
-          {children || options?.map((option: string) => (
-            <SelectItem key={option} value={option.toLowerCase()}>{option}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormDatePicker = ({ name, label, required = false }: any) => {
-  return (
-    <DatePicker
-      name={name}
-      label={label}
-      required={required}
-    />
-  );
-};
+// This form always did this; see src/components/forms/LegacyFields.tsx.
+const FormTextarea = (props: React.ComponentProps<typeof SharedFormTextarea>) => <SharedFormTextarea enforceMaxLength {...props} />;
 
 const SmartArtisanProtectionClaim: React.FC = () => {
   const { toast } = useToast();
@@ -488,7 +395,7 @@ const SmartArtisanProtectionClaim: React.FC = () => {
               </p>
             )}
             
-            <FormField name="signature" label="Full Name (Digital Signature)" required />
+            <FormField name="signature" label="Digital signature" required />
           </div>
         </FormProvider>
       )

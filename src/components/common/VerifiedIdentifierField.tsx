@@ -10,6 +10,7 @@ import { useRealtimeVerificationValidation } from '@/hooks/useRealtimeVerificati
 import type { FieldValidationConfig, FormTypeWithValidation } from '@/types/realtimeVerificationValidation';
 import { IdentifierType } from '@/types/autoFill';
 import { getValidationConfigForForm } from '@/config/realtimeValidationConfig';
+import { digitsInputProps, digitsOnlyChange } from '@/components/forms/digitsOnly';
 
 interface VerifiedIdentifierFieldProps {
   name: string;
@@ -74,8 +75,8 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
       <Input
         id={name}
         maxLength={maxLength}
-        inputMode={identifierType === 'NIN' ? 'numeric' : 'text'}
         {...registration}
+        {...(identifierType === 'NIN' ? { ...digitsInputProps(maxLength ?? 11), onChange: digitsOnlyChange(registration.onChange, maxLength ?? 11) } : {})}
         ref={(element) => {
           registration.ref(element);
           setInputElement(element);

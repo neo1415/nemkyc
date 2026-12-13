@@ -23,6 +23,7 @@ import FileUpload from '@/components/common/FileUpload';
 import { uploadFile } from '@/services/fileService';
 import { useAuthRequiredSubmit } from '@/hooks/useAuthRequiredSubmit';
 import SuccessModal from '@/components/common/SuccessModal';
+import { FormField as SharedFormField, FormTextarea, FormSelect } from '@/components/forms/LegacyFields';
 
 // Money Insurance Claim Schema
 export const moneyInsuranceSchema = yup.object().shape({
@@ -180,120 +181,8 @@ interface MoneyInsuranceData {
 }
 
 // Form field components with validation (same as Motor Claim)
-const FormField = ({ name, label, required = false, type = "text", maxLength, ...props }: any) => {
-  const { register, formState: { errors }, clearErrors } = useFormContext();
-  const error = get(errors, name);
-  
-  // Add phone restrictions if field name contains 'phone'
-  const isPhoneField = name.toLowerCase().includes('phone');
-  const phoneProps = isPhoneField ? {
-    type: "tel",
-    pattern: "[0-9+\\-\\(\\)\\s]*",
-    onKeyPress: (e: React.KeyboardEvent) => {
-      const allowedChars = /[0-9+\-\(\)\s]/;
-      if (!allowedChars.test(e.key)) {
-        e.preventDefault();
-      }
-    }
-  } : {};
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Input
-        id={name}
-        type={type}
-        maxLength={maxLength}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...phoneProps}
-        {...props}
-      />
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
-
-const FormTextarea = ({ name, label, required = false, maxLength = 2500, ...props }: any) => {
-  const { register, watch, formState: { errors }, clearErrors } = useFormContext();
-  const currentValue = watch(name) || '';
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Textarea
-        id={name}
-        {...register(name, {
-          onChange: () => {
-            if (error) {
-              clearErrors(name);
-            }
-          }
-        })}
-        className={error ? 'border-destructive' : ''}
-        {...props}
-      />
-      <div className="flex justify-between">
-        {error && (
-          <p className="text-sm text-destructive">{error.message?.toString()}</p>
-        )}
-        <span className="text-sm text-muted-foreground ml-auto">
-          {currentValue.length}/{maxLength}
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const FormSelect = ({ name, label, required = false, options, placeholder, children, ...props }: any) => {
-  const { setValue, watch, formState: { errors }, clearErrors } = useFormContext();
-  const value = watch(name);
-  const error = get(errors, name);
-  
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>
-        {label}
-        {required && <span className="required-asterisk">*</span>}
-      </Label>
-      <Select
-        value={value}
-        onValueChange={(newValue) => {
-          setValue(name, newValue);
-          if (error) {
-            clearErrors(name);
-          }
-        }}
-        {...props}
-      >
-        <SelectTrigger className={error ? 'border-destructive' : ''}>
-          <SelectValue placeholder={placeholder || `Select ${label}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {children}
-        </SelectContent>
-      </Select>
-      {error && (
-        <p className="text-sm text-destructive">{error.message?.toString()}</p>
-      )}
-    </div>
-  );
-};
+// This form always did this; see src/components/forms/LegacyFields.tsx.
+const FormField = (props: React.ComponentProps<typeof SharedFormField>) => <SharedFormField phoneByName {...props} />;
 
 
 const defaultValues: Partial<MoneyInsuranceData> = {
@@ -738,7 +627,7 @@ const MoneyInsuranceClaim: React.FC = () => {
               </p>
             )}
             
-            <FormField name="signature" label="Digital Signature" required placeholder="Type your full name as signature" />
+            <FormField name="signature" label="Digital signature" required placeholder="Type your full name as signature" />
             
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
