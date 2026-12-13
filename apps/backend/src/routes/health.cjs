@@ -8,9 +8,11 @@ module.exports = function register(app, ctx) {
     getHealthHistory,
     getHealthStatus,
     getUnacknowledgedAlerts,
+    performHealthCheck,
     requireAdmin,
     requireAuth,
     requireSuperAdmin,
+    summariseHealth,
   } = ctx;
 
 // ============= HEALTH MONITORING API =============
@@ -31,7 +33,8 @@ app.get('/api/health/status', requireAuth, requireAdmin, async (req, res) => {
   try {
     console.log(`🏥 Admin ${req.user.email} checking API health status`);
     
-    const status = await getHealthStatus();
+    // One status for the dashboard: the worst of Datapro and VerifyData, each in `services`.
+    const status = summariseHealth(await getHealthStatus());
     
     if (!status) {
       return res.status(200).json({
@@ -49,6 +52,22 @@ app.get('/api/health/status', requireAuth, requireAdmin, async (req, res) => {
     res.status(500).json({
       error: 'Failed to get health status',
     });
+  }
+});
+
+/**
+ * Run the identity-provider check now instead of waiting for the 5-minute timer. No paid lookup:
+ * a credential-free reachability probe plus the outcome of our latest real lookup.
+ *
+ * POST /api/health/check
+ */
+app.post('/api/health/check', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const results = await performHealthCheck();
+    res.status(200).json(summariseHealth(results) || { status: 'unknown', message: 'Health monitoring is not running' });
+  } catch (error) {
+    console.error('❌ Error running health check:', error);
+    res.status(500).json({ error: 'Failed to run health check' });
   }
 });
 

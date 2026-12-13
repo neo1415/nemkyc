@@ -169,6 +169,8 @@ const {
 const {
   initializeHealthMonitor,
   stopHealthMonitor,
+  performHealthCheck,
+  summariseHealth,
   getHealthStatus,
   getHealthHistory,
   calculateErrorRate,
@@ -2169,6 +2171,8 @@ const ctx = {
   formatDateLong,
   initializeHealthMonitor,
   stopHealthMonitor,
+  performHealthCheck,
+  summariseHealth,
   getHealthStatus,
   getHealthHistory,
   calculateErrorRate,

@@ -19,6 +19,8 @@ export interface HealthStatus {
   timestamp: Date;
   responseTime?: number;
   errorCode?: string;
+  /** Each provider's own status (datapro, verifydata); `status` above is the worst of them. */
+  services?: Record<string, Omit<HealthStatus, 'services'>>;
 }
 
 export interface ErrorRateStats {

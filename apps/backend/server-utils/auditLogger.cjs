@@ -403,7 +403,7 @@ function maskRequestData(data) {
   const masked = { ...data };
   
   // Mask sensitive fields
-  const sensitiveFields = ['nin', 'bvn', 'cac', 'password', 'secretKey', 'apiKey', 'serviceid', 'identityNumber'];
+  const sensitiveFields = ['nin', 'bvn', 'cac', 'rcNumber', 'regNo', 'password', 'secretKey', 'apiKey', 'serviceid', 'identityNumber'];
   
   for (const field of sensitiveFields) {
     if (masked[field]) {
@@ -420,6 +420,11 @@ function maskRequestData(data) {
  * @param {Object|string} data - Response data
  * @returns {Object|string} Masked data
  */
+const PERSONAL_RECORD_FIELDS = new Set([
+  'firstname', 'middlename', 'lastname', 'surname', 'fullname', 'gender', 'dateofbirth', 'birthdate',
+  'phonenumber', 'telephoneno', 'birthlga', 'birthstate', 'trackingid', 'photo', 'signature', 'email', 'address',
+]);
+
 function maskResponseData(data) {
   if (!data) return null;
   
@@ -443,6 +448,14 @@ function maskResponseData(data) {
       masked[field] = maskSensitiveData(String(masked[field]));
     }
   }
+
+  // A person's registry record (Datapro's names, birth date, phone, birthplace, photo) never goes
+  // into the audit log (audit S-10): only which fields came back.
+  for (const key of Object.keys(masked)) {
+    if (PERSONAL_RECORD_FIELDS.has(key.toLowerCase()) && masked[key] !== null && masked[key] !== undefined) {
+      masked[key] = '[REDACTED]';
+    }
+  }
   
   // Mask nested data
   if (masked.data && typeof masked.data === 'object') {
@@ -451,8 +464,7 @@ function maskResponseData(data) {
   
   if (masked.ResponseData && typeof masked.ResponseData === 'object') {
     // Datapro response structure
-    if (masked.ResponseData.photo) masked.ResponseData.photo = '[REDACTED]';
-    if (masked.ResponseData.signature) masked.ResponseData.signature = '[REDACTED]';
+    masked.ResponseData = maskResponseData(masked.ResponseData);
   }
   
   return masked;
@@ -910,6 +922,7 @@ function maskFormData(formData) {
 }
 
 module.exports = {
+  maskResponseData,
   logVerificationAttempt,
   logAPICall,
   logEncryptionOperation,

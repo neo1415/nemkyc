@@ -1005,7 +1005,6 @@ app.get('/api/remediation/verify/:token', async (req, res) => {
  * Body:
  * - identityNumber: NIN/BVN (11 digits) for individuals, or CAC/RC number for corporates
  * - companyName: Required for corporate identity type
- * - demoMode: Optional - if true, uses mock verification (for testing)
  * 
  * Requirements: 4.3, 4.5, 4.6, 4.7, 4.8, 5.1, 5.2, 5.3, 7.3
  */
@@ -1013,7 +1012,6 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
   try {
     const { token } = req.params;
     const { identityNumber, companyName } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
     console.log(`🔐 Verification submission received`);
     
@@ -1123,22 +1121,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
       
       if (record.identityType === 'individual') {
         // BVN/NIN verification
-        if (demoMode) {
-          // Demo mode - simulate successful verification
-          console.log('🎭 DEMO MODE: Simulating BVN verification');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          verificationResult = {
-            status: true,
-            data: {
-              first_name: 'JOHN',
-              last_name: 'DOE',
-              middle_name: 'DEMO',
-              dob: '1990-01-15'
-            }
-          };
-          verificationSuccess = true;
-          verifiedName = `${verificationResult.data.first_name} ${verificationResult.data.middle_name || ''} ${verificationResult.data.last_name}`.trim();
-        } else {
+        {
           // Real Paystack verification
           const response = await fetch(`https://api.paystack.co/bank/resolve_bvn/${identityNumber}`, {
             method: 'GET',
@@ -1158,21 +1141,7 @@ app.post('/api/remediation/verify/:token', async (req, res) => {
         }
       } else {
         // CAC verification
-        if (demoMode) {
-          // Demo mode - simulate successful verification
-          console.log('🎭 DEMO MODE: Simulating CAC verification');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          verificationResult = {
-            status: true,
-            data: {
-              company_name: companyName.toUpperCase(),
-              rc_number: identityNumber,
-              status: 'ACTIVE'
-            }
-          };
-          verificationSuccess = true;
-          verifiedName = verificationResult.data.company_name;
-        } else {
+        {
           // Real Paystack CAC verification
           const response = await fetch('https://api.paystack.co/identity/cac', {
             method: 'POST',
