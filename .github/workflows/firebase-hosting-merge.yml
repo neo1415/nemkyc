@@ -25,6 +25,8 @@ jobs:
       VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
       VITE_NODE_ENV: ${{ secrets.VITE_NODE_ENV }}
       VITE_VERIFICATION_MODE: ${{ secrets.VITE_VERIFICATION_MODE }}
+      # Form CMS: staff form builder, CMS submissions and the Smart claims forms.
+      VITE_FEATURE_FORM_CMS: 'true'
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
