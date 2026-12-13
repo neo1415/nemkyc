@@ -18,6 +18,7 @@ module.exports = function register(app, ctx) {
 const usage = require('../../server-utils/usageMetrics.cjs');
 const auditScan = require('../../server-utils/auditLogScan.cjs');
 const documentAiUsage = require('../../server-utils/documentAiUsage.cjs');
+const attribution = require('../../server-utils/usageAttribution.cjs');
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Call rows (api-usage-logs) whose Lagos day key is in [startDate, endDate]. */
@@ -476,93 +477,56 @@ app.get('/api/analytics/user-attribution', requireAuth, requireSuperAdmin, async
       });
     }
 
-    // Each call is credited to the user stored on its row when it was made: the owner of the
-    // list, or the signed-in person who made a call with no list (AN-14). No guessing afterwards.
-    const userStatsMap = new Map();
-    for (const [userId, userRows] of usage.groupByUser(usage.filterRows(rows, { provider: req.query.provider, status: req.query.status }))) {
+    // Each call is credited to who was stored on its row when it was made: the list owner, the
+    // signed-in person, else the guest (by session or typed email). See usageAttribution.cjs.
+    const users = [];
+    const groups = usage.groupByUser(usage.filterRows(rows, { provider: req.query.provider, status: req.query.status }));
+    console.log(`📊 [UserAttribution] Looking up details for ${groups.size} users`);
+
+    for (const [userId, userRows] of groups) {
       const u = usage.summariseUsage(userRows);
-      userStatsMap.set(userId, {
+      const data = {
         userId,
         brokerId: userId, // Frontend expects brokerId
-        userName: 'Loading...',
-        userEmail: 'Loading...',
-        userRole: 'unknown',
         totalCalls: u.totalCalls,
         successfulCalls: u.successfulCalls,
         failedCalls: u.failedCalls,
         dataproCalls: u.dataproCalls,
         verifydataCalls: u.verifydataCalls,
         cacheHits: u.cacheHits,
-        totalCost: u.totalCost
-      });
-    }
+        totalCost: u.totalCost,
+        successRate: u.totalCalls > 0 ? parseFloat(((u.successfulCalls / u.totalCalls) * 100).toFixed(2)) : 0,
+      };
+      // What the rows themselves say: the stored name, else what the guest typed.
+      const fromRows = attribution.describeRows(userRows);
 
-    // Fetch user details including role and lastActivity
-    const users = [];
-    
-    console.log(`📊 [UserAttribution] Looking up details for ${userStatsMap.size} users`);
-    
-    for (const [userId, data] of userStatsMap.entries()) {
-      if (userId === 'unknown') {
-        // Calls with no list and no signed-in user: customer links and guests.
+      if (userId === 'unknown' || userId.startsWith('guest')) {
+        // A guest: named by what they typed; one bucket for guests who gave nothing.
         Object.assign(data, {
-          userName: 'Not signed in',
-          userEmail: 'customer links and guests',
-          userRole: 'unknown',
-          lastActivity: null
+          userName: fromRows.name,
+          userEmail: fromRows.email || '',
+          userRole: 'guest',
+          lastActivity: fromRows.lastActivity,
         });
-        data.successRate = data.totalCalls > 0 ? parseFloat(((data.successfulCalls / data.totalCalls) * 100).toFixed(2)) : 0;
         users.push(data);
         continue;
       }
 
+      Object.assign(data, { userName: fromRows.name, userEmail: fromRows.email || '', userRole: 'unknown', lastActivity: fromRows.lastActivity });
       try {
-        // Get user profile from users collection
-        const userDoc = await db.collection('users').doc(userId).get();
-        
-        if (userDoc.exists) {
-          const userData = userDoc.data();
-          console.log(`[UserAttribution] Found user in users collection:`, { email: userData.email, role: userData.role });
-          data.userName = userData.displayName || userData.email || 'Unknown';
-          data.userEmail = userData.email || 'unknown@example.com';
-          data.userRole = userData.role || 'unknown';
-        } else {
-          console.log(`[UserAttribution] User ${userId} NOT found in users collection`);
-          // User not found in users collection - keep defaults
-          data.userName = 'Unknown';
-          data.userEmail = 'unknown@example.com';
-          data.userRole = 'unknown';
-        }
-        
-        // Get lastActivity from userroles collection (session data)
-        // userroles uses userId as document ID, so we can fetch directly
-        const userRoleDoc = await db.collection('userroles').doc(userId).get();
-        
-        if (userRoleDoc.exists) {
-          const sessionData = userRoleDoc.data();
-          console.log(`[UserAttribution] Found session data with lastActivity:`, sessionData.lastActivity);
-          data.lastActivity = sessionData.lastActivity || null;
-          
-          // If user not found in users collection, try to get info from userroles
-          if (!userDoc.exists && sessionData.email) {
-            console.log(`[UserAttribution] Using data from userroles:`, { email: sessionData.email, role: sessionData.role });
-            data.userName = sessionData.name || sessionData.email || 'Unknown';
-            data.userEmail = sessionData.email || 'unknown@example.com';
-            data.userRole = sessionData.role || 'unknown';
-          }
-        } else {
-          console.log(`[UserAttribution] No session data found for userId: ${userId}`);
-          data.lastActivity = null;
-        }
+        const [userDoc, userRoleDoc] = await Promise.all([
+          db.collection('users').doc(userId).get(),
+          db.collection('userroles').doc(userId).get(),
+        ]);
+        const profile = userDoc.exists ? userDoc.data() : {};
+        const session = userRoleDoc.exists ? userRoleDoc.data() : {};
+        data.userName = profile.displayName || profile.name || session.name || profile.email || session.email || data.userName;
+        data.userEmail = profile.email || session.email || data.userEmail;
+        data.userRole = profile.role || session.role || 'unknown';
+        data.lastActivity = session.lastActivity || data.lastActivity || null;
       } catch (err) {
         console.error(`[UserAttribution] Error fetching user ${userId}:`, err);
-        data.lastActivity = null;
       }
-      
-      data.successRate = data.totalCalls > 0 
-        ? parseFloat(((data.successfulCalls / data.totalCalls) * 100).toFixed(2))
-        : 0;
-      
       users.push(data);
     }
     
@@ -1103,7 +1067,7 @@ app.get('/api/analytics/export', requireAuth, requireSuperAdmin, async (req, res
     if (sectionList.includes('brokers')) {
       reportData.sections.brokers = Array.from(usage.groupByUser(rows), ([userId, userRows]) => {
         const u = usage.summariseUsage(userRows);
-        return { userId, totalCalls: u.totalCalls, successfulCalls: u.successfulCalls, failedCalls: u.failedCalls, totalCost: u.totalCost };
+        return { userId, userName: attribution.describeRows(userRows).name, totalCalls: u.totalCalls, successfulCalls: u.successfulCalls, failedCalls: u.failedCalls, totalCost: u.totalCost };
       });
     }
 

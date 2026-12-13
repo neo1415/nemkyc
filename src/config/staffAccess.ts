@@ -25,6 +25,10 @@ export const STAFF_ACCESS = {
   events: ['admin', 'super admin'],
   /** User management (API `requireSuperAdmin`). */
   users: ['super admin'],
+  /** Staff settings: your details, password and emails (API `requireClaims`). */
+  settings: ['claims', 'compliance', 'admin', 'super admin'],
+  /** The read-only system card on the settings page (API `requireSuperAdmin`). */
+  systemSettings: ['super admin'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type StaffArea = keyof typeof STAFF_ACCESS;

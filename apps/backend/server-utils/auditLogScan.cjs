@@ -11,7 +11,21 @@
  * Pure helpers, unit-tested in __tests__/auditLogScan.test.cjs.
  */
 
+const { GUEST_NO_DETAILS, isPlaceholder } = require('./usageAttribution.cjs');
+
 const PAGE_SIZE = 500;
+
+/**
+ * The name shown for an audit row. Older rows stored 'Anonymous' / 'anonymous' for guests; show
+ * their email if one was kept, else "Guest (no details given)". 'System' rows (the old duplicate
+ * api_call rows) keep their name so the screen can still hide them.
+ */
+function auditDisplayName(data) {
+  if (data.userName === 'System') return 'System';
+  if (!isPlaceholder(data.userName)) return data.userName;
+  const mail = typeof data.userEmail === 'string' && data.userEmail.includes('@') ? data.userEmail : null;
+  return mail || GUEST_NO_DETAILS;
+}
 const MAX_SCANNED = 20000;
 
 /** Row fields the screen shows, or null when the row is not a verification event. */
@@ -35,8 +49,8 @@ function toAuditEntry(id, data) {
     timestamp: Number.isNaN(createdAt.getTime()) ? new Date().toISOString() : createdAt.toISOString(),
     eventType: data.eventType,
     userId: data.userId || 'unknown',
-    userName: data.userName || 'Unknown User',
-    userEmail: data.userEmail || 'N/A',
+    userName: auditDisplayName(data),
+    userEmail: isPlaceholder(data.userEmail) ? 'N/A' : data.userEmail,
     provider,
     verificationType,
     status: data.result || (isSuccess ? 'success' : 'failure'),
@@ -84,4 +98,5 @@ async function collectMatching({ fetchPage, filters = {}, limit, maxScanned = MA
   }
 }
 
-module.exports = { PAGE_SIZE, MAX_SCANNED, toAuditEntry, matchesFilters, collectMatching };
+module.exports = {
+  auditDisplayName, PAGE_SIZE, MAX_SCANNED, toAuditEntry, matchesFilters, collectMatching };

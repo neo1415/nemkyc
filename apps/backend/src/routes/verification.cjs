@@ -7,6 +7,24 @@
 
 const { createIdentityCache, minimalRecord } = require('../lib/identityCache.cjs');
 const { trackCacheHit } = require('../../server-utils/apiUsageTracker.cjs');
+const usageAttribution = require('../../server-utils/usageAttribution.cjs');
+
+// Our side, not the customer's: the provider refused our account, is out of credit, or answered
+// with something we could not read. These are 503 so the form says "try later", not "check your
+// number" (a 422 tells the browser the number was wrong).
+const SERVICE_SIDE_CODES = new Set([
+  'NOT_CONFIGURED', 'CREDENTIALS_REJECTED', 'UNAUTHORIZED', 'INVALID_SERVICE_ID', 'INVALID_SECRET_KEY',
+  'INSUFFICIENT_BALANCE', 'NO_ACTIVE_SERVICE', 'CONTACT_ADMINISTRATOR', 'SERVER_ERROR', 'NETWORK_ERROR',
+  'MAX_RETRIES_EXCEEDED', 'UNEXPECTED_STATUS', 'INVALID_RESPONSE', 'PARSE_ERROR', 'INVALID_TYPE',
+]);
+
+function getVerificationFailureStatus(errorCode) {
+  const code = String(errorCode || '').toUpperCase();
+  if (code.includes('RATE_LIMIT') || code.includes('QUOTA')) return 429;
+  if (code.includes('INVALID_INPUT') || code.includes('INVALID_FORMAT')) return 400;
+  if (SERVICE_SIDE_CODES.has(code) || code.includes('TIMEOUT') || code.includes('SERVICE_UNAVAILABLE')) return 503;
+  return 422;
+}
 
 module.exports = function register(app, ctx) {
   const {
@@ -24,6 +42,35 @@ module.exports = function register(app, ctx) {
     verifydataGetUserFriendlyError,
     verifydataVerifyCAC,
   } = ctx;
+  /**
+   * Who a lookup is credited to (server-utils/usageAttribution.cjs): the signed-in account, or the
+   * guest session and the name, company and email the guest typed. Plus what the provider client
+   * reported (`providerResult`), so a lookup refused before it was sent writes no usage row.
+   */
+  const usageFields = (req, providerResult) => {
+    const caller = usageAttribution.callerFields(req, {
+      guestSessionId: guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null,
+      subject: usageAttribution.subjectFromBody(req.body),
+    });
+    return {
+      actorUid: caller.actorUid || undefined,
+      actorEmail: caller.actorEmail || undefined,
+      actorName: caller.actorName || undefined,
+      guestSessionId: caller.guestSessionId,
+      subject: { subjectName: caller.subjectName, subjectEmail: caller.subjectEmail, subjectCompany: caller.subjectCompany },
+      providerResult,
+    };
+  };
+  /** Name for an audit row: the account, else what the guest typed, never "Anonymous". */
+  const guestLabel = (req) => {
+    const subject = usageAttribution.subjectFromBody(req.body);
+    return subject.subjectName || subject.subjectCompany || subject.subjectEmail || usageAttribution.GUEST_NO_DETAILS;
+  };
+  const cacheHitFields = (req) => {
+    const { providerResult, subject, ...rest } = usageFields(req);
+    return { ...rest, ...subject };
+  };
+
   // Registry results are cached cut down to the fields the app uses, with an expiry (audit S-10).
   const identityCache = createIdentityCache(ctx);
 
@@ -34,31 +81,8 @@ module.exports = function register(app, ctx) {
 app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, async (req, res) => {
   try {
     const { rc_number, company_name, secretKey } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
-    // DEMO MODE - Return mock successful verification
-    if (demoMode) {
-      console.log('🎭 DEMO MODE: Simulating CAC verification for:', rc_number);
-      
-      // Simulate network delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Mock successful response
-      return res.json({
-        status: true,
-        message: 'CAC verified successfully (Demo Mode)',
-        data: {
-          company_name: company_name.toUpperCase(),
-          rc_number: rc_number,
-          company_type: 'LIMITED LIABILITY COMPANY',
-          date_of_registration: '2015-03-20',
-          address: '123 Business District, Lagos',
-          status: 'ACTIVE',
-          email: 'info@' + company_name.toLowerCase().replace(/\s+/g, '') + '.com',
-        }
-      });
-    }
-    
+        
     if (!rc_number || !company_name) {
       return res.status(400).json({ 
         status: false, 
@@ -118,8 +142,7 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
           provider: 'verifydata',
           verificationType: 'CAC',
           success: true,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, verifydataResult),
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -155,8 +178,7 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
           provider: 'verifydata',
           verificationType: 'CAC',
           success: false,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, verifydataResult),
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -222,20 +244,6 @@ app.post('/api/verify/cac', requireAuth, requireAdmin, verificationRateLimiter, 
 // - Integration with existing API usage tracking
 // ============================================================================
 
-function getVerificationFailureStatus(errorCode) {
-  const code = String(errorCode || '').toUpperCase();
-  if (code.includes('RATE_LIMIT') || code.includes('QUOTA')) return 429;
-  if (code.includes('INVALID_INPUT') || code.includes('INVALID_FORMAT')) return 400;
-  if (
-    code.includes('NOT_CONFIGURED') ||
-    code.includes('AUTH') ||
-    code.includes('TIMEOUT') ||
-    code.includes('NETWORK') ||
-    code.includes('MAX_RETRIES') ||
-    code.includes('SERVICE_UNAVAILABLE')
-  ) return 503;
-  return 422;
-}
 
 // NIN Auto-Fill Verification with Database Caching
 // Guests: match-only (registry data never returned), per-IP/per-NIN/daily limits, optional human check.
@@ -270,7 +278,7 @@ app.post('/api/autofill/verify-nin',
     // Cache HIT - return cached data
     if (cachedData) {
       console.log('✅ Cache HIT - returning cached NIN data (cost = ₦0)');
-      await trackCacheHit(db, { apiProvider: 'datapro', maskedValue: nin.substring(0, 4) + '*******', actorUid: userId, actorEmail: userEmail });
+      await trackCacheHit(db, { apiProvider: 'datapro', maskedValue: nin.substring(0, 4) + '*******', ...cacheHitFields(req) });
 
       // Log cache hit with cost = 0
       try {
@@ -279,7 +287,7 @@ app.post('/api/autofill/verify-nin',
           identityNumber: nin,
           userId: userId || 'anonymous',
           userEmail: userEmail || 'anonymous',
-          userName: userName || 'Anonymous',
+          userName: userName || guestLabel(req),
           ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
           result: 'success',
           metadata: {
@@ -304,7 +312,7 @@ app.post('/api/autofill/verify-nin',
     }
 
     // Cache MISS - call Datapro API
-    console.log('❌ Cache MISS - calling Datapro API (cost = ₦100)');
+    console.log('❌ Cache MISS - calling Datapro API');
 
     // Log verification attempt before API call
     try {
@@ -313,7 +321,7 @@ app.post('/api/autofill/verify-nin',
         identityNumber: nin,
         userId: userId || 'anonymous',
         userEmail: userEmail || 'anonymous',
-        userName: userName || 'Anonymous',
+        userName: userName || guestLabel(req),
         ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
         result: 'pending',
         metadata: {
@@ -354,14 +362,13 @@ app.post('/api/autofill/verify-nin',
           provider: 'datapro',
           verificationType: 'NIN',
           success: true,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, dataproResult),
           listId: null,
           entryId: null,
           identityNumber: nin,
           userId: userId || 'anonymous',
           userEmail: userEmail || 'anonymous',
-          userName: userName || 'Anonymous',
+          userName: userName || guestLabel(req),
           userType: 'user',
           ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
           errorCode: null,
@@ -394,14 +401,13 @@ app.post('/api/autofill/verify-nin',
           provider: 'datapro',
           verificationType: 'NIN',
           success: false,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, dataproResult),
           listId: null,
           entryId: null,
           identityNumber: nin,
           userId: userId || 'anonymous',
           userEmail: userEmail || 'anonymous',
-          userName: userName || 'Anonymous',
+          userName: userName || guestLabel(req),
           userType: 'user',
           ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
           errorCode: dataproResult.errorCode,
@@ -487,14 +493,12 @@ app.post('/api/autofill/verify-cac',
     // Cache HIT - return cached data
     if (cachedData) {
       console.log('✅ Cache HIT - returning cached CAC data (cost = ₦0)');
-      await trackCacheHit(db, { apiProvider: 'verifydata', maskedValue: rc_number.substring(0, 4) + '*******', actorUid: userId, actorEmail: userEmail });
+      await trackCacheHit(db, { apiProvider: 'verifydata', maskedValue: rc_number.substring(0, 4) + '*******', ...cacheHitFields(req) });
 
       // Log cache hit with cost = 0
       try {
         // Use company name from cached data if userName is Anonymous
-        const displayName = (userName === 'Anonymous' || !userName) && cachedData.verificationData?.name 
-          ? cachedData.verificationData.name 
-          : userName || 'Anonymous';
+        const displayName = userName || guestLabel(req);
         
         await logVerificationAttempt({
           verificationType: 'CAC',
@@ -526,7 +530,7 @@ app.post('/api/autofill/verify-cac',
     }
 
     // Cache MISS - call VerifyData API
-    console.log('❌ Cache MISS - calling VerifyData API (cost = ₦100)');
+    console.log('❌ Cache MISS - calling VerifyData API');
 
     // Track API call start time
     const apiStartTime = Date.now();
@@ -552,16 +556,13 @@ app.post('/api/autofill/verify-cac',
       // Log successful verification with cost
       try {
         // Use company name from verification data if userName is Anonymous
-        const displayName = (userName === 'Anonymous' || !userName) && verifydataResult.data?.name 
-          ? verifydataResult.data.name 
-          : userName || 'Anonymous';
+        const displayName = userName || guestLabel(req);
         
         await logVerificationComplete(db, {
           provider: 'verifydata',
           verificationType: 'CAC',
           success: true,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, verifydataResult),
           listId: null,
           entryId: null,
           identityNumber: rc_number,
@@ -600,14 +601,13 @@ app.post('/api/autofill/verify-cac',
           provider: 'verifydata',
           verificationType: 'CAC',
           success: false,
-          actorUid: req.user?.uid,
-          actorEmail: req.user?.email,
+          ...usageFields(req, verifydataResult),
           listId: null,
           entryId: null,
           identityNumber: rc_number,
           userId: userId || 'anonymous',
           userEmail: userEmail || 'anonymous',
-          userName: userName || 'Anonymous',
+          userName: userName || guestLabel(req),
           userType: 'user',
           ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
           errorCode: verifydataResult.errorCode,
@@ -660,3 +660,5 @@ app.post('/api/autofill/verify-cac',
   }
 });
 };
+
+module.exports.getVerificationFailureStatus = getVerificationFailureStatus;

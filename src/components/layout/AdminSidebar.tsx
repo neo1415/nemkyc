@@ -15,6 +15,7 @@ import {
   FileEdit,
   LifeBuoy,
   ListChecks,
+  Settings,
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -22,6 +23,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { normalizeRole } from '../../utils/roleNormalization';
 import { canOpen } from '../../config/staffAccess';
 import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
+import { CMS_SUBMISSION_AREAS, canOpenCmsArea, cmsListPath } from '../../config/cmsSubmissions';
 import logoImage from '../../assets/nem-logo-small.webp';
 
 /**
@@ -40,6 +42,7 @@ export function resolveSidebarAccess(rawRole: string | undefined) {
     // Support tickets: admins and super admins reply; only super admins are emailed.
     canViewSupport: canOpen(role, 'support'),
     canViewRemediation: canOpen(role, 'remediation'),
+    canViewSettings: canOpen(role, 'settings'),
   };
 }
 
@@ -149,6 +152,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const access = resolveSidebarAccess(user?.role);
   const cmsOn = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
   const claimsItems: LinkItem[] = filterAccessibleClaimNavItems(user);
+  // Answers to forms made in the Form CMS, one list per area the account may open.
+  const cmsItems: LinkItem[] = cmsOn
+    ? CMS_SUBMISSION_AREAS.filter((area) => canOpenCmsArea(user, area)).map((area) => ({ name: area.title.replace(' made in the CMS', ''), href: cmsListPath(area.area) }))
+    : [];
 
   // Escape closes the drawer on small screens.
   useEffect(() => {
@@ -162,7 +169,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
 
   const hasSubmissions = access.canViewClaims || access.canViewKYCCDD;
   const hasCustomers = access.canViewIdentityCollection || access.canViewRemediation || access.canViewSupport;
-  const hasManage = access.canViewUsers || access.canViewEvents || (cmsOn && hasSubmissions);
+  const hasManage = access.canViewUsers || access.canViewEvents || access.canViewSettings || (cmsOn && hasSubmissions);
 
   return (
     <>
@@ -202,6 +209,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewKYCCDD && <Group name="KYC Forms" icon={UserCheck} items={kycItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="CDD Forms" icon={Building2} items={cddItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="NFIU Forms" icon={Shield} items={nfiuItems} pathname={pathname} onNavigate={onClose} />}
+              {cmsItems.length > 0 && <Group name="CMS forms" icon={FileEdit} items={cmsItems} pathname={pathname} onNavigate={onClose} />}
             </Section>
           )}
 
@@ -219,6 +227,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewUsers && <SideLink item={{ name: 'Users', href: '/admin/users', icon: Users }} onNavigate={onClose} />}
               {access.canViewEvents && <SideLink item={{ name: 'Events log', href: '/admin/events-log', icon: ScrollText }} onNavigate={onClose} />}
               {cmsOn && hasSubmissions && <SideLink item={{ name: 'Form CMS', href: '/admin/forms', icon: FileEdit }} onNavigate={onClose} />}
+              {access.canViewSettings && <SideLink item={{ name: 'Settings', href: '/admin/settings', icon: Settings }} onNavigate={onClose} />}
             </Section>
           )}
           {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}

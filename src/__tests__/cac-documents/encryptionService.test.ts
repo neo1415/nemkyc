@@ -47,6 +47,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => mockEncryptionResponse
       });
 
@@ -76,6 +78,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => mockResponse
       });
 
@@ -85,7 +89,7 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
       // Assert
       expect(global.fetch).toHaveBeenCalledTimes(1);
       expect(global.fetch).toHaveBeenCalledWith(
-        '/api/cac-documents/encrypt',
+        expect.stringMatching(/\/api\/cac-documents\/encrypt$/),
         expect.objectContaining({
           method: 'POST',
           headers: {
@@ -125,6 +129,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
       
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({ encrypted: 'data' }) // Missing iv
       });
 
@@ -145,6 +151,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => mockResponse
       });
 
@@ -173,6 +181,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
       const mockDecryptedData = btoa('decrypted-content');
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({ decrypted: mockDecryptedData })
       });
 
@@ -197,6 +207,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({ decrypted: btoa('decrypted') })
       });
 
@@ -206,7 +218,7 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
       // Assert
       expect(global.fetch).toHaveBeenCalledTimes(1);
       expect(global.fetch).toHaveBeenCalledWith(
-        '/api/cac-documents/decrypt',
+        expect.stringMatching(/\/api\/cac-documents\/decrypt$/),
         expect.objectContaining({
           method: 'POST',
           headers: {
@@ -300,6 +312,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({}) // Missing decrypted field
       });
 
@@ -565,6 +579,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => mockResponse
       });
 
@@ -589,6 +605,8 @@ describe('CAC Document Encryption Service - Unit Tests', () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: true,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        async text() { return JSON.stringify(await this.json()); },
         json: async () => ({ decrypted: btoa('decrypted-sensitive') })
       });
 

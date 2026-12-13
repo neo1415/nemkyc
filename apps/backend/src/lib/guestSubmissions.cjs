@@ -12,6 +12,7 @@
  * No account is ever created at submission, and a submission is never refused because one exists.
  */
 const crypto = require('crypto');
+const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
 
 const INDEX_COLLECTION = 'guest-submission-index';
 const LINK_COLLECTION = 'guest-account-links';
@@ -84,6 +85,8 @@ function createGuestSubmissions({ db, auth, serverTimestamp, now = Date.now }) {
       }
       await entry.ref.delete();
     }
+    // Paid lookups made as a guest under this (now proven) email join the account too.
+    await linkGuestUsage(db, { email: owner, emailVerified: true, uid, userEmail: owner });
     return claimed;
   }
 

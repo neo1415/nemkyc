@@ -15,6 +15,10 @@ const { createIdentityCache } = require('../lib/identityCache.cjs');
 const { checkSubmissionIdentity, withServerIdentityDecision } = require('../lib/submissionIdentity.cjs');
 const { guestOwnerFields } = require('../lib/guestSubmissions.cjs');
 const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNames.cjs');
+const { linkGuestUsage } = require('../../server-utils/usageAttribution.cjs');
+const { checkDecisionReason } = require('../lib/decisionReason.cjs');
+const { withoutOptedOut } = require('../../server-utils/staffNotificationPrefs.cjs');
+const claimEvidence = require('../../server-utils/claimEvidence.cjs');
 
 /**
  * Customer form submissions and staff form data access. Extracted verbatim from server.js.
@@ -29,6 +33,8 @@ const { formNameOf, recipientNameOf } = require('../../server-utils/submissionNa
  *                        multi-collection listing, deletion and PDF download logging
  */
 
+const { isCmsSubmissionCollection } = require('../../server-utils/cmsSubmissions.cjs');
+
 /** Storage folders customers upload into (and the only ones a customer may download from). */
 function customerUploadRoots(getAllClaimCollections) {
   return new Set([
@@ -41,6 +47,8 @@ function customerUploadRoots(getAllClaimCollections) {
     'money-insurance-claims', 'employers-liability-claims', 'public-liability-claims',
     'professional-indemnity-claims', 'fidelity-guarantee-claims', 'contractors-claims',
     'group-personal-accident-claims', 'rent-assurance-claims',
+    // Stand-alone Form CMS forms (for example ones imported from a document).
+    'cms-forms',
     // Keep uploads aligned with the canonical claims registry so new and existing
     // Smart, Home, and agricultural claim forms cannot fail at the upload boundary.
     ...getAllClaimCollections()
@@ -385,7 +393,22 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       findRegistryRecord: async (kind, number) => (await identityCache.find(kind, number))?.verificationData || null,
     });
     // `claim` is the staff workflow block; only the server writes it (claim forms, below).
-    const { claim: _clientClaim, ...answers } = withServerIdentityDecision(formData, identityCheck);
+    // `evidenceFiles` (claim photos and videos) is rebuilt from the uploaded objects themselves.
+    const { claim: _clientClaim, evidenceFiles: clientEvidence, ...answers } = withServerIdentityDecision(formData, identityCheck);
+    const isClaimSubmission = isClaimFormType(formType, collectionName);
+    let evidenceFiles = [];
+    if (isClaimSubmission && clientEvidence !== undefined && clientEvidence !== null) {
+      try {
+        evidenceFiles = await claimEvidence.resolveEvidenceList(clientEvidence, {
+          bucket: bucket,
+          max: claimEvidence.EVIDENCE_MAX_PER_SUBMISSION,
+          addedBy: 'customer',
+        });
+      } catch (error) {
+        if (!error.userMessage) throw error;
+        return res.status(400).json({ error: 'Photos and videos not accepted', message: error.userMessage });
+      }
+    }
 
     // Add metadata to form data
     const submissionData = {
@@ -403,7 +426,8 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       // Date" was always empty (L-14). The day it was signed is the day it was submitted.
       ...(answers.signature && !answers.signatureDate ? { signatureDate: admin.firestore.FieldValue.serverTimestamp() } : {}),
       ...(guestOwner || {}),
-      ...(isClaimFormType(formType, collectionName) ? { claim: claimLifecycle.initialClaimBlock() } : {})
+      ...(isClaimSubmission ? { claim: claimLifecycle.initialClaimBlock() } : {}),
+      ...(evidenceFiles.length ? { evidenceFiles: evidenceFiles.map((f) => ({ ...f, byUid: userUid })) } : {})
     };
 
     // Submit atomically with an idempotency record so retries cannot create duplicates.
@@ -468,6 +492,24 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
       requestId
     });
 
+    // Paid lookups this browser made while filling the form (NIN/CAC checks, document reads) now
+    // get a name: the guest's typed name, email and company, or the account if signed in
+    // (server-utils/usageAttribution.cjs). Never blocks or fails the submission.
+    const guestSessionId = guestProtection.guestSessionIdOf ? guestProtection.guestSessionIdOf(req) : null;
+    if (guestSessionId) {
+      await linkGuestUsage(db, {
+        guestSessionId,
+        uid: userUid,
+        userName: accountName || null,
+        userEmail: req.user?.email || null,
+        subject: {
+          subjectName: formNameOf(formData) || guestOwner?.guestName || null,
+          subjectEmail: guestOwner?.guestEmail || submitterEmail,
+          subjectCompany: formData?.insured || formData?.companyName || null,
+        },
+      });
+    }
+
     // Audit enrichment is non-critical. A geolocation or logging outage must never
     // turn a durable Firestore write into a customer-visible submission failure.
     let location = null;
@@ -523,15 +565,18 @@ app.post('/api/submit-form', publicFormSubmissionLimiter, guestProvisionLimiter,
 
       // Claims: the unit's shared mailbox plus every account whose role/assignment covers this
       // collection (admins, super admins, assigned claims officers). Compliance: role-based.
+      // Staff who turned this email off on their settings page are left out; the unit's shared
+      // mailbox is not a person and always gets it (server-utils/staffNotificationPrefs.cjs).
+      const preference = isClaimsForm ? 'newClaim' : 'newComplianceSubmission';
       let notificationEmails = [];
       if (isClaimsForm) {
         const unitMailbox = claimRouting ? normalizeNotificationEmails([claimRouting.unitRecipientEmail]) : [];
-        const staff = await getClaimStaffEmails(collectionName);
+        const staff = await withoutOptedOut(db, await getClaimStaffEmails(collectionName), preference);
         notificationEmails = normalizeNotificationEmails([...unitMailbox, ...staff]);
       }
       if (notificationEmails.length === 0) {
         const adminRoles = isClaimsForm ? ['claims'] : ['compliance'];
-        notificationEmails = await getEmailsByRoles(adminRoles);
+        notificationEmails = await withoutOptedOut(db, await getEmailsByRoles(adminRoles), preference);
       }
 
       if (notificationEmails.length > 0) {
@@ -808,7 +853,8 @@ app.get('/api/forms/:collection', requireAuth, requireClaims, async (req, res) =
   }
 });
 
-const ALLOWED_PUBLIC_UPLOAD_ROOTS = customerUploadRoots(getAllClaimCollections);
+// Downloads may also come from the claim photos and videos folder (uploaded through its own route).
+const ALLOWED_PUBLIC_UPLOAD_ROOTS = new Set([...customerUploadRoots(getAllClaimCollections), claimEvidence.EVIDENCE_ROOT]);
 
 const resolveManagedStorageObject = (storedValue, expectedBucketName) => {
   const rawValue = typeof storedValue === 'string' ? storedValue : storedValue?.url;
@@ -866,7 +912,14 @@ app.get('/api/forms/:collection/:id/documents/:field', requireAuth, async (req, 
       }
     }
 
-    return streamSubmissionObject(res, submissionData[field], staffAccess);
+    // Form CMS records keep the customer's answers under `answers`.
+    // A multi-file question stores a list; ?index= picks one file from it.
+    let stored = submissionData[field] !== undefined ? submissionData[field] : (isCmsSubmissionCollection(collection) && submissionData.answers ? submissionData.answers[field] : undefined);
+    if (Array.isArray(stored) && isCmsSubmissionCollection(collection)) {
+      const index = Number.parseInt(String(req.query.index ?? '0'), 10);
+      stored = Number.isInteger(index) && index >= 0 ? stored[index] : undefined;
+    }
+    return streamSubmissionObject(res, stored, staffAccess);
   } catch (error) {
     console.error('Secure document download failed:', error.message);
     if (!res.headersSent) res.status(500).json({ error: 'Document download failed' });
@@ -935,6 +988,10 @@ app.get('/api/forms/:collection/:id/claim-documents/:key', requireAuth, async (r
     if (dvMatch) {
       const offer = (block.offers || []).find((o) => String(o.version) === dvMatch[1]);
       storedValue = offer?.dvUrl || null;
+    } else if (claimEvidence.EVIDENCE_KEY.test(key)) {
+      // A claim photo or video: the list is written by the server alone (claimEvidence.cjs).
+      const list = Array.isArray(submissionData.evidenceFiles) ? submissionData.evidenceFiles : [];
+      storedValue = list.find((f) => f.key === key)?.url || null;
     } else {
       storedValue = (block.outstandingDocuments || []).find((d) => d.key === key)?.url || null;
     }
@@ -1023,6 +1080,13 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     // the request (audit S-20).
     const { status, comment } = req.body;
     const updaterUid = req.user.uid;
+    // A rejection needs a written reason, checked here like POST .../decision (decisions.cjs).
+    let rejectionReason = null;
+    if (status === 'rejected') {
+      const checked = checkDecisionReason(req.body.reason ?? comment);
+      if (!checked.ok) return res.status(400).json({ error: checked.error });
+      rejectionReason = checked.reason;
+    }
     
     console.log('👤 Status update by:', req.user.email, 'Role:', req.user.role);
 
@@ -1048,11 +1112,22 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     if (comment) {
       updateData.updateComment = comment;
     }
+    const decisionEntry = {
+      status,
+      reason: rejectionReason,
+      byUid: updaterUid,
+      byName: updaterDetails.displayName || updaterDetails.email || req.user.email || 'Staff',
+      byRole: updaterDetails.role || null,
+      at: new Date().toISOString(),
+    };
+    updateData.decision = decisionEntry;
+    updateData.decisionHistory = [...(Array.isArray(beforeData.decisionHistory) ? beforeData.decisionHistory : []), decisionEntry].slice(-100);
     
     await db.collection(collection).doc(id).update(updateData);
 
     const userEmail = recipientOf(docBefore.data()).email;
-    const formType = formLabel(collection);
+    // Form CMS records name their own form; the others are named after the collection.
+    const formType = isCmsSubmissionCollection(collection) && beforeData.formTitle ? String(beforeData.formTitle) : formLabel(collection);
 
     // 📝 LOG THE STATUS UPDATE EVENT
     const location = await getLocationFromIP(req.ipData?.raw || '0.0.0.0');
@@ -1084,17 +1159,23 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     });
 
     // Email the customer at the address on the submission, for a decision only.
+    // null: no decision email was due; true/false: whether it went.
+    let emailSent = null;
     if (userEmail && (status === 'approved' || status === 'rejected')) {
+      emailSent = false;
       try {
         const decision = formStatusEmail({
           formType,
           status,
-          reference: id,
+          // Form CMS customers were given a ticket reference, so the email quotes it.
+          reference: isCmsSubmissionCollection(collection) && beforeData.ticketId ? String(beforeData.ticketId) : id,
           comment,
+          reason: rejectionReason,
           dashboardUrl: `${String(process.env.FRONTEND_URL || 'https://nemforms.com').replace(/\/+$/, '')}/signin`,
         });
         const subject = decision.subject;
         await sendEmail(userEmail, subject, decision);
+        emailSent = true;
         
         // 📝 LOG EMAIL SENT EVENT
         await logAction({
@@ -1130,6 +1211,7 @@ app.put('/api/forms/:collection/:id/status', requireAuth, requireClaims, validat
     res.json({
       success: true,
       message: `Status updated to ${status}`,
+      emailSent,
       updatedBy: updaterDetails.displayName || updaterDetails.email,
       timestamp: new Date().toISOString()
     });

@@ -19,7 +19,7 @@ const brokerUsageArbitrary = fc.record({
   verifydataCalls: fc.integer({ min: 0, max: 5000 }),
   totalCost: fc.float({ min: 0, max: 1000000, noNaN: true }),
   successRate: fc.float({ min: 0, max: 100, noNaN: true }),
-  lastActivity: fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
+  lastActivity: fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
 });
 
 describe('Broker Attribution Property Tests', () => {

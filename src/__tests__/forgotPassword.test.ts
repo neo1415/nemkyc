@@ -5,7 +5,7 @@ vi.mock('firebase/auth', async () => ({
   ...(await vi.importActual<typeof import('firebase/auth')>('firebase/auth')),
   sendPasswordResetEmail: firebase.sendPasswordResetEmail,
 }));
-vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 import { requestPasswordReset } from '../pages/auth/ResetPassword';
 

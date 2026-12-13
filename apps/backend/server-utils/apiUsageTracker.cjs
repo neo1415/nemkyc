@@ -14,7 +14,7 @@
 
 const admin = require('./firebaseAdminCompat.cjs');
 const { lagosDateKey, lagosMonthKey, monthDateRange, summariseUsage, filterRows } = require('./usageMetrics.cjs');
-const { loadCostConfig } = require('./costCalculator.cjs');
+const { providerTariff } = require('./costCalculator.cjs');
 const mockIdentityProviders = require('../src/lib/mockIdentityProviders.cjs');
 
 /**
@@ -30,11 +30,7 @@ const mockIdentityProviders = require('../src/lib/mockIdentityProviders.cjs');
  * @returns {number} Cost in Naira
  */
 function calculateCost(apiProvider, billable) {
-  if (!billable) return 0;
-  const tariff = loadCostConfig();
-  if (apiProvider === 'datapro') return tariff.NIN;
-  if (apiProvider === 'verifydata') return tariff.CAC;
-  return 0;
+  return billable ? providerTariff(apiProvider) : 0;
 }
 
 /**
@@ -146,14 +142,21 @@ async function trackAPICall(db, { apiProvider, apiType, maskedField, maskedValue
  * - `billable` and `cost`: the provider billed this call; a mismatch is billable, an outage is not.
  *   The cost is stored here and never recomputed (AN-05).
  * - `mock`: the lookup came from the local stand-in provider, so it costs nothing (AN-22).
- * - `userId`: the owner of the list; for a call with no list, the signed-in user who made it
- *   (`actorUid`), else 'unknown' (AN-14).
+ * - `httpCalls`: HTTP requests the client sent for this lookup. More than 1 only when it retried
+ *   after getting no answer (network error, provider 5xx), which the provider does not bill.
+ * - Who (usageAttribution.cjs): `userId` is the list owner for list calls, else the signed-in
+ *   person (`actorUid`), else 'unknown'. Guests also carry `guestSessionId` and the name, email
+ *   and company they typed (`subject*`), so the screens can name them and later link the row.
  */
 function buildUsageRow({ apiProvider, apiType, maskedField, maskedValue }, callData, brokerInfo) {
   const success = callData.success === true;
   const billable = callData.billable === undefined ? success : callData.billable === true;
   const mock = mockIdentityProviders.isEnabled();
   const owner = brokerInfo.userId !== 'unknown' ? brokerInfo : null;
+  const actorUid = callData.actorUid || null;
+  // 'customer_link' (the customer opened the list's link) or 'bulk' (staff ran the list);
+  // calls with no list are 'user' (signed in) or 'guest'.
+  const actorType = owner ? callData.actorType || 'customer_link' : actorUid ? 'user' : 'guest';
   // callCost() is the one place that knows mock lookups are free.
   return {
     apiProvider,
@@ -165,9 +168,16 @@ function buildUsageRow({ apiProvider, apiType, maskedField, maskedValue }, callD
     mock,
     source: 'provider',
     errorCode: callData.errorCode || null,
-    userId: owner ? owner.userId : callData.actorUid || 'unknown',
-    userName: owner ? owner.userName : brokerInfo.userName,
-    userEmail: owner ? owner.userEmail : callData.actorEmail || brokerInfo.userEmail,
+    httpCalls: mock ? 0 : Number.isInteger(callData.httpCalls) && callData.httpCalls > 0 ? callData.httpCalls : 1,
+    userId: owner ? owner.userId : actorUid || 'unknown',
+    userName: owner ? owner.userName : callData.actorName || callData.actorEmail || null,
+    userEmail: owner ? owner.userEmail : callData.actorEmail || null,
+    actorType,
+    actorUid,
+    guestSessionId: callData.guestSessionId || null,
+    subjectName: callData.subjectName || null,
+    subjectEmail: callData.subjectEmail || null,
+    subjectCompany: callData.subjectCompany || null,
     listId: callData.listId || null,
     entryId: callData.entryId || null,
     cost: callCost(apiProvider, billable)
@@ -181,30 +191,32 @@ function callCost(apiProvider, billable) {
 
 /**
  * Record an answer served from our own cache (AN-18): no provider call, no cost, but visible, so
- * lookup volume and harvesting through the cache show up. Never throws.
+ * lookup volume and harvesting through the cache show up. Attributed like a provider call. Never
+ * throws.
  *
- * @param {Object} callData - { apiProvider, maskedValue, actorUid, actorEmail }
+ * @param {Object} callData - { apiProvider, maskedValue, actorUid, actorEmail, actorName,
+ *   guestSessionId, subjectName, subjectEmail, subjectCompany }
  */
-async function trackCacheHit(db, { apiProvider, maskedValue, actorUid, actorEmail }) {
+async function trackCacheHit(db, callData) {
   try {
     const { FieldValue } = admin.firestore;
     const dateKey = lagosDateKey(new Date());
-    const isNin = apiProvider === 'datapro';
+    const isNin = callData.apiProvider === 'datapro';
+    const row = buildUsageRow(
+      {
+        apiProvider: callData.apiProvider,
+        apiType: isNin ? 'nin_verification' : 'cac_verification',
+        maskedField: isNin ? 'ninMasked' : 'rcNumberMasked',
+        maskedValue: callData.maskedValue,
+      },
+      { ...callData, success: true, billable: false, listId: null, entryId: null },
+      { userId: 'unknown' }
+    );
     await db.collection('api-usage-logs').add({
-      apiProvider,
-      apiType: isNin ? 'nin_verification' : 'cac_verification',
-      [isNin ? 'ninMasked' : 'rcNumberMasked']: maskedValue,
-      success: true,
-      providerStatus: 'ok',
-      billable: false,
+      ...row,
       mock: false,
       source: 'cache',
-      errorCode: null,
-      userId: actorUid || 'unknown',
-      userName: actorEmail || 'Unknown User',
-      userEmail: actorEmail || 'unknown',
-      listId: null,
-      entryId: null,
+      httpCalls: 0,
       cost: 0,
       timestamp: FieldValue.serverTimestamp(),
       date: dateKey,

@@ -24,7 +24,7 @@ describe('Property 17: Filter Parameter Passing', () => {
   it('should pass date range filters to overview endpoint', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
         async (date) => {
           const month = date.toISOString().substring(0, 7); // YYYY-MM format
           
@@ -57,8 +57,8 @@ describe('Property 17: Filter Parameter Passing', () => {
   it('should pass date range filters to user attribution endpoint', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2025-12-31') }),
         async (startDateObj, endDateObj) => {
           // Clear previous mock calls
           vi.clearAllMocks();
@@ -140,8 +140,8 @@ describe('Property 17: Filter Parameter Passing', () => {
   it('should pass multiple filters simultaneously to audit logs endpoint', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2025-12-31') }).filter(d => !isNaN(d.getTime())),
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2025-12-31') }).filter(d => !isNaN(d.getTime())),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2025-12-31') }).filter(d => !isNaN(d.getTime())),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2025-12-31') }).filter(d => !isNaN(d.getTime())),
         fc.constantFrom('datapro', 'verifydata'),
         fc.constantFrom('success', 'failure', 'pending'),
         async (startDateObj, endDateObj, provider, status) => {
@@ -252,7 +252,7 @@ describe('Property 17: Filter Parameter Passing', () => {
     expect(fetchCall).not.toContain('status=undefined');
   });
 
-  it('should include authentication headers with all filter requests', async () => {
+  it('should send the session cookie with all filter requests', async () => {
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom('datapro', 'verifydata'),
@@ -269,9 +269,10 @@ describe('Property 17: Filter Parameter Passing', () => {
 
           await analyticsAPI.fetchAuditLogs({ provider });
 
-          // Verify fetch was called with authentication headers
+          // Verify fetch was sent with credentials
           const fetchOptions = (global.fetch as any).mock.calls[0][1];
-          expect(fetchOptions.headers).toHaveProperty('Authorization', `Bearer ${mockToken}`);
+          // The session travels in the httpOnly cookie; nothing is read from localStorage
+          expect(fetchOptions.headers).not.toHaveProperty('Authorization');
           expect(fetchOptions.credentials).toBe('include');
           
           // Cleanup

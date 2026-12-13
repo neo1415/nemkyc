@@ -108,6 +108,12 @@ export const getGuestSessionHeaders = async (): Promise<Record<string, string>> 
   return token ? { [GUEST_SESSION_HEADER]: token } : {};
 };
 
+/** The header for a guest session already held in this tab, or {}. Never fetches one. */
+export const getStoredGuestSessionHeaders = (): Record<string, string> => {
+  const stored = readStored();
+  return stored ? { [GUEST_SESSION_HEADER]: stored.token } : {};
+};
+
 /** Drops the cached session, e.g. after the backend rejected it. */
 export const clearGuestSession = () => {
   try {

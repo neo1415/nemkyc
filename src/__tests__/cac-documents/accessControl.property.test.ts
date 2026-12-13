@@ -37,8 +37,8 @@ const userArbitrary = fc.record({
   role: userRoleArbitrary,
   notificationPreference: fc.constantFrom('email' as const, 'sms' as const),
   phone: fc.option(fc.string({ minLength: 10, maxLength: 15 }), { nil: undefined }),
-  createdAt: fc.date(),
-  updatedAt: fc.date()
+  createdAt: fc.date({ noInvalidDate: true }),
+  updatedAt: fc.date({ noInvalidDate: true })
 });
 
 // Helper to check if a role is authorized
@@ -349,8 +349,12 @@ describe('Property 6: Access Control Consistency', () => {
         fc.property(
           userArbitrary,
           (user) => {
-            // Empty string owner ID should always throw an error
-            expect(() => canViewDocument(user, '')).toThrow(PermissionError);
+            // Admins may open any record, even one with no owner; everyone else is refused
+            if (isAuthorizedRole(user.role)) {
+              expect(canViewDocument(user, '')).toBe(true);
+            } else {
+              expect(() => canViewDocument(user, '')).toThrow(PermissionError);
+            }
           }
         ),
         { numRuns: 100 }

@@ -265,7 +265,7 @@ const AdminDashboard: React.FC = () => {
                   )}
                 </AttentionItem>
               )}
-              {healthDown && <AttentionItem tone="danger" title="The API is not responding">{healthStatus?.message}</AttentionItem>}
+              {healthDown && <AttentionItem tone="danger" title="NIN and CAC checks are not working">{healthStatus?.message}</AttentionItem>}
               {highErrorRate && (
                 <AttentionItem tone={errorPercent > 10 ? 'danger' : 'warning'} title={`${errorRate?.errorRatePercent}% of API calls failed in the last 24 hours`}>
                   {num(errorRate?.failed)} of {num(errorRate?.total)} calls failed.
@@ -314,7 +314,7 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {canViewHealth && (
-        <SectionCard id="health" title="System health" description="The API the forms use.">
+        <SectionCard id="health" title="System health" description="The NIN and CAC services the forms use.">
           <dl className="grid gap-4 sm:grid-cols-3">
             <div>
               <dt className="text-sm text-[#5b5150]">API status</dt>

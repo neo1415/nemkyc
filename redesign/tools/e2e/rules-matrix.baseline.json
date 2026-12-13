@@ -599,6 +599,42 @@
     "superAdmin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:Y updateOther:Y delete:Y",
     "disabledAdmin": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
   },
+  "cms-claim-submissions": {
+    "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "customer": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "noProfile": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "broker": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsMotor": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsAll": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "compliance": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "admin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "superAdmin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "disabledAdmin": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
+  },
+  "cms-compliance-submissions": {
+    "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "customer": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "noProfile": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "broker": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsMotor": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsAll": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "compliance": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "admin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "superAdmin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "disabledAdmin": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
+  },
+  "cms-other-submissions": {
+    "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "customer": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "noProfile": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "broker": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsMotor": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsAll": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "compliance": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "admin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "superAdmin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:Y",
+    "disabledAdmin": "getOwn:Y getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
+  },
   "identity-lists": {
     "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
     "customer": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
@@ -801,6 +837,30 @@
     "compliance": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
     "admin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:n",
     "superAdmin": "getOwn:Y getOther:Y list:Y create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "disabledAdmin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
+  },
+  "staff-settings": {
+    "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "customer": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "noProfile": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "broker": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsMotor": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsAll": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "compliance": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "admin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "superAdmin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "disabledAdmin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
+  },
+  "form-drafts": {
+    "signedOut": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "customer": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "noProfile": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "broker": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsMotor": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "claimsAll": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "compliance": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "admin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
+    "superAdmin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n",
     "disabledAdmin": "getOwn:n getOther:n list:n create:n createOther:n updateOwn:n updateOther:n delete:n"
   },
   "cac-document-version-history": {

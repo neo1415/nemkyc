@@ -30,7 +30,7 @@ vi.mock('sonner', () => ({
 vi.mock('../utils/csrfToken', () => ({
   getCSRFToken: vi.fn().mockResolvedValue('csrf-token'),
 }));
-vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}) }));
+vi.mock('../utils/guestSession', () => ({ getGuestSessionHeaders: vi.fn().mockResolvedValue({}), getStoredGuestSessionHeaders: vi.fn(() => ({})) }));
 
 const LEGACY_CLAIMS = [
   'All Risk Claim',

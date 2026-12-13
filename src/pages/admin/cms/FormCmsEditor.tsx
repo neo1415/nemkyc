@@ -160,7 +160,10 @@ export default function FormCmsEditor() {
   };
 
   const locked = useMemo(() => publishedTypes(detail), [detail]);
-  const reach = publishReach(formId);
+  const reach = publishReach(formId, undefined, detail?.def.standalone === true);
+  const importInfo = detail?.def.importInfo;
+  // Questions the form reader was unsure about, shown until the imported form is first published.
+  const unsure = useMemo(() => new Map((importInfo && !detail?.def.publishedRevision ? importInfo.uncertain : []).map(u => [u.key, u.reason])), [importInfo, detail]);
   const issues = useMemo(() => {
     if (!schema) return [];
     const local = lintSchema(schema);
@@ -225,6 +228,13 @@ export default function FormCmsEditor() {
     finally { setBusy(false); }
   };
 
+  const goToField = (key: string) => {
+    for (let si = 0; si < schema.sections.length; si++) {
+      const fi = schema.sections[si].fields.findIndex(f => f.key === key);
+      if (fi >= 0) { setTab('build'); setStep(si); setSel({ kind: 'field', addr: { s: si, f: [fi] } }); return; }
+    }
+  };
+
   const saveText = { saved: 'Draft saved', dirty: 'Unsaved changes', saving: 'Saving…', error: "Couldn't save", conflict: 'Someone else changed this form' }[save];
 
   return (
@@ -247,6 +257,7 @@ export default function FormCmsEditor() {
                 className={`rounded-md px-3 py-1.5 text-sm font-semibold ${phone === v ? 'bg-white text-primary shadow-sm' : 'text-muted-foreground'}`}>{l}</button>
             ))}
           </div>
+          {detail.def.standalone && detail.def.publishedRevision && <a className={btnSecondary} href={`/forms/${formId}`} target="_blank" rel="noreferrer">Open the form's page</a>}
           <button className={btnSecondary} onClick={() => setTrying(true)}>Try it</button>
           <button className={btnPrimary} onClick={() => setTab('publish')}>Review &amp; publish</button>
         </div>
@@ -265,6 +276,27 @@ export default function FormCmsEditor() {
           <div className="flex items-start justify-between gap-4"><b>{notice.text}</b><button aria-label="Dismiss" onClick={() => setNotice(null)}>×</button></div>
           {!!notice.problems?.length && <ul className="mt-2 list-disc pl-5">{notice.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
         </div>
+      )}
+
+      {importInfo && !detail.def.publishedRevision && (
+        <section aria-labelledby="import-review" className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:mx-6">
+          <h2 id="import-review" className="font-semibold">Drafted from {importInfo.fileName}. Check every question before publishing.</h2>
+          <p className="mt-1">
+            Read by {importInfo.provider === 'gemini' ? `Gemini (${importInfo.model})` : 'the built-in form reader'}
+            {importInfo.method === 'ocr' ? ' from a scan' : ''}. Wording, answer types, required questions and “show only if” rules are guesses until someone checks them.
+          </p>
+          {importInfo.uncertain.length > 0 ? (
+            <>
+              <p className="mt-2 font-semibold">{importInfo.uncertain.length} question{importInfo.uncertain.length > 1 ? 's' : ''} the reader wasn't sure about:</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {importInfo.uncertain.map((u, i) => (
+                  <li key={`${u.key}-${i}`}><button type="button" className="text-left font-semibold underline" onClick={() => goToField(u.key)}>{u.label}</button> <span>· {u.reason}</span></li>
+                ))}
+              </ul>
+            </>
+          ) : <p className="mt-2">The reader didn't flag any question as unsure.</p>}
+          {importInfo.notes.length > 0 && <ul className="mt-2 list-disc pl-5">{importInfo.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+        </section>
       )}
 
       {tab === 'build' && (
@@ -305,6 +337,7 @@ export default function FormCmsEditor() {
                   <div key={`${f.key}-${i}`} className="flex flex-col gap-3">
                     <div className={`relative rounded-xl p-3 transition-shadow ${isSel ? 'ring-2 ring-primary' : 'hover:ring-1 hover:ring-black/10'} ${f.showWhen ? 'bg-primary/[0.04]' : ''}`}
                       onClickCapture={e => { if (!isSel) { e.preventDefault(); e.stopPropagation(); setSel({ kind: 'field', addr }); } }}>
+                      {unsure.has(f.key) && <p className="mb-2 mr-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900" title={unsure.get(f.key)}>Check this: {unsure.get(f.key)}</p>}
                       {f.showWhen && <p className="mb-2 inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">Shown when {describeCondition(schema, f.showWhen)}</p>}
                       {isSel && canEdit ? (
                         <input aria-label="Question text" value={f.label} onChange={e => edit(updateField(schema, addr, { label: e.target.value }))}

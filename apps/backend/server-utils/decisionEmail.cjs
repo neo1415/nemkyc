@@ -29,7 +29,18 @@ function recipientOf(data = {}) {
   return { email, name };
 }
 
-function decisionEmail({ collection, decision, name, siteUrl }) {
+/**
+ * The reason staff gave for a rejection, from the stored record (decision.reason), or null.
+ * Only a decision that matches the record's current status counts.
+ */
+function rejectionReasonOf(data = {}) {
+  const decision = data.decision;
+  if (!decision || decision.status !== 'rejected' || data.status !== 'rejected') return null;
+  const reason = String(decision.reason || '').trim();
+  return reason || null;
+}
+
+function decisionEmail({ collection, decision, name, siteUrl, reason = null }) {
   const label = formLabel(collection);
   const link = `${String(siteUrl || 'https://nemforms.com').replace(/\/+$/, '')}/signin`;
   const approved = decision === 'approved';
@@ -42,6 +53,7 @@ function decisionEmail({ collection, decision, name, siteUrl }) {
       ? [{ p: [`Your `, { b: label }, ` has been reviewed and approved. There is nothing more you need to do.`] }]
       : [
         { p: ['We reviewed your ', { b: label }, ' and could not approve it as submitted.'] },
+        ...(reason ? [{ heading: 'The reason we gave' }, { quote: reason, tone: 'warn' }] : []),
         { p: 'Please sign in to see your submission, or reply to your NEM contact if you have questions.' },
       ],
     button: { label: 'Sign in to NEM Forms', url: link },
@@ -49,4 +61,4 @@ function decisionEmail({ collection, decision, name, siteUrl }) {
   return { subject, ...mail };
 }
 
-module.exports = { DECISIONS, formLabel, recipientOf, decisionEmail };
+module.exports = { DECISIONS, formLabel, recipientOf, rejectionReasonOf, decisionEmail };

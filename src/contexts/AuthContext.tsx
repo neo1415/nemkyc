@@ -23,6 +23,7 @@ import { exchangeToken } from '../services/authService';
 import { toast } from 'sonner';
 import { secureStorageGet, secureStorageRemove, secureStorageSet } from '../utils/secureStorage';
 import { DRAFT_MAX_AGE_DAYS, formDraftStorageKey } from '../utils/formDraft';
+import { queueCloudDraftSave, removeCloudDraft, resolveDraft } from '../services/cloudDrafts';
 import { signInWithTotp } from '../services/mfa/totp';
 import { installMfaRequiredWatch, onMfaRequired } from '../services/mfa/mfaRequiredSignal';
 
@@ -89,6 +90,8 @@ interface AuthContextType {
   cancelMfaSignIn: () => void;
   /** After enrolling: continue with a two-step session, or sign out so the user signs in again. */
   completeMfaEnrollment: () => Promise<'signed-in' | 'sign-in-again'>;
+  /** After staff change their name on the settings page, so the menu shows it at once. */
+  updateProfileName?: (name: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -600,25 +603,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return isAdminRole(user?.role);
   };
 
-  // Secure storage functions for form drafts
-  // ✅ FIXED: Now uses proper AES-GCM encryption
+  // Form drafts: encrypted on this device, and for a signed-in user also in their account
+  // (services/cloudDrafts.ts) so they can carry on from another device.
+  const draftOwnerUid = firebaseUser && !firebaseUser.isAnonymous ? firebaseUser.uid : null;
+
   const saveFormDraft = useCallback(async (formType: string, data: any) => {
     try {
-      return await secureStorageSet(formDraftStorageKey(formType), data, DRAFT_MAX_AGE_DAYS);
+      const stored = draftOwnerUid && data?.version === 2
+        ? { ...data, meta: { ...(data.meta ?? {}), ownerUid: draftOwnerUid } }
+        : data;
+      const ok = await secureStorageSet(formDraftStorageKey(formType), stored, DRAFT_MAX_AGE_DAYS);
+      if (draftOwnerUid && stored?.version === 2) void queueCloudDraftSave(formType, stored);
+      return ok;
     } catch (error) {
       console.error('Error saving form draft:', error);
       return false;
     }
-  }, []);
+  }, [draftOwnerUid]);
 
   const getFormDraft = useCallback(async (formType: string) => {
+    let local: unknown = null;
     try {
-      return await secureStorageGet(formDraftStorageKey(formType));
+      local = await secureStorageGet(formDraftStorageKey(formType));
     } catch (error) {
       console.error('Error getting form draft:', error);
-      return null;
     }
-  }, []);
+    if (!draftOwnerUid) return local;
+    try {
+      return await resolveDraft(formType, local);
+    } catch (error) {
+      console.error('Error getting the saved form from your account:', error);
+      return local;
+    }
+  }, [draftOwnerUid]);
 
   const clearFormDraft = useCallback((formType: string) => {
     try {
@@ -626,6 +643,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (error) {
       console.error('Error clearing form draft:', error);
     }
+    if (draftOwnerUid) void removeCloudDraft(formType);
+  }, [draftOwnerUid]);
+
+  const updateProfileName = useCallback((name: string) => {
+    setUser((current) => (current ? { ...current, name } : current));
   }, []);
 
   const value = {
@@ -648,7 +670,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     checkEmailVerification,
     completeMfaSignIn,
     cancelMfaSignIn,
-    completeMfaEnrollment
+    completeMfaEnrollment,
+    updateProfileName
   };
 
   return (

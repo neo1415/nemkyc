@@ -508,7 +508,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
         </CardHeader>
         
         <CardContent className="p-0">
-          <MultiStepForm
+          <MultiStepForm claimEvidence
             steps={steps}
             onSubmit={onFinalSubmit}
             stepFieldMappings={stepFieldMappings}

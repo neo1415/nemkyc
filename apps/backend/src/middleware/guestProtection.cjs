@@ -74,6 +74,22 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
     }
   }
 
+  /**
+   * A stable id for the guest session on this request (its random nonce), or null when the header
+   * is missing, forged or expired. Used only to attribute paid lookups to a guest and to link them
+   * to the person once they submit or create an account (server-utils/usageAttribution.cjs).
+   */
+  function guestSessionIdOf(req, now = Date.now()) {
+    const token = req && req.headers && req.headers[GUEST_SESSION_HEADER];
+    if (!isValidGuestSession(token, now)) return null;
+    try {
+      const { n } = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+      return typeof n === 'string' && /^[A-Za-z0-9_-]{6,32}$/.test(n) ? n : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function verifyTurnstile(token, ip) {
     if (typeof token !== 'string' || !token || token.length > 2048) return false;
     try {
@@ -262,6 +278,7 @@ function createGuestProtection({ rateLimit, secret, logVerificationAttempt = asy
     identityMatchResponse,
     isTrustedLookupCaller,
     isValidGuestSession,
+    guestSessionIdOf,
     issueGuestSession,
     perIdentityLimiter,
     requireHumanCheck,

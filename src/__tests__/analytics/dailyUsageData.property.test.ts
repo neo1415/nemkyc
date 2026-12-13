@@ -50,7 +50,7 @@ describe('Feature: analytics-data-fixes, Property 11: Daily Usage Data Completen
   it('daily data includes entry for each day in range', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-31') }),
         fc.integer({ min: 1, max: 30 }), // days to add
         (startDate, daysToAdd) => {
           // Validate startDate
@@ -158,7 +158,7 @@ describe('Feature: analytics-data-fixes, Property 11: Daily Usage Data Completen
   it('no missing days in continuous range', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
         fc.integer({ min: 5, max: 30 }),
         (startDate, days) => {
           const start = dateToString(startDate);
@@ -342,7 +342,7 @@ describe('Feature: analytics-data-fixes, Daily Usage Data Edge Cases', () => {
   it('date range calculation is consistent', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
         fc.integer({ min: 1, max: 30 }),
         (startDate, days) => {
           // Validate startDate
@@ -376,7 +376,7 @@ describe('Feature: analytics-data-fixes, Daily Usage Data Edge Cases', () => {
   it('all dates in range are valid date strings', () => {
     fc.assert(
       fc.property(
-        fc.date({ min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
+        fc.date({ noInvalidDate: true, min: new Date('2024-01-01'), max: new Date('2024-12-01') }),
         fc.integer({ min: 1, max: 30 }),
         (startDate, days) => {
           // Validate startDate

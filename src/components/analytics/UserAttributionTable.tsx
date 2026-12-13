@@ -29,6 +29,9 @@ const columns: Array<{ field: SortField; label: string; numeric?: boolean }> = [
 
 const TITLE = 'Usage by user';
 
+/** Guests are grouped by their guest session or typed email, not an account id. */
+const isGuestKey = (id: string | undefined) => !id || id === 'unknown' || id.startsWith('guest');
+
 /**
  * Who made the verification calls, with sorting, pagination and CSV export.
  * Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.11
@@ -170,7 +173,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                           {anomaly && <StatusPill tone="warning">High usage</StatusPill>}
                         </div>
                       </TableCell>
-                      <TableCell className="capitalize text-[#5b5150]">{(broker as any).userRole || 'N/A'}</TableCell>
+                      <TableCell className="capitalize text-[#5b5150]">{broker.userRole || 'N/A'}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.totalCalls.toLocaleString('en-NG')}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatNaira(broker.totalCost)}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.successRate.toFixed(1)}%</TableCell>
@@ -182,11 +185,13 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                           <dl className="grid gap-x-6 gap-y-2 p-2 text-sm sm:grid-cols-2">
                             <div className="flex gap-2">
                               <dt className="text-[#5b5150]">Email:</dt>
-                              <dd className="text-[#1f1a1a]">{broker.userEmail}</dd>
+                              <dd className="text-[#1f1a1a]">{broker.userEmail || 'Not given'}</dd>
                             </div>
                             <div className="flex gap-2">
                               <dt className="text-[#5b5150]">User ID:</dt>
-                              <dd className="break-all text-[#1f1a1a]">{broker.brokerId}</dd>
+                              <dd className="break-all text-[#1f1a1a]">
+                                {isGuestKey(broker.brokerId) ? 'No account (guest)' : broker.brokerId}
+                              </dd>
                             </div>
                             <div className="flex gap-2">
                               <dt className="text-[#5b5150]">Datapro calls:</dt>

@@ -12,7 +12,7 @@
  */
 
 const { staffCanAccessCollection, isComplianceCollection } = require('../lib/formAccess.cjs');
-const { DECISIONS, recipientOf, decisionEmail } = require('../../server-utils/decisionEmail.cjs');
+const { DECISIONS, recipientOf, rejectionReasonOf, decisionEmail } = require('../../server-utils/decisionEmail.cjs');
 
 module.exports = function register(app, ctx) {
   const { db, rateLimit, requireAuth, requireClaims, sendEmail } = ctx;
@@ -49,7 +49,12 @@ module.exports = function register(app, ctx) {
       const { email, name } = recipientOf(data);
       if (!email) return res.status(422).json({ error: 'This submission has no email address to write to' });
 
-      const mail = decisionEmail({ collection, decision: status, name, siteUrl: process.env.FRONTEND_URL });
+      // A rejection carries the reason staff gave, as stored with the decision (decisions.cjs).
+      const reason = status === 'rejected' ? rejectionReasonOf(data) : null;
+      if (status === 'rejected' && !reason) {
+        return res.status(409).json({ error: 'Save the rejection with its reason first' });
+      }
+      const mail = decisionEmail({ collection, decision: status, name, reason, siteUrl: process.env.FRONTEND_URL });
       await sendEmail(email, mail.subject, mail);
       res.status(200).json({ message: 'Email sent', status });
     } catch (error) {

@@ -454,6 +454,14 @@ service firebase.storage {
       allow delete: if isAdminOrSuperAdmin();
     }
     
+    // ========== Claim photos and videos ==========
+    // Uploaded through POST /api/public/evidence-upload (type checked from the file's bytes, 50 MB
+    // cap) and downloaded through /api/forms/:collection/:id/claim-documents/:key, which checks
+    // that the viewer owns the claim or works on its unit. No browser reads or writes them here.
+    match /claim-evidence/{allPaths=**} {
+      allow read, write: if false;
+    }
+
     // ========== Deny Everything Else ==========
     match /{allPaths=**} {
       allow read, write: if false;

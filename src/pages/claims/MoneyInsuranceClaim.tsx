@@ -780,7 +780,7 @@ const MoneyInsuranceClaim: React.FC = () => {
             <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
 
               <CardContent className="p-0">
-                <MultiStepForm
+                <MultiStepForm claimEvidence
                   steps={steps}
                   onSubmit={onFinalSubmit}
                   formMethods={formMethods}

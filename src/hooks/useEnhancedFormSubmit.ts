@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { matchCACData, matchNINData, normalizeNINVerificationData } from '../utils/verificationMatcher';
 import { getCSRFToken } from '../utils/csrfToken';
-import { getGuestSessionHeaders } from '../utils/guestSession';
+import { getGuestSessionHeaders, getStoredGuestSessionHeaders } from '../utils/guestSession';
 import {
   describeReattachFields,
   mergePendingFormData,
@@ -101,6 +101,9 @@ const makeAuthenticatedRequest = async (
 
   if (firebaseUser) {
     headers.Authorization = `Bearer ${await firebaseUser.getIdToken()}`;
+    // A guest session left from before signing in lets the server credit the lookups made then
+    // to this account. Never fetches a new one.
+    Object.assign(headers, getStoredGuestSessionHeaders());
   } else {
     Object.assign(headers, await getGuestSessionHeaders());
   }
@@ -147,6 +150,16 @@ const calendarDay = (value: unknown): string | Date | undefined => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
+/** The email and name on the form, if any, for crediting a paid lookup (usage report only). */
+const contactForUsage = (formData: Record<string, unknown> | null | undefined): { email?: string; name?: string } => {
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+  const name = [text(formData?.firstName), text(formData?.lastName)].filter(Boolean).join(' ');
+  return {
+    email: text(formData?.email) || text(formData?.emailAddress),
+    name: name || text(formData?.insured) || text(formData?.companyName),
+  };
+};
+
 /** What the customer typed, in the shape the backend matcher expects. */
 const enteredIdentityDetails = (formData: any, identityType: 'NIN' | 'CAC') =>
   identityType === 'NIN'
@@ -177,9 +190,12 @@ const checkIdentity = async (
     ? `${API_BASE_URL}/api/autofill/verify-nin`
     : `${API_BASE_URL}/api/autofill/verify-cac`;
   const entered = enteredIdentityDetails(formData, identityType);
+  // Who to credit the paid lookup to on the usage report, so a guest is not shown as "anonymous".
+  // Not used for the match itself.
+  const contact = contactForUsage(formData);
   const payload = identityType === 'NIN'
-    ? { nin: identityNumber, match: entered, formId: 'submission-check' }
-    : { rc_number: identityNumber, match: entered, formId: 'submission-check' };
+    ? { nin: identityNumber, match: entered, contact, formId: 'submission-check' }
+    : { rc_number: identityNumber, match: entered, contact, formId: 'submission-check' };
 
   let response: Response;
   try {

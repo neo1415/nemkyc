@@ -1897,7 +1897,7 @@ const GoodsInTransitClaim: React.FC = () => {
         </div>
 
         <div>
-          <MultiStepForm
+          <MultiStepForm claimEvidence
             steps={steps}
             onSubmit={onFinalSubmit}
             formMethods={formMethods}

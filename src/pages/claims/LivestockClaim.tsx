@@ -446,7 +446,7 @@ const LivestockClaim: React.FC = () => {
             <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Livestock Insurance Claim</h1>
           </CardHeader>
           <CardContent className="p-0">
-            <MultiStepForm
+            <MultiStepForm claimEvidence
               steps={steps}
               onSubmit={formMethods.handleSubmit(onFinalSubmit)}
               formMethods={formMethods}

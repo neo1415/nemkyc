@@ -8,6 +8,8 @@ const identityRedaction = require('../../server-utils/identityRedaction.cjs');
 const { refreshListCountsQuietly } = require('../../server-utils/identityListCounts.cjs');
 
 const { createBulkJobStore } = require('../../server-utils/bulkJobStore.cjs');
+const { subjectFromEntry } = require('../../server-utils/usageAttribution.cjs');
+const { identityTariff } = require('../../server-utils/costCalculator.cjs');
 const { identityLinkEmail, identityIssueEmail, identityFailureStaffEmail } = require('../../server-utils/emailTemplates.cjs');
 
 module.exports = function register(app, ctx) {
@@ -754,6 +756,9 @@ app.get('/api/identity/lists/:listId/entries', requireAuth, requireBrokerOrAdmin
         resendCount: data.resendCount || 0,
         verificationAttempts: data.verificationAttempts || 0,
         lastAttemptAt: data.lastAttemptAt?.toDate?.() ? data.lastAttemptAt.toDate().toISOString() : data.lastAttemptAt,
+        // Why the last try failed, for staff (VerificationDetailsDialog shows it). Never holds
+        // registry data: customer-side reasons are generic, service-side ones name the problem.
+        lastAttemptError: data.lastAttemptError || null,
         verificationDetails: data.verificationDetails || null,
         createdAt: data.createdAt?.toDate?.() ? data.createdAt.toDate().toISOString() : data.createdAt,
         updatedAt: data.updatedAt?.toDate?.() ? data.updatedAt.toDate().toISOString() : data.updatedAt
@@ -2042,7 +2047,6 @@ app.post('/api/identity/verify/:token/upload-document', upload.single('file'), a
  * 
  * Body:
  * - identityNumber: string - NIN (11 digits) or CAC/RC number
- * - demoMode: boolean (optional) - Use demo mode for testing
  * 
  * Response:
  * - success: boolean - Whether verification succeeded
@@ -2061,7 +2065,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
   try {
     const { token } = req.params;
     const { identityNumber } = req.body;
-    const demoMode = process.env.NODE_ENV !== 'production' && req.body.demoMode === true;
     
     if (!token) {
       return res.status(400).json({
@@ -2211,7 +2214,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
               listId: entry.listId,
               entryId: entryDoc.id,
               blockedBeforeAPICall: true,
-              costSaved: 100 // Both NIN and CAC cost ₦100
+              costSaved: identityTariff(verificationType)
             }
           });
         } catch (logError) {
@@ -2244,7 +2247,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             email: entry.email,
             error: 'Duplicate identity number',
             reason: `${verificationType} already verified in system`,
-            costSaved: 100 // Both NIN and CAC cost ₦100
+            costSaved: identityTariff(verificationType)
           }
         });
         
@@ -2396,36 +2399,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         const decryptedNIN = attemptRules.normaliseIdentityNumber('NIN', identityNumber);
         
         // NIN verification via Datapro
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating NIN verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const mockValidation = {
-            first_name: firstName.toUpperCase(),
-            last_name: lastName.toUpperCase(),
-            dob: dateOfBirth,
-            gender: gender.toUpperCase(),
-            bvn: bvn
-          };
-          
-          // Check if fields match (simple demo logic)
-          const allFieldsMatch = firstName && lastName && dateOfBirth;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              firstName: mockValidation.first_name,
-              lastName: mockValidation.last_name,
-              middleName: 'DEMO',
-              dateOfBirth: mockValidation.dob,
-              phoneNumber: '080****5678',
-              gender: mockValidation.gender
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['firstName', 'lastName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling Datapro NIN verification for: ${decryptedNIN.substring(0, 4)}*** with field validation`);
           
           // Track API call start time (Requirement 5.1, 5.3, 5.4)
@@ -2437,17 +2411,21 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // Log API call (Requirement 5.1, 5.3, 5.4)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
           try {
             await logAPICall({
               apiName: 'Datapro',
               endpoint: '/verifynin',
               method: 'GET',
-              requestData: { nin: decryptedNIN }, // Will be masked by function
+              requestData: { nin: decryptedNIN }, // masked by logAPICall
               statusCode: dataproResult.success ? 200 : 400,
-              responseData: dataproResult, // Will be masked by function
+              responseData: dataproResult, // masked by logAPICall
               duration: apiDuration,
-              userId: 'anonymous', // Customer verification - no user ID
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
               ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
               metadata: {
                 listId: entry.listId,
@@ -2457,7 +2435,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             });
           } catch (logError) {
             console.error('Failed to log API call:', logError);
-            // Continue execution - don't throw
           }
           
           if (dataproResult.success) {
@@ -2490,6 +2467,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'datapro',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: dataproResult,
                 verificationType: 'NIN',
                 success: matchResult.matched,
                 billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
@@ -2528,6 +2508,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'datapro',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: dataproResult,
                 verificationType: 'NIN',
                 success: false,
                 listId: entry.listId,
@@ -2581,27 +2564,7 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
         const decryptedCAC = String(identityNumber).trim();
         
         // CAC verification via VerifyData
-        if (demoMode) {
-          console.log('🎭 DEMO MODE: Simulating CAC verification with field-level validation');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          
-          // Simulate field validation
-          const allFieldsMatch = companyName && registrationNumber;
-          
-          verificationResult = {
-            success: allFieldsMatch,
-            data: {
-              company_name: companyName.toUpperCase(),
-              rc_number: identityNumber,
-              company_type: 'LIMITED LIABILITY COMPANY',
-              status: 'ACTIVE',
-              registration_date: registrationDate,
-              address: businessAddress
-            },
-            fieldsValidated,
-            failedFields: allFieldsMatch ? [] : ['companyName']
-          };
-        } else {
+        {
           console.log(`🔍 Calling VerifyData CAC verification for: ${decryptedCAC.substring(0, 4)}*** with field validation`);
           
           // Apply VerifyData rate limiting
@@ -2625,17 +2588,21 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
           // Calculate API call duration (Requirement 5.3, 5.4)
           const apiDuration = Date.now() - apiStartTime;
           
-          // Log API call (Requirement 5.2, 5.3, 5.4)
+          // Audit trail of the provider call (the usage/cost row is written by logVerificationComplete
+          // below). The customer has no account, so the row says it came through a verification link
+          // rather than 'anonymous'; names stay out of the audit log.
           try {
             await logAPICall({
               apiName: 'VerifyData',
               endpoint: '/api/ValidateRcNumber/Initiate',
               method: 'POST',
-              requestData: { rcNumber: decryptedCAC }, // Will be masked by function
+              requestData: { rcNumber: decryptedCAC }, // masked by logAPICall
               statusCode: verifydataResult.success ? 200 : 400,
-              responseData: verifydataResult, // Will be masked by function
+              responseData: verifydataResult, // masked by logAPICall
               duration: apiDuration,
-              userId: 'anonymous', // Customer verification - no user ID
+              userId: 'customer-link',
+              userName: 'Customer (verification link)',
+              userType: 'customer',
               ipAddress: req.ip || req.connection?.remoteAddress || 'unknown',
               metadata: {
                 listId: entry.listId,
@@ -2645,7 +2612,6 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             });
           } catch (logError) {
             console.error('Failed to log API call:', logError);
-            // Continue execution - don't throw
           }
           
           if (verifydataResult.success) {
@@ -2677,6 +2643,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'verifydata',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: verifydataResult,
                 verificationType: 'CAC',
                 success: matchResult.matched,
                 billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
@@ -2715,6 +2684,9 @@ app.post('/api/identity/verify/:token', verificationRateLimiter, async (req, res
             try {
               await logVerificationComplete(db, {
                 provider: 'verifydata',
+                actorType: 'customer_link',
+                subject: subjectFromEntry(entry),
+                providerResult: verifydataResult,
                 verificationType: 'CAC',
                 success: false,
                 listId: entry.listId,
@@ -4372,6 +4344,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'datapro',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: dataproResult,
             verificationType: 'NIN',
             success: matchResult.matched,
             billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
@@ -4418,6 +4394,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'datapro',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: dataproResult,
             verificationType: 'NIN',
             success: false,
             listId,
@@ -4489,6 +4469,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'verifydata',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: verifydataResult,
             verificationType: 'CAC',
             success: matchResult.matched,
             billable: true, // the provider answered with a record: billed even when it did not match (AN-06)
@@ -4528,6 +4512,10 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         try {
           await logVerificationComplete(db, {
             provider: 'verifydata',
+            actorType: 'bulk',
+            actorUid: userId, // staff member who ran the list; the list owner pays
+            subject: subjectFromEntry(entry),
+            providerResult: verifydataResult,
             verificationType: 'CAC',
             success: false,
             listId,
@@ -4601,6 +4589,34 @@ async function processSingleEntry(entry, entryId, listId, userId, ipData, userAg
         email: entry.email,
         status: 'verified',
         verificationType
+      };
+    } else if (attemptRules.isServiceFailure(verificationResult)) {
+      // The provider or our account failed (wrong key, no credit, outage), not the customer's
+      // details. Leave the entry as it was so it is checked again once that is fixed, and tell
+      // staff the real reason instead of marking a whole list "failed".
+      const staffReason = verificationResult.technicalMessage || verificationResult.message || 'Verification service unavailable';
+      await entryRef.update({
+        lastAttemptError: staffReason,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      await createIdentityActivityLog({
+        listId,
+        entryId,
+        action: 'verification_service_error',
+        actorType: 'admin',
+        actorId: userId,
+        details: { verificationType, errorCode: verificationResult.errorCode || null, method: 'bulk_verify' },
+        ipAddress: ipData?.masked,
+        userAgent
+      });
+      return {
+        entryId,
+        email: entry.email,
+        status: 'failed',
+        verificationType,
+        reason: staffReason,
+        errorCode: verificationResult.errorCode || null,
+        serviceError: true
       };
     } else {
       await entryRef.update({
@@ -5332,7 +5348,7 @@ app.post('/api/identity/bulk-verify/:jobId/resume', requireAuth, requireBrokerOr
                 // Track cost savings for duplicates
                 if (reason === 'already_verified') {
                   currentJob.costSavings.duplicatesSkipped++;
-                  const costPerVerification = parseInt(process.env.NIN_VERIFICATION_COST || '100', 10);
+                  const costPerVerification = identityTariff(result.verificationType);
                   currentJob.costSavings.estimatedSaved += costPerVerification;
                 }
               }

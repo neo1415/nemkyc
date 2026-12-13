@@ -161,7 +161,7 @@ const brokerUserArbitrary = fc.record({
   displayName: displayNameArbitrary,
   role: brokerRoleArbitrary,
   onboardingTourCompleted: fc.option(tourCompletedArbitrary, { nil: undefined }),
-  createdAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
 });
 
 /**
@@ -173,7 +173,7 @@ const nonBrokerUserArbitrary = fc.record({
   displayName: displayNameArbitrary,
   role: nonBrokerRoleArbitrary,
   onboardingTourCompleted: fc.option(tourCompletedArbitrary, { nil: undefined }),
-  createdAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
 });
 
 /**
@@ -185,7 +185,7 @@ const userArbitrary = fc.record({
   displayName: displayNameArbitrary,
   role: roleArbitrary,
   onboardingTourCompleted: fc.option(tourCompletedArbitrary, { nil: undefined }),
-  createdAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
 });
 
 /**
@@ -197,7 +197,7 @@ const newBrokerUserArbitrary = fc.record({
   displayName: displayNameArbitrary,
   role: brokerRoleArbitrary,
   onboardingTourCompleted: fc.constantFrom(false, undefined),
-  createdAt: fc.date(),
+  createdAt: fc.date({ noInvalidDate: true }),
 });
 
 /**
@@ -209,8 +209,8 @@ const existingBrokerUserArbitrary = fc.record({
   displayName: displayNameArbitrary,
   role: brokerRoleArbitrary,
   onboardingTourCompleted: fc.constant(true),
-  onboardingTourCompletedAt: fc.date(),
-  createdAt: fc.date(),
+  onboardingTourCompletedAt: fc.date({ noInvalidDate: true }),
+  createdAt: fc.date({ noInvalidDate: true }),
 });
 
 /**
@@ -527,7 +527,7 @@ describe('Feature: identity-remediation, Property 27: Tour Completion Tracking',
         uidArbitrary,
         emailArbitrary,
         displayNameArbitrary,
-        fc.date(),
+        fc.date({ noInvalidDate: true }),
         (uid, email, displayName, createdAt) => {
           const user: MockUserDocument = {
             uid,

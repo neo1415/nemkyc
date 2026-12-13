@@ -6,7 +6,7 @@
  * Validates: Requirements 4.1
  * 
  * Tests that gender normalization consistently converts all variations
- * of male/female values to lowercase "male" or "female"
+ * of male/female values to "Male" or "Female", the values the gender selects use
  */
 
 import { describe, it, expect } from 'vitest';
@@ -14,26 +14,26 @@ import fc from 'fast-check';
 import { normalizeGender } from '../../utils/autoFill/normalizers';
 
 describe('Feature: nin-cac-autofill, Property 4: Gender Normalization Consistency', () => {
-  it('should normalize all male variations to lowercase "male"', () => {
+  it('should normalize all male variations to "Male"', () => {
     fc.assert(
       fc.property(
         fc.constantFrom('M', 'Male', 'MALE', 'm', 'male'),
         (genderInput) => {
           const normalized = normalizeGender(genderInput);
-          expect(normalized).toBe('male');
+          expect(normalized).toBe('Male');
         }
       ),
       { numRuns: 100 }
     );
   });
 
-  it('should normalize all female variations to lowercase "female"', () => {
+  it('should normalize all female variations to "Female"', () => {
     fc.assert(
       fc.property(
         fc.constantFrom('F', 'Female', 'FEMALE', 'f', 'female'),
         (genderInput) => {
           const normalized = normalizeGender(genderInput);
-          expect(normalized).toBe('female');
+          expect(normalized).toBe('Female');
         }
       ),
       { numRuns: 100 }
@@ -67,8 +67,8 @@ describe('Feature: nin-cac-autofill, Property 4: Gender Normalization Consistenc
           const paddedGender = ' '.repeat(leadingSpaces) + gender + ' '.repeat(trailingSpaces);
           const normalized = normalizeGender(paddedGender);
           const expected = gender.toLowerCase() === 'm' || gender.toLowerCase() === 'male' 
-            ? 'male' 
-            : 'female';
+            ? 'Male' 
+            : 'Female';
           expect(normalized).toBe(expected);
         }
       ),
@@ -100,7 +100,7 @@ describe('Feature: nin-cac-autofill, Property 4: Gender Normalization Consistenc
           }
           
           const normalized = normalizeGender(genderInput);
-          expect(normalized).toBe(baseGender);
+          expect(normalized).toBe(baseGender === 'male' ? 'Male' : 'Female');
         }
       ),
       { numRuns: 100 }

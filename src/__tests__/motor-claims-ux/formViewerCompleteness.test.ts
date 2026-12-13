@@ -62,7 +62,7 @@ describe('Property 12: Form Viewer Completeness', () => {
         fc.record({
           claimantName: fc.string({ minLength: 1, maxLength: 50 }),
           policyNumber: fc.string({ minLength: 5, maxLength: 20 }),
-          incidentDate: fc.date(),
+          incidentDate: fc.date({ noInvalidDate: true }),
           description: fc.string({ minLength: 10, maxLength: 200 }),
           amount: fc.integer({ min: 0, max: 1000000 }),
           // Some fields might be null/undefined

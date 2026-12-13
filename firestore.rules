@@ -102,6 +102,13 @@ service cloud.firestore {
       return isAdminOrSuperAdmin() || (isClaims() && claimsOfficerMayAccess(claimCollection));
     }
 
+    // Fields only the backend writes on a submission: the decision on a KYC/CDD/NFIU form
+    // (decisions.cjs, with who decided and the reason for a rejection), the claim lifecycle block
+    // and the claim's photos and videos. Staff may still correct other fields from the viewer.
+    function keepsServerFields(keys) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
     // Helper function to check if user owns the document (by email)
     // Note: submittedBy stores lowercase email, so we compare with token email lowercased
     function isOwner() {
@@ -189,21 +196,21 @@ service cloud.firestore {
     match /partners-kyc/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /individual-kyc/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /individual-kyc-forms/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -211,42 +218,42 @@ service cloud.firestore {
     match /individual-kyc-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /Individual-kyc-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /corporate-kyc-forms/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /agents-kyc/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -254,7 +261,7 @@ service cloud.firestore {
     match /individual-nfiu-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -262,49 +269,49 @@ service cloud.firestore {
     match /corporate-nfiu-form/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /brokers-kyc/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /naicom-partners-cdd/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /naicom-corporate-cdd/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /brokers-cdd/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /agentsCDD/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /partnersCDD/{docId} {
       allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isAdminOrCompliance();
+      allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -315,140 +322,140 @@ service cloud.firestore {
     match /motor-claims/{docId} {
       allow read: if isClaimStaffFor('motor-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('motor-claims');
+      allow update: if isClaimStaffFor('motor-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /public-liability-claims/{docId} {
       allow read: if isClaimStaffFor('public-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('public-liability-claims');
+      allow update: if isClaimStaffFor('public-liability-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /rent-assurance-claims/{docId} {
       allow read: if isClaimStaffFor('rent-assurance-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('rent-assurance-claims');
+      allow update: if isClaimStaffFor('rent-assurance-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /professional-indemnity-claims/{docId} {
       allow read: if isClaimStaffFor('professional-indemnity-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('professional-indemnity-claims');
+      allow update: if isClaimStaffFor('professional-indemnity-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /employers-liability-claims/{docId} {
       allow read: if isClaimStaffFor('employers-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('employers-liability-claims');
+      allow update: if isClaimStaffFor('employers-liability-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /goods-in-transit-claims/{docId} {
       allow read: if isClaimStaffFor('goods-in-transit-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('goods-in-transit-claims');
+      allow update: if isClaimStaffFor('goods-in-transit-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fire-special-perils-claims/{docId} {
       allow read: if isClaimStaffFor('fire-special-perils-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fire-special-perils-claims');
+      allow update: if isClaimStaffFor('fire-special-perils-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /group-personal-accident-claims/{docId} {
       allow read: if isClaimStaffFor('group-personal-accident-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('group-personal-accident-claims');
+      allow update: if isClaimStaffFor('group-personal-accident-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /combined-gpa-employers-liability-claims/{docId} {
       allow read: if isClaimStaffFor('combined-gpa-employers-liability-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('combined-gpa-employers-liability-claims');
+      allow update: if isClaimStaffFor('combined-gpa-employers-liability-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /burglary-claims/{docId} {
       allow read: if isClaimStaffFor('burglary-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('burglary-claims');
+      allow update: if isClaimStaffFor('burglary-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /all-risk-claims/{docId} {
       allow read: if isClaimStaffFor('all-risk-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('all-risk-claims');
+      allow update: if isClaimStaffFor('all-risk-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /money-insurance-claims/{docId} {
       allow read: if isClaimStaffFor('money-insurance-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('money-insurance-claims');
+      allow update: if isClaimStaffFor('money-insurance-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fidelity-guarantee-claims/{docId} {
       allow read: if isClaimStaffFor('fidelity-guarantee-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fidelity-guarantee-claims');
+      allow update: if isClaimStaffFor('fidelity-guarantee-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
     
     match /contractors-claims/{docId} {
       allow read: if isClaimStaffFor('contractors-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('contractors-claims');
+      allow update: if isClaimStaffFor('contractors-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-motorist-protection-claims/{docId} {
       allow read: if isClaimStaffFor('smart-motorist-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('smart-motorist-protection-claims');
+      allow update: if isClaimStaffFor('smart-motorist-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-students-protection-claims/{docId} {
       allow read: if isClaimStaffFor('smart-students-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('smart-students-protection-claims');
+      allow update: if isClaimStaffFor('smart-students-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-traveller-protection-claims/{docId} {
       allow read: if isClaimStaffFor('smart-traveller-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('smart-traveller-protection-claims');
+      allow update: if isClaimStaffFor('smart-traveller-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-artisan-protection-claims/{docId} {
       allow read: if isClaimStaffFor('smart-artisan-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('smart-artisan-protection-claims');
+      allow update: if isClaimStaffFor('smart-artisan-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /smart-generation-z-protection-claims/{docId} {
       allow read: if isClaimStaffFor('smart-generation-z-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('smart-generation-z-protection-claims');
+      allow update: if isClaimStaffFor('smart-generation-z-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /nem-home-protection-claims/{docId} {
       allow read: if isClaimStaffFor('nem-home-protection-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('nem-home-protection-claims');
+      allow update: if isClaimStaffFor('nem-home-protection-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -457,42 +464,42 @@ service cloud.firestore {
     match /livestock-claims/{docId} {
       allow read: if isClaimStaffFor('livestock-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('livestock-claims');
+      allow update: if isClaimStaffFor('livestock-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /farm-property-produce-claims/{docId} {
       allow read: if isClaimStaffFor('farm-property-produce-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('farm-property-produce-claims');
+      allow update: if isClaimStaffFor('farm-property-produce-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /poultry-claims/{docId} {
       allow read: if isClaimStaffFor('poultry-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('poultry-claims');
+      allow update: if isClaimStaffFor('poultry-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fishery-fish-farm-claims/{docId} {
       allow read: if isClaimStaffFor('fishery-fish-farm-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fishery-fish-farm-claims');
+      allow update: if isClaimStaffFor('fishery-fish-farm-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /yield-index-claims/{docId} {
       allow read: if isClaimStaffFor('yield-index-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('yield-index-claims');
+      allow update: if isClaimStaffFor('yield-index-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /multi-perils-crop-claims/{docId} {
       allow read: if isClaimStaffFor('multi-perils-crop-claims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('multi-perils-crop-claims');
+      allow update: if isClaimStaffFor('multi-perils-crop-claims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -501,21 +508,21 @@ service cloud.firestore {
     match /goodsInTransitClaims/{docId} {
       allow read: if isClaimStaffFor('goodsInTransitClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('goodsInTransitClaims');
+      allow update: if isClaimStaffFor('goodsInTransitClaims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fireAndSpecialPerilsClaims/{docId} {
       allow read: if isClaimStaffFor('fireAndSpecialPerilsClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fireAndSpecialPerilsClaims');
+      allow update: if isClaimStaffFor('fireAndSpecialPerilsClaims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /groupPersonalAccidentClaims/{docId} {
       allow read: if isClaimStaffFor('groupPersonalAccidentClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('groupPersonalAccidentClaims');
+      allow update: if isClaimStaffFor('groupPersonalAccidentClaims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -523,14 +530,40 @@ service cloud.firestore {
     match /fireSpecialPerilsClaims/{docId} {
       allow read: if isClaimStaffFor('fireSpecialPerilsClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fireSpecialPerilsClaims');
+      allow update: if isClaimStaffFor('fireSpecialPerilsClaims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
       allow delete: if isAdminOrSuperAdmin();
     }
 
     match /fidelityGuaranteeClaims/{docId} {
       allow read: if isClaimStaffFor('fidelityGuaranteeClaims') || (isAuthenticatedUser() && isOwner());
       allow create: if false;
-      allow update: if isClaimStaffFor('fidelityGuaranteeClaims');
+      allow update: if isClaimStaffFor('fidelityGuaranteeClaims') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    // ========== Forms made in the Form CMS ==========
+    // Answers to stand-alone CMS forms, one collection per area (apps/backend/server-utils/
+    // cmsSubmissions.cjs). Only the server writes them (submission, status changes); the customer
+    // who sent one reads it, and so do the staff of the form's area.
+
+    match /cms-claim-submissions/{docId} {
+      allow read: if isClaimStaffFor('cms-claim-submissions') || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    match /cms-compliance-submissions/{docId} {
+      allow read: if isAdminOrCompliance() || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isAdminOrSuperAdmin();
+    }
+
+    match /cms-other-submissions/{docId} {
+      allow read: if isAdminOrSuperAdmin() || (isAuthenticatedUser() && isOwner());
+      allow create: if false;
+      allow update: if false;
       allow delete: if isAdminOrSuperAdmin();
     }
 
@@ -742,6 +775,43 @@ service cloud.firestore {
     match /formSubmissions/{docId} {
       allow read: if isAdminOrSuperAdmin();
       allow write: if false;
+    }
+
+    // Staff email choices (settings page). Written only by /api/staff/settings, which checks the
+    // keys and values; the owner may read their own.
+    match /staff-settings/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+    }
+
+    // Unfinished forms of signed-in customers, so they can carry on from another device
+    // (src/services/cloudDrafts.ts). Only the owner reads, writes or deletes one. The id is
+    // "<uid>__<draftKey>", so nobody can write a draft under someone else's id. Files are never
+    // stored here: `values` is the JSON of the typed answers (file links only), capped in size.
+    match /form-drafts/{draftId} {
+      function ownsDraftId() {
+        return request.auth != null && draftId.split('__')[0] == request.auth.uid;
+      }
+      function validDraft() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ownerUid', 'draftKey', 'title', 'path', 'savedAt', 'step', 'steps', 'hadFiles', 'version', 'values', 'updatedAt'])
+          && d.keys().hasAll(['ownerUid', 'draftKey', 'title', 'path', 'savedAt', 'step', 'steps', 'hadFiles', 'version', 'values', 'updatedAt'])
+          && d.ownerUid == request.auth.uid
+          && d.draftKey is string && d.draftKey.matches('^[A-Za-z0-9-]{1,60}$')
+          && draftId == request.auth.uid + '__' + d.draftKey
+          && d.title is string && d.title.size() <= 120
+          && d.path is string && d.path.matches('^/[A-Za-z0-9/_-]{1,100}$')
+          && d.savedAt is int && d.step is int && d.steps is int
+          && d.step >= 0 && d.step <= 100 && d.steps >= 0 && d.steps <= 100
+          && d.hadFiles is bool
+          && d.version == 2
+          && d.values is string && d.values.size() <= 500000
+          && d.updatedAt == request.time;
+      }
+      allow get, delete: if ownsDraftId() && (resource == null || resource.data.ownerUid == request.auth.uid);
+      allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow create: if ownsDraftId() && validDraft();
+      allow update: if ownsDraftId() && resource.data.ownerUid == request.auth.uid && validDraft();
     }
 
     // CAC document versions (cacMetadataService); written by the backend.

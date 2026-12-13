@@ -14,6 +14,7 @@
  */
 const { getAllClaimCollections, resolveAssignedClaimCollections } = require('../../server-utils/customerFormPolicy.cjs');
 const { isUnclaimedGuestSubmission } = require('./guestSubmissions.cjs');
+const { CMS_COLLECTION_BY_AREA } = require('../../server-utils/cmsSubmissions.cjs');
 
 const COMPLIANCE_COLLECTIONS = new Set([
   'Individual-kyc-form',
@@ -41,12 +42,17 @@ function isComplianceCollection(collection) {
 
 const CLAIM_COLLECTIONS = new Set(getAllClaimCollections());
 
+/**
+ * Answers to forms made in the Form CMS (server-utils/cmsSubmissions.cjs): claim-area forms go to
+ * claims officers like any claim collection (within their assignment), KYC/CDD/NFIU-area forms to
+ * compliance, the rest to admins only.
+ */
 function staffCanAccessCollection(user, collection) {
   const role = user?.role;
   if (role === 'admin' || role === 'super admin') return true;
-  if (role === 'compliance') return isComplianceCollection(collection);
+  if (role === 'compliance') return isComplianceCollection(collection) || collection === CMS_COLLECTION_BY_AREA.compliance;
   if (role === 'claims') {
-    if (!CLAIM_COLLECTIONS.has(collection)) return false;
+    if (!CLAIM_COLLECTIONS.has(collection) && collection !== CMS_COLLECTION_BY_AREA.claims) return false;
     const assigned = resolveAssignedClaimCollections({
       email: user.email,
       role,

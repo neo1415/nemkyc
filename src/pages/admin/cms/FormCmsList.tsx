@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { normalizeRole } from '@/utils/roleNormalization';
+import ImportDocumentDialog from './ImportDocumentDialog';
 import { formCmsApi, type FormDefinition } from '@/services/formCmsApi';
 import { formatDate } from '@/formEngine';
 import { publishReach } from '@/config/formEngineForms';
@@ -11,8 +14,8 @@ const TABS: { id: string; label: string; match: (c: string) => boolean }[] = [
 ];
 
 function Status({ d }: { d: FormDefinition }) {
-  const reach = publishReach(d.formId);
-  const note = reach === 'not-on-engine' ? 'Not on the form engine yet' : reach === 'switched-off' ? 'Form engine switched off' : null;
+  const reach = publishReach(d.formId, undefined, d.standalone === true);
+  const note = reach === 'not-on-engine' ? 'Not on the form engine yet' : reach === 'switched-off' ? 'Form engine switched off' : d.importInfo && !d.publishedRevision ? 'From a document' : null;
   return (
     <span className="flex flex-wrap gap-1.5">
       {d.publishedRevision
@@ -29,6 +32,11 @@ export default function FormCmsList() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState('claims');
   const [q, setQ] = useState('');
+  const [importing, setImporting] = useState(false);
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const role = normalizeRole(user?.role);
+  const canImport = role === 'admin' || role === 'super admin';
 
   const load = () => {
     setError(null);
@@ -44,11 +52,20 @@ export default function FormCmsList() {
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-7">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-primary">Form CMS</p>
-        <h1 className="text-2xl font-semibold sm:text-3xl">Forms</h1>
-        <p className="mt-1 text-muted-foreground">Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet.</p>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Form CMS</p>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Forms</h1>
+          <p className="mt-1 text-muted-foreground">Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet.</p>
+        </div>
+        {canImport && (
+          <button type="button" onClick={() => setImporting(true)}
+            className="inline-flex min-h-[40px] items-center rounded-lg border border-input bg-white px-4 text-sm font-semibold text-primary hover:bg-primary/5">
+            Start from a document
+          </button>
+        )}
       </div>
+      {importing && <ImportDocumentDialog onClose={() => setImporting(false)} onImported={formId => navigate(`/admin/forms/${formId}`)} />}
 
       <div className="flex flex-wrap items-center gap-3 border-b border-border">
         <div role="tablist" aria-label="Form areas" className="flex gap-1">

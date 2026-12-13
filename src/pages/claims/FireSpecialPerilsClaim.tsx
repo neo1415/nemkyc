@@ -1149,7 +1149,7 @@ const FireSpecialPerilsClaim: React.FC = () => {
             </DialogContent>
           </Dialog>
 
-            <MultiStepForm
+            <MultiStepForm claimEvidence
               steps={steps}
               onSubmit={onFinalSubmit}
               formMethods={formMethods}

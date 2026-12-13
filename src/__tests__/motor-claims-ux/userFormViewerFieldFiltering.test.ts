@@ -49,7 +49,7 @@ const formDataArbitrary = fc.record({
   phoneNumber: fc.string(),
   ticketId: fc.string(),
   status: fc.constantFrom('processing', 'approved', 'rejected'),
-  submittedAt: fc.date(),
+  submittedAt: fc.date({ noInvalidDate: true }),
   address: fc.string(),
   city: fc.string(),
   state: fc.string(),

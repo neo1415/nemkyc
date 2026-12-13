@@ -18,6 +18,14 @@ export const REACH_COPY: Record<PublishReach, { short: string; banner: string; f
     publishLabel: 'Publish version (customers won’t see it yet)',
     logic: 'The customer page in this build is the old hand-written page; its checks, staff record and PDF come from their own code.',
   },
+  standalone: {
+    short: 'own page at /forms/…',
+    banner: 'This form was made in the CMS and has its own customer page, drawn from the published version. Publishing makes that page live for new visitors.',
+    firstPublish: 'Nobody can open this form yet. Publishing puts it live on its own page; staff find the answers under Forms made in the CMS, like any other submission.',
+    published: v => `Published as v${v}. The form's page is live now.`,
+    publishLabel: 'Publish now',
+    logic: 'Customers see the published version and the server checks every answer against it. Staff see the answers, with status changes and a PDF, under Forms made in the CMS.',
+  },
   'not-on-engine': {
     short: 'not on the form engine yet',
     banner: 'This form isn’t on the form engine yet, so publishing won’t change the customer page.',

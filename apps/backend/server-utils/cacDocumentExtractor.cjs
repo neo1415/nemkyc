@@ -19,7 +19,8 @@ function cleanLine(value) {
 
 function extractCACCompanyName(text) {
   const patterns = [
-    /hereby\s+certifies\s+that\s*[\r\n]+\s*([^\r\n]+?)\s*[\r\n]+\s*is\s+(?:this\s+day|hereby)/i,
+    // "hereby certifies that" (current certificates) or "I hereby certify that" (older ones)
+    /hereby\s+certif(?:y|ies)\s+that\s*[\r\n]+\s*([^\r\n]+?)\s*[\r\n]+\s*is\s+(?:this\s+day|hereby)/i,
     /this\s+is\s+to\s+certify\s+that\s*[\r\n]+\s*([^\r\n]+)/i,
     /(?:company\s+name|name\s+of\s+company|business\s+name)\s*[:\-]?\s*([^\r\n]+)/i,
   ];
@@ -33,7 +34,8 @@ function extractCACCompanyName(text) {
   const companyLine = String(text || '')
     .split(/\r?\n/)
     .map(cleanLine)
-    .find((line) => /\b(?:PLC|LTD|LIMITED|INCORPORATED|LLC)\b/i.test(line));
+    // The certificate's heading ("PRIVATE COMPANY LIMITED BY SHARES") is not the company's name.
+    .find((line) => /\b(?:PLC|LTD|LIMITED|INCORPORATED|LLC)\b/i.test(line) && !/\blimited\s+by\s+(?:shares|guarantee)\b/i.test(line));
 
   return companyLine || '';
 }

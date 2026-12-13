@@ -240,28 +240,32 @@ describe('InputTriggerHandler - Unit Tests', () => {
   });
 
   describe('request cancellation', () => {
-    it('should cancel pending request when new verification is triggered', async () => {
+    it('should ignore a new value while a lookup is still running', async () => {
       const onStart = vi.fn();
-      
+
       handler = new InputTriggerHandler({
         identifierType: IdentifierType.NIN,
         onVerificationStart: onStart
       });
+      let finish: (value: unknown) => void = () => {};
+      const verifyNIN = vi.fn(() => new Promise(resolve => { finish = resolve; }));
+      handler['apiClient'].verifyNIN = verifyNIN as never;
 
       handler.attachToField(inputElement);
 
-      // First verification
+      // First lookup starts and is still waiting for the server
       inputElement.value = '12345678901';
       inputElement.dispatchEvent(new FocusEvent('blur'));
       await new Promise(resolve => setTimeout(resolve, 10));
 
-      // Second verification before first completes
+      // A second value typed meanwhile does not start another paid lookup
       inputElement.value = '98765432109';
       inputElement.dispatchEvent(new FocusEvent('blur'));
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 10));
 
-      // Both should be called, but first should be cancelled
-      expect(onStart).toHaveBeenCalledTimes(2);
+      expect(onStart).toHaveBeenCalledTimes(1);
+      expect(verifyNIN).toHaveBeenCalledTimes(1);
+      finish({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } });
     });
   });
 
@@ -407,26 +411,28 @@ describe('InputTriggerHandler - Unit Tests', () => {
   });
 
   describe('CAC verification handling', () => {
-    it('should call onStart but skip actual verification for CAC (requires company name)', async () => {
+    it('should look up a CAC with the RC number alone', async () => {
       const onStart = vi.fn();
       const onComplete = vi.fn();
-      
+
       handler = new InputTriggerHandler({
         identifierType: IdentifierType.CAC,
         onVerificationStart: onStart,
         onVerificationComplete: onComplete
       });
+      const company = { name: 'Test Company Ltd', registrationNumber: 'RC123456' };
+      const verifyCAC = vi.fn().mockResolvedValue({ success: true, data: company });
+      handler['apiClient'].verifyCAC = verifyCAC as never;
 
       handler.attachToField(inputElement);
 
       inputElement.value = 'RC123456';
       inputElement.dispatchEvent(new FocusEvent('blur'));
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise(resolve => setTimeout(resolve, 20));
 
-      // onStart is called but verification is skipped (CAC requires company name)
       expect(onStart).toHaveBeenCalled();
-      // onComplete should not be called because verification was skipped
-      expect(onComplete).not.toHaveBeenCalled();
+      expect(verifyCAC).toHaveBeenCalledWith('RC123456', undefined, undefined);
+      expect(onComplete).toHaveBeenCalledWith(true, company);
     });
   });
 

@@ -22,11 +22,15 @@ type Props = {
   /** Shown above the first step, e.g. "Track with an account" or broker selection. */
   intro?: ReactNode;
   submitLabel?: string;
+  /** Shown on "Check your answers" above the buttons, e.g. a claim's optional photos and videos. */
+  reviewExtra?: ReactNode;
+  /** Holds back Submit, e.g. while a photo is still uploading. */
+  submitDisabled?: boolean;
 };
 
 const SAVE_TEXT: Record<SaveStatus, string> = { idle: '', saving: 'Saving…', saved: 'Saved', offline: "Offline: we'll save when you're back", error: "Couldn't save. Keep this page open." };
 
-export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, context, onChange, onSubmit, uploadFile, saveStatus = 'idle', intro, submitLabel = 'Submit' }: Props) {
+export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, context, onChange, onSubmit, uploadFile, saveStatus = 'idle', intro, submitLabel = 'Submit', reviewExtra, submitDisabled = false }: Props) {
   const [answers, setAnswers] = useState<Answers>(initialAnswers);
   const [step, setStep] = useState(initialStep);
   const [errors, setErrors] = useState<FieldError[]>([]);
@@ -164,10 +168,11 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
               </dl>
             </section>
           ))}
+          {reviewExtra}
           {submitError && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm font-medium text-destructive">{submitError}</div>}
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => goTo(step - 1)} disabled={submitting} className="min-h-[48px] rounded-lg px-4 font-semibold hover:bg-muted">Back</button>
-            <button type="button" onClick={submit} disabled={submitting} aria-busy={submitting}
+            <button type="button" onClick={submit} disabled={submitting || submitDisabled} aria-busy={submitting}
               className="min-h-[48px] rounded-lg bg-primary px-6 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-70">
               {submitting ? 'Sending…' : submitLabel}
             </button>

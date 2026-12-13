@@ -133,7 +133,12 @@ export class DynamicPDFGenerator {
   private blueprint: PDFBlueprint;
   private submissionData: PDFSubmissionData;
 
-  constructor(submissionData: PDFSubmissionData) {
+  /**
+   * @param blueprint The layout to print, when the caller already knows the questions (Form CMS
+   *   records are printed from the schema they were answered against). Otherwise it is worked out
+   *   from the form's mapping or, failing that, from the saved fields.
+   */
+  constructor(submissionData: PDFSubmissionData, blueprint?: PDFBlueprint) {
     this.pdf = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -146,7 +151,7 @@ export class DynamicPDFGenerator {
     this.pdf.setCharSpace(0);
     
     this.submissionData = submissionData;
-    this.blueprint = this.generateBlueprint(submissionData);
+    this.blueprint = blueprint ?? this.generateBlueprint(submissionData);
     
     // Calculate layout metrics - exact 40%/60% split as specified (28pt margins)
     this.contentWidth = this.pageWidth - (this.margin * 2);

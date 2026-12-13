@@ -24,7 +24,7 @@ describe('Property 5: Metadata Completeness', () => {
     filename: fc.string({ minLength: 1, maxLength: 255 }),
     fileSize: fc.integer({ min: 1, max: 10 * 1024 * 1024 }),
     mimeType: fc.constantFrom('application/pdf', 'image/jpeg', 'image/png'),
-    uploadedAt: fc.date(),
+    uploadedAt: fc.date({ noInvalidDate: true }),
     uploaderId: fc.string({ minLength: 1, maxLength: 100 }),
     identityRecordId: fc.string({ minLength: 1, maxLength: 100 }),
     storagePath: fc.string({ minLength: 1, maxLength: 500 }),

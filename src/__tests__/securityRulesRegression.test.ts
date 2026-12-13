@@ -48,12 +48,22 @@ describe('deployed Firebase security rules', () => {
     for (const [name, body] of files) expect(body, name).toContain('allow read: if isAdminOrCompliance();');
   });
 
+  it('KYC, CDD and NFIU decisions are written only by the backend, with their reason', () => {
+    const compliance = blocks(firestoreRules, '// ========== KYC & CDD Collections', '// ========== Claims Collections');
+    expect(compliance.length).toBeGreaterThanOrEqual(17);
+    for (const [name, body] of compliance) {
+      expect(body, name).toContain("allow update: if isAdminOrCompliance() && keepsServerFields(['status', 'decision', 'decisionHistory']);");
+    }
+  });
+
   it('scopes every claim collection to admins and the officers assigned to it (audit S-06)', () => {
-    const claims = blocks(firestoreRules, '// ========== Claims Collections', '// ========== Identity Collection System');
+    // Answers to forms made in the Form CMS follow, with server-only writes (no staff update).
+    const claims = blocks(firestoreRules, '// ========== Claims Collections', '// ========== Forms made in the Form CMS');
     expect(claims.length).toBeGreaterThanOrEqual(31);
     for (const [name, body] of claims) {
       expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}') || (isAuthenticatedUser() && isOwner());`);
-      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}');`);
+      // The lifecycle block, decisions and photos/videos are written only by the backend.
+      expect(body, name).toContain(`allow update: if isClaimStaffFor('${name}') && keepsServerFields(['claim', 'decision', 'decisionHistory', 'evidenceFiles']);`);
       expect(body, name).toContain('allow delete: if isAdminOrSuperAdmin();');
     }
     const files = blocks(storageRules, '// ========== Claims Forms', '// ========== Admin Uploads');

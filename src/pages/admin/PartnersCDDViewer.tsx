@@ -1,4 +1,5 @@
 import SubmissionStatusControls, { recordHasEmail } from '@/components/admin/SubmissionStatusControls';
+import DecisionHistory from '@/components/admin/DecisionHistory';
 import React, { useState, useEffect } from 'react';
 import { useSubmissionDocument } from '@/hooks/useSubmissionDocument';
 import { Answer, AnswerList, BackToListLink, DocumentList, DocumentRow, HeaderButton, SubmissionError, SubmissionHeader, SubmissionNotFound, SubmissionSkeleton, formatSubmittedDate, SubmissionStatus } from '@/components/common/SubmissionView';
@@ -438,11 +439,13 @@ const PartnersCDDViewer: React.FC = () => {
               id={formData.id}
               status={formData.status}
               hasEmail={recordHasEmail(formData)}
-              onChange={(next) => setFormData((prev) => (prev ? { ...prev, status: next } : prev))}
+              onChange={(next, saved) => setFormData((prev) => (prev ? { ...prev, status: next, ...(saved ? { decision: saved.decision, decisionHistory: saved.decisionHistory } : {}) } as typeof prev : prev))}
             />
           </>
         }
       />
+
+      <DecisionHistory record={formData as unknown as Record<string, unknown>} />
 
       {/* PDF Content Wrapper */}
       <div id="partners-cdd-pdf-content" className="space-y-6 bg-white">
