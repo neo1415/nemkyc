@@ -13,6 +13,7 @@ import React from 'react';
 import { Check, X } from 'lucide-react';
 import {
   validatePasswordStrength,
+  MIN_LENGTH,
   getStrengthColor,
   getStrengthLabel,
   getPasswordStrengthPercentage,

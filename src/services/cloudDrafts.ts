@@ -14,6 +14,11 @@
  */
 
 export const CLOUD_DRAFTS_COLLECTION = 'form-drafts';
+/**
+ * Account (cross-device) drafts stay off until they are stored encrypted by the server. While off,
+ * drafts live only in the device's encrypted copy, as before. Turn on with VITE_CLOUD_DRAFTS=true.
+ */
+export const CLOUD_DRAFTS_ENABLED = String(import.meta.env.VITE_CLOUD_DRAFTS ?? '').toLowerCase() === 'true' || import.meta.env.MODE === 'test';
 export const CLOUD_SAVE_DELAY_MS = 4000;
 /** How long to wait for the cloud copy before using the device copy alone. */
 export const CLOUD_READ_TIMEOUT_MS = 4000;
@@ -141,6 +146,7 @@ const currentUid = async (): Promise<string | null> => {
 };
 
 async function writeCloudDraft(uid: string, draftKey: string, stored: StoredDraft): Promise<boolean> {
+  if (!CLOUD_DRAFTS_ENABLED) return false;
   const data = toCloudDocument(uid, draftKey, stored);
   if (!data) return false;
   const [{ doc, setDoc, serverTimestamp }, { db }] = await loadFirestore();
@@ -149,20 +155,21 @@ async function writeCloudDraft(uid: string, draftKey: string, stored: StoredDraf
 }
 
 export async function readCloudDraft(uid: string, draftKey: string): Promise<StoredDraft | null> {
-  if (!DRAFT_KEY.test(draftKey)) return null;
+  if (!CLOUD_DRAFTS_ENABLED || !DRAFT_KEY.test(draftKey)) return null;
   const [{ doc, getDoc }, { db }] = await loadFirestore();
   const snap = await getDoc(doc(db, CLOUD_DRAFTS_COLLECTION, cloudDraftId(uid, draftKey)));
   return snap.exists() ? fromCloudDocument(snap.data()) : null;
 }
 
 export async function deleteCloudDraft(uid: string, draftKey: string): Promise<void> {
-  if (!DRAFT_KEY.test(draftKey)) return;
+  if (!CLOUD_DRAFTS_ENABLED || !DRAFT_KEY.test(draftKey)) return;
   const [{ doc, deleteDoc }, { db }] = await loadFirestore();
   await deleteDoc(doc(db, CLOUD_DRAFTS_COLLECTION, cloudDraftId(uid, draftKey)));
 }
 
 /** The signed-in customer's drafts, newest first. */
 export async function listCloudDrafts(uid: string): Promise<CloudDraftSummary[]> {
+  if (!CLOUD_DRAFTS_ENABLED) return [];
   const [{ collection, getDocs, query, where }, { db }] = await loadFirestore();
   const snap = await getDocs(query(collection(db, CLOUD_DRAFTS_COLLECTION), where('ownerUid', '==', uid)));
   const rows: CloudDraftSummary[] = [];
