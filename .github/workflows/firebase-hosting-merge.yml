@@ -51,6 +51,12 @@ jobs:
       - name: Deploy Firestore rules (needs Firebase Rules Admin on the CI service account)
         continue-on-error: true
         run: npx --yes firebase-tools@15.37.0 deploy --only firestore:rules --project nem-customer-feedback-8d3fb --non-interactive
+      # Composite indexes: the emulator does not enforce them, production does. Non-interactive
+      # deploy only creates/updates; it never deletes indexes missing from firestore.indexes.json.
+      # Needs "Cloud Datastore Index Admin" on the CI service account.
+      - name: Deploy Firestore indexes (needs Cloud Datastore Index Admin on the CI service account)
+        continue-on-error: true
+        run: npx --yes firebase-tools@15.37.0 deploy --only firestore:indexes --project nem-customer-feedback-8d3fb --non-interactive
       - name: Deploy Storage rules (needs Storage Admin; bucket API also refuses while billing is closed)
         continue-on-error: true
         run: npx --yes firebase-tools@15.37.0 deploy --only storage --project nem-customer-feedback-8d3fb --non-interactive
