@@ -400,19 +400,17 @@ describe('Property-Based Bug Condition Exploration', () => {
    * Property-based tests to explore bug conditions across many inputs
    */
   describe('Property: Ownership Field Validation', () => {
-    it('should validate ownership field correctly for any valid/invalid value', () => {
+    it('should validate ownership field correctly for any valid/invalid value', async () => {
       // Use a past date to avoid timing issues with date validation
       const pastDate = new Date('2025-01-01');
 
-      fc.assert(
-        fc.property(
+      await fc.assert(
+        fc.asyncProperty(
           fc.oneof(
             fc.constantFrom('Nigerian', 'Foreign', 'Both', ''), // Valid values (including empty for optional field)
             fc.string().filter(s => !['Nigerian', 'Foreign', 'Both', ''].includes(s)) // Invalid values
           ),
-          // NOTE: this predicate is async but runs under fc.property (not fc.asyncProperty), so
-          // its assertions are not awaited by fast-check; runtime behaviour is kept as-is.
-          (async (ownershipValue: string) => {
+          async (ownershipValue: string) => {
             const schema = generateValidationSchema(nfiuCorporateConfig);
             // After trimming, whitespace-only strings become empty strings which are valid for optional fields
             const trimmedValue = ownershipValue.trim();
@@ -438,16 +436,15 @@ describe('Property-Based Bug Condition Exploration', () => {
               verificationDocUrl: 'test.pdf'
             };
 
+            let accepted: boolean;
             try {
               await schema.validate(testData);
-              // If validation passes, the value should be valid
-              // WILL FAIL on unfixed code: invalid values pass because field is text type
-              expect(isValid).toBe(true);
-            } catch (error) {
-              // If validation fails, the value should be invalid
-              expect(isValid).toBe(false);
+              accepted = true;
+            } catch {
+              accepted = false;
             }
-          }) as (ownershipValue: string) => void
+            expect(accepted, `ownership "${ownershipValue}"`).toBe(isValid);
+          }
         ),
         { numRuns: 20 }
       );
