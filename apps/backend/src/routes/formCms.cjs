@@ -30,7 +30,8 @@ const FORM_ID = /^[a-z0-9][a-z0-9-]{1,80}$/;
 const MAX_SCHEMA_BYTES = 512 * 1024;
 
 module.exports = function register(app, ctx) {
-  const { db, requireAuth, requireRole, logAction, rateLimit, guestProtection, admin } = ctx;
+  const { db, requireAuth, requireRole, logAction, rateLimit, guestProtection, admin, optionalAuth } = ctx;
+  const cms = require('../../server-utils/cmsSubmissions.cjs');
   const { engine } = policy;
   const defs = db.collection('formDefinitions');
   const revs = (formId) => defs.doc(formId).collection('revisions');
@@ -231,8 +232,7 @@ module.exports = function register(app, ctx) {
 
   // Stand-alone forms (made in the CMS, with no hand-written page): the public page at
   // /forms/:formId posts here. Checked with the published schema; hidden answers are dropped;
-  // stored in cmsFormSubmissions with the form id and revision.
-  const SUBMISSIONS = 'cmsFormSubmissions';
+  // stored in the collection for the form's area (server-utils/cmsSubmissions.cjs) with a ticket.
   const MAX_ANSWER_BYTES = 256 * 1024;
   const submitLimiter = rateLimit ? rateLimit({
     name: 'form-cms-public-submit', windowMs: 10 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
@@ -255,7 +255,25 @@ module.exports = function register(app, ctx) {
     return answers;
   }
 
-  app.post('/api/form-cms/public/:formId/submit', submitLimiter, humanCheck, async (req, res) => {
+  // The schema of any revision customers could have answered (published or archived), so a record
+  // is always shown with the questions it was answered against.
+  app.get('/api/form-cms/public/:formId/revisions/:rev', async (req, res) => {
+    if (badId(req, res)) return;
+    const n = Number(req.params.rev);
+    if (!Number.isInteger(n) || n < 1) return res.status(400).json({ error: 'Invalid revision' });
+    try {
+      const snap = await revs(req.params.formId).doc(String(n)).get();
+      if (!snap.exists || !['published', 'archived'].includes(snap.data().status)) return res.status(404).json({ error: 'Form not found' });
+      const schema = JSON.parse(JSON.stringify(snap.data().schema, (k, v) => (k === 'sourceRef' ? undefined : v)));
+      res.set('Cache-Control', 'private, max-age=300');
+      res.json({ formId: req.params.formId, revision: n, schema });
+    } catch (e) {
+      res.status(500).json({ error: 'Could not load the form' });
+    }
+  });
+
+  const maybeUser = optionalAuth || ((req, res, next) => next());
+  app.post('/api/form-cms/public/:formId/submit', submitLimiter, maybeUser, humanCheck, async (req, res) => {
     if (badId(req, res)) return;
     const { formId } = req.params;
     try {
@@ -269,11 +287,20 @@ module.exports = function register(app, ctx) {
       const errors = engine.validate(schema, clean);
       if (errors.length) return res.status(422).json({ error: 'Some answers need attention', errors, revision: f.published.revision });
       const FieldValue = admin && admin.firestore && admin.firestore.FieldValue;
-      const ref = await db.collection(SUBMISSIONS).add({
-        formId, formTitle: schema.title, category: f.def.category, revision: f.published.revision, answers: clean,
-        status: 'new', submittedAt: FieldValue ? FieldValue.serverTimestamp() : now(),
+      const stamp = () => (FieldValue ? FieldValue.serverTimestamp() : now());
+      const collection = cms.collectionForCategory(f.def.category);
+      let ticketId = cms.newTicketId();
+      for (let i = 0; i < 5 && !(await db.collection(collection).where('ticketId', '==', ticketId).limit(1).get()).empty; i++) ticketId = cms.newTicketId();
+      // Owner fields come from the verified sign-in only; a guest's record has no owner.
+      const owner = req.user && req.user.uid ? {
+        submittedBy: String(req.user.email || '').trim().toLowerCase() || null, submittedByUid: req.user.uid, userUid: req.user.uid,
+      } : { submittedBy: null, submittedByUid: null, userUid: null };
+      const ref = await db.collection(collection).add({
+        formId, formTitle: schema.title, formType: schema.title, category: f.def.category, cmsRevision: f.published.revision,
+        answers: clean, email: cms.emailFromAnswers(schema, clean), ticketId, status: 'pending',
+        submittedAt: stamp(), createdAt: stamp(), timestamp: stamp(), ...owner,
       });
-      res.status(201).json({ ok: true, id: ref.id, revision: f.published.revision });
+      res.status(201).json({ ok: true, id: ref.id, ticketId, collection, revision: f.published.revision });
     } catch (e) {
       res.status(500).json({ error: 'Could not send the form. Please try again.' });
     }

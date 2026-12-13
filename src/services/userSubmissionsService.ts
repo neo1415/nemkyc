@@ -3,6 +3,7 @@ import { toDateSafe } from '../utils/toDateSafe';
 import { db } from '../firebase/config';
 import { COMPLIANCE_COLLECTION_NAMES, SUBMISSION_COLLECTION_NAMES } from '../config/submissionCatalog';
 import type { ClaimBlock } from '../lib/claimLifecycle';
+import { CMS_SUBMISSION_COLLECTIONS } from '../config/cmsSubmissions';
 
 export interface SubmissionCard {
   id: string;
@@ -16,8 +17,8 @@ export interface SubmissionCard {
 }
 
 
-// All form collections to query
-const FORM_COLLECTIONS = SUBMISSION_COLLECTION_NAMES;
+// All form collections to query, including answers to forms made in the Form CMS.
+export const FORM_COLLECTIONS: readonly string[] = [...SUBMISSION_COLLECTION_NAMES, ...CMS_SUBMISSION_COLLECTIONS];
 
 export const toSubmissionCard = (collectionName: string, id: string, data: any): SubmissionCard => {
   // Older submissions stored day-first strings ("10/12/2026" is 10 December); toDateSafe reads them.

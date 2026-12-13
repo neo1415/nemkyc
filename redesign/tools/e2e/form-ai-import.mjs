@@ -7,8 +7,8 @@
 //   - the app (BASE, default http://localhost:5186) built against API;
 //   - a backend on API (default http://localhost:3014) with FORM_AI_PROVIDER=mock;
 //   - optionally a second backend on GEMINI_API (default http://localhost:3016) started with
-//       FORM_AI_PROVIDER=gemini GEMINI_API_KEY=<any fake> GEMINI_API_BASE_URL=http://localhost:3015 FORM_AI_OCR=off
-//     This script starts the Gemini stand-in on port 3015 (fake-gemini.mjs) so the real Gemini
+//       FORM_AI_PROVIDER=gemini GEMINI_API_KEY=<any fake> GEMINI_API_BASE_URL=http://localhost:3017 FORM_AI_OCR=off
+//     This script starts the Gemini stand-in on FAKE_GEMINI_PORT (default 3017, fake-gemini.mjs) so the real Gemini
 //     adapter, its parsing and the schema checks all run. Skip with GEMINI_API=off.
 //
 // What it checks:
@@ -16,8 +16,12 @@
 //      drafts with the right questions; the unsure questions are shown;
 //   2. in "Try it", answering yes/no shows and hides the follow-up questions;
 //   3. the motor claim is published (as its own new form id) and its public page is filled in and
-//      sent once; the answers land in cmsFormSubmissions;
-//   4. the Gemini path (via the stand-in), the role check and the file-type check.
+//      sent once by a guest; the success window shows the ticket and the answers land in
+//      cms-claim-submissions with that ticket;
+//   4. claims staff and an admin find it in "Claim forms made in the CMS", open it, download the
+//      PDF and approve it; compliance and a motor-only claims officer are refused; a signed-in
+//      customer's answers show on their dashboard;
+//   5. the Gemini path (via the stand-in), the role check and the file-type check.
 import { createRequire } from 'module';
 import { mkdirSync, readFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -37,7 +41,12 @@ const FIRESTORE = process.env.FIRESTORE_EMULATOR || 'http://localhost:8080';
 const PROJECT = process.env.PROJECT || 'demo-nemforms';
 const PW = 'Emulator-Only-Pass-1!';
 const SUPER = 'olumide.adeleke.super@example.com';
-const CLAIMS = 'ngozi.adeyemi.claims@example.com';
+const CLAIMS = 'ngozi.adeyemi.claims@example.com'; // claimAccessAll
+const MOTOR_ONLY = 'emeka.nwosu.motor@example.com';
+const COMPLIANCE = 'fatima.bello.compliance@example.com';
+const ADMIN = 'ifeoma.chukwu.admin@example.com';
+const CUSTOMER = 'adaeze.okafor@example.com';
+const CMS_CLAIMS = 'cms-claim-submissions';
 
 const log = [];
 let failures = 0;
@@ -64,7 +73,16 @@ async function firestoreDocs(collection) {
   const r = await fetch(`${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents/${collection}?pageSize=300`, { headers: { Authorization: 'Bearer owner' } });
   return ((await r.json()).documents || []);
 }
+/** Firestore emulator documents where `field` equals `value`. */
+async function firestoreWhere(collection, field, value) {
+  const r = await fetch(`${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents:runQuery`, {
+    method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], where: { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: { stringValue: value } } } } }),
+  });
+  return (await r.json()).filter(x => x.document).map(x => x.document);
+}
 const fields = (schema) => schema.sections.flatMap(s => s.fields);
+const str = (doc, key) => doc && doc.fields[key] && doc.fields[key].stringValue;
 const findField = (schema, re) => fields(schema).find(f => re.test(f.label));
 
 /** Answers every visible question on the current step of a FormRenderer inside `root`. */
@@ -225,15 +243,96 @@ try {
   }
   await gp.getByRole('heading', { name: 'Check your answers' }).waitFor();
   await gp.getByRole('button', { name: 'Send form' }).click();
+  const reference = gp.getByTestId('submission-reference');
+  await reference.waitFor({ timeout: 20000 });
+  const shownTicket = ((await reference.textContent()) || '').match(/FRM-\d{8}/)?.[0];
+  check(!!shownTicket, `success window shows the ticket (${shownTicket})`);
+  await gp.screenshot({ path: `${OUT}/09-public-sent.png` });
+  await gp.keyboard.press('Escape');
   await gp.getByRole('heading', { name: /Your form has been sent/ }).waitFor({ timeout: 20000 });
-  await gp.screenshot({ path: `${OUT}/09-public-sent.png`, fullPage: true });
-  const subs = (await firestoreDocs('cmsFormSubmissions')).filter(d => d.fields.formId && d.fields.formId.stringValue === imported.motor);
+  check((await gp.getByTestId('cms-ticket-id').textContent()) === shownTicket, 'the page under the window repeats the ticket');
+  const subs = (await firestoreDocs(CMS_CLAIMS)).filter(d => str(d, 'formId') === imported.motor);
   const answers = subs[0] && subs[0].fields.answers.mapValue.fields;
-  check(subs.length === 1 && answers && answers[names.key] && answers[injured.key].stringValue === 'true', 'public page: one submission stored with the follow-up answer');
+  check(subs.length === 1 && answers && answers[names.key] && answers[injured.key].stringValue === 'true', 'public page: one submission stored in cms-claim-submissions with the follow-up answer');
+  check(str(subs[0], 'ticketId') === shownTicket && str(subs[0], 'status') === 'pending' && !str(subs[0], 'submittedBy'), 'the record has the shown ticket, status pending and no owner (guest)');
   const photo = answers && answers[findField(motor, /^Upload photos/).key];
   check(!!(photo && /^gs:\/\/.+\/cms-forms\//.test(photo.mapValue.fields.url.stringValue)), 'public page: the upload is stored as a reference under cms-forms/');
   check(gerrs.length === 0, `public page: no page errors ${JSON.stringify(gerrs)}`);
   await guest.close();
+  imported.ticket = shownTicket;
+  imported.recordId = subs[0] && subs[0].name.split('/').pop();
+
+  // 4. Staff of the area see it, open it, download the PDF and decide.
+  for (const [who, email] of [['claims staff', CLAIMS], ['admin', ADMIN]]) {
+    const s = await signedIn(email);
+    await s.page.goto(`${BASE}/admin/cms-submissions/claims`);
+    await s.page.getByRole('heading', { name: 'Claim forms made in the CMS' }).waitFor({ timeout: 30000 });
+    const row = s.page.locator('.MuiDataGrid-row', { hasText: shownTicket });
+    await row.waitFor({ timeout: 20000 });
+    check(true, `${who}: sees the submission in "Claim forms made in the CMS"`);
+    check(await s.page.getByRole('button', { name: 'CMS forms' }).count() === 1, `${who}: the sidebar links to it`);
+    if (who === 'claims staff') await s.page.screenshot({ path: `${OUT}/11-staff-list.png`, fullPage: true });
+    await row.getByRole('menuitem', { name: 'View' }).click();
+    await s.page.waitForURL(u => u.pathname === `/admin/form/${CMS_CLAIMS}/${imported.recordId}`, { timeout: 20000 });
+    await s.page.getByTestId('ticket-id-value').waitFor({ timeout: 20000 });
+    check((await s.page.getByTestId('ticket-id-value').textContent()) === shownTicket && await s.page.getByText(/injured persons and the hospital/).count() >= 1, `${who}: the record opens with the ticket and the questions`);
+    const [download] = await Promise.all([s.page.waitForEvent('download', { timeout: 30000 }), s.page.getByRole('button', { name: 'Download PDF' }).click()]);
+    const pdfPath = join(OUT, `${who.replace(/\s+/g, '-')}-${download.suggestedFilename()}`);
+    await download.saveAs(pdfPath);
+    const pdf = readFileSync(pdfPath);
+    check(pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 5000 && download.suggestedFilename().includes(shownTicket), `${who}: downloads the PDF (${download.suggestedFilename()}, ${pdf.length} bytes)`);
+    if (who === 'claims staff') {
+      await s.page.screenshot({ path: `${OUT}/12-staff-record.png`, fullPage: true });
+      await s.page.getByRole('button', { name: 'Approved' }).click();
+      await s.page.getByRole('button', { name: 'Change status' }).click();
+      await s.page.getByText('Marked as approved').first().waitFor({ timeout: 20000 });
+      const after = (await firestoreDocs(CMS_CLAIMS)).find(d => d.name.endsWith(`/${imported.recordId}`));
+      check(str(after, 'status') === 'approved' && !!str(after, 'updatedBy'), 'claims staff: approving saves the status on the server');
+      await s.page.screenshot({ path: `${OUT}/13-staff-approved.png`, fullPage: true });
+    }
+    check(s.errs.length === 0, `${who}: no page errors ${JSON.stringify(s.errs.slice(0, 3))}`);
+    await s.ctx.close();
+  }
+  const downloads = (await firestoreWhere('eventLogs', 'targetId', imported.recordId)).filter(d => str(d, 'action') === 'download');
+  check(downloads.length >= 2, `PDF downloads are logged like other forms (${downloads.length} entries)`);
+  for (const [who, email] of [['compliance', COMPLIANCE], ['motor-only claims officer', MOTOR_ONLY]]) {
+    const t = await idToken(email);
+    const list = await fetch(`${API}/api/forms/${CMS_CLAIMS}`, { headers: { Authorization: `Bearer ${t}` } });
+    const one = await fetch(`${API}/api/forms/${CMS_CLAIMS}/${imported.recordId}`, { headers: { Authorization: `Bearer ${t}` } });
+    check(list.status === 403 && one.status === 403, `${who}: cannot list or open CMS claim forms (${list.status}/${one.status})`);
+  }
+
+  // A signed-in customer's answers are theirs and show on their dashboard.
+  const cust = await signedIn(CUSTOMER);
+  await cust.page.goto(`${BASE}/forms/${imported.motor}`);
+  await cust.page.getByRole('heading', { name: motor.title }).waitFor({ timeout: 30000 });
+  const croot = cust.page.locator('main');
+  for (let i = 0; i < motor.sections.length; i++) {
+    await fillStep(cust.page, croot);
+    await croot.getByRole('button', { name: 'Continue' }).click();
+    await cust.page.waitForTimeout(300);
+  }
+  await cust.page.getByRole('heading', { name: 'Check your answers' }).waitFor();
+  await cust.page.getByRole('button', { name: 'Send form' }).click();
+  const cref = cust.page.getByTestId('submission-reference');
+  await cref.waitFor({ timeout: 20000 });
+  const custTicket = ((await cref.textContent()) || '').match(/FRM-\d{8}/)?.[0];
+  check(!!custTicket && await cust.page.getByRole('button', { name: 'Track it in your account' }).count() === 1, `signed-in customer: ticket ${custTicket} and a link to their account`);
+  await cust.page.getByRole('button', { name: 'Track it in your account' }).click();
+  await cust.page.waitForURL(u => u.pathname === '/dashboard', { timeout: 30000 });
+  await cust.page.getByTestId('other-forms').getByText(custTicket).waitFor({ timeout: 30000 });
+  check(await cust.page.getByTestId('claims-in-progress').getByText(custTicket).count() === 0, 'signed-in customer: the submission shows on their dashboard under "Other forms", not as a claim with steps');
+  await cust.page.screenshot({ path: `${OUT}/14-customer-dashboard.png`, fullPage: true });
+  await cust.page.getByText(custTicket).first().click();
+  await cust.page.waitForURL(u => u.pathname.startsWith(`/submission/${CMS_CLAIMS}/`), { timeout: 20000 });
+  await cust.page.getByTestId('ticket-id-value').waitFor({ timeout: 20000 });
+  check(await cust.page.getByRole('button', { name: 'Approved' }).count() === 0 && await cust.page.getByRole('button', { name: 'Download PDF' }).count() === 1, 'signed-in customer: opens it read-only, with the PDF');
+  await cust.page.screenshot({ path: `${OUT}/15-customer-record.png`, fullPage: true });
+  const ctoken = await idToken(CUSTOMER);
+  const other = await fetch(`${API}/api/forms/${CMS_CLAIMS}/${imported.recordId}`, { headers: { Authorization: `Bearer ${ctoken}` } });
+  check(other.status === 403, `signed-in customer: cannot open someone else's record (${other.status})`);
+  check(cust.errs.length === 0, `customer pages: no page errors ${JSON.stringify(cust.errs.slice(0, 3))}`);
+  await cust.ctx.close();
 
   // Validation on the server: a required answer missing is refused.
   const bad = await fetch(`${API}/api/form-cms/public/${imported.property}/submit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"answers":{}}' });
@@ -244,7 +343,7 @@ try {
 }
 check(errs.length === 0, `staff pages: no page errors ${JSON.stringify(errs.slice(0, 5))}`);
 
-// 4. API checks: who may import, what files.
+// 5. API checks: who may import, what files.
 const claimsToken = await idToken(CLAIMS);
 check((await apiImport(API, claimsToken, join(FIX, 'motor-accident-claim.pdf'))).status === 403, 'claims staff cannot import (admins only)');
 const html = await apiImport(API, token, join(here, 'form-ai-import.mjs'), 'claims', 'application/pdf');
@@ -252,9 +351,9 @@ check(html.status === 415, `a file that only claims to be a PDF is refused (${ht
 const before = (await firestoreDocs('formDefinitions')).length;
 check(before >= 3, 'existing forms untouched; imports only add new ones');
 
-// 5. The real Gemini adapter, through the local stand-in.
+// 6. The real Gemini adapter, through the local stand-in.
 if (GEMINI_API !== 'off') {
-  const fake = await startFakeGemini(Number(process.env.FAKE_GEMINI_PORT || 3015)).catch(e => ({ error: e }));
+  const fake = await startFakeGemini(Number(process.env.FAKE_GEMINI_PORT || 3017)).catch(e => ({ error: e }));
   if (fake.error) check(false, 'fake Gemini could not start: ' + fake.error.message);
   else {
     const r = await apiImport(GEMINI_API, token, join(FIX, 'property-loss-claim.pdf'));

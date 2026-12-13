@@ -231,7 +231,7 @@ test('a reader draft is cleaned: unknown types, bad rules, reserved and duplicat
   assert.match(reasons.statusAnswer2, /same wording/);
   assert.deepEqual(policy.shapeErrors(schema), []);
   assert.deepEqual(policy.engine.lintSchema(schema).filter(i => i.level === 'error'), []);
-  assert.equal(schema.collection, 'cmsFormSubmissions');
+  assert.equal(schema.collection, 'cms-other-submissions');
   assert.equal(schema.route, '/forms/odd-form');
 });
 

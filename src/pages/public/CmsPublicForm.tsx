@@ -10,17 +10,20 @@ import { FormRenderer, type UploadedFile } from '@/formEngine/react';
 import { LoadingState } from '@/components/common/States';
 import { formCmsApi } from '@/services/formCmsApi';
 import { uploadFile } from '@/services/fileService';
+import SuccessModal from '@/components/common/SuccessModal';
+import { auth } from '@/firebase/config';
 
 type State =
   | { phase: 'loading' }
   | { phase: 'missing' }
   | { phase: 'ready'; schema: FormSchema }
-  | { phase: 'sent'; schema: FormSchema; id: string };
+  | { phase: 'sent'; schema: FormSchema; ticketId: string; signedIn: boolean };
 
 export default function CmsPublicForm() {
   const { formId = '' } = useParams();
   const [state, setState] = useState<State>({ phase: 'loading' });
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,7 +47,17 @@ export default function CmsPublicForm() {
     return (
       <main className="mx-auto max-w-[680px] px-4 py-16" role="status">
         <h1 className="text-2xl font-semibold text-[#1f1a1a]">Thank you. Your form has been sent.</h1>
-        <p className="mt-2 text-[#5b5150]">Your reference is <b className="font-mono">{state.id}</b>. Keep it in case you need to contact us about this form.</p>
+        <p className="mt-2 text-[#5b5150]">Your reference is <b className="font-mono" data-testid="cms-ticket-id">{state.ticketId}</b>. Keep it in case you need to contact us about this form.</p>
+        <SuccessModal
+          isOpen={modalOpen}
+          onClose={() => setModalOpen(false)}
+          formType={state.schema.title}
+          message={state.signedIn
+            ? 'We have your answers. You can follow this form, and see our decision, in your account.'
+            : 'We have your answers. Our team will review them and contact you if anything else is needed.'}
+          ticketId={state.ticketId}
+          referenceNote={state.signedIn ? undefined : 'Please keep it for your records and quote it if you contact us.'}
+        />
       </main>
     );
   }
@@ -58,7 +71,8 @@ export default function CmsPublicForm() {
     setError(null);
     try {
       const r = await formCmsApi.submitPublic(formId, answers);
-      setState({ phase: 'sent', schema, id: r.id });
+      setState({ phase: 'sent', schema, ticketId: r.ticketId, signedIn: Boolean(auth.currentUser) });
+      setModalOpen(true);
       window.scrollTo({ top: 0 });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'We couldn\'t send the form. Please try again.');

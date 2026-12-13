@@ -3,6 +3,7 @@ import { getCSRFToken } from '@/utils/csrfToken';
 import { getGuestSessionHeaders } from '@/utils/guestSession';
 import { auth } from '@/firebase/config';
 import type { FieldError, FormRevision, FormSchema, LintIssue, SchemaChange } from '@/formEngine';
+import type { CmsSubmissionRecord } from '@/config/cmsSubmissions';
 
 /** Backend contract: apps/backend/src/routes/formCms.cjs */
 
@@ -62,6 +63,17 @@ async function importDocument(file: File, category: FormSchema['category']): Pro
   return data as ImportResult;
 }
 
+/** Every record in a CMS submissions collection, newest first (the API pages by 100). */
+async function listCmsSubmissions(collection: string): Promise<CmsSubmissionRecord[]> {
+  const rows: CmsSubmissionRecord[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const r = await call<{ data: CmsSubmissionRecord[]; pagination: { totalPages: number } }>('GET', `/api/forms/${id(collection)}?limit=100&page=${page}`);
+    rows.push(...r.data);
+    if (page >= (r.pagination?.totalPages ?? 1)) break;
+  }
+  return rows;
+}
+
 export const formCmsApi = {
   list: () => call<{ forms: FormDefinition[] }>('GET', '/api/form-cms'),
   get: (formId: string) => call<FormDetail>('GET', `/api/form-cms/${id(formId)}`),
@@ -73,9 +85,27 @@ export const formCmsApi = {
   restore: (formId: string, revision: number) => call<{ revision: number }>('POST', `/api/form-cms/${id(formId)}/restore/${revision}`, {}),
   publicSchema: (formId: string) => call<{ formId: string; revision: number; schema: FormSchema }>('GET', `/api/form-cms/public/${id(formId)}`, undefined, false),
   importDocument,
-  /** Answers to a stand-alone form's public page. */
+  /**
+   * Answers to a stand-alone form's public page. Signed-in customers send their token, so the
+   * record is theirs and shows on their dashboard.
+   */
   submitPublic: async (formId: string, answers: Record<string, unknown>) =>
-    call<{ ok: true; id: string; revision: number }>('POST', `/api/form-cms/public/${id(formId)}/submit`, { answers }, false, await getGuestSessionHeaders()),
+    call<{ ok: true; id: string; ticketId: string; collection: string; revision: number }>('POST', `/api/form-cms/public/${id(formId)}/submit`, { answers }, !!auth.currentUser, await getGuestSessionHeaders()),
+  /** The questions of a revision customers answered (published or archived). */
+  revisionSchema: (formId: string, revision: number) =>
+    call<{ formId: string; revision: number; schema: FormSchema }>('GET', `/api/form-cms/public/${id(formId)}/revisions/${revision}`, undefined, false),
+  /**
+   * Answers to forms made in the CMS, through the generic submission endpoints (apps/backend/src/
+   * routes/forms.cjs), which check the staff member may open the collection.
+   */
+  submissions: listCmsSubmissions,
+  submission: (collection: string, submissionId: string) =>
+    call<CmsSubmissionRecord>('GET', `/api/forms/${id(collection)}/${id(submissionId)}`),
+  /** Saves a status on the server; approving or rejecting emails the customer. */
+  setSubmissionStatus: (collection: string, submissionId: string, status: 'processing' | 'approved' | 'rejected') => {
+    const uid = auth.currentUser?.uid ?? '';
+    return call<{ success: boolean; emailSent: boolean | null }>('PUT', `/api/forms/${id(collection)}/${id(submissionId)}/status`, { status, updaterUid: uid });
+  },
   validate: (formId: string, answers: Record<string, unknown>) =>
     call<{ ok: boolean; errors: FieldError[]; revision: number }>('POST', `/api/form-cms/${id(formId)}/validate`, { answers }, false),
 };

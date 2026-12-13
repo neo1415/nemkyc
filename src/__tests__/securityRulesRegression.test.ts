@@ -49,7 +49,8 @@ describe('deployed Firebase security rules', () => {
   });
 
   it('scopes every claim collection to admins and the officers assigned to it (audit S-06)', () => {
-    const claims = blocks(firestoreRules, '// ========== Claims Collections', '// ========== Identity Collection System');
+    // Answers to forms made in the Form CMS follow, with server-only writes (no staff update).
+    const claims = blocks(firestoreRules, '// ========== Claims Collections', '// ========== Forms made in the Form CMS');
     expect(claims.length).toBeGreaterThanOrEqual(31);
     for (const [name, body] of claims) {
       expect(body, name).toContain(`allow read: if isClaimStaffFor('${name}') || (isAuthenticatedUser() && isOwner());`);

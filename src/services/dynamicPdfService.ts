@@ -1,13 +1,13 @@
 import { auth } from '../firebase/config';
-import { DynamicPDFGenerator, PDFSubmissionData } from '../components/pdf/DynamicPDFGenerator';
+import { DynamicPDFGenerator, PDFSubmissionData, type PDFBlueprint } from '../components/pdf/DynamicPDFGenerator';
 
 /**
  * Generate PDF from submission data
  * @param submissionData - The form submission data object
  * @returns Promise<Blob> - The generated PDF as a blob
  */
-export const generateDynamicPDF = async (submissionData: PDFSubmissionData): Promise<Blob> => {
-  const generator = new DynamicPDFGenerator(submissionData);
+export const generateDynamicPDF = async (submissionData: PDFSubmissionData, blueprint?: PDFBlueprint): Promise<Blob> => {
+  const generator = new DynamicPDFGenerator(submissionData, blueprint);
   return await generator.generatePDF();
 };
 
@@ -15,10 +15,12 @@ export const generateDynamicPDF = async (submissionData: PDFSubmissionData): Pro
  * Generate and download PDF from submission data with backend logging
  * @param submissionData - The form submission data object
  * @param customFilename - Optional custom filename
+ * @param blueprint - Optional layout (Form CMS records pass the one built from their schema)
  */
 export const downloadDynamicPDF = async (
   submissionData: PDFSubmissionData, 
-  customFilename?: string
+  customFilename?: string,
+  blueprint?: PDFBlueprint
 ): Promise<void> => {
   try {
     // Record the download. Only the record's collection and id go to the server: it reads the
@@ -56,7 +58,7 @@ export const downloadDynamicPDF = async (
       // Continue with download even if logging fails
     }
 
-    const pdfBlob = await generateDynamicPDF(submissionData);
+    const pdfBlob = await generateDynamicPDF(submissionData, blueprint);
     
     // Generate filename if not provided - include form type
     let filename = customFilename;

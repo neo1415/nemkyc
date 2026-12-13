@@ -16,6 +16,8 @@ interface SuccessModalProps {
   loadingMessage?: string;
   /** The reference the server gave the submission, e.g. "MOT-12345678". */
   ticketId?: string | null;
+  /** Replaces the line under the reference (e.g. when no confirmation email is sent). */
+  referenceNote?: string;
 }
 
 /** The signed-in account, or null; the window is also drawn outside the sign-in provider (tests, previews). */
@@ -36,7 +38,8 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
   formType = "form",
   isLoading = false,
   loadingMessage = "Sending your form. Please keep this page open.",
-  ticketId
+  ticketId,
+  referenceNote
 }) => {
   // Set only when the form was just sent by a guest: they are offered an account, never made to have one.
   const { lastGuest } = useGuestIdentity();
@@ -73,9 +76,9 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
                 <p className="text-sm text-[#5b5150]">Your reference</p>
                 <p className="mt-0.5 select-all font-mono text-xl font-semibold tracking-wide text-[#1f1a1a]">{ticketId}</p>
                 <p className="mt-1 text-sm text-[#5b5150]">
-                  {isSignedIn
+                  {referenceNote ?? (isSignedIn
                     ? 'Keep it for your records. You can follow this form in your account.'
-                    : `We've emailed this reference to ${lastGuest?.email ?? 'you'}. Please keep it for your records.`}
+                    : `We've emailed this reference to ${lastGuest?.email ?? 'you'}. Please keep it for your records.`)}
                 </p>
               </div>
             )}

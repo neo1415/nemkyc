@@ -1803,7 +1803,12 @@ const ALLOWED_COLLECTIONS = [
   'multi-perils-crop-claims',
   
   // General
-  'formSubmissions'
+  'formSubmissions',
+
+  // Forms made in the Form CMS (server-utils/cmsSubmissions.cjs)
+  'cms-claim-submissions',
+  'cms-compliance-submissions',
+  'cms-other-submissions',
 ];
 
 /**

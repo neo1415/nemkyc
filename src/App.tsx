@@ -17,6 +17,7 @@ import SuperAdminRoute from './components/auth/SuperAdminRoute';
 import TwoStepGate from './components/auth/TwoStepGate';
 import { PasswordResetGuard } from './components/auth/PasswordResetGuard';
 import { rolesFor } from './config/staffAccess';
+import { CMS_SUBMISSION_AREAS, cmsListPath, isCmsSubmissionCollection } from './config/cmsSubmissions';
 import { usesFormEngine } from './config/formEngineForms';
 import type { SmartClaimFormId } from './pages/claims/smartEngine/smartClaimForms';
 
@@ -54,6 +55,8 @@ const AdminProfile = lazy(() => import('./pages/admin/AdminProfile'));
 const FormViewer = lazy(() => import('./pages/admin/FormViewer'));
 const ClaimsQueue = lazy(() => import('./pages/admin/ClaimsQueue'));
 const UserFormViewer = lazy(() => import('./pages/dashboard/UserFormViewer'));
+const CmsSubmissionViewer = lazy(() => import('./pages/admin/cms/CmsSubmissionViewer'));
+const CmsSubmissionsTable = lazy(() => import('./pages/admin/cms/CmsSubmissionsTable'));
 const EventsLogPage = lazy(() => import('./pages/admin/EventsLogPage'));
 const CorporateCDDViewer = lazy(() => import('./pages/admin/CorporateCDDViewer'));
 const PartnersCDDViewer = lazy(() => import('./pages/admin/PartnersCDDViewer'));
@@ -203,6 +206,16 @@ const LegacyClaimsRedirect = () => {
   return <Navigate to={`/admin/${LEGACY_CLAIM_PATHS[type] || `${type}-claims`}`} replace />;
 };
 
+// Answers to forms made in the Form CMS have their own viewer (questions come from the form's schema).
+const StaffSubmissionRoute = () => {
+  const { collection } = useParams();
+  return isCmsSubmissionCollection(collection) ? <CmsSubmissionViewer mode="staff" /> : <FormViewer />;
+};
+const CustomerSubmissionRoute = () => {
+  const { collection } = useParams();
+  return isCmsSubmissionCollection(collection) ? <CmsSubmissionViewer mode="customer" /> : <UserFormViewer />;
+};
+
 function App() {
   useEffect(() => {
     // Global error handler for unhandled promise rejections and errors
@@ -334,7 +347,7 @@ function App() {
              <Route path="submission/:collection/:id" element={
                <PasswordResetGuard>
                  <ProtectedRoute>
-                   <UserFormViewer />
+                   <CustomerSubmissionRoute />
                  </ProtectedRoute>
                </PasswordResetGuard>
              } />
@@ -616,9 +629,17 @@ function App() {
           
           <Route path="admin/form/:collection/:id" element={
             <RoleProtectedRoute allowedRoles={rolesFor('staff')}>
-              <FormViewer />
+              <StaffSubmissionRoute />
             </RoleProtectedRoute>
           } />
+
+          {CMS_SUBMISSION_AREAS.map(({ area, staffArea }) => (
+            <Route key={area} path={cmsListPath(area).slice(1)} element={
+              <RoleProtectedRoute allowedRoles={rolesFor(staffArea)}>
+                <CmsSubmissionsTable area={area} />
+              </RoleProtectedRoute>
+            } />
+          ))}
           
           <Route path="admin/corporate-cdd/:id" element={
             <RoleProtectedRoute allowedRoles={rolesFor('kycCdd')}>

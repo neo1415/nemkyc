@@ -13,6 +13,8 @@
  *     notes?: string[] }
  */
 
+const { collectionForCategory } = require('../cmsSubmissions.cjs');
+
 const FIELD_TYPES = new Set(['text', 'textarea', 'email', 'phone', 'number', 'currency', 'date', 'time',
   'select', 'multiselect', 'radio', 'yesno', 'checkbox', 'file', 'signature']);
 const CHOICE_TYPES = new Set(['select', 'radio', 'multiselect']);
@@ -177,10 +179,10 @@ function draftToSchema(draft, { formId, category = 'other', title } = {}) {
     category,
     audience: 'any',
     route: `/forms/${formId}`,
-    collection: 'cmsFormSubmissions',
+    collection: collectionForCategory(category),
     authRequired: false,
     sections,
-    postSubmit: { emailToCustomer: false, emailToAdmins: false, pdfGenerated: false, notes: 'Created from an uploaded document. Answers are stored in cmsFormSubmissions.' },
+    postSubmit: { emailToCustomer: false, emailToAdmins: false, pdfGenerated: false, notes: `Created from an uploaded document. Answers are stored in ${collectionForCategory(category)}.` },
   };
   return { schema, uncertain, notes };
 }

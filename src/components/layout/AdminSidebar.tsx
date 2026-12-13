@@ -22,6 +22,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { normalizeRole } from '../../utils/roleNormalization';
 import { canOpen } from '../../config/staffAccess';
 import { filterAccessibleClaimNavItems } from '../../config/claimAccessPolicy';
+import { CMS_SUBMISSION_AREAS, canOpenCmsArea, cmsListPath } from '../../config/cmsSubmissions';
 import logoImage from '../../assets/nem-logo-small.webp';
 
 /**
@@ -149,6 +150,10 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
   const access = resolveSidebarAccess(user?.role);
   const cmsOn = import.meta.env.DEV || import.meta.env.VITE_FEATURE_FORM_CMS === 'true';
   const claimsItems: LinkItem[] = filterAccessibleClaimNavItems(user);
+  // Answers to forms made in the Form CMS, one list per area the account may open.
+  const cmsItems: LinkItem[] = cmsOn
+    ? CMS_SUBMISSION_AREAS.filter((area) => canOpenCmsArea(user, area)).map((area) => ({ name: area.title.replace(' made in the CMS', ''), href: cmsListPath(area.area) }))
+    : [];
 
   // Escape closes the drawer on small screens.
   useEffect(() => {
@@ -202,6 +207,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewKYCCDD && <Group name="KYC Forms" icon={UserCheck} items={kycItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="CDD Forms" icon={Building2} items={cddItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="NFIU Forms" icon={Shield} items={nfiuItems} pathname={pathname} onNavigate={onClose} />}
+              {cmsItems.length > 0 && <Group name="CMS forms" icon={FileEdit} items={cmsItems} pathname={pathname} onNavigate={onClose} />}
             </Section>
           )}
 
