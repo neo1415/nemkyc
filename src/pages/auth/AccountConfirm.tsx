@@ -65,7 +65,7 @@ const AccountConfirm: React.FC<AccountConfirmProps> = ({
         </Button>
       )}
       {error && (
-        <p className="mt-4 text-[15px] text-[#5b5150]">
+        <p className="mt-4 text-[15px] text-[#595959]">
           Your forms are safe. You can{' '}
           <Link to="/auth/signin" className="font-semibold text-primary hover:underline">sign in</Link> or{' '}
           <Link to="/auth/reset-password" className="font-semibold text-primary hover:underline">reset your password</Link> if you already have an account.

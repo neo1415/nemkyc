@@ -340,7 +340,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <FormProvider {...formMethods}>
           <div className="space-y-6">
             {/* Policy Details Section */}
-            <div className="bg-[#fbf8f6] p-4 rounded-lg">
+            <div className="bg-[#fafafa] p-4 rounded-lg">
               <h3 className="font-semibold mb-4">Policy Information</h3>
               <div className="space-y-4">
                 <FormField
@@ -828,8 +828,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Professional Indemnity Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Professional Indemnity Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
                 Submit your professional indemnity insurance claim with all required details
               </p>
             </div>

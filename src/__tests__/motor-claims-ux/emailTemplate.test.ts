@@ -243,7 +243,7 @@ describe('Feature: motor-claims-ux-improvements, Property 4: Email Contains Tick
           expect(html).toContain('Your Ticket ID');
           
           // The ticket ID should be in a heading element for prominence
-          expect(html).toContain(`<h2 style="margin: 10px 0; color: #800020; font-size: 28px;">${ticketId}</h2>`);
+          expect(html).toContain(`<h2 style="margin: 10px 0; color: #822627; font-size: 28px;">${ticketId}</h2>`);
         }
       ),
       { numRuns: 100 }

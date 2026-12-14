@@ -41,7 +41,7 @@ export default function FormPreview() {
   if (!rev) return <main className="p-6 text-muted-foreground">Loading…</main>;
 
   return (
-    <main className="min-h-screen bg-[#faf7f5] px-4 py-8 sm:py-12">
+    <main className="min-h-screen bg-[#fafafa] px-4 py-8 sm:py-12">
       <div className="mx-auto mb-6 max-w-[680px]">
         <Link to="/dev/forms" className="text-sm font-semibold text-primary">← All forms</Link>
         <p className="mt-3 text-sm font-semibold uppercase tracking-wide text-primary">{rev.schema.category}</p>

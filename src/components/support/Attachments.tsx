@@ -31,20 +31,20 @@ export const AttachmentPicker: React.FC<PickerProps> = ({ files, onChange, error
 
   return (
     <div data-testid="attachment-picker">
-      <p id={`${id}-label`} className="font-semibold">{label} <span className="font-normal text-[#5b5150]">(optional)</span></p>
-      <p id={`${id}-hint`} className="mt-1 text-sm text-[#5b5150]">{ATTACHMENT_HINT}</p>
+      <p id={`${id}-label`} className="font-semibold">{label} <span className="font-normal text-[#595959]">(optional)</span></p>
+      <p id={`${id}-hint`} className="mt-1 text-sm text-[#595959]">{ATTACHMENT_HINT}</p>
       {files.length > 0 && (
         <ul className="mt-2 flex flex-col gap-1.5" aria-label="Files to send">
           {files.map((file, i) => (
-            <li key={`${file.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-[#ece3df] bg-white px-3 py-2 text-sm">
-              {file.type === 'application/pdf' ? <FileText className="h-4 w-4 shrink-0 text-[#5b5150]" aria-hidden /> : <ImageIcon className="h-4 w-4 shrink-0 text-[#5b5150]" aria-hidden />}
+            <li key={`${file.name}-${i}`} className="flex items-center gap-2 rounded-lg border border-[#e8e8e8] bg-white px-3 py-2 text-sm">
+              {file.type === 'application/pdf' ? <FileText className="h-4 w-4 shrink-0 text-[#595959]" aria-hidden /> : <ImageIcon className="h-4 w-4 shrink-0 text-[#595959]" aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{file.name}</span>
-              <span className="shrink-0 text-[#5b5150]">{formatBytes(file.size)}</span>
+              <span className="shrink-0 text-[#595959]">{formatBytes(file.size)}</span>
               <button
                 type="button" disabled={disabled}
                 onClick={() => { setProblem(''); onChange(files.filter((_, j) => j !== i)); }}
                 aria-label={`Remove ${file.name}`}
-                className="-mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#5b5150] hover:bg-[#f6efec] hover:text-[#1f1a1a]"
+                className="-mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#595959] hover:bg-[#f9f1f1] hover:text-[#1a1a1a]"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
@@ -60,7 +60,7 @@ export const AttachmentPicker: React.FC<PickerProps> = ({ files, onChange, error
         <button
           type="button" disabled={disabled} onClick={() => input.current?.click()}
           aria-describedby={`${id}-hint${shown ? ` ${id}-error` : ''}`}
-          className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9cfcb] bg-white px-4 text-[15px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60"
+          className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 text-[15px] font-semibold hover:border-primary hover:text-primary disabled:opacity-60"
         >
           <Paperclip className="h-4 w-4" aria-hidden />
           {files.length ? 'Add another file' : 'Add screenshots or PDFs'}
@@ -82,10 +82,10 @@ export const AttachmentLinks: React.FC<{ attachments?: TicketAttachment[] }> = (
           <>
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
             <span className="max-w-[16rem] truncate">{file.name}</span>
-            <span className="text-[#5b5150]">{formatBytes(file.size)}</span>
+            <span className="text-[#595959]">{formatBytes(file.size)}</span>
           </>
         );
-        const cls = 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#ece3df] bg-white px-2.5 text-sm';
+        const cls = 'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e8e8e8] bg-white px-2.5 text-sm';
         return (
           <li key={file.id}>
             {file.token

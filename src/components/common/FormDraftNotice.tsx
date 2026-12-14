@@ -8,7 +8,7 @@ import { describeSavedAt, formatDraftDate } from '@/utils/formDraft';
 export function DraftBanner({ draft }: { draft: FormDraftView }) {
   if (draft.phase === 'checking') {
     return (
-      <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-10 text-[15px] text-[#5b5150]">
+      <p role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-10 text-[15px] text-[#595959]">
         <Loader2 className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
         Checking for a saved form…
       </p>
@@ -18,11 +18,11 @@ export function DraftBanner({ draft }: { draft: FormDraftView }) {
 
   const { savedAt, hadFiles } = draft.found;
   return (
-    <section aria-labelledby="draft-banner-title" className="mx-auto w-full max-w-3xl rounded-2xl border border-[#ece3df] bg-white p-5 sm:p-6">
-      <h2 id="draft-banner-title" className="text-lg font-semibold text-[#1f1a1a]">
+    <section aria-labelledby="draft-banner-title" className="mx-auto w-full max-w-3xl rounded-2xl border border-[#e8e8e8] bg-white p-5 sm:p-6">
+      <h2 id="draft-banner-title" className="text-lg font-semibold text-[#1a1a1a]">
         {savedAt ? `You have an unfinished form from ${formatDraftDate(savedAt)}` : 'You have an unfinished form'}
       </h2>
-      <p className="mt-1 text-[15px] text-[#5b5150]">
+      <p className="mt-1 text-[15px] text-[#595959]">
         {draft.savedToAccount ? 'It is saved to your account.' : 'It is saved on this device.'} Continue where you stopped, or start again with an empty form.
       </p>
       {hadFiles && (
@@ -60,7 +60,7 @@ export function DraftSavedStatus({ draft }: { draft: FormDraftView }) {
   }
   if (!draft.savedAt) return null;
   return (
-    <p className="text-[13px] text-[#5b5150]">
+    <p className="text-[13px] text-[#595959]">
       {draft.savedToAccount ? 'Saved to your account' : 'Saved on this device'} · {describeSavedAt(draft.savedAt, Math.max(now, draft.savedAt))}
     </p>
   );

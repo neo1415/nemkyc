@@ -14,7 +14,7 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({ size = 'md', text = 'Lo
   return (
     <div role="status" aria-live="polite" className={`flex flex-col items-center justify-center gap-3 ${className}`}>
       <Loader2 className={`${sizeClasses[size]} animate-spin text-primary motion-reduce:animate-none`} aria-hidden />
-      {text ? <p className="text-sm font-medium text-[#5b5150]">{text}</p> : <span className="sr-only">Loading</span>}
+      {text ? <p className="text-sm font-medium text-[#595959]">{text}</p> : <span className="sr-only">Loading</span>}
     </div>
   );
 };

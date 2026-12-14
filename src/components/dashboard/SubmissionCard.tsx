@@ -52,14 +52,14 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
 
   return (
     <Card
-      className="cursor-pointer hover:shadow-lg transition-shadow duration-200 border-2 hover:border-[#800020]"
+      className="cursor-pointer hover:shadow-lg transition-shadow duration-200 border-2 hover:border-[#822627]"
       onClick={handleClick}
       data-testid="submission-card"
       data-kind={isClaim ? 'claim' : 'compliance'}
     >
       <CardHeader className="pb-3">
         <div className="flex justify-between items-start gap-2">
-          <CardTitle className="text-lg font-semibold text-[#800020]">
+          <CardTitle className="text-lg font-semibold text-[#822627]">
             {submission.formType}
           </CardTitle>
           {!isClaim && getStatusBadge(submission.status)}

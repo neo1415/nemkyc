@@ -174,7 +174,7 @@ describe('EditableCell Component', () => {
     const { container } = render(<EditableCell {...defaultProps} isNameColumn={true} />);
     
     const cell = container.querySelector('td');
-    expect(cell).toHaveStyle({ backgroundColor: '#fbf8f6' });
+    expect(cell).toHaveStyle({ backgroundColor: '#fafafa' });
   });
 
   it('should handle empty string values', () => {

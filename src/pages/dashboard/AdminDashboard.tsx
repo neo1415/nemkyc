@@ -60,8 +60,8 @@ const AttentionItem: React.FC<{ tone: 'warning' | 'danger'; title: string; child
   <li className="flex gap-3 px-5 py-4">
     <AlertTriangle className={tone === 'danger' ? 'mt-0.5 h-5 w-5 shrink-0 text-[#b42318]' : 'mt-0.5 h-5 w-5 shrink-0 text-[#b54708]'} aria-hidden />
     <div className="min-w-0 text-[15px]">
-      <p className="font-medium text-[#1f1a1a]">{title}</p>
-      {children && <div className="mt-1 text-sm text-[#5b5150]">{children}</div>}
+      <p className="font-medium text-[#1a1a1a]">{title}</p>
+      {children && <div className="mt-1 text-sm text-[#595959]">{children}</div>}
     </div>
   </li>
 );
@@ -152,8 +152,8 @@ const AdminDashboard: React.FC = () => {
         {header}
         <SkeletonCards count={4} label="Loading dashboard" />
         <div className="grid gap-6 lg:grid-cols-2" aria-hidden>
-          <div className="h-72 animate-pulse rounded-2xl bg-[#efe7e3] motion-reduce:animate-none" />
-          <div className="h-72 animate-pulse rounded-2xl bg-[#efe7e3] motion-reduce:animate-none" />
+          <div className="h-72 animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none" />
+          <div className="h-72 animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none" />
         </div>
       </div>
     );
@@ -224,7 +224,7 @@ const AdminDashboard: React.FC = () => {
       {header}
 
       {stats.failedCollections.length > 0 && (
-        <div role="status" className="flex gap-3 rounded-2xl border border-[#fedf89] bg-[#fffaeb] p-4 text-[15px] text-[#1f1a1a]">
+        <div role="status" className="flex gap-3 rounded-2xl border border-[#fedf89] bg-[#fffaeb] p-4 text-[15px] text-[#1a1a1a]">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
           <p>
             Some numbers are incomplete: we couldn’t read {stats.failedCollections.join(', ')}. Use Refresh to try again.
@@ -247,12 +247,12 @@ const AdminDashboard: React.FC = () => {
       {showAttention && (
         <SectionCard id="attention" title="Needs attention" flush>
           {attentionCount === 0 ? (
-            <p className="flex items-center gap-2 px-5 pb-5 text-[15px] text-[#5b5150]">
+            <p className="flex items-center gap-2 px-5 pb-5 text-[15px] text-[#595959]">
               <CheckCircle2 className="h-5 w-5 text-[#067647]" aria-hidden />
               Nothing needs your attention right now.
             </p>
           ) : (
-            <ul className="divide-y divide-[#ece3df] border-t border-[#ece3df]">
+            <ul className="divide-y divide-[#e8e8e8] border-t border-[#e8e8e8]">
               {pendingClaims > 0 && (
                 <AttentionItem tone="warning" title={`${num(pendingClaims)} ${pendingClaims === 1 ? 'claim is' : 'claims are'} waiting for a decision`}>
                   {claimLinks.length > 0 && (
@@ -297,15 +297,15 @@ const AdminDashboard: React.FC = () => {
             <div className="h-64" role="img" aria-label={`Submissions by month: ${months.map((m) => `${m.month} ${m.submissions}`).join(', ')}`}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={months} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
-                  <CartesianGrid vertical={false} stroke="#ece3df" />
-                  <XAxis dataKey="month" tickLine={false} axisLine={{ stroke: '#ece3df' }} tick={{ fill: '#5b5150', fontSize: 13 }} />
-                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#5b5150', fontSize: 13 }} />
+                  <CartesianGrid vertical={false} stroke="#e8e8e8" />
+                  <XAxis dataKey="month" tickLine={false} axisLine={{ stroke: '#e8e8e8' }} tick={{ fill: '#595959', fontSize: 13 }} />
+                  <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#595959', fontSize: 13 }} />
                   <Tooltip
-                    cursor={{ fill: '#f6efec' }}
+                    cursor={{ fill: '#f9f1f1' }}
                     formatter={(value: number) => [value.toLocaleString('en-NG'), 'Submissions']}
-                    contentStyle={{ borderRadius: 12, borderColor: '#ece3df', fontSize: 13 }}
+                    contentStyle={{ borderRadius: 12, borderColor: '#e8e8e8', fontSize: 13 }}
                   />
-                  <Bar dataKey="submissions" fill="#9e3234" radius={[6, 6, 0, 0]} maxBarSize={40} />
+                  <Bar dataKey="submissions" fill="#822627" radius={[6, 6, 0, 0]} maxBarSize={40} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -317,14 +317,14 @@ const AdminDashboard: React.FC = () => {
         <SectionCard id="health" title="System health" description="The NIN and CAC services the forms use.">
           <dl className="grid gap-4 sm:grid-cols-3">
             <div>
-              <dt className="text-sm text-[#5b5150]">API status</dt>
+              <dt className="text-sm text-[#595959]">API status</dt>
               <dd className="mt-1 flex items-center gap-2">
                 {healthLoading && !healthStatus ? (
-                  <span className="text-[15px] text-[#8a7d7a]">Checking…</span>
+                  <span className="text-[15px] text-[#737373]">Checking…</span>
                 ) : healthStatus?.status === 'up' ? (
                   <>
                     <StatusPill tone="success">Online</StatusPill>
-                    {healthStatus.responseTime != null && <span className="text-[13px] text-[#8a7d7a]">{healthStatus.responseTime} ms</span>}
+                    {healthStatus.responseTime != null && <span className="text-[13px] text-[#737373]">{healthStatus.responseTime} ms</span>}
                   </>
                 ) : healthStatus?.status === 'down' || healthStatus?.status === 'error' ? (
                   <StatusPill tone="danger">Offline</StatusPill>
@@ -336,14 +336,14 @@ const AdminDashboard: React.FC = () => {
               </dd>
             </div>
             <div>
-              <dt className="text-sm text-[#5b5150]">Failed calls, last 24 hours</dt>
-              <dd className="mt-1 text-[15px] text-[#1f1a1a]">
+              <dt className="text-sm text-[#595959]">Failed calls, last 24 hours</dt>
+              <dd className="mt-1 text-[15px] text-[#1a1a1a]">
                 {errorRateLoading && !errorRate ? (
-                  <span className="text-[#8a7d7a]">Checking…</span>
+                  <span className="text-[#737373]">Checking…</span>
                 ) : (
                   <>
                     <span className="font-semibold tabular-nums">{errorRate?.errorRatePercent || '0.00'}%</span>{' '}
-                    <span className="text-[13px] text-[#8a7d7a]">
+                    <span className="text-[13px] text-[#737373]">
                       ({num(errorRate?.failed)} of {num(errorRate?.total)})
                     </span>
                   </>
@@ -352,14 +352,14 @@ const AdminDashboard: React.FC = () => {
             </div>
             {canViewUsage && (
               <div>
-                <dt className="text-sm text-[#5b5150]">API calls, all time</dt>
-                <dd className="mt-1 text-[15px] text-[#1f1a1a]">
+                <dt className="text-sm text-[#595959]">API calls, all time</dt>
+                <dd className="mt-1 text-[15px] text-[#1a1a1a]">
                   {apiUsageLoading && !apiUsage ? (
-                    <span className="text-[#8a7d7a]">Checking…</span>
+                    <span className="text-[#737373]">Checking…</span>
                   ) : (
                     <>
                       <span className="font-semibold tabular-nums">{num(apiUsage?.calls)}</span>{' '}
-                      <span className="text-[13px] text-[#8a7d7a]">
+                      <span className="text-[13px] text-[#737373]">
                         (₦{(apiUsage?.cost || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                       </span>
                     </>
@@ -373,12 +373,12 @@ const AdminDashboard: React.FC = () => {
 
       {stats.recentSubmissions.length > 0 && (
         <SectionCard id="recent" title="Recent submissions" description="The five newest you can see." flush>
-          <ul className="divide-y divide-[#ece3df] border-t border-[#ece3df]">
+          <ul className="divide-y divide-[#e8e8e8] border-t border-[#e8e8e8]">
             {stats.recentSubmissions.map((submission) => (
               <li key={`${submission.collection}-${submission.id}`} className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="truncate text-[15px] font-medium text-[#1f1a1a]">{submission.formType}</p>
-                  <p className="truncate text-sm text-[#5b5150]">
+                  <p className="truncate text-[15px] font-medium text-[#1a1a1a]">{submission.formType}</p>
+                  <p className="truncate text-sm text-[#595959]">
                     {submission.submittedBy} ·{' '}
                     {formatDisplayDateTime(submission.timestamp)}
                   </p>

@@ -418,10 +418,10 @@ const SignUp: React.FC = () => {
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-sm text-[#8a7d7a]">
-        <span className="h-px flex-1 bg-[#ece3df]" />
+      <div className="my-6 flex items-center gap-3 text-sm text-[#737373]">
+        <span className="h-px flex-1 bg-[#e8e8e8]" />
         or
-        <span className="h-px flex-1 bg-[#ece3df]" />
+        <span className="h-px flex-1 bg-[#e8e8e8]" />
       </div>
 
       <Button variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={isSubmitting} className="w-full">

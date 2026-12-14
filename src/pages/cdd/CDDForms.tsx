@@ -104,17 +104,17 @@ const CDDForms: React.FC = () => {
       <FormListHelp title="Need help?">
         <dl className="grid gap-4 sm:grid-cols-2">
           <div>
-            <dt className="font-semibold text-[#1f1a1a]">Contact the compliance team</dt>
+            <dt className="font-semibold text-[#1a1a1a]">Contact the compliance team</dt>
             <dd className="mt-1">
-              <a href="mailto:compliance@nem-insurance.com" className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">compliance@nem-insurance.com</a>
+              <a href="mailto:compliance@nem-insurance.com" className="font-medium text-[#1a1a1a] underline-offset-2 hover:text-primary hover:underline">compliance@nem-insurance.com</a>
             </dd>
             <dd>
-              <a href={CONTACTS.frontDeskPhone.href} className="font-medium text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.frontDeskPhone.label}</a>
+              <a href={CONTACTS.frontDeskPhone.href} className="font-medium text-[#1a1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.frontDeskPhone.label}</a>
             </dd>
             <dd>Monday to Friday, 8:00 am to 5:00 pm</dd>
           </div>
           <div>
-            <dt className="font-semibold text-[#1f1a1a]">Documents</dt>
+            <dt className="font-semibold text-[#1a1a1a]">Documents</dt>
             <dd className="mt-1">Clear and readable, current and valid.</dd>
             <dd>PDF, JPG or PNG, up to 10 MB each.</dd>
           </div>
@@ -122,12 +122,12 @@ const CDDForms: React.FC = () => {
       </FormListHelp>
 
       <Dialog open={askingFor !== null} onOpenChange={open => { if (!open) setAskingFor(null); }}>
-        <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+        <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#e8e8e8] bg-white sm:max-w-md">
           <DialogHeader className="text-left">
-            <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">
+            <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">
               Is your business approved by NAICOM?
             </DialogTitle>
-            <DialogDescription className="text-[15px] text-[#5b5150]">
+            <DialogDescription className="text-[15px] text-[#595959]">
               {askingTitle} has a separate form for businesses approved by NAICOM for this type of business.
             </DialogDescription>
           </DialogHeader>
@@ -142,7 +142,7 @@ const CDDForms: React.FC = () => {
             <button
               type="button"
               onClick={() => choose(false)}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               No, we are not NAICOM approved
             </button>

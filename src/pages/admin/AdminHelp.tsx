@@ -5,8 +5,8 @@ export default function AdminHelp() {
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 id="admin-help-heading" className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Help and contacts</h1>
-        <p className="mt-1 text-[15px] text-[#5b5150]">The same numbers customers see on the website and under every form.</p>
+        <h1 id="admin-help-heading" className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Help and contacts</h1>
+        <p className="mt-1 text-[15px] text-[#595959]">The same numbers customers see on the website and under every form.</p>
       </header>
       <HelpContactsPanel audience="staff" headingId="admin-help-heading" showHeading={false} />
     </div>

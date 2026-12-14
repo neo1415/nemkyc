@@ -460,7 +460,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
         </Box>
 
         {/* NAICOM Compliance Message */}
-        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: '#fbf8f6' }}>
+        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: '#fafafa' }}>
           <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
             📋 NAICOM/NIIRA Regulatory Compliance
           </Typography>

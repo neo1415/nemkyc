@@ -146,6 +146,19 @@ describe('Help button', () => {
     }));
   });
 
+  it('floats in the bottom-right corner, clear of the phone Back/Next bar', async () => {
+    authState.user = null;
+    render(<MemoryRouter initialEntries={['/kyc/individual']}><HelpButton variant="floating" /></MemoryRouter>);
+    const button = screen.getByRole('button', { name: 'Help' });
+    expect(button.className).toMatch(/\bfixed\b/);
+    expect(button.className).toMatch(/\bright-4\b/);
+    expect(button.className).toMatch(/sm:bottom-6/);
+    fireEvent.click(button);
+    const dialog = await screen.findByTestId('help-dialog');
+    await within(dialog).findByTestId('support-form');
+    expect(within(dialog).getByDisplayValue('/kyc/individual')).toBeInTheDocument();
+  });
+
   it('gives staff who run the desk a way to it', async () => {
     render(<MemoryRouter initialEntries={['/admin']}><HelpButton variant="staff" /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'Help' }));

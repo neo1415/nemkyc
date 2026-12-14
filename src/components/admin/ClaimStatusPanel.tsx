@@ -66,8 +66,8 @@ const ClaimStatusPanel: React.FC<ClaimStatusPanelProps> = ({ claim, onChangeStat
       <div className="grid gap-8 lg:grid-cols-2" data-testid="claim-status-panel">
         <div className="space-y-5">
           <div>
-            <p className="text-[13px] font-medium text-[#5b5150]">Now</p>
-            <p className="mt-0.5 text-xl font-semibold text-[#1f1a1a]" data-testid="claim-current-step">{current.label}</p>
+            <p className="text-[13px] font-medium text-[#595959]">Now</p>
+            <p className="mt-0.5 text-xl font-semibold text-[#1a1a1a]" data-testid="claim-current-step">{current.label}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <StatusPill tone={claim.stage === 'declined' ? 'danger' : claim.stage === 'closed' ? 'success' : 'info'}>
                 {terminal ? STAGE_LABELS[claim.stage] : `Stage ${currentIndex + 1} of ${CUSTOMER_STAGES.length}: ${STAGE_LABELS[claim.stage]}`}
@@ -82,7 +82,7 @@ const ClaimStatusPanel: React.FC<ClaimStatusPanelProps> = ({ claim, onChangeStat
               const done = currentIndex > index || claim.stage === 'closed';
               return (
                 <li key={stage} aria-current={active ? 'step' : undefined}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${active ? 'border-[#9e3234] bg-[#9e3234] text-white' : done ? 'border-[#cfe9d9] bg-[#ecfdf3] text-[#067647]' : 'border-[#ece3df] bg-white text-[#5b5150]'}`}>
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${active ? 'border-[#822627] bg-[#822627] text-white' : done ? 'border-[#cfe9d9] bg-[#ecfdf3] text-[#067647]' : 'border-[#e8e8e8] bg-white text-[#595959]'}`}>
                   {index + 1}. {STAGE_LABELS[stage]}
                 </li>
               );
@@ -91,19 +91,19 @@ const ClaimStatusPanel: React.FC<ClaimStatusPanelProps> = ({ claim, onChangeStat
 
           <dl className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <dt className="text-[13px] font-medium text-[#5b5150]">Days since notification</dt>
-              <dd className={`mt-0.5 text-[15px] ${days !== null && days > 45 ? 'font-semibold text-[#b42318]' : 'text-[#1f1a1a]'}`}>{days ?? '—'}</dd>
+              <dt className="text-[13px] font-medium text-[#595959]">Days since notification</dt>
+              <dd className={`mt-0.5 text-[15px] ${days !== null && days > 45 ? 'font-semibold text-[#b42318]' : 'text-[#1a1a1a]'}`}>{days ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-[13px] font-medium text-[#5b5150]">Target date</dt>
-              <dd className="mt-0.5 text-[15px] text-[#1f1a1a]">{formatDisplayDate(claim.targetDate)}</dd>
+              <dt className="text-[13px] font-medium text-[#595959]">Target date</dt>
+              <dd className="mt-0.5 text-[15px] text-[#1a1a1a]">{formatDisplayDate(claim.targetDate)}</dd>
             </div>
           </dl>
 
           <div>
-            <p className="mb-2 text-[13px] font-medium text-[#5b5150]">{terminal ? 'Next steps' : 'Can move to'}</p>
+            <p className="mb-2 text-[13px] font-medium text-[#595959]">{terminal ? 'Next steps' : 'Can move to'}</p>
             {terminal ? (
-              <p className="text-sm text-[#5b5150]">This claim is {claim.stage === 'closed' ? 'closed' : 'declined'}. It cannot move any further.</p>
+              <p className="text-sm text-[#595959]">This claim is {claim.stage === 'closed' ? 'closed' : 'declined'}. It cannot move any further.</p>
             ) : (
               <>
                 {options.length > 0 && canChange && (
@@ -115,30 +115,30 @@ const ClaimStatusPanel: React.FC<ClaimStatusPanelProps> = ({ claim, onChangeStat
                     ))}
                   </div>
                 )}
-                {options.length > 0 && !canChange && <p className="text-sm text-[#5b5150]">{options.map((s) => STEPS[s].label).join(', ')}</p>}
-                {theirMove && <p className="mt-2 text-sm text-[#5b5150]">{theirMove}</p>}
+                {options.length > 0 && !canChange && <p className="text-sm text-[#595959]">{options.map((s) => STEPS[s].label).join(', ')}</p>}
+                {theirMove && <p className="mt-2 text-sm text-[#595959]">{theirMove}</p>}
               </>
             )}
           </div>
         </div>
 
         <div>
-          <p className="mb-3 text-[13px] font-medium text-[#5b5150]">History</p>
+          <p className="mb-3 text-[13px] font-medium text-[#595959]">History</p>
           {history.length === 0 ? (
-            <p className="text-sm text-[#5b5150]">No changes recorded yet.</p>
+            <p className="text-sm text-[#595959]">No changes recorded yet.</p>
           ) : (
-            <ol className="relative ml-1.5 space-y-4 border-l-2 border-[#ece3df]" data-testid="claim-status-history">
+            <ol className="relative ml-1.5 space-y-4 border-l-2 border-[#e8e8e8]" data-testid="claim-status-history">
               {history.map((entry, index) => {
                 const reason = entry.step === 'declined' && !entry.label && claim.decision?.outcome === 'decline' ? claim.decision.reason : '';
                 return (
                   <li key={`${entry.step}-${entry.at}-${index}`} className="relative ml-4">
-                    <span aria-hidden className={`absolute -left-[23px] top-1.5 h-3 w-3 rounded-full border-2 ${index === 0 ? 'border-[#9e3234] bg-[#9e3234]' : 'border-[#d9cfcb] bg-white'}`} />
-                    <p className="text-sm font-semibold text-[#1f1a1a]">{historyEntryLabel(entry)}</p>
-                    <p className="text-[13px] text-[#5b5150]">
+                    <span aria-hidden className={`absolute -left-[23px] top-1.5 h-3 w-3 rounded-full border-2 ${index === 0 ? 'border-[#822627] bg-[#822627]' : 'border-[#d6d6d6] bg-white'}`} />
+                    <p className="text-sm font-semibold text-[#1a1a1a]">{historyEntryLabel(entry)}</p>
+                    <p className="text-[13px] text-[#595959]">
                       {formatDisplayDateTime(entry.at)}{entry.byName ? ` · ${entry.byName}` : ''}
                     </p>
-                    {reason && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#1f1a1a]"><span className="font-medium">Reason: </span>{reason}</p>}
-                    {entry.note && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#1f1a1a]">{entry.note}</p>}
+                    {reason && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#1a1a1a]"><span className="font-medium">Reason: </span>{reason}</p>}
+                    {entry.note && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-[#1a1a1a]">{entry.note}</p>}
                   </li>
                 );
               })}

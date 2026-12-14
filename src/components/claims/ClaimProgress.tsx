@@ -115,13 +115,13 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
             >
               <div className="flex items-center w-full">
                 <div className={cn('flex-1', position === 0 ? 'invisible' : '', compact ? 'h-0.5' : 'h-1',
-                  state === 'complete' || state === 'current' ? 'bg-[#800020]' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
+                  state === 'complete' || state === 'current' ? 'bg-[#822627]' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
                 <div
                   className={cn(
                     'rounded-full border-2 flex items-center justify-center font-semibold shrink-0 transition-colors',
                     nodeSize,
-                    state === 'complete' && 'bg-[#800020] border-[#800020] text-white',
-                    state === 'current' && 'bg-white border-[#800020] text-[#800020] ring-4 ring-[#800020]/15',
+                    state === 'complete' && 'bg-[#822627] border-[#822627] text-white',
+                    state === 'current' && 'bg-white border-[#822627] text-[#822627] ring-4 ring-[#822627]/15',
                     state === 'upcoming' && 'bg-white border-gray-300 text-gray-400',
                     state === 'declined' && 'bg-red-50 border-red-400 text-red-600',
                   )}
@@ -135,13 +135,13 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
                   )}
                 </div>
                 <div className={cn('flex-1', isLast ? 'invisible' : '', compact ? 'h-0.5' : 'h-1',
-                  connectorDone ? 'bg-[#800020]' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
+                  connectorDone ? 'bg-[#822627]' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
               </div>
               <span
                 className={cn(
                   'mt-1 uppercase tracking-wide text-center truncate w-full',
                   compact ? 'text-[10px]' : 'text-xs font-medium',
-                  state === 'current' && 'text-[#800020] font-semibold',
+                  state === 'current' && 'text-[#822627] font-semibold',
                   state === 'complete' && 'text-gray-700',
                   state === 'upcoming' && 'text-gray-400',
                   state === 'declined' && 'text-red-600',

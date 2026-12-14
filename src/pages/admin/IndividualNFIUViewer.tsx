@@ -76,7 +76,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(128, 0, 32); // Burgundy color
+      pdf.setTextColor(130, 38, 39); // Burgundy color
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -85,7 +85,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(128, 0, 32);
+      pdf.setDrawColor(130, 38, 39);
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -156,7 +156,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
         ticketId={data.ticketId}
         submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
         status={data.status}
-        meta={<span className="text-[13px] text-[#8a7d7a]">Record {data.id || 'not saved'}</span>}
+        meta={<span className="text-[13px] text-[#737373]">Record {data.id || 'not saved'}</span>}
         actions={
           <>
             <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
@@ -173,7 +173,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <User className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Personal Information
             </CardTitle>
           </CardHeader>
@@ -220,14 +220,14 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <CreditCard className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Account Details
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-4">
               <div>
-                <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Local Account Details</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Local Account Details</h4>
                 <AnswerList>
                   <Answer label="Bank Name" value={formatValue(data.bankName)} />
                   <Answer label="Account Number" value={formatValue(data.accountNumber)} />
@@ -237,7 +237,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
               </div>
               
               <div>
-                <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Foreign Account Details</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Foreign Account Details</h4>
                 <AnswerList>
                   <Answer label="Bank Name" value={formatValue(data.bankName2)} />
                   <Answer label="Account Number" value={formatValue(data.accountNumber2)} />
@@ -253,7 +253,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Document Uploads
             </CardTitle>
           </CardHeader>
@@ -269,7 +269,7 @@ const IndividualNFIUViewer: React.FC<IndividualNFIUViewerProps> = ({ data, onClo
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               System Information
             </CardTitle>
           </CardHeader>

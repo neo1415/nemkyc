@@ -31,7 +31,7 @@ const errorText = (error: ErrorLike) => (error?.message ? String(error.message) 
 
 function FieldLabel({ htmlFor, label, required }: { htmlFor?: string; label: React.ReactNode; required?: boolean }) {
   return (
-    <Label htmlFor={htmlFor} className="text-[#1f1a1a]">
+    <Label htmlFor={htmlFor} className="text-[#1a1a1a]">
       {label}
       {required && <span className="required-asterisk" aria-hidden>*</span>}
       {required && <span className="sr-only"> (required)</span>}
@@ -233,7 +233,7 @@ export function FormTextarea({ name, label, required = false, maxLength = 2500, 
       />
       <div className="flex items-start justify-between gap-3">
         <FieldError id={errorId} error={error} />
-        <span className={cn('ml-auto text-xs tabular-nums', length > maxLength ? 'font-medium text-destructive' : 'text-[#5b5150]')}>
+        <span className={cn('ml-auto text-xs tabular-nums', length > maxLength ? 'font-medium text-destructive' : 'text-[#595959]')}>
           {length}/{maxLength}
         </span>
       </div>

@@ -97,7 +97,7 @@ const DENSITIES: { value: GridDensity; label: string }[] = [
 ];
 
 export const toolbarButtonClass =
-  'inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#d9cfcb] bg-white px-3 text-sm font-medium text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-3 text-sm font-medium text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50';
 
 const dangerButtonClass =
   'inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#b42318] bg-[#b42318] px-3 text-sm font-semibold text-white hover:bg-[#912018] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b42318]/40 disabled:cursor-not-allowed disabled:opacity-50';
@@ -215,13 +215,13 @@ function BulkDialog({ pending, noun, onClose, onFinished }: { pending: PendingAc
             {outcome.done} of {count} done
           </DialogTitle>
           <DialogContent>
-            <p className="text-[15px] text-[#3d3534]">
+            <p className="text-[15px] text-[#3a3a3a]">
               {plural(outcome.failures.length, noun)} {outcome.failures.length === 1 ? 'was' : 'were'} not changed:
             </p>
             <ul className="mt-3 max-h-56 space-y-2 overflow-y-auto text-sm" aria-label="Not changed">
               {outcome.failures.map((failure) => (
-                <li key={failure.id} className="rounded-lg border border-[#ece3df] px-3 py-2">
-                  <span className="font-medium text-[#1f1a1a]">{labelFor(failure.id)}</span>
+                <li key={failure.id} className="rounded-lg border border-[#e8e8e8] px-3 py-2">
+                  <span className="font-medium text-[#1a1a1a]">{labelFor(failure.id)}</span>
                   <span className="block text-[#b42318]">{failure.error || 'Not saved. Try again.'}</span>
                 </li>
               ))}
@@ -239,10 +239,10 @@ function BulkDialog({ pending, noun, onClose, onFinished }: { pending: PendingAc
           <DialogContent>
             {action.choices && (
               <fieldset className="mb-4">
-                <legend className="mb-2 text-sm font-medium text-[#1f1a1a]">{action.choiceLabel ?? 'Choose'}</legend>
+                <legend className="mb-2 text-sm font-medium text-[#1a1a1a]">{action.choiceLabel ?? 'Choose'}</legend>
                 <div className="flex flex-col gap-2">
                   {action.choices.map((option) => (
-                    <label key={option.value} className="flex min-h-[40px] cursor-pointer items-center gap-3 rounded-lg border border-[#ece3df] px-3 text-[15px] has-[:checked]:border-primary">
+                    <label key={option.value} className="flex min-h-[40px] cursor-pointer items-center gap-3 rounded-lg border border-[#e8e8e8] px-3 text-[15px] has-[:checked]:border-primary">
                       <input
                         type="radio"
                         name="bulk-choice"
@@ -252,7 +252,7 @@ function BulkDialog({ pending, noun, onClose, onFinished }: { pending: PendingAc
                           setChoice(option.value);
                           setReasonError(null);
                         }}
-                        className="h-4 w-4 accent-[#9e3234]"
+                        className="h-4 w-4 accent-[#822627]"
                       />
                       {option.label}
                     </label>
@@ -260,10 +260,10 @@ function BulkDialog({ pending, noun, onClose, onFinished }: { pending: PendingAc
                 </div>
               </fieldset>
             )}
-            {action.confirmBody && <div className="text-[15px] text-[#3d3534]">{action.confirmBody(count, choice)}</div>}
+            {action.confirmBody && <div className="text-[15px] text-[#3a3a3a]">{action.confirmBody(count, choice)}</div>}
             {showReason && (
               <div className="mt-4">
-                <label htmlFor="bulk-reason" className="mb-1 block text-sm font-medium text-[#1f1a1a]">
+                <label htmlFor="bulk-reason" className="mb-1 block text-sm font-medium text-[#1a1a1a]">
                   Reason (sent to each customer)
                 </label>
                 <textarea
@@ -276,7 +276,7 @@ function BulkDialog({ pending, noun, onClose, onFinished }: { pending: PendingAc
                   }}
                   aria-invalid={reasonError ? 'true' : undefined}
                   aria-describedby={reasonError ? 'bulk-reason-error' : undefined}
-                  className="w-full rounded-xl border border-[#d9cfcb] px-3 py-2 text-[15px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full rounded-xl border border-[#d6d6d6] px-3 py-2 text-[15px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
                 />
                 {reasonError && (
                   <p id="bulk-reason-error" className="mt-1 text-sm text-[#b42318]">
@@ -321,7 +321,7 @@ function BulkBar() {
       aria-label="Selected rows"
       className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[#ead5d5] bg-[#fbf1f1] px-3 py-2"
     >
-      <span className="mr-auto text-sm font-semibold text-[#1f1a1a]" aria-live="polite">
+      <span className="mr-auto text-sm font-semibold text-[#1a1a1a]" aria-live="polite">
         {plural(count, noun)} selected
       </span>
       <button type="button" className={toolbarButtonClass} onClick={clear}>
@@ -366,24 +366,24 @@ export function StaffGridToolbar() {
 
   return (
     <Toolbar className="staff-grid-toolbar" render={<div />}>
-      <div className="flex w-full flex-col gap-3 border-b border-[#ece3df] p-3">
+      <div className="flex w-full flex-col gap-3 border-b border-[#e8e8e8] p-3">
         <div className="flex w-full flex-wrap items-center gap-2">
           {search ? (
             <div className="relative min-w-0 flex-1 basis-[220px] sm:max-w-[360px]">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a7d7a]" aria-hidden />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]" aria-hidden />
               <input
                 type="search"
                 value={search.value}
                 onChange={(event) => search.onChange(event.target.value)}
                 aria-label={searchPlaceholder}
                 placeholder={searchPlaceholder}
-                className="h-10 w-full rounded-xl border border-[#d9cfcb] bg-white pl-9 pr-3 text-[15px] text-[#1f1a1a] placeholder:text-[#8a7d7a] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-10 w-full rounded-xl border border-[#d6d6d6] bg-white pl-9 pr-3 text-[15px] text-[#1a1a1a] placeholder:text-[#737373] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>
           ) : (
             <QuickFilter debounceMs={300} className="min-w-0 flex-1 basis-[220px] sm:max-w-[360px]" expanded render={<div />}>
               <div className="relative w-full">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a7d7a]" aria-hidden />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]" aria-hidden />
                 <QuickFilterControl
                   render={({ ref, ...controlProps }, state) => (
                     <input
@@ -393,7 +393,7 @@ export function StaffGridToolbar() {
                       aria-label={searchPlaceholder}
                       placeholder={searchPlaceholder}
                       className={cn(
-                        'h-10 w-full rounded-xl border border-[#d9cfcb] bg-white pl-9 text-[15px] text-[#1f1a1a] placeholder:text-[#8a7d7a] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30',
+                        'h-10 w-full rounded-xl border border-[#d6d6d6] bg-white pl-9 text-[15px] text-[#1a1a1a] placeholder:text-[#737373] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30',
                         state.value ? 'pr-9' : 'pr-3',
                       )}
                     />
@@ -406,7 +406,7 @@ export function StaffGridToolbar() {
                         {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
                         type="button"
                         aria-label="Clear search"
-                        className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#5b5150] hover:bg-[#f6efec]"
+                        className="absolute right-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-[#595959] hover:bg-[#f9f1f1]"
                       >
                         <X className="h-4 w-4" aria-hidden />
                       </button>

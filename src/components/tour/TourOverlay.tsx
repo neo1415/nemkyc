@@ -129,7 +129,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
             ${step.target} {
               position: relative;
               z-index: 9999 !important;
-              box-shadow: 0 0 0 4px rgba(128, 0, 32, 0.3) !important;
+              box-shadow: 0 0 0 4px rgba(130, 38, 39, 0.3) !important;
               border-radius: 4px;
             }
           `}
@@ -149,7 +149,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
           padding: '12px 16px',
           zIndex: 10000,
-          border: '2px solid #800020',
+          border: '2px solid #822627',
           pointerEvents: 'auto',
         }}
       >
@@ -177,7 +177,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
             style={{
               background: 'none',
               border: 'none',
-              color: '#800020',
+              color: '#822627',
               fontSize: '11px',
               cursor: 'pointer',
               padding: '4px 8px',

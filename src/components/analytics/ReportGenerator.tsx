@@ -145,7 +145,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
     <SectionCard id="report" title="Generate report" description="Download the analytics data as a file.">
       <div className="space-y-6">
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-[#1f1a1a]">Format</legend>
+          <legend className="text-sm font-semibold text-[#1a1a1a]">Format</legend>
           <RadioGroup value={format} onValueChange={(value) => setFormat(value as ReportFormat)} className="gap-3">
             {[
               { value: 'pdf', label: 'PDF - Formatted report with all data (no limits)' },
@@ -154,7 +154,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
             ].map((option) => (
               <div key={option.value} className="flex items-center gap-2">
                 <RadioGroupItem value={option.value} id={`format-${option.value}`} />
-                <Label htmlFor={`format-${option.value}`} className="cursor-pointer text-[15px] font-normal text-[#1f1a1a]">
+                <Label htmlFor={`format-${option.value}`} className="cursor-pointer text-[15px] font-normal text-[#1a1a1a]">
                   {option.label}
                 </Label>
               </div>
@@ -163,7 +163,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-[#1f1a1a]">Dates</legend>
+          <legend className="text-sm font-semibold text-[#1a1a1a]">Dates</legend>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Popover>
               <PopoverTrigger asChild>
@@ -181,7 +181,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
                 />
               </PopoverContent>
             </Popover>
-            <span className="text-sm text-[#5b5150]">to</span>
+            <span className="text-sm text-[#595959]">to</span>
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" aria-label="Report end date" className={cn('justify-start text-left font-normal', !dateRange.end && 'text-muted-foreground')}>
@@ -202,7 +202,7 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-semibold text-[#1f1a1a]">Sections</legend>
+          <legend className="text-sm font-semibold text-[#1a1a1a]">Sections</legend>
           <div className="grid gap-3 sm:grid-cols-2">
             {REPORT_SECTIONS.map((section) => (
               <div key={section.id} className="flex items-start gap-2">
@@ -213,10 +213,10 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
                   className="mt-0.5"
                 />
                 <div className="grid gap-0.5">
-                  <Label htmlFor={`section-${section.id}`} className="cursor-pointer text-[15px] font-normal text-[#1f1a1a]">
+                  <Label htmlFor={`section-${section.id}`} className="cursor-pointer text-[15px] font-normal text-[#1a1a1a]">
                     {section.label}
                   </Label>
-                  <p className="text-[13px] text-[#5b5150]">{section.description}</p>
+                  <p className="text-[13px] text-[#595959]">{section.description}</p>
                 </div>
               </div>
             ))}
@@ -227,9 +227,9 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
           <div role="alert" className="space-y-3 rounded-xl border border-[#fedf89] bg-[#fffaeb] p-4">
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
-              <div className="text-sm text-[#1f1a1a]">
+              <div className="text-sm text-[#1a1a1a]">
                 <p className="font-semibold">This is a large report</p>
-                <p className="mt-1 text-[#5b5150]">
+                <p className="mt-1 text-[#595959]">
                   It has over 10,000 records, so it may take a while and the file may be big. A shorter date range or CSV is faster.
                 </p>
               </div>
@@ -247,16 +247,16 @@ export function ReportGenerator({ data, currentUser }: ReportGeneratorProps) {
 
         {isGenerating && progressPercent > 0 && (
           <div className="space-y-2" role="status" aria-live="polite">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#f3ece9]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#f2f2f2]">
               <div className="h-2 rounded-full bg-primary transition-all duration-300 motion-reduce:transition-none" style={{ width: `${progressPercent}%` }} />
             </div>
-            <p className="text-center text-sm text-[#5b5150]">{progressPercent}% complete</p>
+            <p className="text-center text-sm text-[#595959]">{progressPercent}% complete</p>
           </div>
         )}
 
-        <div className="flex flex-col items-stretch gap-2 border-t border-[#ece3df] pt-5 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-col items-stretch gap-2 border-t border-[#e8e8e8] pt-5 sm:flex-row sm:items-center sm:justify-end">
           {selectedSections.length === 0 && !showLargeDatasetWarning && (
-            <p className="text-sm text-[#5b5150] sm:mr-auto">Select at least one section to generate a report.</p>
+            <p className="text-sm text-[#595959] sm:mr-auto">Select at least one section to generate a report.</p>
           )}
           <Button onClick={handleGenerateReport} disabled={isGenerating || selectedSections.length === 0}>
             {isGenerating ? (

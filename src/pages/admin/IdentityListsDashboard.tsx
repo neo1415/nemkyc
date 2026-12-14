@@ -316,7 +316,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           sx={{
             border: 0,
             font: 'inherit',
-            '&:focus-visible': { outline: '2px solid rgba(158,50,52,.4)', outlineOffset: 2 },
+            '&:focus-visible': { outline: '2px solid rgba(130, 38, 39,.4)', outlineOffset: 2 },
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
@@ -377,7 +377,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           type="button"
           data-tour={row.id === firstListId ? 'list-card' : undefined}
           onClick={() => handleListClick(row.id)}
-          className="min-w-0 truncate text-left font-medium text-[#1f1a1a] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="min-w-0 truncate text-left font-medium text-[#1a1a1a] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {row.name}
         </button>
@@ -394,7 +394,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
             variant="determinate"
             value={Math.min(100, row.progress || 0)}
             aria-label={confirmedText(row)}
-            sx={{ width: 64, flexShrink: 0, height: 6, borderRadius: 3, bgcolor: '#f3ece9', '& .MuiLinearProgress-bar': { bgcolor: row.progress >= 100 ? '#067647' : '#9e3234' } }}
+            sx={{ width: 64, flexShrink: 0, height: 6, borderRadius: 3, bgcolor: '#f2f2f2', '& .MuiLinearProgress-bar': { bgcolor: row.progress >= 100 ? '#067647' : '#822627' } }}
           />
           <span className="truncate text-sm">{confirmedText(row)}</span>
         </div>
@@ -429,7 +429,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
             renderCell: ({ row }) => {
               const docStatus = documentStatuses.get(row.id);
               if (loadingDocumentStatuses) return <CircularProgress size={16} />;
-              if (!docStatus) return <span className="text-sm text-[#5b5150]">Not checked yet</span>;
+              if (!docStatus) return <span className="text-sm text-[#595959]">Not checked yet</span>;
               return (
                 <div className="flex items-center gap-1">
                   {renderDocumentStatus(row.id, CACDocumentType.CERTIFICATE_OF_INCORPORATION, docStatus.certificateOfIncorporation, docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION])}
@@ -465,7 +465,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
       role="tab"
       aria-selected={currentTab === value}
       onClick={() => setCurrentTab(value)}
-      className={`min-h-[40px] rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${currentTab === value ? 'bg-white text-primary shadow-sm' : 'text-[#5b5150] hover:text-[#1f1a1a]'}`}
+      className={`min-h-[40px] rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${currentTab === value ? 'bg-white text-primary shadow-sm' : 'text-[#595959] hover:text-[#1a1a1a]'}`}
     >
       {label}
     </button>
@@ -492,7 +492,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
         </>
       }
       filters={
-        <div role="tablist" aria-label="List type" className="inline-flex rounded-xl bg-[#f3ece9] p-1">
+        <div role="tablist" aria-label="List type" className="inline-flex rounded-xl bg-[#f2f2f2] p-1">
           {tabButton('individual', 'People (NIN)')}
           {tabButton('corporate', 'Companies (CAC)')}
         </div>

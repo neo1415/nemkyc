@@ -1,6 +1,7 @@
 import React, { useEffect, lazy, Suspense, type ReactElement } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import HelpButton from './components/support/HelpButton';
 import { GuestIdentityProvider } from './contexts/GuestIdentityContext';
 import { Toaster } from './components/ui/toaster';
 import { Toaster as SonnerToaster } from './components/ui/sonner';
@@ -270,6 +271,8 @@ function App() {
         <InactivityHandler>
           <Router>
             <ScrollToTop />
+            {/* Help floats in the bottom-right corner of every page (customers, guests and staff). */}
+            <HelpButton variant="floating" />
             <Suspense fallback={<PageLoader />}>
               <TwoStepGate>
               <ForcedPasswordGate>

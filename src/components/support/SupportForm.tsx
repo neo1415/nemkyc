@@ -9,9 +9,9 @@ import {
   type ReportErrors, type TicketCategory,
 } from '@/utils/supportTickets';
 
-const field = 'w-full rounded-xl border border-[#d9cfcb] bg-white px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
+const field = 'w-full rounded-xl border border-[#d6d6d6] bg-white px-3 py-2.5 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20';
 const primaryButton = 'inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 font-semibold text-white hover:bg-primary/90 disabled:opacity-60';
-const quietButton = 'inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-6 font-semibold hover:border-primary hover:text-primary';
+const quietButton = 'inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-6 font-semibold hover:border-primary hover:text-primary';
 
 export type SentReport = { ref: string; email: string };
 
@@ -87,7 +87,7 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
         <h2 id={`${uid}-sent`} ref={sentHeading} tabIndex={-1} className={`${dialog ? 'text-xl' : 'text-2xl sm:text-3xl'} font-semibold tracking-tight focus:outline-none`}>
           Thank you. We have your message.
         </h2>
-        <p className="mt-5 text-sm text-[#5b5150]">Your reference</p>
+        <p className="mt-5 text-sm text-[#595959]">Your reference</p>
         <p className="font-mono text-2xl font-semibold" data-testid="ticket-ref">{sent.ref}</p>
         <ul className="mt-5 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-[#3b3332]">
           <li>Our support team has been told and will look into it.</li>
@@ -120,16 +120,16 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
           {TICKET_CATEGORIES.map((value) => (
             <label
               key={value} htmlFor={`${uid}-category-${value}`}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3 ${category === value ? 'border-primary ring-1 ring-primary' : 'border-[#d9cfcb] hover:border-[#bfb2ae]'}`}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-3 ${category === value ? 'border-primary ring-1 ring-primary' : 'border-[#d6d6d6] hover:border-[#bfb2ae]'}`}
             >
               <input
                 id={`${uid}-category-${value}`} type="radio" name={`${uid}-category`} value={value}
                 checked={category === value} onChange={() => setCategory(value)}
-                className="mt-1 h-4 w-4 shrink-0 accent-[#9e3234]"
+                className="mt-1 h-4 w-4 shrink-0 accent-[#822627]"
               />
               <span>
                 <span className="block text-[15px] font-medium">{CATEGORY_LABELS[value]}</span>
-                <span className="block text-sm text-[#5b5150]">{CATEGORY_HINTS[value]}</span>
+                <span className="block text-sm text-[#595959]">{CATEGORY_HINTS[value]}</span>
               </span>
             </label>
           ))}
@@ -139,7 +139,7 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
 
       <div>
         <label htmlFor={`${uid}-description`} className="font-semibold">What happened?</label>
-        <p id={`${uid}-description-hint`} className="mt-1 text-sm text-[#5b5150]">
+        <p id={`${uid}-description-hint`} className="mt-1 text-sm text-[#595959]">
           Say what you were trying to do and what happened. Copy any message the page showed you.
         </p>
         <textarea
@@ -152,7 +152,7 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
       </div>
 
       <div>
-        <label htmlFor={`${uid}-page`} className="font-semibold">Which page or form? <span className="font-normal text-[#5b5150]">(optional)</span></label>
+        <label htmlFor={`${uid}-page`} className="font-semibold">Which page or form? <span className="font-normal text-[#595959]">(optional)</span></label>
         <input
           id={`${uid}-page`} type="text" maxLength={200} value={page} onChange={(e) => setPage(e.target.value)}
           placeholder="For example: Motor claim form" className={`mt-2 ${field}`}
@@ -165,13 +165,13 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
         <div>
           <p className="font-semibold">Your email</p>
           <p className="mt-1 break-all text-[15px]" data-testid="account-email">{user.email}</p>
-          <p className="mt-1 text-sm text-[#5b5150]">We reply to the email on your account.</p>
+          <p className="mt-1 text-sm text-[#595959]">We reply to the email on your account.</p>
         </div>
       ) : (
         <div className={`grid gap-6 ${dialog ? 'sm:grid-cols-2 sm:gap-4' : ''}`}>
           <div>
             <label htmlFor={`${uid}-email`} className="font-semibold">Your email</label>
-            <p id={`${uid}-email-hint`} className="mt-1 text-sm text-[#5b5150]">We reply here. No account needed.</p>
+            <p id={`${uid}-email-hint`} className="mt-1 text-sm text-[#595959]">We reply here. No account needed.</p>
             <input
               id={`${uid}-email`} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email}
               onChange={(e) => setEmail(e.target.value)} data-testid="report-email"
@@ -181,8 +181,8 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
             {errors.email && <p id={`${uid}-email-error`} role="alert" className="mt-1 text-sm text-red-700">{errors.email}</p>}
           </div>
           <div>
-            <label htmlFor={`${uid}-name`} className="font-semibold">Your name <span className="font-normal text-[#5b5150]">(optional)</span></label>
-            {dialog && <p className="mt-1 text-sm text-[#5b5150]" aria-hidden>&nbsp;</p>}
+            <label htmlFor={`${uid}-name`} className="font-semibold">Your name <span className="font-normal text-[#595959]">(optional)</span></label>
+            {dialog && <p className="mt-1 text-sm text-[#595959]" aria-hidden>&nbsp;</p>}
             <input
               id={`${uid}-name`} type="text" autoComplete="name" maxLength={120} value={name}
               onChange={(e) => setName(e.target.value)} className={`mt-2 ${field}`}

@@ -92,9 +92,9 @@ export default function PasswordResetPage() {
   };
 
   const signOutLink = (
-    <p className="mt-5 text-center text-sm text-[#5b5150]">
+    <p className="mt-5 text-center text-sm text-[#595959]">
       Not you?{' '}
-      <button type="button" className="font-medium text-[#9e3234] underline-offset-4 hover:underline" onClick={() => void logout()}>
+      <button type="button" className="font-medium text-[#822627] underline-offset-4 hover:underline" onClick={() => void logout()}>
         Sign out
       </button>
     </p>
@@ -118,8 +118,8 @@ export default function PasswordResetPage() {
 
       <form onSubmit={handleSubmit} className="space-y-5" noValidate>
         {user.email && (
-          <p className="text-sm text-[#5b5150]">
-            Signed in as <span className="font-medium text-[#1f1a1a] break-all">{user.email}</span>
+          <p className="text-sm text-[#595959]">
+            Signed in as <span className="font-medium text-[#1a1a1a] break-all">{user.email}</span>
           </p>
         )}
 

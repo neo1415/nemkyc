@@ -91,16 +91,16 @@ export default function CustomerVerificationPage() {
 
   return (
     <div className="min-h-screen bg-[#faf7f6] text-[#2b2424]">
-      <header className="border-b border-[#ece3df] bg-white">
+      <header className="border-b border-[#e8e8e8] bg-white">
         <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
           <img src={logoImage} alt="" className="h-9 w-9 rounded-md object-contain" />
           <span className="text-[17px] font-semibold">NEM Insurance</span>
-          <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-[#5b5150]"><Lock className="h-4 w-4" aria-hidden />Secure link</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-[#595959]"><Lock className="h-4 w-4" aria-hidden />Secure link</span>
         </div>
       </header>
       <main className="mx-auto max-w-xl px-4 py-8 sm:py-12">
         {page.kind === 'loading' && (
-          <p role="status" className="flex items-center gap-3 text-[15px] text-[#5b5150]"><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Opening your link…</p>
+          <p role="status" className="flex items-center gap-3 text-[15px] text-[#595959]"><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Opening your link…</p>
         )}
         {page.kind === 'ready' && <CheckForm token={token} link={page.link} onFinished={setPage} />}
         {page.kind === 'done' && (
@@ -205,12 +205,12 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
   };
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-3xl border border-[#ece3df] bg-white p-6 sm:p-8">
+    <form onSubmit={submit} noValidate className="rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
       <h1 className="text-2xl font-semibold leading-tight sm:text-[28px]">{pageTitle(link.type)}</h1>
-      <p className="mt-3 text-[15px] leading-relaxed text-[#5b5150]">
+      <p className="mt-3 text-[15px] leading-relaxed text-[#595959]">
         {greeting(link.type, link.name)} {policyLine(link.policyEnding)} It takes about {isNin ? 'one minute' : 'five minutes'}.
       </p>
-      <details className="mt-3 text-[15px] text-[#5b5150]">
+      <details className="mt-3 text-[15px] text-[#595959]">
         <summary className="cursor-pointer font-medium text-primary">Why we ask</summary>
         <p className="mt-2 leading-relaxed">
           Nigerian law requires insurers to confirm who their customers are (Know Your Customer rules from NAICOM and the
@@ -228,7 +228,7 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
       <label className="mt-6 block text-[15px] font-medium" htmlFor="identity-number">
         {isNin ? 'Your NIN (National Identification Number)' : 'RC number'}
       </label>
-      <p id="identity-number-hint" className="mt-1 text-sm text-[#5b5150]">
+      <p id="identity-number-hint" className="mt-1 text-sm text-[#595959]">
         {isNin
           ? "11 digits. It's on your NIN slip, or dial *346# from the phone number linked to your NIN."
           : 'On your certificate of incorporation, for example RC1234567.'}
@@ -238,27 +238,27 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
         inputMode={isNin ? 'numeric' : 'text'} autoComplete="off" spellCheck={false}
         aria-invalid={showErrors && !!problem || undefined}
         aria-describedby={`identity-number-hint${showErrors && problem ? ' identity-number-error' : ''}`}
-        className="mt-2 h-12 w-full rounded-xl border border-[#d9cfcb] bg-white px-4 text-lg tracking-wider outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-destructive"
+        className="mt-2 h-12 w-full rounded-xl border border-[#d6d6d6] bg-white px-4 text-lg tracking-wider outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-destructive"
       />
       {showErrors && problem && <p id="identity-number-error" className="mt-1.5 text-sm text-destructive">{problem}</p>}
 
       {!isNin && (
         <fieldset className="mt-6">
           <legend className="text-[15px] font-medium">Company documents</legend>
-          <p className="mt-1 text-sm text-[#5b5150]">PDF, JPG or PNG, up to 10 MB each. A clear phone photo is fine.</p>
+          <p className="mt-1 text-sm text-[#595959]">PDF, JPG or PNG, up to 10 MB each. A clear phone photo is fine.</p>
           <ul className="mt-3 flex flex-col gap-3">
             {CAC_DOCUMENTS.map(doc => {
               const file = files[doc.key];
               const err = fileErrors[doc.key] || (showErrors && !file ? `Add your ${doc.label.toLowerCase()}.` : null);
               return (
-                <li key={doc.key} className={`rounded-xl border p-4 ${err ? 'border-destructive/40' : 'border-[#ece3df]'}`}>
+                <li key={doc.key} className={`rounded-xl border p-4 ${err ? 'border-destructive/40' : 'border-[#e8e8e8]'}`}>
                   <label className="flex cursor-pointer items-center gap-3">
-                    <FileText className={`h-5 w-5 shrink-0 ${file ? 'text-emerald-700' : 'text-[#5b5150]'}`} aria-hidden />
+                    <FileText className={`h-5 w-5 shrink-0 ${file ? 'text-emerald-700' : 'text-[#595959]'}`} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-medium">{doc.label}</span>
-                      <span className="block truncate text-sm text-[#5b5150]">{file ? file.name : 'No file chosen'}</span>
+                      <span className="block truncate text-sm text-[#595959]">{file ? file.name : 'No file chosen'}</span>
                     </span>
-                    <span className="rounded-lg border border-[#d9cfcb] px-3 py-2 text-sm font-medium">{file ? 'Change' : 'Choose file'}</span>
+                    <span className="rounded-lg border border-[#d6d6d6] px-3 py-2 text-sm font-medium">{file ? 'Change' : 'Choose file'}</span>
                     <input type="file" accept={ACCEPT} className="sr-only" onChange={e => pickFile(doc.key, e.target.files?.[0])} />
                   </label>
                   {err && <p className="mt-2 text-sm text-destructive">{err}</p>}
@@ -273,7 +273,7 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
         className="mt-8 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary/90 disabled:opacity-60">
         {busy ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden />{busy}</> : isNin ? 'Confirm my NIN' : 'Confirm company details'}
       </button>
-      <p className="mt-4 text-sm text-[#5b5150]">What you send is encrypted and used only to keep your policy records correct.</p>
+      <p className="mt-4 text-sm text-[#595959]">What you send is encrypted and used only to keep your policy records correct.</p>
     </form>
   );
 }
@@ -282,10 +282,10 @@ function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; tit
   const Icon = icon === 'good' ? CheckCircle2 : icon === 'wait' ? Clock : XCircle;
   const tone = icon === 'good' ? 'text-emerald-700' : icon === 'wait' ? 'text-amber-700' : 'text-destructive';
   return (
-    <section className="rounded-3xl border border-[#ece3df] bg-white p-6 sm:p-8">
+    <section className="rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
       <Icon className={`h-10 w-10 ${tone}`} aria-hidden />
       <h1 className="mt-4 text-2xl font-semibold leading-tight">{title}</h1>
-      <div className="mt-3 text-[15px] leading-relaxed text-[#5b5150]">{children}</div>
+      <div className="mt-3 text-[15px] leading-relaxed text-[#595959]">{children}</div>
     </section>
   );
 }

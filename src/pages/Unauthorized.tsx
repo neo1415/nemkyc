@@ -12,10 +12,10 @@ const Unauthorized: React.FC = () => {
   const home = user && isAdmin() ? '/admin' : '/dashboard';
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col justify-start px-4 py-12 sm:justify-center sm:py-16 text-[#1f1a1a]">
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-xl flex-col justify-start px-4 py-12 sm:justify-center sm:py-16 text-[#1a1a1a]">
       <p className="text-sm font-semibold text-primary">No access</p>
       <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">You can't open this page</h1>
-      <p className="mt-3 text-[15px] text-[#5b5150]">
+      <p className="mt-3 text-[15px] text-[#595959]">
         Your account doesn't have access to it. If you need it for your work, ask an administrator to change your access.
         If you've just asked for broker or staff access, it starts working once an administrator approves it.
       </p>

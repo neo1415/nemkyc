@@ -172,7 +172,7 @@ const FILE_FIELDS = [
 ];
 
 const BURGUNDY = { r: 128, g: 0, b: 32 };
-const BURGUNDY_HEX = '#800020';
+const BURGUNDY_HEX = '#822627';
 const setBurgundyText = (pdf: jsPDF) => pdf.setTextColor(BURGUNDY.r, BURGUNDY.g, BURGUNDY.b);
 const setBurgundyDraw = (pdf: jsPDF) => pdf.setDrawColor(BURGUNDY.r, BURGUNDY.g, BURGUNDY.b);
 

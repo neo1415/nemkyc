@@ -55,7 +55,7 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
   return (
     <Card className={cn('shadow-sm', className)} data-testid="outstanding-documents">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-semibold text-[#800020] flex items-center gap-2">
+        <CardTitle className="text-lg font-semibold text-[#822627] flex items-center gap-2">
           <FileUp className="h-5 w-5" aria-hidden="true" />
           Documents for your claim
         </CardTitle>
@@ -85,7 +85,7 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
                     <div className="flex flex-wrap items-center gap-2">
                       <p className={cn('text-sm font-medium', isReceived ? 'text-gray-700' : 'text-gray-900')}>{document.label}</p>
                       {document.required ? (
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-wide border-[#800020] text-[#800020]">Required</Badge>
+                        <Badge variant="outline" className="text-[10px] uppercase tracking-wide border-[#822627] text-[#822627]">Required</Badge>
                       ) : (
                         <Badge variant="outline" className="text-[10px] uppercase tracking-wide text-gray-500">Optional</Badge>
                       )}
@@ -109,7 +109,7 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
                           toast.error('The file didn’t download. Try again.'),
                         )
                       }
-                      className="inline-flex min-h-[32px] items-center gap-1 text-xs text-[#800020] hover:underline"
+                      className="inline-flex min-h-[32px] items-center gap-1 text-xs text-[#822627] hover:underline"
                     >
                       Download <ExternalLink className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -129,7 +129,7 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="border-[#800020] text-[#800020] hover:bg-[#800020] hover:text-white"
+                        className="border-[#822627] text-[#822627] hover:bg-[#822627] hover:text-white"
                         disabled={isUploading}
                         onClick={() => inputRefs.current[document.key]?.click()}
                         data-testid={`outstanding-upload-${document.key}`}

@@ -3,15 +3,15 @@
  * greys for the others, status colours only where a series is a status (success, failure).
  */
 export const CHART = {
-  primary: '#9e3234',
-  secondary: '#b9aaa5',
-  tertiary: '#5b5150',
+  primary: '#822627',
+  secondary: '#b3b3b3',
+  tertiary: '#595959',
   success: '#067647',
   danger: '#b42318',
-  grid: '#ece3df',
-  axis: { fill: '#5b5150', fontSize: 12 },
-  tooltip: { borderRadius: 12, borderColor: '#ece3df', fontSize: 13 },
-  cursor: { fill: '#f6efec' },
+  grid: '#e8e8e8',
+  axis: { fill: '#595959', fontSize: 12 },
+  tooltip: { borderRadius: 12, borderColor: '#e8e8e8', fontSize: 13 },
+  cursor: { fill: '#f9f1f1' },
 } as const;
 
 export const formatNaira = (amount: number) =>

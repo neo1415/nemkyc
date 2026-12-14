@@ -73,7 +73,7 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
   }) : []);
 
   const nothingToShow = (
-    <p className="py-8 text-center text-[15px] text-[#5b5150]">
+    <p className="py-8 text-center text-[15px] text-[#595959]">
       There are no answers to show yet. Go back to the form and fill it in.
     </p>
   );
@@ -81,17 +81,17 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="flex max-h-[90vh] w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[#ece3df] bg-white p-0 sm:max-w-2xl"
+        className="flex max-h-[90vh] w-[calc(100%-1rem)] flex-col gap-0 overflow-hidden rounded-2xl border-[#e8e8e8] bg-white p-0 sm:max-w-2xl"
         onCloseAutoFocus={event => { if (navigating.current) { event.preventDefault(); navigating.current = false; } }}
       >
-        <DialogHeader className="border-b border-[#ece3df] px-5 pb-4 pt-5 pr-12 text-left sm:px-6">
-          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">Check your answers</DialogTitle>
-          <DialogDescription className="text-[15px] text-[#5b5150]">
+        <DialogHeader className="border-b border-[#e8e8e8] px-5 pb-4 pt-5 pr-12 text-left sm:px-6">
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">Check your answers</DialogTitle>
+          <DialogDescription className="text-[15px] text-[#595959]">
             This is your {formType}. To correct something, choose “Change” next to it.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[#1f1a1a] sm:px-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[#1a1a1a] sm:px-6">
           {renderSummary && formData ? (
             // Custom renderer
             <div className="space-y-4">
@@ -105,12 +105,12 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
               {sections.map((section, sectionIndex) => {
                 const stepIndex = stepForSection(section.title, section.fields.map(f => fieldForLabel(String(f.label), steps) ?? ''), steps);
                 return (
-                <section key={sectionIndex} className="rounded-2xl border border-[#ece3df]">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#ece3df] px-4 py-3">
+                <section key={sectionIndex} className="rounded-2xl border border-[#e8e8e8]">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#e8e8e8] px-4 py-3">
                     <h3 className="text-base font-semibold">{section.title}</h3>
                     {stepIndex >= 0 ? <ChangeLink what={section.title} onClick={() => change({ kind: 'step', index: stepIndex })} /> : null}
                   </div>
-                  <dl className="divide-y divide-[#ece3df] px-4">
+                  <dl className="divide-y divide-[#e8e8e8] px-4">
                     {section.fields.map((field, fieldIndex) => {
                       const path = fieldForLabel(String(field.label), steps, stepIndex);
                       const target: ChangeTarget | null = path ? { kind: 'field', path } : stepIndex >= 0 ? { kind: 'step', index: stepIndex } : null;
@@ -119,7 +119,7 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
                         key={fieldIndex}
                         className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-6"
                       >
-                        <dt className="text-sm text-[#5b5150]">{field.label}</dt>
+                        <dt className="text-sm text-[#595959]">{field.label}</dt>
                         <dd className="break-words text-[15px]">
                           {field.value}
                           {target ? <ChangeLink what={String(field.label)} onClick={() => change(target)} /> : null}
@@ -137,7 +137,7 @@ const FormSummaryDialog: React.FC<FormSummaryDialogProps> = ({
 
         <GuestSenderLine disabled={isSubmitting} />
 
-        <DialogFooter className="gap-2 border-t border-[#ece3df] px-5 py-4 sm:space-x-0 sm:px-6">
+        <DialogFooter className="gap-2 border-t border-[#e8e8e8] px-5 py-4 sm:space-x-0 sm:px-6">
           <Button
             type="button"
             variant="outline"

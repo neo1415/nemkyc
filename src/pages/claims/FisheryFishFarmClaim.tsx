@@ -360,7 +360,7 @@ const FisheryFishFarmClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-[#ece3df] p-4 rounded-lg">
+            <div className="bg-white border border-[#e8e8e8] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -391,7 +391,7 @@ const FisheryFishFarmClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f3ece9] p-4 rounded-lg">
+            <div className="bg-[#f2f2f2] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -434,7 +434,7 @@ const FisheryFishFarmClaim: React.FC = () => {
       <div className="mx-auto max-w-3xl">
         <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
           <CardHeader className="mb-6 space-y-1 p-0 text-left">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Fishery and Fish Farm Insurance Claim</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Fishery and Fish Farm Insurance Claim</h1>
           </CardHeader>
           <CardContent className="p-0">
             <MultiStepForm claimEvidence
@@ -463,7 +463,7 @@ const FisheryFishFarmClaim: React.FC = () => {
         formType="Fishery and Fish Farm Insurance Claim"
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -472,24 +472,24 @@ const FisheryFishFarmClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy & Insured Details</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Policy Number:</span>
-                    <p className="text-[#1f1a1a]">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Policy Number:</span>
+                    <p className="text-[#1a1a1a]">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Name of the Insured:</span>
-                    <p className="text-[#1f1a1a]">{data.nameOfInsured || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Name of the Insured:</span>
+                    <p className="text-[#1a1a1a]">{data.nameOfInsured || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Name and Address of the Farm:</span>
-                    <p className="text-[#1f1a1a]">{data.farmNameAndAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Name and Address of the Farm:</span>
+                    <p className="text-[#1a1a1a]">{data.farmNameAndAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Phone Number:</span>
-                    <p className="text-[#1f1a1a]">{data.phoneNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Phone Number:</span>
+                    <p className="text-[#1a1a1a]">{data.phoneNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Date of Loss:</span>
-                    <p className="text-[#1f1a1a]">{data.dateOfLoss ? format(new Date(data.dateOfLoss), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Date of Loss:</span>
+                    <p className="text-[#1a1a1a]">{data.dateOfLoss ? format(new Date(data.dateOfLoss), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -499,39 +499,39 @@ const FisheryFishFarmClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Type & Cause of Loss</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Type of Loss:</span>
-                    <p className="text-[#1f1a1a]">{data.typeOfLoss || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Type of Loss:</span>
+                    <p className="text-[#1a1a1a]">{data.typeOfLoss || 'Not provided'}</p>
                   </div>
                   {data.typeOfLoss === 'Death' && (
                     <>
                       {data.dateAndPeriodLossOccurred && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Date and Period loss occurred:</span>
-                          <p className="text-[#1f1a1a]">{data.dateAndPeriodLossOccurred}</p>
+                          <span className="font-medium text-[#595959]">Date and Period loss occurred:</span>
+                          <p className="text-[#1a1a1a]">{data.dateAndPeriodLossOccurred}</p>
                         </div>
                       )}
                       {data.causeOfDeath && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Cause of Death:</span>
-                          <p className="text-[#1f1a1a]">{data.causeOfDeath}</p>
+                          <span className="font-medium text-[#595959]">Cause of Death:</span>
+                          <p className="text-[#1a1a1a]">{data.causeOfDeath}</p>
                         </div>
                       )}
                       {data.causeOfDeath === 'Outbreak of Disease' && data.diseaseSpecification && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Disease/Pest Specification:</span>
-                          <p className="text-[#1f1a1a]">{data.diseaseSpecification}</p>
+                          <span className="font-medium text-[#595959]">Disease/Pest Specification:</span>
+                          <p className="text-[#1a1a1a]">{data.diseaseSpecification}</p>
                         </div>
                       )}
                       {data.causeOfDeath === 'Other cause of loss not listed' && data.otherCauseExplanation && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Other Cause Explanation:</span>
-                          <p className="text-[#1f1a1a]">{data.otherCauseExplanation}</p>
+                          <span className="font-medium text-[#595959]">Other Cause Explanation:</span>
+                          <p className="text-[#1a1a1a]">{data.otherCauseExplanation}</p>
                         </div>
                       )}
                       {data.vetOrFishExpertDetails && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Veterinary Surgeon / Fish Expert Details:</span>
-                          <p className="text-[#1f1a1a]">{data.vetOrFishExpertDetails}</p>
+                          <span className="font-medium text-[#595959]">Veterinary Surgeon / Fish Expert Details:</span>
+                          <p className="text-[#1a1a1a]">{data.vetOrFishExpertDetails}</p>
                         </div>
                       )}
                     </>
@@ -544,19 +544,19 @@ const FisheryFishFarmClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Claim Details</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Claim Estimate:</span>
-                    <p className="text-[#1f1a1a]">₦{data.claimEstimate || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Claim Estimate:</span>
+                    <p className="text-[#1a1a1a]">₦{data.claimEstimate || 'Not provided'}</p>
                   </div>
                   {data.previousLossParticulars && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Previous Loss Particulars:</span>
-                      <p className="text-[#1f1a1a]">{data.previousLossParticulars}</p>
+                      <span className="font-medium text-[#595959]">Previous Loss Particulars:</span>
+                      <p className="text-[#1a1a1a]">{data.previousLossParticulars}</p>
                     </div>
                   )}
                   {data.contactDetailsAtLossPremises && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Contact Details at Loss Premises:</span>
-                      <p className="text-[#1f1a1a]">{data.contactDetailsAtLossPremises}</p>
+                      <span className="font-medium text-[#595959]">Contact Details at Loss Premises:</span>
+                      <p className="text-[#1a1a1a]">{data.contactDetailsAtLossPremises}</p>
                     </div>
                   )}
                 </div>
@@ -567,16 +567,16 @@ const FisheryFishFarmClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Data Privacy Policy & Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Agreed to Data Privacy:</span>
-                    <p className="text-[#1f1a1a]">{data.agreeToDataPrivacy ? 'Yes' : 'No'}</p>
+                    <span className="font-medium text-[#595959]">Agreed to Data Privacy:</span>
+                    <p className="text-[#1a1a1a]">{data.agreeToDataPrivacy ? 'Yes' : 'No'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Declaration Confirmed:</span>
-                    <p className="text-[#1f1a1a]">{data.declarationTrue ? 'Yes' : 'No'}</p>
+                    <span className="font-medium text-[#595959]">Declaration Confirmed:</span>
+                    <p className="text-[#1a1a1a]">{data.declarationTrue ? 'Yes' : 'No'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Full Name (Digital Signature):</span>
-                    <p className="text-[#1f1a1a]">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Full Name (Digital Signature):</span>
+                    <p className="text-[#1a1a1a]">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>

@@ -246,7 +246,7 @@ const PartnersCDDViewer: React.FC = () => {
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(128, 0, 32); // Burgundy color
+      pdf.setTextColor(130, 38, 39); // Burgundy color
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -255,7 +255,7 @@ const PartnersCDDViewer: React.FC = () => {
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(128, 0, 32);
+      pdf.setDrawColor(130, 38, 39);
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -348,7 +348,7 @@ const PartnersCDDViewer: React.FC = () => {
                 type="button"
                 onClick={() => handleEdit(fieldName, value || '')}
                 aria-label={`Edit ${label}`}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#5b5150] hover:bg-[#f6efec] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#595959] hover:bg-[#f9f1f1] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Edit2 className="h-3.5 w-3.5" aria-hidden />
                 Edit
@@ -426,7 +426,7 @@ const PartnersCDDViewer: React.FC = () => {
         ticketId={formData.ticketId}
         submittedAt={formatSubmittedDate(formData.timestamp || formData.submittedAt || formData.createdAt)}
         status={formData.status}
-        meta={<span className="text-[13px] text-[#8a7d7a]">Company: {formatValue(formData.companyName)}</span>}
+        meta={<span className="text-[13px] text-[#737373]">Company: {formatValue(formData.companyName)}</span>}
         actions={
           <>
             <HeaderButton
@@ -456,7 +456,7 @@ const PartnersCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Company Information
             </CardTitle>
           </CardHeader>
@@ -492,7 +492,7 @@ const PartnersCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <User className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Directors/Partners Information
             </CardTitle>
           </CardHeader>
@@ -530,7 +530,7 @@ const PartnersCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <CreditCard className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               Account Details & Files
             </CardTitle>
           </CardHeader>
@@ -547,7 +547,7 @@ const PartnersCDDViewer: React.FC = () => {
             </AnswerList>
             
             <div className="mt-4">
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document uploads</h4>
               <DocumentList>
                 <DocumentRow name="CAC Form" available={Boolean(formData.cacForm)} onDownload={() => openDocument(['cacForm'], "CAC Form")} />
                 <DocumentRow name="Incorporation Certificate" available={Boolean(formData.incorporationCertificate)} onDownload={() => openDocument(['incorporationCertificate'], "Incorporation Certificate")} />
@@ -566,7 +566,7 @@ const PartnersCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileCheck className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+              <FileCheck className="h-5 w-5 text-[#595959]" aria-hidden="true" />
               System Information
             </CardTitle>
           </CardHeader>

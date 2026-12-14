@@ -28,7 +28,7 @@ export function isUnanswered(value: unknown): boolean {
 }
 
 export const NotAnswered: React.FC<{ children?: React.ReactNode }> = ({ children = 'Not answered' }) => (
-  <span className="text-[#8a7d7a]">{children}</span>
+  <span className="text-[#737373]">{children}</span>
 );
 
 /** Set by <AnswerList> so an <Answer> knows whether it already sits inside a <dl>. */
@@ -49,8 +49,8 @@ export const Answer: React.FC<{
   const content = children ?? value;
   const row = (
     <div className={cn('min-w-0', wide && 'sm:col-span-2', className)}>
-      <dt className="text-[13px] font-medium text-[#5b5150]">{label}</dt>
-      <dd className="mt-0.5 whitespace-pre-wrap break-words text-[15px] text-[#1f1a1a]">
+      <dt className="text-[13px] font-medium text-[#595959]">{label}</dt>
+      <dd className="mt-0.5 whitespace-pre-wrap break-words text-[15px] text-[#1a1a1a]">
         {isUnanswered(content) ? <NotAnswered>{emptyText}</NotAnswered> : content}
       </dd>
     </div>
@@ -74,11 +74,11 @@ export const AnswerSection: React.FC<{
   className?: string;
   id?: string;
 }> = ({ title, description, actions, children, className, id }) => (
-  <section id={id} className={cn('rounded-2xl border border-[#ece3df] bg-white', className)}>
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#ece3df] px-5 py-4 sm:px-6">
+  <section id={id} className={cn('rounded-2xl border border-[#e8e8e8] bg-white', className)}>
+    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#e8e8e8] px-5 py-4 sm:px-6">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold text-[#1f1a1a]">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-[#5b5150]">{description}</p>}
+        <h2 className="text-lg font-semibold text-[#1a1a1a]">{title}</h2>
+        {description && <p className="mt-0.5 text-sm text-[#595959]">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </div>
@@ -88,11 +88,11 @@ export const AnswerSection: React.FC<{
 
 /** A sub-heading inside a section, e.g. "Director 2". */
 export const AnswerGroupTitle: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <h3 className={cn('mb-3 text-[15px] font-semibold text-[#1f1a1a]', className)}>{children}</h3>
+  <h3 className={cn('mb-3 text-[15px] font-semibold text-[#1a1a1a]', className)}>{children}</h3>
 );
 
 export const DocumentList: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <ul className={cn('divide-y divide-[#ece3df] rounded-xl border border-[#ece3df]', className)}>{children}</ul>
+  <ul className={cn('divide-y divide-[#e8e8e8] rounded-xl border border-[#e8e8e8]', className)}>{children}</ul>
 );
 
 /** One uploaded document: its name and a download (or open) action, or "Not uploaded". */
@@ -107,14 +107,14 @@ export const DocumentRow: React.FC<{
   detail?: React.ReactNode;
 }> = ({ name, available, onDownload, href, actionLabel = 'Download', busy, detail }) => {
   const actionClass =
-    'inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg border border-[#d9cfcb] bg-white px-3 text-sm font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-wait disabled:opacity-60';
+    'inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg border border-[#d6d6d6] bg-white px-3 text-sm font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-wait disabled:opacity-60';
   return (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <FileText className="h-5 w-5 shrink-0 text-[#5b5150]" aria-hidden />
+      <FileText className="h-5 w-5 shrink-0 text-[#595959]" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="break-words text-[15px] font-medium text-[#1f1a1a]">{name}</p>
-        {detail && <p className="text-[13px] text-[#5b5150]">{detail}</p>}
-        {!available && <p className="text-[13px] text-[#8a7d7a]">Not uploaded</p>}
+        <p className="break-words text-[15px] font-medium text-[#1a1a1a]">{name}</p>
+        {detail && <p className="text-[13px] text-[#595959]">{detail}</p>}
+        {!available && <p className="text-[13px] text-[#737373]">Not uploaded</p>}
       </div>
       {available && href && (
         <a href={href} target="_blank" rel="noreferrer" className={actionClass}>
@@ -154,7 +154,7 @@ export const SubmissionHeader: React.FC<{
 }> = ({ title, ticketId, submittedAt, status, claim, meta, actions, backTo, onBack, backLabel = 'Back', className }) => {
   const lifecycle = lifecycleStatus({ claim: claim as Partial<ClaimBlock> | null | undefined });
   const backClass =
-    'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#5b5150] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+    'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#595959] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
   return (
     <div className={cn('space-y-3', className)}>
       {backTo ? (
@@ -170,11 +170,11 @@ export const SubmissionHeader: React.FC<{
       ) : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">{title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#5b5150]">
+          <h1 className="break-words text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">{title}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#595959]">
             {ticketId && (
               <span>
-                Ticket <span className="font-semibold text-[#1f1a1a]" data-testid="ticket-id-value">{ticketId}</span>
+                Ticket <span className="font-semibold text-[#1a1a1a]" data-testid="ticket-id-value">{ticketId}</span>
               </span>
             )}
             {submittedAt && <span>Submitted {submittedAt}</span>}
@@ -197,18 +197,18 @@ export const SubmissionSkeleton: React.FC<{ label?: string }> = ({ label = 'Load
   <div role="status" aria-live="polite" className="space-y-6">
     <span className="sr-only">{label}</span>
     <div className="space-y-3">
-      <div className="h-4 w-16 animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
-      <div className="h-8 w-2/3 max-w-md animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
-      <div className="h-4 w-1/2 max-w-sm animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
+      <div className="h-4 w-16 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
+      <div className="h-8 w-2/3 max-w-md animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
+      <div className="h-4 w-1/2 max-w-sm animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
     </div>
     {[0, 1].map((card) => (
-      <div key={card} className="rounded-2xl border border-[#ece3df] bg-white p-6">
-        <div className="mb-5 h-5 w-40 animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
+      <div key={card} className="rounded-2xl border border-[#e8e8e8] bg-white p-6">
+        <div className="mb-5 h-5 w-40 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
         <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="space-y-2">
-              <div className="h-3 w-24 animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
-              <div className="h-4 w-3/4 animate-pulse rounded bg-[#efe7e3] motion-reduce:animate-none" />
+              <div className="h-3 w-24 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
+              <div className="h-4 w-3/4 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
             </div>
           ))}
         </div>
@@ -239,7 +239,7 @@ export const SubmissionError: React.FC<{ onRetry?: () => void }> = ({ onRetry })
 export const BackToListLink: React.FC<{ to: string; label?: string }> = ({ to, label = 'Back to the list' }) => (
   <Link
     to={to}
-    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
   >
     <ArrowLeft className="h-4 w-4" aria-hidden />
     {label}
@@ -254,8 +254,8 @@ export const HeaderButton: React.FC<
   }
 > = ({ tone = 'secondary', icon, className, children, type = 'button', ...props }) => {
   const tones = {
-    primary: 'border-primary bg-primary text-white hover:bg-[#7f2729]',
-    secondary: 'border-[#d9cfcb] bg-white text-[#1f1a1a] hover:border-primary hover:text-primary',
+    primary: 'border-primary bg-primary text-white hover:bg-[#6a1b1b]',
+    secondary: 'border-[#d6d6d6] bg-white text-[#1a1a1a] hover:border-primary hover:text-primary',
     danger: 'border-[#f2c4c0] bg-white text-[#b42318] hover:bg-[#fef3f2]',
     success: 'border-[#abefc6] bg-white text-[#067647] hover:bg-[#ecfdf3]',
     warning: 'border-[#fedf89] bg-white text-[#b54708] hover:bg-[#fffaeb]',
