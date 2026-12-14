@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { isStaleDeployError, reloadForNewRelease } from '@/utils/staleDeploy';
 import { Button } from '../ui/button';
 import { AlertTriangle } from 'lucide-react';
 
@@ -36,6 +37,8 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    // An old page asking for code from before the latest release: reload once instead of failing.
+    if (isStaleDeployError(error) && reloadForNewRelease()) return;
     console.error('Error Boundary caught an error:', error, errorInfo);
     
     this.setState({
