@@ -11,6 +11,10 @@
  * And writes every bundled schema (all 37 forms) to apps/backend/src/lib/formSchemas.generated.json,
  * so the "request more information" flow can list a submission's questions and check the answers
  * with the same rules as the form (server-utils/infoRequests.cjs).
+ *
+ * And writes the full migrated revisions (all 37 forms, unchanged) to
+ * apps/backend/src/lib/formSeeds.generated.json, so an admin can load the existing forms into the
+ * Form CMS as drafts from the Forms page (POST /api/form-cms/load-existing).
  */
 import { build } from 'vite';
 import fs from 'node:fs';
@@ -44,7 +48,13 @@ for (const file of fs.readdirSync(seedDir).filter(f => f.endsWith('.json') && f 
 }
 const allSchemasJson = `${JSON.stringify(allSchemas)}\n`;
 
-const outputs = [[outfile, code, 'node scripts/build-form-engine-cjs.mjs'], [baselineFile, baselineJson, 'node scripts/build-form-engine-cjs.mjs'], [allSchemasFile, allSchemasJson, 'node scripts/build-form-engine-cjs.mjs']];
+// The full migrated revisions, exactly as in src/formEngine/seed, for loading into the CMS as drafts.
+const seedsFile = 'apps/backend/src/lib/formSeeds.generated.json';
+const seeds = fs.readdirSync(seedDir).filter(f => f.endsWith('.json') && f !== 'index.json').sort()
+  .map(file => JSON.parse(fs.readFileSync(`${seedDir}/${file}`, 'utf8')));
+const seedsJson = `${JSON.stringify(seeds)}\n`;
+
+const outputs = [[seedsFile, seedsJson, 'node scripts/build-form-engine-cjs.mjs'], [outfile, code, 'node scripts/build-form-engine-cjs.mjs'], [baselineFile, baselineJson, 'node scripts/build-form-engine-cjs.mjs'], [allSchemasFile, allSchemasJson, 'node scripts/build-form-engine-cjs.mjs']];
 if (process.argv.includes('--check')) {
   let stale = false;
   for (const [file, content, fix] of outputs) {

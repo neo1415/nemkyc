@@ -241,7 +241,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
               {access.canViewKYCCDD && <Group name="KYC Forms" icon={UserCheck} items={kycItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="CDD Forms" icon={Building2} items={cddItems} pathname={pathname} onNavigate={onClose} />}
               {access.canViewKYCCDD && <Group name="NFIU Forms" icon={Shield} items={nfiuItems} pathname={pathname} onNavigate={onClose} />}
-              {cmsItems.length > 0 && <Group name="CMS forms" icon={FileEdit} items={cmsItems} pathname={pathname} onNavigate={onClose} />}
+              {cmsItems.length > 0 && <Group name="New forms (answers)" icon={FileEdit} items={cmsItems} pathname={pathname} onNavigate={onClose} />}
             </Section>
           )}
 

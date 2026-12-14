@@ -62,3 +62,14 @@ test('the generic endpoints accept the collections and the public submit stores 
   assert.ok(forms.includes('req.query.index'));
   assert.match(forms, /emailSent,/);
 });
+
+test('the existing forms appear in the Form CMS as drafts, without a setup step', () => {
+  const formCms = read('src/routes/formCms.cjs');
+  assert.match(formCms, /if \(!existingLoaded\) existingLoaded = addExistingForms\(\)/);
+  assert.match(formCms, /if \(\(await tx\.get\(defRef\)\)\.exists\) return false;/);
+  assert.match(formCms, /status: 'draft'/);
+  assert.match(formCms, /publishedRevision: null/);
+  assert.doesNotMatch(formCms, /load-existing/);
+  const seeds = require('../../src/lib/formSeeds.generated.json');
+  assert.equal(seeds.length, 37);
+});

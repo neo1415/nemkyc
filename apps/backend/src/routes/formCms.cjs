@@ -7,7 +7,7 @@
  *   formDefinitions/{formId}/revisions/{n}      FormRevision (published ones are never modified)
  *
  * GET  /api/form-cms/public/:formId            published schema for the customer page (no auth)
- * GET  /api/form-cms                           list (staff)
+ * GET  /api/form-cms                           list (staff); first adds any existing form not in the CMS yet
  * GET  /api/form-cms/:formId                   definition, draft, published, history (staff)
  * PUT  /api/form-cms/:formId/draft             save draft; returns lint issues and changes vs live
  * POST /api/form-cms/:formId/approve           second-person approval (KYC/CDD/NFIU/identity)
@@ -82,7 +82,36 @@ module.exports = function register(app, ctx) {
     }
   });
 
+  // The existing forms (converted from the old form code, src/formEngine/seed) are added to the CMS
+  // as draft revision 1 the first time the list is opened, so staff see every form without a setup
+  // step. Nothing is published, so no customer page changes; forms already in the CMS are left alone.
+  let existingLoaded = null;
+  async function addExistingForms() {
+    const seeds = require('../lib/formSeeds.generated.json');
+    const present = new Set((await defs.select().get()).docs.map(d => d.id));
+    let created = 0;
+    for (const rev of seeds) {
+      if (present.has(rev.formId) || !FORM_ID.test(rev.formId)) continue;
+      const defRef = defs.doc(rev.formId);
+      const at = now();
+      const made = await db.runTransaction(async (tx) => {
+        if ((await tx.get(defRef)).exists) return false;
+        tx.set(revs(rev.formId).doc('1'), { ...rev, revision: 1, status: 'draft', createdAt: at, updatedAt: at, updatedBy: 'migration' });
+        tx.set(defRef, {
+          formId: rev.formId, title: rev.schema.title, category: rev.schema.category, collection: rev.schema.collection,
+          route: rev.schema.route, draftRevision: 1, publishedRevision: null, updatedAt: at, updatedBy: 'migration',
+        });
+        return true;
+      });
+      if (made) created++;
+    }
+    if (created) logAction({ action: 'form_cms_existing_forms_added', actorUid: 'system', targetType: 'form', targetId: 'all', details: { created } }).catch(() => {});
+  }
+
   app.get('/api/form-cms', requireAuth, requireRole(...STAFF), async (req, res) => {
+    // Once per server start; a failure is retried on the next visit and never blocks the list.
+    if (!existingLoaded) existingLoaded = addExistingForms().catch(() => { existingLoaded = null; });
+    await existingLoaded;
     const snap = await defs.get();
     const forms = snap.docs.map(d => d.data()).filter(d => policy.canEdit(req.user.role, d.category) || policy.canPublish(req.user.role));
     res.json({ forms });
