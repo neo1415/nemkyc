@@ -49,7 +49,7 @@ interface AddStaffDialogProps {
 }
 
 const selectClass =
-  'h-12 w-full rounded-md border border-input bg-white px-3 text-base text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50';
+  'h-12 w-full rounded-md border border-input bg-white px-3 text-base text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50';
 
 export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaffDialogProps) {
   const id = useId();
@@ -143,7 +143,7 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       <DialogContent
-        className="max-h-[92vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#e8e8e8] bg-white p-5 sm:max-w-lg sm:p-6"
+        className="max-h-[92vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-border bg-white p-5 sm:max-w-lg sm:p-6"
         onInteractOutside={(e) => e.preventDefault()}
       >
         {step.kind === 'done' ? (
@@ -151,8 +151,8 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
         ) : step.kind === 'existing' ? (
           <>
             <DialogHeader className="text-left">
-              <DialogTitle className="text-xl text-[#1a1a1a]">This email already has an account</DialogTitle>
-              <DialogDescription className="text-[15px] text-[#595959]">
+              <DialogTitle className="text-xl text-foreground">This email already has an account</DialogTitle>
+              <DialogDescription className="text-[15px] text-muted-foreground">
                 {step.name ? `${step.name} (${email.trim().toLowerCase()})` : email.trim().toLowerCase()} signed up as a{' '}
                 {step.role === 'broker' ? 'broker' : 'customer'}. Give that account the {ROLE_LABELS[role as StaffRole]} role? They keep
                 their password and we email them that they now have staff access.
@@ -179,8 +179,8 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
             className="space-y-5"
           >
             <DialogHeader className="text-left">
-              <DialogTitle className="text-xl text-[#1a1a1a]">Add staff</DialogTitle>
-              <DialogDescription className="text-[15px] text-[#595959]">
+              <DialogTitle className="text-xl text-foreground">Add staff</DialogTitle>
+              <DialogDescription className="text-[15px] text-muted-foreground">
                 We email them a temporary password. It works once, for 72 hours, and they choose their own when they first sign in.
               </DialogDescription>
             </DialogHeader>
@@ -227,7 +227,7 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
                   disabled={submitting}
                   aria-invalid={shown('role') ? true : undefined}
                   aria-describedby={shown('role') ? `${id}-role-error` : role ? `${id}-role-hint` : undefined}
-                  className={`${selectClass} ${shown('role') ? 'border-[#b42318]' : ''}`}
+                  className={`${selectClass} ${shown('role') ? 'border-destructive' : ''}`}
                 >
                   <option value="" disabled>
                     Choose a role
@@ -249,7 +249,7 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
                   disabled={submitting}
                   aria-invalid={shown('department') ? true : undefined}
                   aria-describedby={shown('department') ? `${id}-department-error` : undefined}
-                  className={`${selectClass} ${shown('department') ? 'border-[#b42318]' : ''}`}
+                  className={`${selectClass} ${shown('department') ? 'border-destructive' : ''}`}
                 >
                   <option value="" disabled>
                     Choose a department
@@ -264,7 +264,7 @@ export function AddStaffDialog({ open, onClose, onAdded, allowedRoles }: AddStaf
             </div>
 
             {!allowedRoles.includes('admin') && (
-              <p className="text-sm text-[#595959]">Only a super admin can add admins and super admins.</p>
+              <p className="text-sm text-muted-foreground">Only a super admin can add admins and super admins.</p>
             )}
 
             {role === 'claims' && (
@@ -306,9 +306,9 @@ function DoneView({ step, resending, onResend, onClose }: {
     return (
       <>
         <DialogHeader className="text-left">
-          <CheckCircle2 className="mb-1 h-8 w-8 text-[#067647]" aria-hidden />
-          <DialogTitle className="text-xl text-[#1a1a1a]">Staff access given</DialogTitle>
-          <DialogDescription className="text-[15px] text-[#595959]">
+          <CheckCircle2 className="mb-1 h-8 w-8 text-success" aria-hidden />
+          <DialogTitle className="text-xl text-foreground">Staff access given</DialogTitle>
+          <DialogDescription className="text-[15px] text-muted-foreground">
             {email} can now sign in to the staff panel with their usual password.
             {result.emailSent ? ' We emailed them to say so.' : ' We could not email them, so let them know yourself.'}
           </DialogDescription>
@@ -323,9 +323,9 @@ function DoneView({ step, resending, onResend, onClose }: {
     return (
       <>
         <DialogHeader className="text-left">
-          <MailWarning className="mb-1 h-8 w-8 text-[#b54708]" aria-hidden />
-          <DialogTitle className="text-xl text-[#1a1a1a]">Account added, but the email didn’t send</DialogTitle>
-          <DialogDescription className="text-[15px] text-[#595959]">
+          <MailWarning className="mb-1 h-8 w-8 text-warning" aria-hidden />
+          <DialogTitle className="text-xl text-foreground">Account added, but the email didn’t send</DialogTitle>
+          <DialogDescription className="text-[15px] text-muted-foreground">
             {email} can’t sign in until they get the temporary password. {result.emailError || ''} Send it again now, or later
             from the staff list.
           </DialogDescription>
@@ -345,9 +345,9 @@ function DoneView({ step, resending, onResend, onClose }: {
   return (
     <>
       <DialogHeader className="text-left">
-        <CheckCircle2 className="mb-1 h-8 w-8 text-[#067647]" aria-hidden />
-        <DialogTitle className="text-xl text-[#1a1a1a]">Invite sent</DialogTitle>
-        <DialogDescription className="text-[15px] text-[#595959]">
+        <CheckCircle2 className="mb-1 h-8 w-8 text-success" aria-hidden />
+        <DialogTitle className="text-xl text-foreground">Invite sent</DialogTitle>
+        <DialogDescription className="text-[15px] text-muted-foreground">
           We emailed {email} a temporary password
           {expires ? `. It works until ${formatDisplayDateTime(expires, '')}` : ''}. If it runs out or the email goes missing, use
           “Send new password” in the staff list.

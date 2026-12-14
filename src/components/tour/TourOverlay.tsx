@@ -8,6 +8,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ACTION_BASED_TOUR_STEPS } from '../../config/brokerTour';
+import { BRAND } from '@/theme/brand';
 
 interface TourOverlayProps {
   currentStep: number;
@@ -129,7 +130,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
             ${step.target} {
               position: relative;
               z-index: 9999 !important;
-              box-shadow: 0 0 0 4px rgba(130, 38, 39, 0.3) !important;
+              box-shadow: 0 0 0 4px hsl(var(--primary) / 0.3) !important;
               border-radius: 4px;
             }
           `}
@@ -144,12 +145,12 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
           top: position.top,
           left: position.left,
           width: isMobile ? 'calc(100vw - 20px)' : '280px',
-          backgroundColor: '#fff',
+          backgroundColor: BRAND.white,
           borderRadius: '8px',
           boxShadow: '0 4px 20px rgba(0, 0, 0, 0.25)',
           padding: '12px 16px',
           zIndex: 10000,
-          border: '2px solid #822627',
+          border: `2px solid ${BRAND.primary}`,
           pointerEvents: 'auto',
         }}
       >
@@ -157,7 +158,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
         <div style={{
           fontSize: '14px',
           lineHeight: '1.4',
-          color: '#333',
+          color: BRAND.foreground,
           marginBottom: '8px',
         }}>
           {instruction}
@@ -169,7 +170,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
           justifyContent: 'space-between',
           alignItems: 'center',
           fontSize: '11px',
-          color: '#999',
+          color: BRAND.subtle,
         }}>
           <span>Step {currentStep + 1}/7</span>
           <button
@@ -177,7 +178,7 @@ export function TourOverlay({ currentStep, actionCompleted, onSkip }: TourOverla
             style={{
               background: 'none',
               border: 'none',
-              color: '#822627',
+              color: BRAND.primary,
               fontSize: '11px',
               cursor: 'pointer',
               padding: '4px 8px',

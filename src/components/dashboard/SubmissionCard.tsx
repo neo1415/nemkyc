@@ -52,14 +52,14 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
 
   return (
     <Card
-      className="cursor-pointer hover:shadow-lg transition-shadow duration-200 border-2 hover:border-[#822627]"
+      className="cursor-pointer hover:shadow-lg transition-shadow duration-200 border-2 hover:border-primary"
       onClick={handleClick}
       data-testid="submission-card"
       data-kind={isClaim ? 'claim' : 'compliance'}
     >
       <CardHeader className="pb-3">
         <div className="flex justify-between items-start gap-2">
-          <CardTitle className="text-lg font-semibold text-[#822627]">
+          <CardTitle className="text-lg font-semibold text-primary">
             {submission.formType}
           </CardTitle>
           {!isClaim && getStatusBadge(submission.status)}
@@ -80,14 +80,14 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
 
         {/* Ticket ID */}
         <div className="flex items-center gap-2 text-sm">
-          <Hash className="h-4 w-4 text-[#DAA520]" />
+          <Hash className="h-4 w-4 text-brand-yellow" />
           <span className="font-medium text-gray-700">Ticket ID:</span>
           <span className="text-gray-900 font-mono">{submission.ticketId}</span>
         </div>
 
         {/* Submission Date */}
         <div className="flex items-center gap-2 text-sm">
-          <Calendar className="h-4 w-4 text-[#DAA520]" />
+          <Calendar className="h-4 w-4 text-brand-yellow" />
           <span className="font-medium text-gray-700">Submitted:</span>
           <span className="text-gray-900">{formatDate(submission.submittedAt)}</span>
         </div>

@@ -21,14 +21,14 @@
  */
 
 const COLORS = {
-  ink: '#1d1516',
-  body: '#3a3031',
-  muted: '#6b5f60',
+  ink: '#1a1a1a',
+  body: '#3a3a3a',
+  muted: '#595959',
   page: '#fafafa',
   card: '#ffffff',
-  rule: '#eee6e4',
+  rule: '#e8e8e8',
   accent: '#822627',
-  warn: '#e0a800',
+  warn: '#e8ca33',
 };
 
 const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -144,7 +144,7 @@ function blockText(block) {
  */
 function renderEmail({ title, preheader = '', greeting = '', blocks = [], button = null, after = [], footer = '' }) {
   const buttonHtml = button
-    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 24px 0;"><tr><td style="background:${COLORS.accent};border-radius:6px;"><a href="${escapeHtml(safeUrl(button.url))}" style="display:inline-block;padding:12px 24px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;border-radius:6px;">${escapeHtml(button.label)}</a></td></tr></table>`
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:8px 0 24px 0;"><tr><td style="background:${COLORS.accent};border-radius:6px;"><a href="${escapeHtml(safeUrl(button.url))}" style="display:inline-block;padding:12px 24px;color:${COLORS.card};font-size:16px;font-weight:bold;text-decoration:none;border-radius:6px;">${escapeHtml(button.label)}</a></td></tr></table>`
     : '';
   const footerLines = [footer, COMPANY_LINE].filter(Boolean);
 

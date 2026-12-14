@@ -7,7 +7,7 @@ import {
   CATEGORY_LABELS, STATUS_LABELS, TICKET_STATUSES, historyText, whenInSentence, whenText, type TicketStatus,
 } from '@/utils/supportTickets';
 
-const select = 'h-10 w-full rounded-lg border border-[#d6d6d6] bg-white px-3 text-[15px] focus:border-[#822627] focus:outline-none focus:ring-2 focus:ring-[#822627]/20 disabled:opacity-60';
+const select = 'h-10 w-full rounded-lg border border-input bg-white px-3 text-[15px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60';
 
 /**
  * One support ticket for staff: the conversation and a reply box; beside it the status, who it is
@@ -56,32 +56,32 @@ const AdminSupportTicket: React.FC = () => {
   const assigneeMissing = ticket?.assignee && !members.some((m) => m.uid === ticket.assignee?.uid);
 
   return (
-    <div className="mx-auto max-w-[1100px] text-[#1a1a1a] sm:p-2">
-      <Link to="/admin/support" className="inline-flex min-h-[40px] items-center gap-1.5 text-[15px] text-[#595959] hover:text-[#822627]">
+    <div className="mx-auto max-w-[1100px] text-foreground sm:p-2">
+      <Link to="/admin/support" className="inline-flex min-h-[40px] items-center gap-1.5 text-[15px] text-muted-foreground hover:text-primary">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Support
       </Link>
 
-      {problem === 'missing' && <p className="mt-3 rounded-lg border border-dashed border-[#d6d6d6] p-6 text-[#595959]">There is no ticket {ref}.</p>}
+      {problem === 'missing' && <p className="mt-3 rounded-lg border border-dashed border-input p-6 text-muted-foreground">There is no ticket {ref}.</p>}
       {problem === 'failed' && (
         <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[15px] text-red-800">
           Could not load this ticket. Check your connection and refresh the page.
         </p>
       )}
-      {!ticket && !problem && <div className="mt-3 h-40 animate-pulse rounded-lg bg-[#eeeeee]" aria-busy="true" aria-label="Loading" />}
+      {!ticket && !problem && <div className="mt-3 h-40 animate-pulse rounded-lg bg-sunken" aria-busy="true" aria-label="Loading" />}
 
       {ticket && (
         <>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <h1 className="font-mono text-[1.5rem] font-semibold sm:text-[2rem]">{ticket.ref}</h1>
             <StatusPill status={ticket.status} />
-            {ticket.waitingOn === 'staff' && <span className="text-sm text-[#b54708]">Needs a reply</span>}
+            {ticket.waitingOn === 'staff' && <span className="text-sm text-warning">Needs a reply</span>}
           </div>
-          <p className="mt-1 text-[#595959]">{CATEGORY_LABELS[ticket.category] ?? 'Other'} · sent {whenInSentence(ticket.createdAt)}</p>
+          <p className="mt-1 text-muted-foreground">{CATEGORY_LABELS[ticket.category] ?? 'Other'} · sent {whenInSentence(ticket.createdAt)}</p>
 
           <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="min-w-0">
               <TicketConversation messages={ticket.messages ?? []} viewer="staff" />
-              <div className="mt-6 rounded-lg border border-[#e8e8e8] bg-white p-4">
+              <div className="mt-6 rounded-lg border border-border bg-white p-4">
                 <ReplyBox
                   viewer="staff"
                   label="Reply to the customer"
@@ -93,22 +93,22 @@ const AdminSupportTicket: React.FC = () => {
             </div>
 
             <aside className="flex flex-col gap-4 lg:order-none">
-              <section className="rounded-lg border border-[#e8e8e8] bg-white p-4" aria-labelledby="ticket-manage">
+              <section className="rounded-lg border border-border bg-white p-4" aria-labelledby="ticket-manage">
                 <h2 id="ticket-manage" className="sr-only">Manage ticket</h2>
-                <label htmlFor="ticket-status" className="mb-1 block text-sm font-medium text-[#595959]">Status</label>
+                <label htmlFor="ticket-status" className="mb-1 block text-sm font-medium text-muted-foreground">Status</label>
                 <select id="ticket-status" value={ticket.status} disabled={busy} onChange={(e) => changeStatus(e.target.value as TicketStatus)} className={select}>
                   {TICKET_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
                 </select>
                 {ticket.status !== 'resolved' && (
                   <button
                     type="button" disabled={busy} onClick={() => changeStatus('resolved')}
-                    className="mt-2 min-h-[40px] w-full rounded-lg border border-[#822627] bg-[#822627] px-4 text-[15px] font-semibold text-white hover:bg-[#6a1b1b] disabled:opacity-60"
+                    className="mt-2 min-h-[40px] w-full rounded-lg border border-primary bg-primary px-4 text-[15px] font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
                   >
                     Mark resolved
                   </button>
                 )}
 
-                <label htmlFor="ticket-assignee" className="mb-1 mt-4 block text-sm font-medium text-[#595959]">Assigned to</label>
+                <label htmlFor="ticket-assignee" className="mb-1 mt-4 block text-sm font-medium text-muted-foreground">Assigned to</label>
                 <select id="ticket-assignee" value={ticket.assignee?.uid ?? ''} disabled={busy} onChange={(e) => assign(e.target.value)} className={select}>
                   <option value="">Nobody</option>
                   {assigneeMissing && ticket.assignee && <option value={ticket.assignee.uid}>{ticket.assignee.name}</option>}
@@ -117,23 +117,23 @@ const AdminSupportTicket: React.FC = () => {
                 {actionError && <p role="alert" className="mt-2 text-sm text-red-700">{actionError}</p>}
               </section>
 
-              <section className="rounded-lg border border-[#e8e8e8] bg-white p-4" aria-labelledby="ticket-from">
+              <section className="rounded-lg border border-border bg-white p-4" aria-labelledby="ticket-from">
                 <h2 id="ticket-from" className="text-sm font-semibold">Sent by</h2>
                 <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[15px]">
-                  <dt className="text-[#595959]">Name</dt><dd className="[overflow-wrap:anywhere]">{ticket.name || 'Not given'}</dd>
-                  <dt className="text-[#595959]">Email</dt><dd className="[overflow-wrap:anywhere]"><a href={`mailto:${ticket.email}`} className="underline">{ticket.email}</a></dd>
-                  <dt className="text-[#595959]">Account</dt><dd>{ticket.hasAccount ? 'Signed in' : 'Guest (not signed in)'}</dd>
-                  <dt className="text-[#595959]">Page</dt><dd className="[overflow-wrap:anywhere]">{ticket.page || 'Not given'}</dd>
+                  <dt className="text-muted-foreground">Name</dt><dd className="[overflow-wrap:anywhere]">{ticket.name || 'Not given'}</dd>
+                  <dt className="text-muted-foreground">Email</dt><dd className="[overflow-wrap:anywhere]"><a href={`mailto:${ticket.email}`} className="underline">{ticket.email}</a></dd>
+                  <dt className="text-muted-foreground">Account</dt><dd>{ticket.hasAccount ? 'Signed in' : 'Guest (not signed in)'}</dd>
+                  <dt className="text-muted-foreground">Page</dt><dd className="[overflow-wrap:anywhere]">{ticket.page || 'Not given'}</dd>
                 </dl>
               </section>
 
-              <section className="rounded-lg border border-[#e8e8e8] bg-white p-4" aria-labelledby="ticket-history" data-testid="ticket-history">
+              <section className="rounded-lg border border-border bg-white p-4" aria-labelledby="ticket-history" data-testid="ticket-history">
                 <h2 id="ticket-history" className="text-sm font-semibold">History</h2>
-                <ol className="mt-2 flex flex-col gap-2.5 border-l border-[#e8e8e8] pl-3">
+                <ol className="mt-2 flex flex-col gap-2.5 border-l border-border pl-3">
                   {[...(ticket.history ?? [])].reverse().map((entry, i) => (
                     <li key={i} className="text-sm" data-testid="history-entry" data-type={entry.type}>
-                      <span className="block text-[#1a1a1a]">{historyText(entry)}</span>
-                      <span className="block text-[#595959]">{whenText(entry.at)}</span>
+                      <span className="block text-foreground">{historyText(entry)}</span>
+                      <span className="block text-muted-foreground">{whenText(entry.at)}</span>
                     </li>
                   ))}
                 </ol>

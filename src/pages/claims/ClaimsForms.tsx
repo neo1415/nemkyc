@@ -96,9 +96,9 @@ const ClaimsForms: React.FC = () => {
       />
 
       <div className="flex flex-col gap-2">
-        <label htmlFor={searchId} className="text-sm font-medium text-[#1a1a1a]">Search claim forms</label>
+        <label htmlFor={searchId} className="text-sm font-medium text-foreground">Search claim forms</label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#595959]" aria-hidden />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <input
             id={searchId}
             type="search"
@@ -106,14 +106,14 @@ const ClaimsForms: React.FC = () => {
             onChange={event => setQuery(event.target.value)}
             placeholder="For example: motor, fire, livestock"
             autoComplete="off"
-            className="h-12 w-full rounded-xl border border-[#d6d6d6] bg-white pl-10 pr-12 text-base text-[#1a1a1a] placeholder:text-[#737373] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 w-full rounded-xl border border-input bg-white pl-10 pr-12 text-base text-foreground placeholder:text-subtle focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[#595959] hover:bg-[#f9f1f1] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -133,7 +133,7 @@ const ClaimsForms: React.FC = () => {
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-input bg-white px-4 font-semibold text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               Clear search
             </button>
@@ -151,7 +151,7 @@ const ClaimsForms: React.FC = () => {
         </p>
         <Link
           to={`/support?from=${encodeURIComponent('/claims')}`}
-          className="inline-flex min-h-[44px] items-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="inline-flex min-h-[44px] items-center rounded-xl border border-input bg-white px-4 font-semibold text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           Contact support
         </Link>

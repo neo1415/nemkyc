@@ -18,6 +18,7 @@ import { Download, FileText, Building, Users, CreditCard, FileCheck } from 'luci
 import { toast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { BRAND, brandRgb } from '@/theme/brand';
 
 interface FormData {
   id: string;
@@ -216,7 +217,7 @@ const CorporateCDDViewer: React.FC = () => {
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: BRAND.white
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -224,7 +225,7 @@ const CorporateCDDViewer: React.FC = () => {
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(130, 38, 39); // Burgundy color
+      pdf.setTextColor(...brandRgb('primary'));
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -233,7 +234,7 @@ const CorporateCDDViewer: React.FC = () => {
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(130, 38, 39);
+      pdf.setDrawColor(...brandRgb('primary'));
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -321,7 +322,7 @@ const CorporateCDDViewer: React.FC = () => {
         ticketId={formData.ticketId}
         submittedAt={formatSubmittedDate(formData.submittedAt || formData.createdAt || formData.timestamp)}
         status={formData.status}
-        meta={<span className="text-[13px] text-[#737373]">Record {formData.id || 'not saved'}</span>}
+        meta={<span className="text-[13px] text-subtle">Record {formData.id || 'not saved'}</span>}
         actions={
           <>
             <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
@@ -346,7 +347,7 @@ const CorporateCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Building className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <Building className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Company Information
             </CardTitle>
           </CardHeader>
@@ -372,7 +373,7 @@ const CorporateCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Users className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <Users className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Directors Information
             </CardTitle>
           </CardHeader>
@@ -420,7 +421,7 @@ const CorporateCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CreditCard className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <CreditCard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Account Details & Files
             </CardTitle>
           </CardHeader>
@@ -428,7 +429,7 @@ const CorporateCDDViewer: React.FC = () => {
             <div className="space-y-6">
               {/* Local Account Details */}
               <div>
-                <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Local Account Details</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-foreground">Local Account Details</h4>
                 <AnswerList>
                   <Answer label="Bank Name" value={formatValue(formData.bankName || formData.localBankName)} />
                   <Answer label="Account Number" value={formatValue(formData.accountNumber || formData.localAccountNumber)} />
@@ -441,7 +442,7 @@ const CorporateCDDViewer: React.FC = () => {
 
               {/* Foreign Account Details */}
               <div>
-                <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Foreign Account Details</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-foreground">Foreign Account Details</h4>
                 <AnswerList>
                   <Answer label="Bank Name" value={formatValue(formData.bankName2 || formData.foreignBankName)} />
                   <Answer label="Account Number" value={formatValue(formData.accountNumber2 || formData.foreignAccountNumber)} />
@@ -452,7 +453,7 @@ const CorporateCDDViewer: React.FC = () => {
             </div>
             
             <div className="mt-6">
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document uploads</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Document uploads</h4>
               <DocumentList>
                 <DocumentRow name="CAC Certificate" available={Boolean(formData.cac || formData.identificationDocument)} onDownload={() => openDocument(['cac', 'identificationDocument'], "CAC Certificate")} />
                 
@@ -468,7 +469,7 @@ const CorporateCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileCheck className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               System Information
             </CardTitle>
           </CardHeader>

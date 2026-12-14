@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { encode } from 'uqr';
+import { BRAND } from '@/theme/brand';
 
 /**
  * Draws a QR code as one SVG path, generated in the browser: the set-up secret never leaves the
@@ -25,7 +26,7 @@ const QrCode: React.FC<{ value: string; label: string; size?: number }> = ({ val
       shapeRendering="crispEdges"
       className="bg-white"
     >
-      <path d={path} fill="#000" />
+      <path d={path} fill={BRAND.foreground} />
     </svg>
   );
 };

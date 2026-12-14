@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import { toast } from 'sonner';
 import { updateUserRole, type User, type UserRole } from '../../services/userManagementService';
+import { BRAND } from '@/theme/brand';
 
 interface EditRoleDialogProps {
   open: boolean;
@@ -103,7 +104,7 @@ export function EditRoleDialog({ open, onClose, user, onSuccess }: EditRoleDialo
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {error && <Alert severity="error">{error}</Alert>}
 
-          <Box sx={{ border: '1px solid #e8e8e8', borderRadius: 3, p: 2 }}>
+          <Box sx={{ border: `1px solid ${BRAND.border}`, borderRadius: 3, p: 2 }}>
             <Typography variant="body1" fontWeight={600}>
               {user.name}
             </Typography>

@@ -502,8 +502,8 @@ const IndividualCDD: React.FC = () => {
     <div className="min-h-screen">
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <div className="mx-auto mb-8 max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Individual CDD</h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">Customer due diligence for an individual client.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Individual CDD</h1>
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">Customer due diligence for an individual client.</p>
         </div>
         <FormProvider {...formMethods}>
           <MultiStepForm
@@ -524,7 +524,7 @@ const IndividualCDD: React.FC = () => {
           onConfirm={confirmSubmit}
           isSubmitting={isSubmitting}
           renderSummary={(data) => {
-            if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
+            if (!data) return <div className="text-center py-8 text-muted-foreground">No data to display</div>;
             
             return (
               <div className="space-y-6">
@@ -532,36 +532,36 @@ const IndividualCDD: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Personal Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-[#595959]">Name:</span>
-                      <p className="text-[#1a1a1a]">{`${data.title || ''} ${data.firstName || ''} ${data.middleName || ''} ${data.lastName || ''}`.trim() || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Name:</span>
+                      <p className="text-foreground">{`${data.title || ''} ${data.firstName || ''} ${data.middleName || ''} ${data.lastName || ''}`.trim() || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">Date of Birth:</span>
-                      <p className="text-[#1a1a1a]">{data.dateOfBirth ? format(new Date(data.dateOfBirth), 'dd/MM/yyyy') : 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Date of Birth:</span>
+                      <p className="text-foreground">{data.dateOfBirth ? format(new Date(data.dateOfBirth), 'dd/MM/yyyy') : 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">Email:</span>
-                      <p className="text-[#1a1a1a]">{data.emailAddress || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Email:</span>
+                      <p className="text-foreground">{data.emailAddress || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">Mobile:</span>
-                      <p className="text-[#1a1a1a]">{data.GSMno || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Mobile:</span>
+                      <p className="text-foreground">{data.GSMno || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">BVN:</span>
-                      <p className="text-[#1a1a1a]">{data.BVNNumber || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">BVN:</span>
+                      <p className="text-foreground">{data.BVNNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">NIN:</span>
-                      <p className="text-[#1a1a1a]">{data.NINNumber || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">NIN:</span>
+                      <p className="text-foreground">{data.NINNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">Nationality:</span>
-                      <p className="text-[#1a1a1a]">{data.nationality || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Nationality:</span>
+                      <p className="text-foreground">{data.nationality || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#595959]">Occupation:</span>
-                      <p className="text-[#1a1a1a]">{data.occupation || 'Not provided'}</p>
+                      <span className="font-medium text-muted-foreground">Occupation:</span>
+                      <p className="text-foreground">{data.occupation || 'Not provided'}</p>
                     </div>
                   </div>
                 </div>
@@ -569,25 +569,25 @@ const IndividualCDD: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Contact & Employment</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div><span className="font-medium text-[#595959]">Residential Address:</span><p className="text-[#1a1a1a]">{data.residentialAddress || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Contact Address:</span><p className="text-[#1a1a1a]">{data.contactAddress || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Business Type:</span><p className="text-[#1a1a1a]">{data.businessTypeOther || data.businessType || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Employer:</span><p className="text-[#1a1a1a]">{data.employersName || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Employer Email:</span><p className="text-[#1a1a1a]">{data.employersEmail || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Employer Telephone:</span><p className="text-[#1a1a1a]">{data.employersTelephoneNumber || 'Not provided'}</p></div>
-                    <div className="md:col-span-2"><span className="font-medium text-[#595959]">Employer Address:</span><p className="text-[#1a1a1a]">{data.employersAddress || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Residential Address:</span><p className="text-foreground">{data.residentialAddress || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Contact Address:</span><p className="text-foreground">{data.contactAddress || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Business Type:</span><p className="text-foreground">{data.businessTypeOther || data.businessType || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Employer:</span><p className="text-foreground">{data.employersName || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Employer Email:</span><p className="text-foreground">{data.employersEmail || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Employer Telephone:</span><p className="text-foreground">{data.employersTelephoneNumber || 'Not provided'}</p></div>
+                    <div className="md:col-span-2"><span className="font-medium text-muted-foreground">Employer Address:</span><p className="text-foreground">{data.employersAddress || 'Not provided'}</p></div>
                   </div>
                 </div>
 
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Identification & Financial Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div><span className="font-medium text-[#595959]">Identification Type:</span><p className="text-[#1a1a1a]">{data.identificationType || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Identification Number:</span><p className="text-[#1a1a1a]">{data.identificationNumber || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Issuing Country:</span><p className="text-[#1a1a1a]">{data.issuingCountry || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Tax Identification Number:</span><p className="text-[#1a1a1a]">{data.taxidentificationNumber || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Annual Income:</span><p className="text-[#1a1a1a]">{data.annualIncomeRange || 'Not provided'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Premium Payment Source:</span><p className="text-[#1a1a1a]">{data.premiumPaymentSourceOther || data.premiumPaymentSource || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Identification Type:</span><p className="text-foreground">{data.identificationType || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Identification Number:</span><p className="text-foreground">{data.identificationNumber || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Issuing Country:</span><p className="text-foreground">{data.issuingCountry || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Tax Identification Number:</span><p className="text-foreground">{data.taxidentificationNumber || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Annual Income:</span><p className="text-foreground">{data.annualIncomeRange || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Premium Payment Source:</span><p className="text-foreground">{data.premiumPaymentSourceOther || data.premiumPaymentSource || 'Not provided'}</p></div>
                   </div>
                 </div>
 
@@ -595,8 +595,8 @@ const IndividualCDD: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Uploaded Documents</h3>
                   <div className="grid grid-cols-1 gap-2 text-sm">
                     <div>
-                      <span className="font-medium text-[#595959]">Identification:</span>
-                      <p className="text-[#1a1a1a]">{data.identification ? '✓ Uploaded and verified' : 'Not uploaded'}</p>
+                      <span className="font-medium text-muted-foreground">Identification:</span>
+                      <p className="text-foreground">{data.identification ? '✓ Uploaded and verified' : 'Not uploaded'}</p>
                     </div>
                   </div>
                 </div>
@@ -604,8 +604,8 @@ const IndividualCDD: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div><span className="font-medium text-[#595959]">Privacy Consent:</span><p className="text-[#1a1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p></div>
-                    <div><span className="font-medium text-[#595959]">Digital Signature:</span><p className="text-[#1a1a1a]">{data.signature || 'Not provided'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Privacy Consent:</span><p className="text-foreground">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p></div>
+                    <div><span className="font-medium text-muted-foreground">Digital Signature:</span><p className="text-foreground">{data.signature || 'Not provided'}</p></div>
                   </div>
                 </div>
               </div>
@@ -679,7 +679,7 @@ const IndividualCDD: React.FC = () => {
                       <span className="font-medium">
                         {key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}:
                       </span>
-                      <span className="text-[#067647]">
+                      <span className="text-success">
                         {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)
                       </span>
                     </div>

@@ -260,8 +260,8 @@ const AdminUsersTable: React.FC = () => {
       valueGetter: (_v, row) => `${row.name || ''} ${row.email || ''}`.trim(),
       renderCell: ({ row }) => (
         <div className="min-w-0 py-1 leading-tight">
-          <p className="truncate font-medium text-[#1a1a1a]">{row.name || '—'}</p>
-          <p className="truncate text-[13px] text-[#595959]">
+          <p className="truncate font-medium text-foreground">{row.name || '—'}</p>
+          <p className="truncate text-[13px] text-muted-foreground">
             {row.email}
             {row.department ? ` · ${row.department}` : ''}
           </p>
@@ -286,7 +286,7 @@ const AdminUsersTable: React.FC = () => {
             {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
             {isSuperAdmin && (
               <Select value={row.role} onValueChange={(value) => handleRoleChange(row.id, value)}>
-                <SelectTrigger aria-label={`Change role for ${row.name || row.email}`} className="h-8 w-auto gap-1 rounded-lg border-[#d6d6d6] px-2 text-[13px] text-[#595959]">
+                <SelectTrigger aria-label={`Change role for ${row.name || row.email}`} className="h-8 w-auto gap-1 rounded-lg border-input px-2 text-[13px] text-muted-foreground">
                   <span>Change</span>
                 </SelectTrigger>
                 <SelectContent>
@@ -310,7 +310,7 @@ const AdminUsersTable: React.FC = () => {
       renderCell: ({ row, value }) =>
         normalizeRole(row.role) === 'claims' ? (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm text-[#1a1a1a]">{String(value)}</span>
+            <span className="truncate text-sm text-foreground">{String(value)}</span>
             {isSuperAdmin && <Button
               variant="outline"
               size="sm"
@@ -325,7 +325,7 @@ const AdminUsersTable: React.FC = () => {
             </Button>}
           </div>
         ) : (
-          <span className="text-[#737373]" aria-label="Not applicable">—</span>
+          <span className="text-subtle" aria-label="Not applicable">—</span>
         ),
     },
     {
@@ -333,14 +333,14 @@ const AdminUsersTable: React.FC = () => {
       headerName: 'Created',
       width: 170,
       valueGetter: (_v, row) => toDateSafe(row.dateCreated || row.createdAt)?.getTime() ?? 0,
-      renderCell: ({ row }) => <span className="text-[#595959]">{formatDateTime(row.dateCreated || row.createdAt)}</span>,
+      renderCell: ({ row }) => <span className="text-muted-foreground">{formatDateTime(row.dateCreated || row.createdAt)}</span>,
     },
     {
       field: 'dateModified',
       headerName: 'Last changed',
       width: 170,
       valueGetter: (_v, row) => toDateSafe(row.dateModified)?.getTime() ?? 0,
-      renderCell: ({ row }) => <span className="text-[#595959]">{formatDateTime(row.dateModified)}</span>,
+      renderCell: ({ row }) => <span className="text-muted-foreground">{formatDateTime(row.dateModified)}</span>,
     },
     {
       field: 'actions',
@@ -381,7 +381,7 @@ const AdminUsersTable: React.FC = () => {
           {isSuperAdmin && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="icon" className="h-9 w-9 text-[#b42318] hover:border-[#b42318] hover:text-[#b42318]" aria-label={`Delete ${row.name || row.email}`}>
+                <Button variant="outline" size="icon" className="h-9 w-9 text-destructive hover:border-destructive hover:text-destructive" aria-label={`Delete ${row.name || row.email}`}>
                   <Trash2 aria-hidden />
                 </Button>
               </AlertDialogTrigger>
@@ -392,7 +392,7 @@ const AdminUsersTable: React.FC = () => {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => handleDeleteUser(row.id, row.name)} className="bg-[#b42318] text-white hover:bg-[#912018]">
+                  <AlertDialogAction onClick={() => handleDeleteUser(row.id, row.name)} className="bg-destructive text-white hover:bg-destructive-strong">
                     Delete user
                   </AlertDialogAction>
                 </AlertDialogFooter>
@@ -485,26 +485,26 @@ const AdminUsersTable: React.FC = () => {
       {header}
 
       {isSuperAdmin && waitingUsers.length > 0 && (
-        <section aria-labelledby="role-requests-title" className="rounded-2xl border border-[#fedf89] bg-[#fffaeb]">
+        <section aria-labelledby="role-requests-title" className="rounded-2xl border border-warning-line bg-warning-soft">
           <div className="flex items-start gap-3 px-5 pt-5">
-            <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
+            <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden />
             <div>
-              <h2 id="role-requests-title" className="text-lg font-semibold text-[#1a1a1a]">
+              <h2 id="role-requests-title" className="text-lg font-semibold text-foreground">
                 {waitingUsers.length === 1 ? '1 role request is' : `${waitingUsers.length} role requests are`} waiting for you
               </h2>
-              <p className="mt-0.5 text-sm text-[#595959]">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 These people asked for a role when they signed up. Granting changes their role; declining keeps the role they have.
               </p>
             </div>
           </div>
-          <ul className="mt-4 divide-y divide-[#fedf89] border-t border-[#fedf89]">
+          <ul className="mt-4 divide-y divide-warning-line border-t border-warning-line">
             {waitingUsers.map((waiting) => {
               const requested = requestedRoleOf(waiting)!;
               return (
                 <li key={waiting.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-medium text-[#1a1a1a]">{waiting.name || waiting.email}</p>
-                    <p className="truncate text-sm text-[#595959]">
+                    <p className="font-medium text-foreground">{waiting.name || waiting.email}</p>
+                    <p className="truncate text-sm text-muted-foreground">
                       {waiting.email} · asked for <strong className="font-semibold">{roleLabel(requested)}</strong>, now {roleLabel(waiting.role)}
                     </p>
                   </div>
@@ -579,7 +579,7 @@ const AdminUsersTable: React.FC = () => {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmStatusChange}
-              className={statusDialog?.disabled ? undefined : 'bg-[#b42318] text-white hover:bg-[#912018]'}
+              className={statusDialog?.disabled ? undefined : 'bg-destructive text-white hover:bg-destructive-strong'}
             >
               {statusDialog?.disabled ? 'Reactivate' : 'Deactivate'}
             </AlertDialogAction>

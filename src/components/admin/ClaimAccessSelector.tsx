@@ -11,6 +11,7 @@ import {
   CLAIM_UNIT_GROUPS,
   getClaimTypeLabel
 } from '../../config/claimAccessPolicy';
+import { BRAND } from '@/theme/brand';
 
 export interface ClaimAccessSelectorProps {
   claimAccessAll: boolean;
@@ -61,13 +62,13 @@ export function ClaimAccessSelector({
         }
         label="Full access to all claim types"
       />
-      <Typography variant="body2" sx={{ mt: -1.5, ml: 4, color: '#595959' }}>
+      <Typography variant="body2" sx={{ mt: -1.5, ml: 4, color: BRAND.mutedForeground }}>
         Turn this off to choose which claim tables they can open.
       </Typography>
 
       {!claimAccessAll && (
-        <Box role="group" aria-label="Claim types" sx={{ border: '1px solid #e8e8e8', borderRadius: 3, p: 2, maxHeight: 320, overflowY: 'auto' }}>
-          <Typography variant="subtitle2" sx={{ mb: 1, color: '#1a1a1a', fontWeight: 600 }}>
+        <Box role="group" aria-label="Claim types" sx={{ border: `1px solid ${BRAND.border}`, borderRadius: 3, p: 2, maxHeight: 320, overflowY: 'auto' }}>
+          <Typography variant="subtitle2" sx={{ mb: 1, color: BRAND.foreground, fontWeight: 600 }}>
             Claim types they can open
           </Typography>
 
@@ -109,7 +110,7 @@ export function ClaimAccessSelector({
                   ))}
                 </FormGroup>
 
-                {index < CLAIM_UNIT_GROUPS.length - 1 && <Divider sx={{ mt: 2, borderColor: '#e8e8e8' }} />}
+                {index < CLAIM_UNIT_GROUPS.length - 1 && <Divider sx={{ mt: 2, borderColor: BRAND.border }} />}
               </Box>
             );
           })}

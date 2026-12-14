@@ -48,6 +48,7 @@ import { getDocumentsByType } from '../../services/cacMetadataService';
 
 // Import tour reset utility for testing (makes it available in console)
 import '../../utils/resetBrokerTour';
+import { BRAND } from '@/theme/brand';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -316,25 +317,25 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           sx={{
             border: 0,
             font: 'inherit',
-            '&:focus-visible': { outline: '2px solid rgba(130, 38, 39,.4)', outlineOffset: 2 },
+            '&:focus-visible': { outline: '2px solid hsl(var(--primary) / 0.4)', outlineOffset: 2 },
             display: 'flex',
             alignItems: 'center',
             gap: 0.5,
             cursor: isClickable ? 'pointer' : 'default',
             padding: '4px 8px',
             borderRadius: 999,
-            bgcolor: isUploaded ? '#ecfdf3' : '#fef3f2',
-            color: isUploaded ? '#067647' : '#b42318',
+            bgcolor: isUploaded ? BRAND.successSoft : BRAND.destructiveSoft,
+            color: isUploaded ? BRAND.success : BRAND.destructive,
             transition: 'background-color 0.2s',
             '&:hover': isClickable ? {
-              bgcolor: isUploaded ? '#d1fadf' : '#fee4e2',
+              bgcolor: isUploaded ? BRAND.successSoft : BRAND.destructiveSoft,
             } : {}
           }}
         >
           {isUploaded ? (
-            <CheckIcon sx={{ fontSize: 16, color: '#067647' }} />
+            <CheckIcon sx={{ fontSize: 16, color: BRAND.success }} />
           ) : (
-            <CancelIcon sx={{ fontSize: 16, color: '#b42318' }} />
+            <CancelIcon sx={{ fontSize: 16, color: BRAND.destructive }} />
           )}
           <Typography variant="caption" sx={{ fontSize: '0.7rem', fontWeight: 500 }}>
             {getDocumentLabel(documentType)}
@@ -377,7 +378,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
           type="button"
           data-tour={row.id === firstListId ? 'list-card' : undefined}
           onClick={() => handleListClick(row.id)}
-          className="min-w-0 truncate text-left font-medium text-[#1a1a1a] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="min-w-0 truncate text-left font-medium text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {row.name}
         </button>
@@ -394,7 +395,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
             variant="determinate"
             value={Math.min(100, row.progress || 0)}
             aria-label={confirmedText(row)}
-            sx={{ width: 64, flexShrink: 0, height: 6, borderRadius: 3, bgcolor: '#f2f2f2', '& .MuiLinearProgress-bar': { bgcolor: row.progress >= 100 ? '#067647' : '#822627' } }}
+            sx={{ width: 64, flexShrink: 0, height: 6, borderRadius: 3, bgcolor: BRAND.muted, '& .MuiLinearProgress-bar': { bgcolor: row.progress >= 100 ? BRAND.success : BRAND.primary } }}
           />
           <span className="truncate text-sm">{confirmedText(row)}</span>
         </div>
@@ -405,7 +406,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
       headerName: "Didn't match",
       width: 160,
       valueGetter: (_v, row) => failedText(row) || '',
-      renderCell: ({ value }) => (value ? <span className="text-sm text-[#b42318]">{String(value)}</span> : '—'),
+      renderCell: ({ value }) => (value ? <span className="text-sm text-destructive">{String(value)}</span> : '—'),
     },
     { field: 'originalFileName', headerName: 'File', width: 200, valueGetter: (_v, row) => row.originalFileName || '' },
     {
@@ -429,7 +430,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
             renderCell: ({ row }) => {
               const docStatus = documentStatuses.get(row.id);
               if (loadingDocumentStatuses) return <CircularProgress size={16} />;
-              if (!docStatus) return <span className="text-sm text-[#595959]">Not checked yet</span>;
+              if (!docStatus) return <span className="text-sm text-muted-foreground">Not checked yet</span>;
               return (
                 <div className="flex items-center gap-1">
                   {renderDocumentStatus(row.id, CACDocumentType.CERTIFICATE_OF_INCORPORATION, docStatus.certificateOfIncorporation, docStatus.uploadTimestamps[CACDocumentType.CERTIFICATE_OF_INCORPORATION])}
@@ -465,7 +466,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
       role="tab"
       aria-selected={currentTab === value}
       onClick={() => setCurrentTab(value)}
-      className={`min-h-[40px] rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${currentTab === value ? 'bg-white text-primary shadow-sm' : 'text-[#595959] hover:text-[#1a1a1a]'}`}
+      className={`min-h-[40px] rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${currentTab === value ? 'bg-white text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
     >
       {label}
     </button>
@@ -492,7 +493,7 @@ export default function IdentityListsDashboard({ isEmbedded = false }: IdentityL
         </>
       }
       filters={
-        <div role="tablist" aria-label="List type" className="inline-flex rounded-xl bg-[#f2f2f2] p-1">
+        <div role="tablist" aria-label="List type" className="inline-flex rounded-xl bg-muted p-1">
           {tabButton('individual', 'People (NIN)')}
           {tabButton('corporate', 'Companies (CAC)')}
         </div>

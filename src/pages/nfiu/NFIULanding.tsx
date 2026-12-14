@@ -43,11 +43,11 @@ const NFIULanding: React.FC = () => (
 
     <FormListHelp title="NFIU or KYC?">
       <p>
-        <span className="font-semibold text-[#1a1a1a]">NFIU forms</span> are required for regulatory reporting to the
+        <span className="font-semibold text-foreground">NFIU forms</span> are required for regulatory reporting to the
         Nigerian Financial Intelligence Unit. The tax ID is required, and they ask for your BVN and detailed account information.
       </p>
       <p>
-        <span className="font-semibold text-[#1a1a1a]">KYC forms</span> confirm who you are when you become a customer.{' '}
+        <span className="font-semibold text-foreground">KYC forms</span> confirm who you are when you become a customer.{' '}
         <Link to="/kyc" className="font-semibold text-primary underline underline-offset-2">Go to KYC forms</Link>
       </p>
       <p>If you are not sure which to fill in, ask your insurance agent or our customer service team.</p>

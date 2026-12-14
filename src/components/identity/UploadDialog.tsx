@@ -85,6 +85,7 @@ import {
 } from '../../types/editablePreview';
 import type { FileParseResult, UploadMode, ListType, TemplateValidationResult } from '../../types/remediation';
 import type { ValidationResult } from '../../utils/validation/identityValidation';
+import { BRAND } from '@/theme/brand';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -460,7 +461,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
         </Box>
 
         {/* NAICOM Compliance Message */}
-        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: '#fafafa' }}>
+        <Alert severity="info" icon={<InfoIcon />} sx={{ mb: 3, bgcolor: BRAND.background }}>
           <Typography variant="body2" sx={{ fontWeight: 'bold', mb: 1 }}>
             📋 NAICOM/NIIRA Regulatory Compliance
           </Typography>

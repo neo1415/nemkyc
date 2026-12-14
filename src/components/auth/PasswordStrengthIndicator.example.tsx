@@ -7,6 +7,7 @@
 
 import React, { useState } from 'react';
 import { PasswordStrengthIndicator } from './PasswordStrengthIndicator';
+import { BRAND } from '@/theme/brand';
 
 // Example 1: Basic usage with password input
 export const BasicExample: React.FC = () => {
@@ -154,7 +155,7 @@ export const FormExample: React.FC = () => {
         </div>
         
         {error && (
-          <div style={{ color: '#f44336', marginBottom: '16px', fontSize: '14px' }}>
+          <div style={{ color: BRAND.destructive, marginBottom: '16px', fontSize: '14px' }}>
             {error}
           </div>
         )}
@@ -163,7 +164,7 @@ export const FormExample: React.FC = () => {
           type="submit"
           style={{
             padding: '10px 20px',
-            backgroundColor: '#822627',
+            backgroundColor: BRAND.primary,
             color: 'white',
             border: 'none',
             borderRadius: '4px',

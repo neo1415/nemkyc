@@ -35,7 +35,7 @@ interface EventLog {
   meta?: any;
 }
 
-const inputClass = 'h-10 rounded-lg border-[#d6d6d6] bg-white text-[15px]';
+const inputClass = 'h-10 rounded-lg border-input bg-white text-[15px]';
 
 const EventsLogPage: React.FC = () => {
   const { user, isAdmin } = useAuth();
@@ -192,7 +192,7 @@ const EventsLogPage: React.FC = () => {
       field: 'ts',
       headerName: 'Time',
       width: 180,
-      renderCell: (params: GridRenderCellParams) => <span className="text-sm text-[#1a1a1a]">{formatDate(params.value)}</span>,
+      renderCell: (params: GridRenderCellParams) => <span className="text-sm text-foreground">{formatDate(params.value)}</span>,
     },
     {
       field: 'action',
@@ -208,8 +208,8 @@ const EventsLogPage: React.FC = () => {
         const event = params.row as EventLog;
         return (
           <div className="min-w-0 py-1 leading-tight">
-            <p className="truncate text-sm font-medium text-[#1a1a1a]">{event.actorDisplayName || 'System'}</p>
-            {event.actorEmail && <p className="truncate text-[13px] text-[#595959]">{event.actorEmail}</p>}
+            <p className="truncate text-sm font-medium text-foreground">{event.actorDisplayName || 'System'}</p>
+            {event.actorEmail && <p className="truncate text-[13px] text-muted-foreground">{event.actorEmail}</p>}
           </div>
         );
       },
@@ -221,7 +221,7 @@ const EventsLogPage: React.FC = () => {
       renderCell: (params: GridRenderCellParams) => {
         const summary = formatTargetSummary(params.row as EventLog);
         return (
-          <span className="truncate text-sm text-[#1a1a1a]" title={summary}>
+          <span className="truncate text-sm text-foreground" title={summary}>
             {summary}
           </span>
         );
@@ -231,13 +231,13 @@ const EventsLogPage: React.FC = () => {
       field: 'location',
       headerName: 'Location',
       width: 140,
-      renderCell: (params: GridRenderCellParams) => <span className="truncate text-sm text-[#595959]">{getLocationDisplay(params.row as EventLog)}</span>,
+      renderCell: (params: GridRenderCellParams) => <span className="truncate text-sm text-muted-foreground">{getLocationDisplay(params.row as EventLog)}</span>,
     },
     {
       field: 'ipMasked',
       headerName: 'IP address',
       width: 140,
-      renderCell: (params: GridRenderCellParams) => <span className="font-mono text-[13px] text-[#595959]">{params.value || 'N/A'}</span>,
+      renderCell: (params: GridRenderCellParams) => <span className="font-mono text-[13px] text-muted-foreground">{params.value || 'N/A'}</span>,
     },
     {
       field: 'actions',
@@ -252,8 +252,8 @@ const EventsLogPage: React.FC = () => {
 
   const NoRows = () => (
     <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center">
-      <p className="text-[15px] font-semibold text-[#1a1a1a]">{hasFilters ? 'No events match' : 'No events yet'}</p>
-      <p className="text-sm text-[#595959]">
+      <p className="text-[15px] font-semibold text-foreground">{hasFilters ? 'No events match' : 'No events yet'}</p>
+      <p className="text-sm text-muted-foreground">
         {hasFilters ? 'Try other words or a wider date range.' : 'Sign-ins, submissions and staff changes appear here as they happen.'}
       </p>
     </div>
@@ -278,11 +278,11 @@ const EventsLogPage: React.FC = () => {
       emptyDescription="Sign-ins, submissions and staff changes appear here as they happen."
       filters={
         <>
-          <label className="flex items-center gap-2 text-sm text-[#595959]">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             From
             <Input type="date" aria-label="From date" value={startDate} max={endDate || undefined} onChange={(e) => setStartDate(e.target.value)} className={`${inputClass} w-[160px]`} />
           </label>
-          <label className="flex items-center gap-2 text-sm text-[#595959]">
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
             To
             <Input type="date" aria-label="To date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className={`${inputClass} w-[160px]`} />
           </label>
@@ -327,34 +327,34 @@ const EventsLogPage: React.FC = () => {
           {event && (
             <div className="space-y-5 text-[15px]">
               <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[140px_1fr]">
-                <dt className="text-sm text-[#595959]">Time</dt>
-                <dd className="text-[#1a1a1a]">{formatDate(event.ts)}</dd>
-                <dt className="text-sm text-[#595959]">Action</dt>
+                <dt className="text-sm text-muted-foreground">Time</dt>
+                <dd className="text-foreground">{formatDate(event.ts)}</dd>
+                <dt className="text-sm text-muted-foreground">Action</dt>
                 <dd>
                   <StatusPill tone={eventTone(event)}>{eventLabel(event)}</StatusPill>
                 </dd>
-                <dt className="text-sm text-[#595959]">Who</dt>
-                <dd className="text-[#1a1a1a]">
+                <dt className="text-sm text-muted-foreground">Who</dt>
+                <dd className="text-foreground">
                   {event.actorDisplayName || 'System'}
-                  {event.actorEmail && <span className="block text-sm text-[#595959]">{event.actorEmail}</span>}
-                  {event.actorRole && <span className="block text-sm text-[#595959]">Role: {event.actorRole}</span>}
+                  {event.actorEmail && <span className="block text-sm text-muted-foreground">{event.actorEmail}</span>}
+                  {event.actorRole && <span className="block text-sm text-muted-foreground">Role: {event.actorRole}</span>}
                 </dd>
-                <dt className="text-sm text-[#595959]">What</dt>
-                <dd className="text-[#1a1a1a]">
+                <dt className="text-sm text-muted-foreground">What</dt>
+                <dd className="text-foreground">
                   {formatTargetSummary(event)}
-                  <span className="block break-all text-sm text-[#595959]">ID: {event.targetId}</span>
+                  <span className="block break-all text-sm text-muted-foreground">ID: {event.targetId}</span>
                 </dd>
-                <dt className="text-sm text-[#595959]">IP address</dt>
-                <dd className="font-mono text-sm text-[#1a1a1a]">{event.ipMasked || 'N/A'}</dd>
-                <dt className="text-sm text-[#595959]">Location</dt>
-                <dd className="text-[#1a1a1a]">{getLocationDisplay(event)}</dd>
-                <dt className="text-sm text-[#595959]">Browser</dt>
-                <dd className="break-all text-sm text-[#1a1a1a]">{event.userAgent || 'N/A'}</dd>
+                <dt className="text-sm text-muted-foreground">IP address</dt>
+                <dd className="font-mono text-sm text-foreground">{event.ipMasked || 'N/A'}</dd>
+                <dt className="text-sm text-muted-foreground">Location</dt>
+                <dd className="text-foreground">{getLocationDisplay(event)}</dd>
+                <dt className="text-sm text-muted-foreground">Browser</dt>
+                <dd className="break-all text-sm text-foreground">{event.userAgent || 'N/A'}</dd>
               </dl>
               {event.details && (
                 <div>
-                  <p className="mb-1.5 text-sm font-medium text-[#595959]">More details</p>
-                  <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[#e8e8e8] bg-[#fafafa] p-3 text-xs text-[#1a1a1a]">
+                  <p className="mb-1.5 text-sm font-medium text-muted-foreground">More details</p>
+                  <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-border bg-background p-3 text-xs text-foreground">
                     {JSON.stringify(event.details, null, 2)}
                   </pre>
                 </div>

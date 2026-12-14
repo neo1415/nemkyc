@@ -36,18 +36,18 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent
-        className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#e8e8e8] bg-white sm:max-w-[500px]"
+        className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-border bg-white sm:max-w-[500px]"
         // Closing takes the customer to the first detail to correct; that field keeps focus.
         onCloseAutoFocus={event => event.preventDefault()}
       >
         <DialogHeader className="items-start gap-3 space-y-0 text-left">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
-            <AlertCircle className="h-5 w-5 text-[#b42318]" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive-soft" aria-hidden>
+            <AlertCircle className="h-5 w-5 text-destructive" />
           </div>
-          <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">
+          <DialogTitle className="text-xl font-semibold leading-snug text-foreground">
             Some details do not match your {identityLabel}
           </DialogTitle>
-          <DialogDescription className="text-[15px] text-[#595959]">
+          <DialogDescription className="text-[15px] text-muted-foreground">
             What you entered is different from the {identityLabel} records. Check the details below and correct them on the form.
           </DialogDescription>
         </DialogHeader>
@@ -55,12 +55,12 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
         <div className="space-y-4">
           {mismatches.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#1a1a1a]">
+              <h4 className="text-sm font-semibold text-foreground">
                 Does not match
               </h4>
               <ul className="space-y-2">
                 {mismatches.map((mismatch, index) => (
-                  <li key={index} className="rounded-xl border border-[#f2c4c0] bg-[#fef3f2] px-3 py-2.5 text-sm text-[#b42318]">
+                  <li key={index} className="rounded-xl border border-destructive-line bg-destructive-soft px-3 py-2.5 text-sm text-destructive">
                     {mismatch}
                   </li>
                 ))}
@@ -70,12 +70,12 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
 
           {warnings.length > 0 && (
             <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#1a1a1a]">
+              <h4 className="text-sm font-semibold text-foreground">
                 Worth checking
               </h4>
               <ul className="space-y-2">
                 {warnings.map((warning, index) => (
-                  <li key={index} className="rounded-xl border border-[#fedf89] bg-[#fffaeb] px-3 py-2.5 text-sm text-[#b54708]">
+                  <li key={index} className="rounded-xl border border-warning-line bg-warning-soft px-3 py-2.5 text-sm text-warning">
                     {warning}
                   </li>
                 ))}
@@ -83,7 +83,7 @@ export const VerificationMismatchModal: React.FC<VerificationMismatchModalProps>
             </div>
           )}
 
-          <p className="rounded-xl bg-[#f2f2f2] px-4 py-3 text-sm text-[#595959]">
+          <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
             Names, dates and numbers must be exactly as they are on your {identityLabel} document.
             If you are sure they are right, contact support.
           </p>

@@ -1,3 +1,4 @@
+import { BRAND } from '@/theme/brand';
 /**
  * Branding Service
  * 
@@ -16,11 +17,11 @@ export interface NEMBranding {
     base64?: string;
   };
   colors: {
-    primary: string;      // Burgundy #822627
-    secondary: string;    // Gold #FFD700
-    accent1: string;      // Brown #8B4513
-    accent2: string;      // Golden #DAA520
-    lightGold: string;    // Light Gold #FFF8DC
+    primary: string;      // Burgundy ${BRAND.primary}
+    secondary: string;    // Gold ${BRAND.brandYellow}
+    accent1: string;      // Brown ${BRAND.primary}
+    accent2: string;      // Golden ${BRAND.brandYellow}
+    lightGold: string;    // Light Gold ${BRAND.warningSoft}
   };
   title: string;
 }
@@ -36,11 +37,11 @@ export class BrandingService {
       height: 60,  // Maintain aspect ratio
     },
     colors: {
-      primary: '#822627',    // Burgundy
-      secondary: '#FFD700',  // Gold
-      accent1: '#8B4513',    // Brown
-      accent2: '#DAA520',    // Golden
-      lightGold: '#FFF8DC',  // Light Gold
+      primary: BRAND.primary,    // Burgundy
+      secondary: BRAND.brandYellow,  // Gold
+      accent1: BRAND.primary,    // Brown
+      accent2: BRAND.brandYellow,    // Golden
+      lightGold: BRAND.warningSoft,  // Light Gold
     },
     title: 'NEM Insurance - API Analytics Report',
   };

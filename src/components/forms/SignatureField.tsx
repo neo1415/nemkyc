@@ -27,12 +27,12 @@ export function SignatureBox({ id, label, required, value, error, hint, placehol
   const errorId = `${id}-error`;
   return (
     <div className="space-y-2" data-field={id}>
-      <Label htmlFor={id} className="text-[#1a1a1a]">
+      <Label htmlFor={id} className="text-foreground">
         {label}
         {required && <span className="required-asterisk" aria-hidden>*</span>}
         {required && <span className="sr-only"> (required)</span>}
       </Label>
-      <p id={hintId} className="text-sm text-[#595959]">{hint ?? 'Type your full name. This is your signature.'}</p>
+      <p id={hintId} className="text-sm text-muted-foreground">{hint ?? 'Type your full name. This is your signature.'}</p>
       <Input
         id={id}
         autoComplete="name"
@@ -44,9 +44,9 @@ export function SignatureBox({ id, label, required, value, error, hint, placehol
         {...inputProps}
       />
       {value?.trim() && (
-        <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg border border-dashed border-[#d6d6d6] bg-[#fafafa] px-4 py-3" data-testid="signature-preview">
-          <span className="font-signature min-w-0 break-words text-2xl text-[#1a1a1a]">{value}</span>
-          <span className="text-xs text-[#595959]">Signed on {today()}</span>
+        <div className="flex flex-wrap items-end justify-between gap-2 rounded-lg border border-dashed border-input bg-background px-4 py-3" data-testid="signature-preview">
+          <span className="font-signature min-w-0 break-words text-2xl text-foreground">{value}</span>
+          <span className="text-xs text-muted-foreground">Signed on {today()}</span>
         </div>
       )}
       {error && <p id={errorId} className="text-sm font-medium text-destructive">{error}</p>}

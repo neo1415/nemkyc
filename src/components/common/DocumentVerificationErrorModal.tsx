@@ -54,14 +54,14 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
     switch (error.code) {
       case 'OCR_FAILED':
       case 'CORRUPTED_FILE':
-        return <FileText className="w-6 h-6 text-[#b42318]" />;
+        return <FileText className="w-6 h-6 text-destructive" />;
       case 'VERIFICATION_FAILED':
       case 'DATA_MISMATCH':
-        return <XCircle className="w-6 h-6 text-[#b42318]" />;
+        return <XCircle className="w-6 h-6 text-destructive" />;
       case 'PROCESSING_TIMEOUT':
-        return <AlertTriangle className="w-6 h-6 text-[#b54708]" />;
+        return <AlertTriangle className="w-6 h-6 text-warning" />;
       default:
-        return <XCircle className="w-6 h-6 text-[#b42318]" />;
+        return <XCircle className="w-6 h-6 text-destructive" />;
     }
   };
 
@@ -123,19 +123,19 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e8e8e8] bg-white text-[#1a1a1a] shadow-lg"
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-white text-foreground shadow-lg"
       >
         <div className="p-5 sm:p-6">
           {/* Header */}
           <div className="mb-4 flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fef3f2] [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive-soft [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
               {getErrorIcon()}
             </span>
             <div className="min-w-0 flex-1">
               <h3 id={titleId} className="text-lg font-semibold leading-snug">
                 {getErrorTitle()}
               </h3>
-              <p className="mt-1 text-[15px] text-[#595959]">
+              <p className="mt-1 text-[15px] text-muted-foreground">
                 {error.message}
               </p>
             </div>
@@ -143,7 +143,7 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#595959] transition-colors hover:bg-[#f9f1f1] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               <X className="h-5 w-5" aria-hidden />
             </button>
@@ -157,19 +157,19 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
               </h4>
               <ul className="space-y-2">
                 {error.details.map((detail, index) => (
-                  <li key={index} className="rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
+                  <li key={index} className="rounded-xl border border-destructive-line bg-destructive-soft p-3">
                     {detail.field && (
-                      <p className="text-sm font-semibold text-[#b42318]">
+                      <p className="text-sm font-semibold text-destructive">
                         {detail.field}
                       </p>
                     )}
                     {detail.reason && (
-                      <p className="mt-1 text-sm text-[#595959]">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {detail.reason}
                       </p>
                     )}
                     {detail.expected && detail.actual && (
-                      <dl className="mt-2 space-y-1 text-[13px] text-[#595959]">
+                      <dl className="mt-2 space-y-1 text-[13px] text-muted-foreground">
                         <div>
                           <dt className="inline font-semibold">Expected:</dt> <dd className="inline">{detail.expected}</dd>
                         </div>
@@ -189,7 +189,7 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
             <h4 className="mb-2 text-sm font-semibold">
               What you can try
             </h4>
-            <ul className="list-disc space-y-1 pl-5 text-[15px] text-[#595959] marker:text-[#737373]">
+            <ul className="list-disc space-y-1 pl-5 text-[15px] text-muted-foreground marker:text-subtle">
               {getHelpfulSuggestions().map((suggestion, index) => (
                 <li key={index}>{suggestion}</li>
               ))}
@@ -201,7 +201,7 @@ export const DocumentVerificationErrorModal: React.FC<DocumentVerificationErrorM
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-input bg-white px-4 font-semibold hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             >
               Close
             </button>

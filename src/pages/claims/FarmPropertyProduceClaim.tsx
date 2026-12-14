@@ -277,9 +277,9 @@ const FarmPropertyProduceClaim: React.FC = () => {
             
             {damagedItemFields.length === 0 && (
               <div className="text-center p-8 border-2 border-dashed rounded-lg">
-                <Wheat className="h-12 w-12 mx-auto text-[#737373] mb-2" />
-                <p className="text-[#595959]">No damaged items added yet</p>
-                <p className="text-sm text-[#737373]">Click "Add Item" to add damaged items</p>
+                <Wheat className="h-12 w-12 mx-auto text-subtle mb-2" />
+                <p className="text-muted-foreground">No damaged items added yet</p>
+                <p className="text-sm text-subtle">Click "Add Item" to add damaged items</p>
               </div>
             )}
             
@@ -348,7 +348,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-[#e8e8e8] p-4 rounded-lg">
+            <div className="bg-white border border-border p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -379,7 +379,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f2f2f2] p-4 rounded-lg">
+            <div className="bg-muted p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -422,7 +422,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
       <div className="mx-auto max-w-3xl">
         <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
           <CardHeader className="mb-6 space-y-1 p-0 text-left">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Farm Property and Produce Insurance Claim</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Farm Property and Produce Insurance Claim</h1>
           </CardHeader>
           <CardContent className="p-0">
             <MultiStepForm claimEvidence
@@ -451,7 +451,7 @@ const FarmPropertyProduceClaim: React.FC = () => {
         formType="Farm Property and Produce Insurance Claim"
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-muted-foreground">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -460,24 +460,24 @@ const FarmPropertyProduceClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy & Insured Details</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Policy Number:</span>
-                    <p className="text-[#1a1a1a]">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Policy Number:</span>
+                    <p className="text-foreground">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Name of the Insured:</span>
-                    <p className="text-[#1a1a1a]">{data.nameOfInsured || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Name of the Insured:</span>
+                    <p className="text-foreground">{data.nameOfInsured || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Phone Number:</span>
-                    <p className="text-[#1a1a1a]">{data.phoneNumber || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Phone Number:</span>
+                    <p className="text-foreground">{data.phoneNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Address of the farm where damage occurred:</span>
-                    <p className="text-[#1a1a1a]">{data.farmAddress || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Address of the farm where damage occurred:</span>
+                    <p className="text-foreground">{data.farmAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Date of the incident:</span>
-                    <p className="text-[#1a1a1a]">{data.dateOfIncident ? format(new Date(data.dateOfIncident), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Date of the incident:</span>
+                    <p className="text-foreground">{data.dateOfIncident ? format(new Date(data.dateOfIncident), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -487,12 +487,12 @@ const FarmPropertyProduceClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Cause of Loss</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Cause of Loss:</span>
-                    <p className="text-[#1a1a1a]">{data.causeOfLoss || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Cause of Loss:</span>
+                    <p className="text-foreground">{data.causeOfLoss || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Additional Details:</span>
-                    <p className="text-[#1a1a1a]">{data.additionalLossDetails || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Additional Details:</span>
+                    <p className="text-foreground">{data.additionalLossDetails || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -502,24 +502,24 @@ const FarmPropertyProduceClaim: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Property Lost or Damaged</h3>
                   {data.damagedItems.map((item: any, index: number) => (
-                    <div key={index} className="border-l-4 border-[#abefc6] pl-4 mb-4">
-                      <h4 className="font-medium text-[#1a1a1a] mb-2">Item {index + 1}</h4>
+                    <div key={index} className="border-l-4 border-success-line pl-4 mb-4">
+                      <h4 className="font-medium text-foreground mb-2">Item {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#595959]">Description:</span>
-                          <p className="text-[#1a1a1a]">{item.itemDescription || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Description:</span>
+                          <p className="text-foreground">{item.itemDescription || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#595959]">Number or Quantity:</span>
-                          <p className="text-[#1a1a1a]">{item.numberOrQuantity || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Number or Quantity:</span>
+                          <p className="text-foreground">{item.numberOrQuantity || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#595959]">Value Before Loss:</span>
-                          <p className="text-[#1a1a1a]">₦{item.valueBeforeLoss || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Value Before Loss:</span>
+                          <p className="text-foreground">₦{item.valueBeforeLoss || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#595959]">Salvage Value:</span>
-                          <p className="text-[#1a1a1a]">₦{item.salvageValue || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Salvage Value:</span>
+                          <p className="text-foreground">₦{item.salvageValue || 'Not provided'}</p>
                         </div>
                       </div>
                     </div>
@@ -532,26 +532,26 @@ const FarmPropertyProduceClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Data Privacy Policy & Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Agreed to Data Privacy:</span>
-                    <p className="text-[#1a1a1a]">{data.agreeToDataPrivacy ? 'Yes' : 'No'}</p>
+                    <span className="font-medium text-muted-foreground">Agreed to Data Privacy:</span>
+                    <p className="text-foreground">{data.agreeToDataPrivacy ? 'Yes' : 'No'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Declaration Confirmed:</span>
-                    <p className="text-[#1a1a1a]">{data.declarationTrue ? 'Yes' : 'No'}</p>
+                    <span className="font-medium text-muted-foreground">Declaration Confirmed:</span>
+                    <p className="text-foreground">{data.declarationTrue ? 'Yes' : 'No'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Full Name (Digital Signature):</span>
-                    <p className="text-[#1a1a1a]">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Full Name (Digital Signature):</span>
+                    <p className="text-foreground">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
               
-              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
+              <div className="p-4 bg-warning-soft border border-warning-line rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
+                  <Info className="w-5 h-5 text-warning mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
-                    <p className="text-sm text-[#b54708] mt-1">
+                    <h3 className="font-semibold text-warning">Important Notice</h3>
+                    <p className="text-sm text-warning mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                     </p>
                   </div>

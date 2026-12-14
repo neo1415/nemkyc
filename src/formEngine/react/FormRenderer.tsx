@@ -186,7 +186,7 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
               peers={section.fields} setPeers={updateMany} />
           ))}
           {returnToReview && (
-            <div className="flex flex-col gap-2 rounded-xl border border-border bg-[#fafafa] p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
+            <div className="flex flex-col gap-2 rounded-xl border border-border bg-background p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
               <p className="text-sm text-muted-foreground">Changed what you needed? Your other answers are kept.</p>
               <button type="button" onClick={backToReview} className="min-h-[48px] rounded-lg border border-input bg-white px-4 font-semibold text-foreground hover:bg-muted">
                 Back to check your answers

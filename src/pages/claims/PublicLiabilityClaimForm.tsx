@@ -543,8 +543,8 @@ const PublicLiabilityClaimForm: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Public Liability Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Public Liability Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
                 Submit your public liability insurance claim with all required details
               </p>
             </div>

@@ -25,8 +25,8 @@ const Page = () => (
 
 /** Shown to staff on their own customer dashboard, so they know where they are and how to go back. */
 const StaffViewingCustomerBar = () => (
-  <div role="note" className="border-b border-[#e8e8e8] bg-white">
-    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm text-[#595959] sm:px-6 lg:px-8">
+  <div role="note" className="border-b border-border bg-white">
+    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm text-muted-foreground sm:px-6 lg:px-8">
       <span>You are seeing the customer dashboard for your own account, as customers see it.</span>
       <Link to="/admin" className="inline-flex min-h-[40px] items-center gap-1.5 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
         <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -81,7 +81,7 @@ const Layout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#fafafa]">
+    <div className="min-h-screen bg-background">
       <Navbar />
       {staffOnCustomerDashboard && <StaffViewingCustomerBar />}
       <main>

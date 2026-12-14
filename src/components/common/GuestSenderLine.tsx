@@ -9,9 +9,9 @@ export function GuestSenderLine({ disabled = false, formLabel }: { disabled?: bo
   const { rememberedGuest, changeGuest } = useGuestIdentity();
   if (!rememberedGuest || !changeGuest) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#e8e8e8] bg-[#fafafa] px-5 py-3 text-sm text-[#595959] sm:px-6" data-testid="guest-sender">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border bg-background px-5 py-3 text-sm text-muted-foreground sm:px-6" data-testid="guest-sender">
       <span>
-        Sending as <span className="font-medium text-[#1a1a1a]">{rememberedGuest.name}</span>
+        Sending as <span className="font-medium text-foreground">{rememberedGuest.name}</span>
         {' '}({rememberedGuest.email})
       </span>
       <button

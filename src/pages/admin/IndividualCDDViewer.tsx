@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Download, FileText, User, CreditCard, FileCheck } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { BRAND, brandRgb } from '@/theme/brand';
 
 interface IndividualCDDViewerProps {
   /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
@@ -59,7 +60,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: BRAND.white
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -67,7 +68,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(130, 38, 39); // Burgundy color
+      pdf.setTextColor(...brandRgb('primary'));
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -76,7 +77,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(130, 38, 39);
+      pdf.setDrawColor(...brandRgb('primary'));
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -147,7 +148,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         ticketId={data.ticketId}
         submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
         status={data.status}
-        meta={<span className="text-[13px] text-[#737373]">Record {data.id || 'not saved'}</span>}
+        meta={<span className="text-[13px] text-subtle">Record {data.id || 'not saved'}</span>}
         actions={
           <>
             <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
@@ -164,7 +165,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <User className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <User className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Personal Information
             </CardTitle>
           </CardHeader>
@@ -192,7 +193,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Additional Information
             </CardTitle>
           </CardHeader>
@@ -220,7 +221,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CreditCard className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <CreditCard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Account Details & Files
             </CardTitle>
           </CardHeader>
@@ -232,7 +233,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
             </AnswerList>
             
             <div className="mt-4">
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document uploads</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Document uploads</h4>
               <DocumentList>
                 <DocumentRow name="Valid Means of Identification" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Valid Means of Identification")} />
               </DocumentList>
@@ -244,7 +245,7 @@ const IndividualCDDViewer: React.FC<IndividualCDDViewerProps> = ({ data, onClose
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileCheck className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Declaration & System Information
             </CardTitle>
           </CardHeader>

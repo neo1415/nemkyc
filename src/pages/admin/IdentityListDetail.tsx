@@ -85,6 +85,7 @@ import { describeEntry, TONE_CLASSES } from '../../components/identity/entryStat
 import { identityColumnsFor, resolveListType } from '../../components/identity/listSummary';
 import { EmptyState, ErrorState, PageHeader, SkeletonRows } from '../../components/common/States';
 import { StatTile, StatTileGrid } from '../../components/common/StaffCards';
+import { BRAND } from '@/theme/brand';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 
@@ -306,19 +307,19 @@ export default function IdentityListDetail({
   const getActivityIcon = (action: ActivityAction) => {
     switch (action) {
       case 'list_created':
-        return <AddIcon sx={{ color: '#822627' }} />;
+        return <AddIcon sx={{ color: BRAND.primary }} />;
       case 'list_deleted':
         return <DeleteIcon color="error" />;
       case 'links_sent':
-        return <EmailIcon sx={{ color: '#822627' }} />;
+        return <EmailIcon sx={{ color: BRAND.primary }} />;
       case 'link_resent':
-        return <ResendIcon sx={{ color: '#822627' }} />;
+        return <ResendIcon sx={{ color: BRAND.primary }} />;
       case 'verification_success':
         return <SuccessIcon color="success" />;
       case 'verification_failed':
         return <ErrorIcon color="error" />;
       case 'export_generated':
-        return <DownloadIcon sx={{ color: '#822627' }} />;
+        return <DownloadIcon sx={{ color: BRAND.primary }} />;
       default:
         return <HistoryIcon />;
     }
@@ -413,12 +414,12 @@ export default function IdentityListDetail({
           <div className="flex h-full flex-col justify-center gap-0.5 py-1 leading-tight">
             <span className={`w-fit rounded-full px-2.5 py-0.5 text-[13px] font-medium ${TONE_CLASSES[d.tone]}`}>{d.label}</span>
             {canExplain ? (
-              <button type="button" className="w-fit text-left text-xs text-[#595959] underline underline-offset-2"
+              <button type="button" className="w-fit text-left text-xs text-muted-foreground underline underline-offset-2"
                 onClick={() => { setSelectedFailedEntry(entry); setFailureDetailsOpen(true); }}>
                 {d.detail}
               </button>
             ) : (
-              <span className="truncate text-xs text-[#595959]" title={d.detail}>{d.detail}</span>
+              <span className="truncate text-xs text-muted-foreground" title={d.detail}>{d.detail}</span>
             )}
           </div>
         );
@@ -476,7 +477,7 @@ export default function IdentityListDetail({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }} title={isEncryptedData ? undefined : String(params.value ?? '')}>
               {isEncryptedData ? (
                 <Tooltip title="This field contains encrypted data that can only be viewed by authorized personnel">
-                  <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
+                  <Chip label="Encrypted" size="small" sx={{ bgcolor: BRAND.muted, color: BRAND.mutedForeground, fontSize: '0.75rem' }} />
                 </Tooltip>
               ) : (
                 params.value
@@ -507,7 +508,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: BRAND.muted, color: BRAND.mutedForeground, fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -532,7 +533,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: BRAND.muted, color: BRAND.mutedForeground, fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -596,7 +597,7 @@ export default function IdentityListDetail({
           <button
             type="button"
             onClick={() => handleResendClick(entry)}
-            className="rounded-lg border border-[#d6d6d6] bg-white px-3 py-1.5 text-sm font-medium text-[#1a1a1a] hover:border-primary hover:text-primary"
+            className="rounded-lg border border-input bg-white px-3 py-1.5 text-sm font-medium text-foreground hover:border-primary hover:text-primary"
           >
             {d.actionLabel}
           </button>
@@ -1124,7 +1125,7 @@ export default function IdentityListDetail({
           <Button
             startIcon={<BackIcon />}
             onClick={() => (isEmbedded && onBack ? onBack() : navigate('/admin/identity'))}
-            sx={{ color: '#595959' }}
+            sx={{ color: BRAND.mutedForeground }}
           >
             Back to customer lists
           </Button>
@@ -1154,7 +1155,7 @@ export default function IdentityListDetail({
       <button
         type="button"
         onClick={backToLists}
-        className="mb-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-[#595959] hover:text-[#822627] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#822627]/40"
+        className="mb-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-muted-foreground hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary/40"
       >
         <BackIcon fontSize="small" aria-hidden /> Customer lists
       </button>
@@ -1293,8 +1294,8 @@ export default function IdentityListDetail({
           loading={loading}
           sx={{
             '& .MuiDataGrid-row.verified-row': {
-              backgroundColor: '#fafafa',
-              color: '#595959',
+              backgroundColor: BRAND.background,
+              color: BRAND.mutedForeground,
             },
           }}
           getRowClassName={(params) => params.row.status === 'verified' ? 'verified-row' : ''}
@@ -1374,8 +1375,8 @@ export default function IdentityListDetail({
             disabled={resending}
             startIcon={resending ? <CircularProgress size={16} /> : <ResendIcon />}
             sx={{ 
-              bgcolor: '#822627', 
-              '&:hover': { bgcolor: '#6a1b1b' },
+              bgcolor: BRAND.primary, 
+              '&:hover': { bgcolor: BRAND.primaryDark },
               color: 'white'
             }}
           >
@@ -1446,8 +1447,8 @@ export default function IdentityListDetail({
             onClick={() => setBulkVerifyDialogOpen(false)} 
             variant="contained"
             sx={{ 
-              bgcolor: '#822627', 
-              '&:hover': { bgcolor: '#6a1b1b' },
+              bgcolor: BRAND.primary, 
+              '&:hover': { bgcolor: BRAND.primaryDark },
               color: 'white'
             }}
           >
@@ -1462,11 +1463,11 @@ export default function IdentityListDetail({
         onChange={(_, expanded) => setActivityExpanded(expanded)}
         disableGutters
         elevation={0}
-        sx={{ mt: 3, border: '1px solid #e8e8e8', borderRadius: '16px !important', '&::before': { display: 'none' } }}
+        sx={{ mt: 3, border: `1px solid ${BRAND.border}`, borderRadius: '16px !important', '&::before': { display: 'none' } }}
       >
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <HistoryIcon sx={{ color: '#822627' }} />
+            <HistoryIcon sx={{ color: BRAND.primary }} />
             <Typography variant="h6" component="h2">Activity log</Typography>
           </Box>
         </AccordionSummary>
@@ -1629,8 +1630,8 @@ export default function IdentityListDetail({
             disabled={retrying}
             startIcon={retrying ? <CircularProgress size={16} /> : <RefreshIcon />}
             sx={{ 
-              bgcolor: '#822627', 
-              '&:hover': { bgcolor: '#6a1b1b' },
+              bgcolor: BRAND.primary, 
+              '&:hover': { bgcolor: BRAND.primaryDark },
               color: 'white'
             }}
           >
@@ -1685,7 +1686,7 @@ export default function IdentityListDetail({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <FileText size={24} color="#822627" />
+                    <FileText size={24} color={BRAND.primary} />
                     <Box>
                       <Typography variant="body1" fontWeight="medium">
                         {doc.documentType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -1703,11 +1704,11 @@ export default function IdentityListDetail({
                     size="small"
                     onClick={() => openPreview(doc, list?.createdBy || '')}
                     sx={{
-                      borderColor: '#822627',
-                      color: '#822627',
+                      borderColor: BRAND.primary,
+                      color: BRAND.primary,
                       '&:hover': {
-                        borderColor: '#6a1b1b',
-                        bgcolor: '#f8e9e9'
+                        borderColor: BRAND.primaryDark,
+                        bgcolor: BRAND.accent
                       }
                     }}
                   >

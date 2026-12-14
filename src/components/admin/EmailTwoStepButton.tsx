@@ -70,7 +70,7 @@ export const EmailTwoStepButton: React.FC<Props> = ({ userId, userName, off, onD
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={() => change(false)} className="bg-[#b42318] text-white hover:bg-[#912018]">
+          <AlertDialogAction onClick={() => change(false)} className="bg-destructive text-white hover:bg-destructive-strong">
             Turn off sign-in code
           </AlertDialogAction>
         </AlertDialogFooter>

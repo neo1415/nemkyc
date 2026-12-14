@@ -23,17 +23,17 @@ const SessionExpiryWarning: React.FC<{
 }> = ({ remainingMs, awayMinutes, onStay, onSignOut }) => (
   <AlertDialog open={remainingMs !== null}>
     <AlertDialogContent
-      className="w-[calc(100%-2rem)] rounded-2xl border-[#e8e8e8] bg-white p-5 sm:max-w-md sm:p-6"
+      className="w-[calc(100%-2rem)] rounded-2xl border-border bg-white p-5 sm:max-w-md sm:p-6"
       onEscapeKeyDown={(e) => { e.preventDefault(); onStay(); }}
     >
       <AlertDialogHeader className="text-left">
-        <Clock className="mb-1 h-7 w-7 text-[#822627]" aria-hidden />
-        <AlertDialogTitle className="text-xl text-[#1a1a1a]">Are you still there?</AlertDialogTitle>
+        <Clock className="mb-1 h-7 w-7 text-primary" aria-hidden />
+        <AlertDialogTitle className="text-xl text-foreground">Are you still there?</AlertDialogTitle>
         <AlertDialogDescription asChild>
-          <div className="space-y-2 text-[15px] text-[#595959]">
+          <div className="space-y-2 text-[15px] text-muted-foreground">
             <p>
               You’ll be signed out in{' '}
-              <strong className="font-semibold tabular-nums text-[#1a1a1a]" aria-live="off">
+              <strong className="font-semibold tabular-nums text-foreground" aria-live="off">
                 {formatCountdown(remainingMs ?? 0)}
               </strong>{' '}
               because nothing has happened for about {awayMinutes} minutes.

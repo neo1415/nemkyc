@@ -21,6 +21,7 @@ import {
   type FieldsResponse,
   type InfoRequest,
 } from '@/services/infoRequestsApi';
+import { BRAND } from '@/theme/brand';
 
 /**
  * Ask the person who sent a submission to correct or complete some answers. Staff tick questions
@@ -141,55 +142,55 @@ const RequestInfoDialog: React.FC<RequestInfoDialogProps> = ({ open, onClose, co
   return (
     <Dialog open={open} onClose={sending ? undefined : onClose} maxWidth="md" fullWidth aria-labelledby="request-info-title">
       <DialogTitle id="request-info-title" sx={{ pb: 0.5 }}>Request information</DialogTitle>
-      <DialogContent dividers sx={{ borderColor: '#e8e8e8' }}>
+      <DialogContent dividers sx={{ borderColor: BRAND.border }}>
         {loadError && <Alert severity="error">{loadError}</Alert>}
-        {!data && !loadError && <p className="py-6 text-sm text-[#595959]">Loading the questions of this form…</p>}
+        {!data && !loadError && <p className="py-6 text-sm text-muted-foreground">Loading the questions of this form…</p>}
         {data && (
           <div className="space-y-6" data-testid="request-info-form">
-            <p className="text-sm text-[#595959]">
+            <p className="text-sm text-muted-foreground">
               {data.recipientEmail
-                ? <>We will email <strong className="text-[#1a1a1a]">{data.recipientEmail}</strong> a link to answer. It works once and expires in {data.expiryDays} days. Their current answers are filled in for them.</>
+                ? <>We will email <strong className="text-foreground">{data.recipientEmail}</strong> a link to answer. It works once and expires in {data.expiryDays} days. Their current answers are filled in for them.</>
                 : null}
             </p>
             {noRecipient && <Alert severity="warning">This submission has no email address, so there is nobody to send the request to.</Alert>}
 
             <section aria-labelledby="ri-form-questions">
               <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
-                <h3 id="ri-form-questions" className="text-[15px] font-semibold text-[#1a1a1a]">Questions from the form</h3>
-                <span className="text-[13px] text-[#595959]">{picked.size} ticked</span>
+                <h3 id="ri-form-questions" className="text-[15px] font-semibold text-foreground">Questions from the form</h3>
+                <span className="text-[13px] text-muted-foreground">{picked.size} ticked</span>
               </div>
               {data.fields.length === 0 ? (
-                <p className="text-sm text-[#595959]">This form has no questions that can be asked again here. Add your own below.</p>
+                <p className="text-sm text-muted-foreground">This form has no questions that can be asked again here. Add your own below.</p>
               ) : (
                 <>
                   <label className="relative mb-2 block">
                     <span className="sr-only">Find a question</span>
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#737373]" aria-hidden />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" aria-hidden />
                     <input
                       type="search"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Find a question"
-                      className="min-h-[40px] w-full rounded-lg border border-[#d6d6d6] bg-white pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                      className="min-h-[40px] w-full rounded-lg border border-input bg-white pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                     />
                   </label>
-                  <div className="max-h-[260px] overflow-y-auto rounded-xl border border-[#e8e8e8]">
-                    {groups.length === 0 && <p className="px-4 py-3 text-sm text-[#595959]">No question matches “{search}”.</p>}
+                  <div className="max-h-[260px] overflow-y-auto rounded-xl border border-border">
+                    {groups.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">No question matches “{search}”.</p>}
                     {groups.map((group) => (
-                      <fieldset key={group.section} className="border-b border-[#e8e8e8] px-4 py-2 last:border-b-0">
+                      <fieldset key={group.section} className="border-b border-border px-4 py-2 last:border-b-0">
                         <legend className="sr-only">{group.section}</legend>
-                        <p aria-hidden className="pb-1 pt-1 text-[12px] font-semibold uppercase tracking-wide text-[#737373]">{group.section}</p>
+                        <p aria-hidden className="pb-1 pt-1 text-[12px] font-semibold uppercase tracking-wide text-subtle">{group.section}</p>
                         {group.fields.map((field) => (
-                          <label key={field.key} className="flex min-h-[40px] cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-[#fafafa]">
+                          <label key={field.key} className="flex min-h-[40px] cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-background">
                             <input
                               type="checkbox"
                               checked={picked.has(field.key)}
                               onChange={() => toggle(field.key)}
-                              className="h-4 w-4 accent-[#822627]"
+                              className="h-4 w-4 accent-primary"
                             />
-                            <span className="min-w-0 flex-1 text-sm text-[#1a1a1a]">{field.label}</span>
-                            {field.type === 'file' || field.type === 'files' ? <span className="text-[12px] text-[#595959]">Upload</span> : null}
-                            {!field.answered && <span className="text-[12px] text-[#737373]">Not answered</span>}
+                            <span className="min-w-0 flex-1 text-sm text-foreground">{field.label}</span>
+                            {field.type === 'file' || field.type === 'files' ? <span className="text-[12px] text-muted-foreground">Upload</span> : null}
+                            {!field.answered && <span className="text-[12px] text-subtle">Not answered</span>}
                           </label>
                         ))}
                       </fieldset>
@@ -200,11 +201,11 @@ const RequestInfoDialog: React.FC<RequestInfoDialogProps> = ({ open, onClose, co
             </section>
 
             <section aria-labelledby="ri-own-questions">
-              <h3 id="ri-own-questions" className="mb-1 text-[15px] font-semibold text-[#1a1a1a]">Questions of your own</h3>
-              <p className="mb-2 text-[13px] text-[#595959]">For something the form does not ask, such as a recent utility bill.</p>
+              <h3 id="ri-own-questions" className="mb-1 text-[15px] font-semibold text-foreground">Questions of your own</h3>
+              <p className="mb-2 text-[13px] text-muted-foreground">For something the form does not ask, such as a recent utility bill.</p>
               <div className="space-y-2">
                 {rows.map((row, index) => (
-                  <div key={row.rowId} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e8e8e8] p-2 sm:flex-nowrap">
+                  <div key={row.rowId} className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-2 sm:flex-nowrap">
                     <TextField
                       size="small"
                       label={`Question ${index + 1}`}
@@ -258,7 +259,7 @@ const RequestInfoDialog: React.FC<RequestInfoDialogProps> = ({ open, onClose, co
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
-        <span className="mr-auto text-[13px] text-[#595959]" aria-live="polite">
+        <span className="mr-auto text-[13px] text-muted-foreground" aria-live="polite">
           {count === 0 ? 'Nothing chosen yet' : `${count} ${count === 1 ? 'thing' : 'things'} will be asked for`}
         </span>
         <Button onClick={onClose} disabled={sending} variant="outlined">Cancel</Button>

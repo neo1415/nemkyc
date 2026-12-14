@@ -1,3 +1,4 @@
+import { BRAND } from '@/theme/brand';
 /**
  * Password Validation Utility
  * 
@@ -182,12 +183,12 @@ export function getPasswordStrengthPercentage(password: string): number {
 export function getStrengthColor(strength: PasswordStrength): string {
   switch (strength) {
     case 'strong':
-      return '#4caf50'; // Green
+      return BRAND.success; // Green
     case 'medium':
-      return '#ff9800'; // Orange
+      return BRAND.warning; // Orange
     case 'weak':
     default:
-      return '#f44336'; // Red
+      return BRAND.destructive; // Red
   }
 }
 

@@ -33,10 +33,10 @@ const AuthRequiredSubmit: React.FC<AuthRequiredSubmitProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#e8e8e8] bg-white sm:max-w-md">
+      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border bg-white sm:max-w-md">
         <DialogHeader className="text-left">
-          <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">Create an account to send this form</DialogTitle>
-          <DialogDescription className="text-[15px] text-[#595959]">
+          <DialogTitle className="text-xl font-semibold leading-snug text-foreground">Create an account to send this form</DialogTitle>
+          <DialogDescription className="text-[15px] text-muted-foreground">
             To send your {formType} form, create an account first.
             Your answers are kept, and the form is sent as soon as your account is ready.
           </DialogDescription>

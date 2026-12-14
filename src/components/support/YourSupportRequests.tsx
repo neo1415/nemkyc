@@ -22,7 +22,7 @@ const YourSupportRequests: React.FC = () => {
   );
 
   if (tickets.length === 0) {
-    return <p className="text-[15px] text-[#595959]" data-testid="support-requests">Something on this website not working? {reportLink}</p>;
+    return <p className="text-[15px] text-muted-foreground" data-testid="support-requests">Something on this website not working? {reportLink}</p>;
   }
 
   return (
@@ -31,18 +31,18 @@ const YourSupportRequests: React.FC = () => {
         <h2 id="support-heading" className="text-xl font-semibold">Your support requests</h2>
         <span className="text-[15px]">{reportLink}</span>
       </div>
-      <ul className="mt-4 divide-y divide-[#e8e8e8] overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white">
+      <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
         {tickets.map((ticket) => {
           const last = ticket.messages?.[ticket.messages.length - 1];
           const answered = ticket.status !== 'resolved' && last?.kind === 'staff';
           return (
             <li key={ticket.ref}>
-              <Link to={`/support/requests/${ticket.ref}`} className="flex flex-col gap-1 px-5 py-4 hover:bg-[#fafafa] sm:flex-row sm:items-center sm:gap-6">
+              <Link to={`/support/requests/${ticket.ref}`} className="flex flex-col gap-1 px-5 py-4 hover:bg-background sm:flex-row sm:items-center sm:gap-6">
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{ticket.summary}</span>
-                  <span className="mt-0.5 block text-sm text-[#595959]">
+                  <span className="mt-0.5 block text-sm text-muted-foreground">
                     <span className="font-mono">{ticket.ref}</span> · sent {whenInSentence(ticket.createdAt)}
-                    {answered && <> · <span className="font-medium text-[#8a5a00]">NEM replied {whenInSentence(last?.at)}</span></>}
+                    {answered && <> · <span className="font-medium text-warning-strong">NEM replied {whenInSentence(last?.at)}</span></>}
                   </span>
                 </span>
                 <span><StatusPill status={ticket.status} viewer="customer" /></span>

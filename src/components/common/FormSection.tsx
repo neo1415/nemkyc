@@ -19,18 +19,18 @@ const FormSection: React.FC<FormSectionProps> = ({
   icon
 }) => {
   return (
-    <section className="mt-6 border-t border-[#e8e8e8] pt-6 first:mt-0 first:border-t-0 first:pt-0">
+    <section className="mt-6 border-t border-border pt-6 first:mt-0 first:border-t-0 first:pt-0">
       <div className="mb-4">
-        <h3 className="flex items-center gap-2 text-lg font-semibold text-[#1a1a1a]">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
           {icon && (
-            <span className="inline-flex shrink-0 text-[#595959] [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
+            <span className="inline-flex shrink-0 text-muted-foreground [&_svg]:h-5 [&_svg]:w-5" aria-hidden>
               {icon}
             </span>
           )}
           <span>{title}</span>
         </h3>
         {description && (
-          <p className="mt-1 text-sm text-[#595959]">{description}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         )}
       </div>
       <div className="space-y-4">

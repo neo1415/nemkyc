@@ -565,7 +565,7 @@ const MoneyInsuranceClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-[#fafafa] p-4 rounded-lg">
+            <div className="bg-background p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -596,7 +596,7 @@ const MoneyInsuranceClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f2f2f2] p-4 rounded-lg">
+            <div className="bg-muted p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -660,8 +660,8 @@ const MoneyInsuranceClaim: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Money Insurance Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Money Insurance Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
                 Please provide accurate information about your money insurance claim
               </p>
             </div>
@@ -687,8 +687,8 @@ const MoneyInsuranceClaim: React.FC = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
-                <p className="text-sm text-[#b54708] mt-1">
+              <h3 className="font-semibold text-warning">Important Notice</h3>
+                <p className="text-sm text-warning mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

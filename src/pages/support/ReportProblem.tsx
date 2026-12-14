@@ -12,14 +12,14 @@ import { pageFromParam } from '@/utils/supportTickets';
 const ReportProblem: React.FC = () => {
   const [params] = useSearchParams();
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-8 sm:px-6">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Report a problem</h1>
-        <p className="mt-3 text-[#595959]">
+        <p className="mt-3 text-muted-foreground">
           Tell us what went wrong or what you need, and we will look into it. For an urgent question about a claim,
-          call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1a1a1a] underline">{CONTACTS.claimsPhone.label}</a>.
+          call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-foreground underline">{CONTACTS.claimsPhone.label}</a>.
         </p>
-        <div className="mt-8 rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
+        <div className="mt-8 rounded-3xl border border-border bg-white p-6 sm:p-8">
           <SupportForm page={pageFromParam(params.get('from'))} />
         </div>
       </div>

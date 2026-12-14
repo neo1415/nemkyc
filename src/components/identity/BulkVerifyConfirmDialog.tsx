@@ -34,6 +34,7 @@ import {
   Cancel as SkipIcon,
   Assessment as StatsIcon,
 } from '@mui/icons-material';
+import { BRAND } from '@/theme/brand';
 
 export interface BulkVerifyAnalysis {
   analysisId: string | null;
@@ -101,7 +102,7 @@ export default function BulkVerifyConfirmDialog({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatsIcon sx={{ color: '#822627' }} />
+          <StatsIcon sx={{ color: BRAND.primary }} />
           <Typography variant="h6" component="span">
             Confirm Bulk Verification
           </Typography>
@@ -120,7 +121,7 @@ export default function BulkVerifyConfirmDialog({
               <Typography variant="subtitle2" color="textSecondary" gutterBottom>
                 Total Entries
               </Typography>
-              <Typography variant="h4" sx={{ color: '#822627', fontWeight: 'bold' }}>
+              <Typography variant="h4" sx={{ color: BRAND.primary, fontWeight: 'bold' }}>
                 {analysis.totalEntries}
               </Typography>
             </Box>
@@ -130,7 +131,7 @@ export default function BulkVerifyConfirmDialog({
             {/* Entries to Verify */}
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                <VerifyIcon sx={{ color: '#067647' }} />
+                <VerifyIcon sx={{ color: BRAND.success }} />
                 <Typography variant="subtitle1" fontWeight="medium">
                   To Verify: {analysis.toVerify} entries
                 </Typography>
@@ -169,7 +170,7 @@ export default function BulkVerifyConfirmDialog({
             {analysis.toSkip > 0 && (
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <SkipIcon sx={{ color: '#822627' }} />
+                  <SkipIcon sx={{ color: BRAND.primary }} />
                   <Typography variant="subtitle1" fontWeight="medium">
                     To Skip: {analysis.toSkip} entries
                   </Typography>
@@ -222,9 +223,9 @@ export default function BulkVerifyConfirmDialog({
           variant="contained"
           disabled={loading || !analysis || analysis.toVerify === 0}
           sx={{
-            bgcolor: '#822627',
+            bgcolor: BRAND.primary,
             '&:hover': {
-              bgcolor: '#6a1b1b',
+              bgcolor: BRAND.primaryDark,
             },
           }}
         >

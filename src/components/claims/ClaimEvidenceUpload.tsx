@@ -115,27 +115,27 @@ export default function ClaimEvidenceUpload({
   };
 
   const Icon = ({ type }: { type: string }) => (isVideo(type)
-    ? <Film className="h-5 w-5 shrink-0 text-[#595959]" aria-hidden />
-    : <ImageIcon className="h-5 w-5 shrink-0 text-[#595959]" aria-hidden />);
+    ? <Film className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+    : <ImageIcon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />);
 
   return (
-    <section aria-labelledby={headingId} className="rounded-2xl border border-[#e8e8e8] bg-white p-5" data-testid="claim-evidence">
-      <h3 id={headingId} className="text-base font-semibold text-[#1a1a1a]">{heading}</h3>
-      <p className="mt-1 text-[15px] text-[#595959]">{description}</p>
-      <p className="mt-1 text-sm text-[#595959]">{EVIDENCE_LIMIT_TEXT} Up to {max}.</p>
+    <section aria-labelledby={headingId} className="rounded-2xl border border-border bg-white p-5" data-testid="claim-evidence">
+      <h3 id={headingId} className="text-base font-semibold text-foreground">{heading}</h3>
+      <p className="mt-1 text-[15px] text-muted-foreground">{description}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{EVIDENCE_LIMIT_TEXT} Up to {max}.</p>
 
       {(value.length > 0 || pending.length > 0) && (
-        <ul className="mt-4 divide-y divide-[#e8e8e8] rounded-xl border border-[#e8e8e8]" aria-label="Added photos and videos">
+        <ul className="mt-4 divide-y divide-border rounded-xl border border-border" aria-label="Added photos and videos">
           {value.map(file => (
             <li key={file.url} className="flex items-center gap-3 px-3 py-3" data-testid="evidence-item">
               <Icon type={file.contentType} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#1a1a1a]">{file.name}</p>
-                <p className="text-xs text-[#595959]">{formatFileSize(file.size)} · Added</p>
+                <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
+                <p className="text-xs text-muted-foreground">{formatFileSize(file.size)} · Added</p>
               </div>
               <button type="button" onClick={() => remove(file.url)} disabled={disabled}
                 aria-label={`Remove ${file.name}`}
-                className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-[#822627] hover:bg-[#fafafa] disabled:opacity-50">
+                className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-primary hover:bg-background disabled:opacity-50">
                 Remove
               </button>
             </li>
@@ -144,24 +144,24 @@ export default function ClaimEvidenceUpload({
             <li key={item.id} className="flex items-center gap-3 px-3 py-3" data-testid="evidence-pending">
               <Icon type={item.contentType} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[#1a1a1a]">{item.name}</p>
+                <p className="truncate text-sm font-medium text-foreground">{item.name}</p>
                 {item.error ? (
-                  <p role="alert" className="text-xs text-[#b42318]">{item.error}</p>
+                  <p role="alert" className="text-xs text-destructive">{item.error}</p>
                 ) : (
                   <>
                     <div role="progressbar" aria-label={`Uploading ${item.name}`} aria-valuemin={0} aria-valuemax={100}
                       aria-valuenow={Math.round(item.progress * 100)}
-                      className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e8e8e8]">
+                      className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-border">
                       <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${Math.round(item.progress * 100)}%` }} />
                     </div>
-                    <p className="mt-1 text-xs text-[#595959]">{formatFileSize(item.size)} · Uploading {Math.round(item.progress * 100)}%</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatFileSize(item.size)} · Uploading {Math.round(item.progress * 100)}%</p>
                   </>
                 )}
               </div>
               <button type="button"
                 onClick={() => (item.error ? drop(item.id) : handles.current.get(item.id)?.cancel())}
                 aria-label={item.error ? `Remove ${item.name}` : `Cancel uploading ${item.name}`}
-                className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-[#822627] hover:bg-[#fafafa]">
+                className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-primary hover:bg-background">
                 {item.error ? 'Remove' : 'Cancel'}
               </button>
             </li>
@@ -169,19 +169,19 @@ export default function ClaimEvidenceUpload({
         </ul>
       )}
 
-      {notice && <p role="alert" className="mt-3 text-sm text-[#b42318]">{notice}</p>}
+      {notice && <p role="alert" className="mt-3 text-sm text-destructive">{notice}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <input ref={input} id={inputId} type="file" multiple accept={EVIDENCE_ACCEPT} className="peer sr-only"
           data-testid="evidence-input" aria-describedby={headingId}
           onChange={event => choose(event.target.files)} disabled={disabled || room <= 0} />
         <label htmlFor={inputId}
-          className={`peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary ${disabled || room <= 0 ? 'pointer-events-none opacity-50' : ''}`}>
+          className={`peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-input bg-white px-4 font-semibold text-foreground hover:border-primary hover:text-primary ${disabled || room <= 0 ? 'pointer-events-none opacity-50' : ''}`}>
           <Plus className="h-4 w-4" aria-hidden /> Add photos or videos
         </label>
-        <span className="text-sm text-[#595959]" aria-live="polite">{value.length} of {max} added</span>
+        <span className="text-sm text-muted-foreground" aria-live="polite">{value.length} of {max} added</span>
       </div>
-      {uploading > 0 && <p className="mt-2 text-sm text-[#595959]">Wait for the uploads to finish before you submit.</p>}
+      {uploading > 0 && <p className="mt-2 text-sm text-muted-foreground">Wait for the uploads to finish before you submit.</p>}
     </section>
   );
 }

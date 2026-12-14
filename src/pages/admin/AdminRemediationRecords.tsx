@@ -23,9 +23,10 @@ import type { BatchSummary, RemediationRecord } from '@/types/remediation';
 import RecordReviewDialog from '@/components/remediation/RecordReviewDialog';
 import { countGroups, describeRecord, RECORD_GROUPS, type RecordGroup } from '@/components/remediation/recordStatus';
 import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStatus';
+import { BRAND } from '@/theme/brand';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-const BURGUNDY = '#822627';
+const BURGUNDY = BRAND.primary;
 
 type Confirm =
   | { kind: 'send-all'; count: number }
@@ -226,7 +227,7 @@ const AdminRemediationRecords: React.FC = () => {
       renderCell: ({ row }) => (
         <span className="truncate font-medium">
           {row.customerName}
-          {row.identityType === 'corporate' && <span className="font-normal text-[#595959]"> · company</span>}
+          {row.identityType === 'corporate' && <span className="font-normal text-muted-foreground"> · company</span>}
         </span>
       ),
     },
@@ -330,7 +331,7 @@ const AdminRemediationRecords: React.FC = () => {
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setGroup(chip)}
-                  className={`min-h-[36px] rounded-full border px-3 text-sm ${selected ? 'border-primary bg-[#f8e9e9] text-primary' : 'border-[#e8e8e8] bg-white text-[#1a1a1a] hover:border-[#d6d6d6]'}`}
+                  className={`min-h-[36px] rounded-full border px-3 text-sm ${selected ? 'border-primary bg-accent text-primary' : 'border-border bg-white text-foreground hover:border-input'}`}
                 >
                   {chip} {chip === 'All' ? total : counts[chip]}
                 </button>

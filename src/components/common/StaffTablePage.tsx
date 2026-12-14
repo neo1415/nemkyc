@@ -4,6 +4,7 @@ import { EmptyState, ErrorState, PageHeader, SkeletonRows, StatusPill } from './
 import { cn } from '../../lib/utils';
 import { lifecycleStatus } from '../../lib/claimLifecycle';
 import { StaffTableFiltersContext, StaffTableNounContext, pluralOf } from './StaffGridToolbar';
+import { BRAND } from '@/theme/brand';
 
 /**
  * The frame every staff table shares: a page header with the record count, then exactly one of
@@ -32,11 +33,11 @@ export function statusTone(status: unknown): StatusTone {
 
 /** The pill colours as plain values, for Material UI `sx` (e.g. a status Select drawn as a pill). */
 export const STATUS_TONE_COLORS: Record<StatusTone, { bg: string; fg: string }> = {
-  neutral: { bg: '#f2f2f2', fg: '#595959' },
-  success: { bg: '#ecfdf3', fg: '#067647' },
-  warning: { bg: '#fffaeb', fg: '#b54708' },
-  danger: { bg: '#fef3f2', fg: '#b42318' },
-  info: { bg: '#eff4ff', fg: '#3538cd' },
+  neutral: { bg: BRAND.muted, fg: BRAND.mutedForeground },
+  success: { bg: BRAND.successSoft, fg: BRAND.success },
+  warning: { bg: BRAND.warningSoft, fg: BRAND.warning },
+  danger: { bg: BRAND.destructiveSoft, fg: BRAND.destructive },
+  info: { bg: BRAND.infoSoft, fg: BRAND.info },
 };
 
 /** `sx` for a small status Select that should look like a StatusPill. */
@@ -115,7 +116,7 @@ export const ExportCsvButton: React.FC<{ onClick: () => void; disabled?: boolean
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 text-sm font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-input bg-white px-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
   >
     <Download className="h-4 w-4" aria-hidden />
     {label}

@@ -10,6 +10,7 @@ import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
 import { formatDisplayDate } from '../../utils/dateFormatter';
+import { BRAND, brandRgb } from '@/theme/brand';
 
 interface CorporateKYCViewerProps {
   /** Processing / Approved / Rejected buttons from the page that opened this viewer. */
@@ -115,7 +116,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: BRAND.white
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -123,7 +124,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(130, 38, 39); // Burgundy color
+      pdf.setTextColor(...brandRgb('primary'));
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -132,7 +133,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(130, 38, 39);
+      pdf.setDrawColor(...brandRgb('primary'));
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -203,7 +204,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         ticketId={data.ticketId}
         submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
         status={data.status}
-        meta={<span className="text-[13px] text-[#737373]">Record {data.id || 'not saved'}</span>}
+        meta={<span className="text-[13px] text-subtle">Record {data.id || 'not saved'}</span>}
         actions={
           <>
             <HeaderButton tone="primary" onClick={downloadPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
@@ -220,7 +221,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Building2 className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <Building2 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Company Information
             </CardTitle>
           </CardHeader>
@@ -253,7 +254,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Users className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <Users className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Directors Information
             </CardTitle>
           </CardHeader>
@@ -263,7 +264,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
                 {directors.map((director: any, index: number) => (
                   <div key={index}>
                     {index > 0 && <Separator className="my-4" />}
-                    <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Director {index + 1}</h4>
+                    <h4 className="mb-3 text-[15px] font-semibold text-foreground">Director {index + 1}</h4>
                     <AnswerList>
                       <Answer label="First Name" value={formatValue(director.firstName)} />
                       <Answer label="Middle Name" value={formatValue(director.middleName)} />
@@ -302,7 +303,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileCheck className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileCheck className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Verification Documents
             </CardTitle>
           </CardHeader>
@@ -330,7 +331,7 @@ const CorporateKYCViewer: React.FC<CorporateKYCViewerProps> = ({ data, onClose, 
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               System Information
             </CardTitle>
           </CardHeader>

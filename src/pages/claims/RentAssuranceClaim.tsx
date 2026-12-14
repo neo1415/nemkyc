@@ -621,8 +621,8 @@ const RentAssuranceClaim = () => {
             accept=".pdf,.jpg,.jpeg,.png"
           />
           
-          <div className="bg-[#f2f2f2] p-4 rounded-lg">
-            <p className="text-sm font-medium text-[#1a1a1a]">
+          <div className="bg-muted p-4 rounded-lg">
+            <p className="text-sm font-medium text-foreground">
               For claims status enquiries, call <a href={CONTACTS.claimsPhone.href} className="underline-offset-2 hover:underline">{CONTACTS.claimsPhone.label}</a>
             </p>
           </div>
@@ -635,7 +635,7 @@ const RentAssuranceClaim = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-[#fafafa] p-4 rounded-lg">
+            <div className="bg-background p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p><strong>i.</strong> Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -645,7 +645,7 @@ const RentAssuranceClaim = () => {
             </div>
           
           <div className="space-y-6">
-            <div className="bg-[#fafafa] p-4 rounded-lg">
+            <div className="bg-background p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <p className="text-sm leading-8">
                 I
@@ -768,10 +768,10 @@ const RentAssuranceClaim = () => {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
         <div className="mx-auto mb-8 max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
             Rent Assurance Policy Claim Form
           </h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
             Please fill out all required fields accurately
           </p>
         </div>
@@ -792,8 +792,8 @@ const RentAssuranceClaim = () => {
           <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
-                <p className="text-sm text-[#b54708] mt-1">
+              <h3 className="font-semibold text-warning">Important Notice</h3>
+                <p className="text-sm text-warning mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

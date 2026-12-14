@@ -171,7 +171,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-[#1a1a1a]">
+      <Label htmlFor={name} className="text-foreground">
         {label}
         {required && <span className="required-asterisk" aria-hidden>*</span>}
         {required && <span className="sr-only"> (required)</span>}
@@ -198,7 +198,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({ name, label, required = 
               variant="outline"
               size="icon"
               aria-label={`Choose ${label} from a calendar`}
-              className={cn("h-11 w-11 shrink-0 rounded-lg text-[#595959]", error && "border-destructive")}
+              className={cn("h-11 w-11 shrink-0 rounded-lg text-muted-foreground", error && "border-destructive")}
             >
               <CalendarIcon aria-hidden />
             </Button>

@@ -13,6 +13,7 @@ import { statusLabel } from '../common/StaffTablePage';
 import { submittedDate } from '../../utils/submissionStats';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 import { CONTACTS } from '../layout/siteLinks';
+import { BRAND } from '@/theme/brand';
 
 export interface PDFSubmissionData {
   [key: string]: any;
@@ -172,7 +173,7 @@ const FILE_FIELDS = [
 ];
 
 const BURGUNDY = { r: 128, g: 0, b: 32 };
-const BURGUNDY_HEX = '#822627';
+const BURGUNDY_HEX = BRAND.primary;
 const setBurgundyText = (pdf: jsPDF) => pdf.setTextColor(BURGUNDY.r, BURGUNDY.g, BURGUNDY.b);
 const setBurgundyDraw = (pdf: jsPDF) => pdf.setDrawColor(BURGUNDY.r, BURGUNDY.g, BURGUNDY.b);
 

@@ -24,6 +24,7 @@ import html2canvas from 'html2canvas';
 import { downloadSubmissionDocument } from '@/services/secureDocumentService';
 import { formatDisplayDate } from '../../utils/dateFormatter';
 import { CONTACTS } from '@/components/layout/siteLinks';
+import { BRAND, brandRgb } from '@/theme/brand';
 
 interface FormData {
   id: string;
@@ -160,7 +161,7 @@ const AgentsCDDViewer: React.FC = () => {
         scale: 2,
         useCORS: true,
         allowTaint: true,
-        backgroundColor: '#ffffff'
+        backgroundColor: BRAND.white
       });
 
       const imgData = canvas.toDataURL('image/png');
@@ -168,7 +169,7 @@ const AgentsCDDViewer: React.FC = () => {
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(130, 38, 39); // Burgundy color
+      pdf.setTextColor(...brandRgb('primary'));
       pdf.text('NEM INSURANCE PLC', 20, 25);
       
       pdf.setFontSize(10);
@@ -176,7 +177,7 @@ const AgentsCDDViewer: React.FC = () => {
       pdf.text(CONTACTS.address, 20, 35);
       
       // Burgundy line
-      pdf.setDrawColor(130, 38, 39);
+      pdf.setDrawColor(...brandRgb('primary'));
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -269,7 +270,7 @@ const AgentsCDDViewer: React.FC = () => {
                 type="button"
                 onClick={() => handleEdit(fieldName, value || '')}
                 aria-label={`Edit ${label}`}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#595959] hover:bg-[#f9f1f1] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-muted-foreground hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <Edit2 className="h-3.5 w-3.5" aria-hidden />
                 Edit
@@ -344,7 +345,7 @@ const AgentsCDDViewer: React.FC = () => {
         ticketId={formData.ticketId}
         submittedAt={formatSubmittedDate(formData.timestamp || formData.submittedAt || formData.createdAt)}
         status={formData.status}
-        meta={<span className="text-[13px] text-[#737373]">Agent: {formatValue(formData.agentsName)}</span>}
+        meta={<span className="text-[13px] text-subtle">Agent: {formatValue(formData.agentsName)}</span>}
         actions={
           <>
             <HeaderButton
@@ -375,7 +376,7 @@ const AgentsCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Personal Information
             </CardTitle>
           </CardHeader>
@@ -436,7 +437,7 @@ const AgentsCDDViewer: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-6">
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Local Account Details</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Local Account Details</h4>
               <AnswerList>
                 <Answer label="Account Number" value={formatValue(formData.accountNumber)} />
                 <Answer label="Bank Name" value={formatValue(formData.bankName)} />
@@ -448,7 +449,7 @@ const AgentsCDDViewer: React.FC = () => {
             <Separator />
             
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Foreign Account Details</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Foreign Account Details</h4>
               <AnswerList>
                 <Answer label="Account Number" value={formatValue(formData.accountNumber2)} />
                 <Answer label="Bank Name" value={formatValue(formData.bankName2)} />
@@ -460,7 +461,7 @@ const AgentsCDDViewer: React.FC = () => {
             <Separator />
             
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document Uploads</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Document Uploads</h4>
               <AnswerList>
                 <Answer label="Agent ID Document" value={formatValue(formData.agentId, true)} />
                 <Answer label="NAICOM Certificate" value={formatValue(formData.naicomCertificate, true)} />
@@ -477,7 +478,7 @@ const AgentsCDDViewer: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <FileText className="h-5 w-5 text-[#595959]" aria-hidden="true" />
+              <FileText className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
               Personal Information
             </CardTitle>
           </CardHeader>
@@ -538,7 +539,7 @@ const AgentsCDDViewer: React.FC = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Local Account Details</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Local Account Details</h4>
               <AnswerList>
                 {renderEditableField("Account Number", "accountNumber", formData.accountNumber)}
                 {renderEditableField("Bank Name", "bankName", formData.bankName)}
@@ -550,7 +551,7 @@ const AgentsCDDViewer: React.FC = () => {
             <Separator />
             
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Foreign Account Details</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Foreign Account Details</h4>
               <AnswerList>
                 {renderEditableField("Account Number", "accountNumber2", formData.accountNumber2)}
                 {renderEditableField("Bank Name", "bankName2", formData.bankName2)}
@@ -562,7 +563,7 @@ const AgentsCDDViewer: React.FC = () => {
             <Separator />
             
             <div>
-              <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document Uploads</h4>
+              <h4 className="mb-3 text-[15px] font-semibold text-foreground">Document Uploads</h4>
               <DocumentList>
                 {renderFileField("Agent ID Document", 'agentId', formData.agentId)}
                 {renderFileField("NAICOM Certificate", 'naicomCertificate', formData.naicomCertificate)}

@@ -11,9 +11,9 @@ const SupportFile: React.FC = () => {
   const url = attachmentUrl(token);
   useEffect(() => { window.location.replace(url); }, [url]);
   return (
-    <div className="mx-auto max-w-xl px-4 py-16 text-center text-[#1a1a1a]">
+    <div className="mx-auto max-w-xl px-4 py-16 text-center text-foreground">
       <p className="text-lg font-semibold">Opening the file…</p>
-      <p className="mt-2 text-[#595959]">If nothing happens, <a href={url} className="font-semibold text-primary underline">open it here</a>.</p>
+      <p className="mt-2 text-muted-foreground">If nothing happens, <a href={url} className="font-semibold text-primary underline">open it here</a>.</p>
     </div>
   );
 };

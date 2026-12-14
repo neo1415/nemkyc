@@ -21,6 +21,7 @@ import type {
   BrokerUsage,
   AuditLogEntry,
 } from '../../types/analytics';
+import { BRAND } from '@/theme/brand';
 
 export interface ReportData {
   summary?: AnalyticsSummary;
@@ -137,7 +138,7 @@ export class PDFGenerator {
         scale: 2, // Higher quality
         useCORS: true,
         logging: false,
-        backgroundColor: '#ffffff',
+        backgroundColor: BRAND.white,
       });
 
       const imgData = canvas.toDataURL('image/png');

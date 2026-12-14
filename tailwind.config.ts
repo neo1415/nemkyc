@@ -36,15 +36,37 @@ export default {
 					dark: 'hsl(var(--gold-dark))'
 				},
 				'footer-dark': 'hsl(var(--footer-dark))',
-				success: 'hsl(var(--success))',
-				warning: 'hsl(var(--warning))',
+				// NEM brand palette (src/theme/brand.ts lists the same colours for PDFs, emails and charts).
+				'brand-yellow': 'hsl(var(--brand-yellow))',
+				'ink-soft': 'hsl(var(--ink-soft))',
+				subtle: 'hsl(var(--subtle))',
+				'line-strong': 'hsl(var(--line-strong))',
+				sunken: 'hsl(var(--sunken))',
+				success: {
+					DEFAULT: 'hsl(var(--success))',
+					soft: 'hsl(var(--success-soft))',
+					line: 'hsl(var(--success-line))'
+				},
+				warning: {
+					DEFAULT: 'hsl(var(--warning))',
+					strong: 'hsl(var(--warning-strong))',
+					soft: 'hsl(var(--warning-soft))',
+					line: 'hsl(var(--warning-line))'
+				},
+				info: {
+					DEFAULT: 'hsl(var(--info))',
+					soft: 'hsl(var(--info-soft))'
+				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
 					foreground: 'hsl(var(--secondary-foreground))'
 				},
 				destructive: {
 					DEFAULT: 'hsl(var(--destructive))',
-					foreground: 'hsl(var(--destructive-foreground))'
+					foreground: 'hsl(var(--destructive-foreground))',
+					strong: 'hsl(var(--destructive-strong))',
+					soft: 'hsl(var(--destructive-soft))',
+					line: 'hsl(var(--destructive-line))'
 				},
 				muted: {
 					DEFAULT: 'hsl(var(--muted))',
@@ -52,7 +74,8 @@ export default {
 				},
 				accent: {
 					DEFAULT: 'hsl(var(--accent))',
-					foreground: 'hsl(var(--accent-foreground))'
+					foreground: 'hsl(var(--accent-foreground))',
+					line: 'hsl(var(--accent-line))'
 				},
 				popover: {
 					DEFAULT: 'hsl(var(--popover))',

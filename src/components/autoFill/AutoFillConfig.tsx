@@ -9,6 +9,7 @@
 
 import React, { createContext, useContext, ReactNode } from 'react';
 import { FormType } from '../../types/autoFill';
+import { BRAND } from '@/theme/brand';
 
 /**
  * Auto-fill configuration
@@ -64,7 +65,7 @@ const defaultConfig: AutoFillConfiguration = {
     showLoadingIndicator: true,
     showSuccessNotification: true,
     showErrorNotification: true,
-    autoFillMarkerColor: '#d4edda'
+    autoFillMarkerColor: BRAND.successSoft
   }
 };
 

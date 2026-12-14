@@ -88,12 +88,12 @@ export default function InfoRequestResponse() {
   }, [token, requestId]);
 
   const shell = (content: React.ReactNode) => (
-    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
-      <header className="border-b border-[#e8e8e8] bg-white">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border bg-white">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
           <img src={logoImage} alt="" className="h-9 w-9 rounded-md object-contain" />
           <span className="text-[17px] font-semibold">NEM Insurance</span>
-          <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-[#595959]"><Lock className="h-4 w-4" aria-hidden />Secure link</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Lock className="h-4 w-4" aria-hidden />Secure link</span>
         </div>
       </header>
       <main className="mx-auto max-w-2xl px-4 py-8 sm:py-12">{content}</main>
@@ -101,7 +101,7 @@ export default function InfoRequestResponse() {
   );
 
   if (page.kind === 'loading') {
-    return shell(<p role="status" className="flex items-center gap-3 text-[15px] text-[#595959]"><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Opening the request…</p>);
+    return shell(<p role="status" className="flex items-center gap-3 text-[15px] text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" aria-hidden />Opening the request…</p>);
   }
   if (page.kind === 'done') {
     return shell(
@@ -220,7 +220,7 @@ function ResponseForm({ target, request, onDone, onClosed }: {
   };
 
   const renderItem = (item: Item) => (
-    <div key={item.key} className="rounded-2xl border border-[#e8e8e8] bg-white p-5" data-item={item.key}>
+    <div key={item.key} className="rounded-2xl border border-border bg-white p-5" data-item={item.key}>
       {isFile(item) ? (
         <FileAnswer item={item} state={files[item.key]} error={errors[item.key]} busy={uploading === item.key} onPick={(f) => void upload(item, f)}
           onRemove={(fileId) => setFiles((prev) => ({ ...prev, [item.key]: { ...prev[item.key], uploaded: prev[item.key].uploaded.filter((u) => u.fileId !== fileId) } }))} />
@@ -241,7 +241,7 @@ function ResponseForm({ target, request, onDone, onClosed }: {
         />
       )}
       {item.kind === 'field' && !isFile(item) && initialValues[item.key] !== undefined && (
-        <p className="mt-2 text-[13px] text-[#595959]">Your current answer is filled in. Change it if it is wrong.</p>
+        <p className="mt-2 text-[13px] text-muted-foreground">Your current answer is filled in. Change it if it is wrong.</p>
       )}
     </div>
   );
@@ -249,17 +249,17 @@ function ResponseForm({ target, request, onDone, onClosed }: {
   return (
     <form onSubmit={submit} noValidate className="space-y-6" aria-describedby="request-message">
       <div>
-        <p className="text-sm text-[#595959]">{request.formTitle}{request.reference ? ` · Reference ${request.reference}` : ''}</p>
+        <p className="text-sm text-muted-foreground">{request.formTitle}{request.reference ? ` · Reference ${request.reference}` : ''}</p>
         <h1 className="mt-1 text-2xl font-semibold leading-tight sm:text-[28px]">We need some more information</h1>
       </div>
-      <section id="request-message" className="rounded-2xl border border-[#e8e8e8] bg-white p-5">
-        <p className="text-[13px] font-semibold text-[#595959]">Message from NEM Insurance</p>
+      <section id="request-message" className="rounded-2xl border border-border bg-white p-5">
+        <p className="text-[13px] font-semibold text-muted-foreground">Message from NEM Insurance</p>
         <p className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{request.message}</p>
-        <p className="mt-4 flex items-center gap-1.5 text-[13px] text-[#595959]"><Clock className="h-4 w-4" aria-hidden />This link works once and expires on {formatDisplayDate(request.expiresAt)}.</p>
+        <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted-foreground"><Clock className="h-4 w-4" aria-hidden />This link works once and expires on {formatDisplayDate(request.expiresAt)}.</p>
       </section>
 
       {formError && (
-        <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl border border-[#f4c7c3] bg-[#fef3f2] px-4 py-3 text-[15px] font-medium text-[#b42318] outline-none">
+        <div ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl border border-destructive-line bg-destructive-soft px-4 py-3 text-[15px] font-medium text-destructive outline-none">
           {formError}
         </div>
       )}
@@ -277,13 +277,13 @@ function ResponseForm({ target, request, onDone, onClosed }: {
         </section>
       )}
 
-      <div className="flex flex-col gap-3 border-t border-[#e8e8e8] pt-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center">
         <button type="submit" disabled={sending || uploading !== null}
           className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 disabled:opacity-60">
           {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {sending ? 'Sending…' : 'Send to NEM Insurance'}
         </button>
-        <p className="text-sm text-[#595959]">You can send this once. Check your answers first.</p>
+        <p className="text-sm text-muted-foreground">You can send this once. Check your answers first.</p>
       </div>
     </form>
   );
@@ -305,8 +305,8 @@ function FileAnswer({ item, state, error, busy, onPick, onRemove }: {
   return (
     <FieldShell field={field} id={inputId} required={item.required} error={error || undefined}>
       {current.length > 0 && (
-        <p className="text-sm text-[#595959]">
-          {uploaded.length ? 'Will replace: ' : 'Current file: '}<span className="text-[#1a1a1a]">{current.join(', ')}</span>
+        <p className="text-sm text-muted-foreground">
+          {uploaded.length ? 'Will replace: ' : 'Current file: '}<span className="text-foreground">{current.join(', ')}</span>
           {!uploaded.length && ' (kept unless you upload a new one)'}
         </p>
       )}
@@ -345,17 +345,17 @@ function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; tit
   const Icon = icon === 'good' ? CheckCircle2 : icon === 'wait' ? Clock : XCircle;
   const tone = icon === 'good' ? 'text-emerald-700' : icon === 'wait' ? 'text-amber-700' : 'text-destructive';
   return (
-    <section className="rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
+    <section className="rounded-3xl border border-border bg-white p-6 sm:p-8">
       <Icon className={`h-10 w-10 ${tone}`} aria-hidden />
       <h1 className="mt-4 text-2xl font-semibold leading-tight">{title}</h1>
-      <div className="mt-3 text-[15px] leading-relaxed text-[#595959]">{children}</div>
+      <div className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{children}</div>
     </section>
   );
 }
 
 function Contacts() {
   return (
-    <ul className="mt-5 flex flex-col gap-2 text-[15px] text-[#1a1a1a]">
+    <ul className="mt-5 flex flex-col gap-2 text-[15px] text-foreground">
       <li>Call <a className="font-medium text-primary underline-offset-2 hover:underline" href="tel:+2342014489560">0201 448 9560</a></li>
       <li>Email <a className="font-medium text-primary underline-offset-2 hover:underline" href="mailto:nemsupport@nem-insurance.com">nemsupport@nem-insurance.com</a></li>
     </ul>

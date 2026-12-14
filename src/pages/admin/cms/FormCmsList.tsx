@@ -114,10 +114,10 @@ export default function FormCmsList() {
         )
       }
       filters={
-        <div role="tablist" aria-label="Form areas" className="inline-flex rounded-xl bg-[#f2f2f2] p-1">
+        <div role="tablist" aria-label="Form areas" className="inline-flex rounded-xl bg-muted p-1">
           {visibleTabs.map(t => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className={`min-h-[40px] rounded-lg px-3 text-sm font-medium ${tab === t.id ? 'bg-white text-primary shadow-sm' : 'text-[#595959] hover:text-[#1a1a1a]'}`}>
+              className={`min-h-[40px] rounded-lg px-3 text-sm font-medium ${tab === t.id ? 'bg-white text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
               {t.label} {forms && <span className="ml-1 text-xs text-muted-foreground">{forms.filter(f => t.match(f.category)).length}</span>}
             </button>
           ))}
