@@ -104,7 +104,7 @@ export default function FormCmsList() {
       filtered={(forms?.length ?? 0) > 0}
       description="Edit the questions on each form. Changes reach customers only when an admin publishes them, and only for forms on the form engine (the Smart claims for now); publishing any other form doesn't change its customer page yet."
       emptyTitle="No forms in the CMS yet"
-      emptyDescription="An admin loads the existing forms with apps/backend/scripts/seed-form-cms.cjs. They arrive as drafts."
+      emptyDescription="The existing forms are added here as drafts the first time this page opens. If this stays empty, refresh the page."
       actions={
         canImport && (
           <button type="button" onClick={() => setImporting(true)}
