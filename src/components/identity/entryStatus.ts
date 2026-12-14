@@ -79,7 +79,7 @@ export function describeEntry(entry: Pick<IdentityEntry, 'status'> & Partial<Ide
 }
 
 export const TONE_CLASSES: Record<EntryTone, string> = {
-  neutral: 'bg-[#f3efed] text-[#5b5150]',
+  neutral: 'bg-[#f3efed] text-[#595959]',
   waiting: 'bg-amber-50 text-amber-800',
   good: 'bg-emerald-50 text-emerald-800',
   bad: 'bg-red-50 text-red-800',

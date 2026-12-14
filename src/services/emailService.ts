@@ -51,24 +51,24 @@ export interface SubmissionEmailData {
 export const generateSubmissionConfirmationTemplate = (data: SubmissionEmailData): string => {
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <div style="background: linear-gradient(90deg, #800020, #DAA520); padding: 20px; text-align: center;">
+      <div style="background: linear-gradient(90deg, #822627, #DAA520); padding: 20px; text-align: center;">
         <h1 style="color: white; margin: 0;">NEM Insurance</h1>
       </div>
       <div style="padding: 20px; background: #f9f9f9;">
-        <h2 style="color: #800020;">Thank you for your submission!</h2>
+        <h2 style="color: #822627;">Thank you for your submission!</h2>
         <p>Dear ${data.userName},</p>
         <p>We have successfully received your <strong>${data.formType}</strong> form.</p>
         
-        <div style="background: #fff; border: 2px solid #800020; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
+        <div style="background: #fff; border: 2px solid #822627; border-radius: 8px; padding: 15px; margin: 20px 0; text-align: center;">
           <p style="margin: 0; color: #666;">Your Ticket ID</p>
-          <h2 style="margin: 10px 0; color: #800020; font-size: 28px;">${data.ticketId}</h2>
+          <h2 style="margin: 10px 0; color: #822627; font-size: 28px;">${data.ticketId}</h2>
           <p style="margin: 0; font-size: 12px; color: #666;">Please reference this ID in all future correspondence</p>
         </div>
         
         <p>Our team will review your submission and get back to you shortly.</p>
         
         <div style="text-align: center; margin: 30px 0;">
-          <a href="${data.dashboardUrl}" style="background: #800020; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
+          <a href="${data.dashboardUrl}" style="background: #822627; color: white; padding: 12px 30px; text-decoration: none; border-radius: 5px; display: inline-block;">
             View or Track Submission
           </a>
         </div>

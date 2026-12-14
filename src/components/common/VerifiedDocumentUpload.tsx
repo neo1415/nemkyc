@@ -36,7 +36,7 @@ const VerifiedDocumentUpload: React.FC<VerifiedDocumentUploadProps> = ({
 
   return (
     <div className="space-y-2">
-      <Label className="text-[#1f1a1a]">
+      <Label className="text-[#1a1a1a]">
         {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
         {required && <span className="sr-only"> (required)</span>}
       </Label>

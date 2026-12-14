@@ -42,7 +42,7 @@ export const CopyLinkButton: React.FC<{ path: string; title: string }> = ({ path
     <button
       type="button"
       onClick={copy}
-      className="relative z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#5b5150] hover:bg-[#f6efec] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="relative z-10 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-[#595959] hover:bg-[#f9f1f1] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       {state === 'copied' ? <Check className="h-4 w-4 text-[#067647]" aria-hidden /> : <Link2 className="h-4 w-4" aria-hidden />}
       <span aria-live="polite">
@@ -54,20 +54,20 @@ export const CopyLinkButton: React.FC<{ path: string; title: string }> = ({ path
 };
 
 const rowTarget =
-  'text-left text-[15px] font-semibold text-[#1f1a1a] after:absolute after:inset-0 after:rounded-[inherit] after:content-[""] group-hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary/40';
+  'text-left text-[15px] font-semibold text-[#1a1a1a] after:absolute after:inset-0 after:rounded-[inherit] after:content-[""] group-hover:text-primary focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary/40';
 
 const FormRow: React.FC<{ item: FormListItem }> = ({ item }) => (
-  <li className="group relative flex flex-col gap-2 px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-[#fbf8f6] sm:flex-row sm:items-center sm:gap-6 sm:px-5">
+  <li className="group relative flex flex-col gap-2 px-4 py-4 transition-colors first:rounded-t-2xl last:rounded-b-2xl hover:bg-[#fafafa] sm:flex-row sm:items-center sm:gap-6 sm:px-5">
     <div className="min-w-0 flex-1">
       {item.onOpen ? (
         <button type="button" onClick={item.onOpen} className={rowTarget}>{item.title}</button>
       ) : (
         <Link to={item.path} className={rowTarget}>{item.title}</Link>
       )}
-      <p className="mt-0.5 text-sm text-[#5b5150]">{item.description}</p>
+      <p className="mt-0.5 text-sm text-[#595959]">{item.description}</p>
       {item.needs && item.needs.length > 0 && (
-        <p className="mt-1 text-[13px] text-[#5b5150]">
-          <span className="font-medium text-[#1f1a1a]">You will need:</span> {item.needs.join('; ')}
+        <p className="mt-1 text-[13px] text-[#595959]">
+          <span className="font-medium text-[#1a1a1a]">You will need:</span> {item.needs.join('; ')}
         </p>
       )}
     </div>
@@ -90,11 +90,11 @@ export const FormListGroup: React.FC<{ title?: string; description?: string; ite
   <section aria-labelledby={title ? headingId : undefined} className="flex flex-col gap-3">
     {title && (
       <div>
-        <h2 id={headingId} className="text-lg font-semibold text-[#1f1a1a]">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-[#5b5150]">{description}</p>}
+        <h2 id={headingId} className="text-lg font-semibold text-[#1a1a1a]">{title}</h2>
+        {description && <p className="mt-0.5 text-sm text-[#595959]">{description}</p>}
       </div>
     )}
-    <ul className="divide-y divide-[#ece3df] rounded-2xl border border-[#ece3df] bg-white">
+    <ul className="divide-y divide-[#e8e8e8] rounded-2xl border border-[#e8e8e8] bg-white">
       {items.map(item => <FormRow key={item.id} item={item} />)}
     </ul>
   </section>
@@ -102,7 +102,7 @@ export const FormListGroup: React.FC<{ title?: string; description?: string; ite
 
 /** The page frame shared by the four form lists. */
 export const FormListPage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+  <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       {/* A readable column: rows wider than this are hard to scan. */}
       <div className="flex max-w-3xl flex-col gap-8">{children}</div>
@@ -112,8 +112,8 @@ export const FormListPage: React.FC<{ children: React.ReactNode }> = ({ children
 
 /** A quiet block at the end of a list: where to get help choosing. */
 export const FormListHelp: React.FC<{ title?: string; children: React.ReactNode }> = ({ title = 'Not sure which form to use?', children }) => (
-  <section className="rounded-2xl border border-[#ece3df] bg-white p-5 sm:p-6">
-    <h2 className="text-lg font-semibold text-[#1f1a1a]">{title}</h2>
-    <div className="mt-2 space-y-3 text-[15px] text-[#5b5150]">{children}</div>
+  <section className="rounded-2xl border border-[#e8e8e8] bg-white p-5 sm:p-6">
+    <h2 className="text-lg font-semibold text-[#1a1a1a]">{title}</h2>
+    <div className="mt-2 space-y-3 text-[15px] text-[#595959]">{children}</div>
   </section>
 );

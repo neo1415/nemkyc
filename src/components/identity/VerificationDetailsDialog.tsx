@@ -69,7 +69,7 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
   const getStatusIcon = () => {
     if (isVerified) return <CheckIcon sx={{ color: '#067647' }} />;
     if (isFailed) return <ErrorIcon sx={{ color: '#b42318' }} />;
-    return <InfoIcon sx={{ color: '#5b5150' }} />;
+    return <InfoIcon sx={{ color: '#595959' }} />;
   };
 
   return (

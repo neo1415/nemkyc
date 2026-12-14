@@ -120,7 +120,7 @@ const Index = () => {
   }, [location.key, location.hash]);
 
   return (
-    <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
       {/* Hero */}
       <section className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-8 lg:pb-20 lg:pt-16">
         <div className="max-w-xl">
@@ -128,7 +128,7 @@ const Index = () => {
           <h1 className="mt-4 text-[2.4rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.6rem]">
             Make a claim or update your details, online.
           </h1>
-          <p className="mt-5 text-lg leading-relaxed text-[#5b5150]">
+          <p className="mt-5 text-lg leading-relaxed text-[#595959]">
             Fill in the form on your phone or computer, upload your documents, and follow your claim from your account.
             No printing and no trip to the office.
           </p>
@@ -136,17 +136,17 @@ const Index = () => {
             <Link to="/claims" className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               Make a claim <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
-            <a href="#compliance" className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-6 text-base font-semibold transition-colors hover:border-primary hover:text-primary">
+            <a href="#compliance" className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-6 text-base font-semibold transition-colors hover:border-primary hover:text-primary">
               KYC, CDD or NFIU form
             </a>
           </div>
           {dashboard ? (
-            <p className="mt-6 text-sm text-[#5b5150]">
+            <p className="mt-6 text-sm text-[#595959]">
               Signed in as {user?.name || user?.email}.{' '}
               <Link to={dashboard} className="font-semibold text-primary underline-offset-4 hover:underline">Go to your account</Link>
             </p>
           ) : (
-            <p className="mt-6 text-sm text-[#5b5150]">
+            <p className="mt-6 text-sm text-[#595959]">
               Already sent us something?{' '}
               <Link to="/auth/signin" className="font-semibold text-primary underline-offset-4 hover:underline">Sign in to follow it</Link>
             </p>
@@ -159,7 +159,7 @@ const Index = () => {
           <div className="absolute -bottom-5 left-4 right-4 flex items-center gap-3 rounded-2xl bg-white p-4 shadow-[0_10px_30px_-12px_rgba(60,20,20,0.35)] sm:left-auto sm:right-6 sm:w-80">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><Phone className="h-5 w-5" aria-hidden /></span>
             <span className="text-sm leading-snug">
-              <span className="block text-[#5b5150]">Need help with a claim?</span>
+              <span className="block text-[#595959]">Need help with a claim?</span>
               <a href={CONTACTS.claimsPhone.href} className="font-semibold hover:text-primary">{CONTACTS.claimsPhone.label}</a>
             </span>
           </div>
@@ -167,12 +167,12 @@ const Index = () => {
       </section>
 
       {/* Claims by type */}
-      <section id="claims" aria-labelledby="claims-heading" className="scroll-mt-16 border-t border-[#ece3df] bg-white py-16 lg:py-24">
+      <section id="claims" aria-labelledby="claims-heading" className="scroll-mt-16 border-t border-[#e8e8e8] bg-white py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="max-w-2xl">
               <h2 id="claims-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">What would you like to claim for?</h2>
-              <p className="mt-3 text-lg text-[#5b5150]">Pick the form for your policy. Each one asks only what applies to your loss.</p>
+              <p className="mt-3 text-lg text-[#595959]">Pick the form for your policy. Each one asks only what applies to your loss.</p>
             </div>
             <Link to="/claims" className="inline-flex items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline">
               See all 26 claim forms <ArrowRight className="h-4 w-4" aria-hidden />
@@ -181,19 +181,19 @@ const Index = () => {
 
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {CLAIM_GROUPS.map(group => (
-              <article key={group.title} className="grid overflow-hidden rounded-3xl border border-[#ece3df] bg-[#fbf8f6] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+              <article key={group.title} className="grid overflow-hidden rounded-3xl border border-[#e8e8e8] bg-[#fafafa] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
                 <div className="aspect-[16/10] sm:aspect-auto sm:min-h-[260px]">
                   <Photo photo={group.photo} sizes="(min-width: 768px) 22vw, 100vw" />
                 </div>
                 <div className="flex flex-col p-6">
                   <h3 className="text-xl font-semibold">{group.title}</h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#5b5150]">{group.blurb}</p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#595959]">{group.blurb}</p>
                   <ul className="mt-4 flex flex-col">
                     {group.forms.map(f => (
                       <li key={f.to}>
-                        <Link to={f.to} className="group flex min-h-[44px] items-center justify-between gap-3 border-t border-[#ece3df] py-2 text-[15px] font-medium hover:text-primary">
+                        <Link to={f.to} className="group flex min-h-[44px] items-center justify-between gap-3 border-t border-[#e8e8e8] py-2 text-[15px] font-medium hover:text-primary">
                           {f.label}
-                          <ArrowRight className="h-4 w-4 text-[#b9aaa5] transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                          <ArrowRight className="h-4 w-4 text-[#b3b3b3] transition-transform group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
                         </Link>
                       </li>
                     ))}
@@ -202,7 +202,7 @@ const Index = () => {
               </article>
             ))}
           </div>
-          <p className="mt-6 text-[15px] text-[#5b5150]">
+          <p className="mt-6 text-[15px] text-[#595959]">
             Also: personal accident, employers' liability, professional indemnity, rent assurance, plant and machinery, and the Smart protection plans.{' '}
             <Link to="/claims" className="font-semibold text-primary underline-offset-4 hover:underline">Find your form</Link>
           </p>
@@ -223,7 +223,7 @@ const Index = () => {
                   <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-primary text-lg font-semibold text-primary" aria-hidden>{i + 1}</span>
                   <div>
                     <h3 className="text-lg font-semibold">{s.title}</h3>
-                    <p className="mt-1 leading-relaxed text-[#5b5150]">{s.body}</p>
+                    <p className="mt-1 leading-relaxed text-[#595959]">{s.body}</p>
                   </div>
                 </li>
               ))}
@@ -265,12 +265,12 @@ const Index = () => {
 
       {/* Help */}
       <section id="help" aria-labelledby="help-heading" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-        <div className="grid overflow-hidden rounded-[28px] border border-[#ece3df] bg-white lg:grid-cols-[1.2fr_1fr]">
+        <div className="grid overflow-hidden rounded-[28px] border border-[#e8e8e8] bg-white lg:grid-cols-[1.2fr_1fr]">
           <div className="p-8 sm:p-12">
             <h2 id="help-heading" className="text-3xl font-semibold tracking-tight">Talk to a person</h2>
-            <p className="mt-3 text-lg text-[#5b5150]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
+            <p className="mt-3 text-lg text-[#595959]">Not sure which form you need, or stuck part-way? Call or write to us.</p>
             <ContactList className="mt-8" />
-            <p className="mt-8 border-t border-[#ece3df] pt-6 text-[15px] text-[#5b5150]">
+            <p className="mt-8 border-t border-[#e8e8e8] pt-6 text-[15px] text-[#595959]">
               Something on this website not working?{' '}
               <Link to="/support" className="font-semibold text-primary underline-offset-2 hover:underline">Report a problem</Link>
             </p>

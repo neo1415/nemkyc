@@ -64,13 +64,13 @@ class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI
       return (
-        <div role="alert" className="flex min-h-[60vh] items-center justify-center bg-[#fbf8f6] px-4 py-12 text-[#1f1a1a]">
-          <div className="w-full max-w-md rounded-2xl border border-[#ece3df] bg-white p-6 sm:p-8">
+        <div role="alert" className="flex min-h-[60vh] items-center justify-center bg-[#fafafa] px-4 py-12 text-[#1a1a1a]">
+          <div className="w-full max-w-md rounded-2xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
               <AlertTriangle className="h-5 w-5 text-[#b42318]" />
             </div>
             <h2 className="mt-4 text-xl font-semibold tracking-tight">Something went wrong</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-[#5b5150]">
+            <p className="mt-2 text-[15px] leading-relaxed text-[#595959]">
               This part of the page stopped working. Try again, or reload the page.
             </p>
             {process.env.NODE_ENV === 'development' && this.state.error && (

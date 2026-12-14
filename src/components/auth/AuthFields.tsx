@@ -16,7 +16,7 @@ export const Field: React.FC<{ id: string; label: string; hint?: string; error?:
     </Label>
     {children}
     {hint && !error && (
-      <p id={`${id}-hint`} className="text-sm text-[#5b5150]">
+      <p id={`${id}-hint`} className="text-sm text-[#595959]">
         {hint}
       </p>
     )}
@@ -37,12 +37,12 @@ export const fieldProps = (id: string, error: string | undefined, hint?: boolean
 
 /** Live checklist of password rules. */
 export const PasswordRules: React.FC<{ rules: { key: string; label: string; valid: boolean }[] }> = ({ rules }) => (
-  <div id="password-rules" className="mt-2 rounded-xl border border-[#ece3df] bg-white p-3 text-sm">
-    <p className="mb-2 font-medium text-[#3d3534]">Your password needs:</p>
+  <div id="password-rules" className="mt-2 rounded-xl border border-[#e8e8e8] bg-white p-3 text-sm">
+    <p className="mb-2 font-medium text-[#3a3a3a]">Your password needs:</p>
     <ul className="space-y-1">
       {rules.map((rule) => (
-        <li key={rule.key} className={`flex items-center gap-2 ${rule.valid ? 'text-[#067647]' : 'text-[#5b5150]'}`}>
-          {rule.valid ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4 text-[#b9aaa5]" aria-hidden />}
+        <li key={rule.key} className={`flex items-center gap-2 ${rule.valid ? 'text-[#067647]' : 'text-[#595959]'}`}>
+          {rule.valid ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4 text-[#b3b3b3]" aria-hidden />}
           <span>{rule.label}</span>
           <span className="sr-only">{rule.valid ? '(done)' : '(not yet)'}</span>
         </li>

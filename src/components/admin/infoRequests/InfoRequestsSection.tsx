@@ -129,14 +129,14 @@ const InfoRequestsSection: React.FC<InfoRequestsSectionProps> = ({ collection, i
             The requests could not be loaded. <button type="button" className={linkCls} onClick={() => void load()}>Try again</button>
           </p>
         )}
-        {!loadFailed && requests === null && <p className="text-sm text-[#5b5150]">Loading requests…</p>}
+        {!loadFailed && requests === null && <p className="text-sm text-[#595959]">Loading requests…</p>}
         {requests && requests.length === 0 && (
-          <p className="text-[15px] text-[#5b5150]">Nothing has been asked for yet. Use “Request information” to ask the customer to correct an answer or send something new.</p>
+          <p className="text-[15px] text-[#595959]">Nothing has been asked for yet. Use “Request information” to ask the customer to correct an answer or send something new.</p>
         )}
         {requests && requests.length > 0 && (
           <ol className="space-y-4">
             {requests.map((request) => (
-              <li key={request.id} className="rounded-xl border border-[#ece3df] p-4" data-testid="info-request">
+              <li key={request.id} className="rounded-xl border border-[#e8e8e8] p-4" data-testid="info-request">
                 <RequestCard
                   request={request}
                   busy={busy === request.id}
@@ -206,11 +206,11 @@ const RequestCard: React.FC<{
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
-        <span className="text-[#1f1a1a]">
+        <span className="text-[#1a1a1a]">
           Asked by <strong>{request.createdBy?.name || 'staff'}</strong> on {formatDisplayDateTime(request.createdAt)}
         </span>
       </div>
-      <p className="text-[13px] text-[#5b5150]">
+      <p className="text-[13px] text-[#595959]">
         Sent to {request.recipientEmail}
         {open && ` · link ${request.state === 'expired' ? 'expired' : 'expires'} ${formatDisplayDate(request.expiresAt)}`}
         {lastReminder && ` · reminder sent ${formatDisplayDateTime(lastReminder.at)} by ${lastReminder.byName}`}
@@ -218,16 +218,16 @@ const RequestCard: React.FC<{
       {(request.emailSent === false || lastReminder?.emailSent === false) && open && (
         <p className="text-[13px] font-medium text-[#b42318]" role="status">The email did not go. Send a reminder to try again.</p>
       )}
-      <blockquote className="whitespace-pre-wrap break-words border-l-2 border-[#9e3234] bg-[#fbf8f6] px-3 py-2 text-[#1f1a1a]">{request.message}</blockquote>
+      <blockquote className="whitespace-pre-wrap break-words border-l-2 border-[#822627] bg-[#fafafa] px-3 py-2 text-[#1a1a1a]">{request.message}</blockquote>
 
       {request.state !== 'answered' && (
         <div>
-          <p className="mb-1 font-medium text-[#1f1a1a]">Asked for</p>
+          <p className="mb-1 font-medium text-[#1a1a1a]">Asked for</p>
           <ul className="list-disc space-y-0.5 pl-5">
             {request.items.map((item) => (
               <li key={item.key}>
                 {item.label}
-                {item.kind === 'custom' && <span className="text-[#5b5150]"> (new question{item.required ? '' : ', optional'})</span>}
+                {item.kind === 'custom' && <span className="text-[#595959]"> (new question{item.required ? '' : ', optional'})</span>}
               </li>
             ))}
           </ul>
@@ -236,12 +236,12 @@ const RequestCard: React.FC<{
 
       {request.state === 'answered' && (
         <div>
-          <p className="mb-2 font-medium text-[#1f1a1a]">Answered on {formatDisplayDateTime(request.answeredAt)}</p>
+          <p className="mb-2 font-medium text-[#1a1a1a]">Answered on {formatDisplayDateTime(request.answeredAt)}</p>
           <div>
             {/* A table from tablet width up; on a phone each answer is stacked, Before above Now. */}
             <table className="block w-full border-collapse text-left text-sm sm:table">
               <thead className="sr-only sm:not-sr-only sm:table-header-group">
-                <tr className="border-b border-[#ece3df] text-[13px] text-[#5b5150]">
+                <tr className="border-b border-[#e8e8e8] text-[13px] text-[#595959]">
                   <th scope="col" className="py-2 pr-3 font-medium">Question</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Before</th>
                   <th scope="col" className="py-2 font-medium">Now</th>
@@ -258,7 +258,7 @@ const RequestCard: React.FC<{
       )}
 
       {request.state === 'cancelled' && (
-        <p className="text-[13px] text-[#5b5150]">
+        <p className="text-[13px] text-[#595959]">
           Cancelled by {request.cancelledBy?.name || 'staff'} on {formatDisplayDateTime(request.cancelledAt)}{request.cancelReason ? `: ${request.cancelReason}` : '.'}
         </p>
       )}
@@ -277,7 +277,7 @@ const AnswerRow: React.FC<{ requestId: string; answer: InfoRequestAnswer; onDown
   const isFile = answer.type === 'file' || answer.type === 'files';
   const beforeNames = isFile && Array.isArray(answer.before) ? (answer.before as string[]) : [];
   const before = answer.kind === 'custom'
-    ? <span className="text-[#8a7d7a]">New question</span>
+    ? <span className="text-[#737373]">New question</span>
     : isFile
       ? (beforeNames.length ? beforeNames.map((name, i) => (
         <button key={`${name}-${i}`} type="button" className={`${linkCls} mr-2 block text-left`} onClick={() => onDownload(() => infoRequestsApi.downloadPrevious(requestId, answer.key, i, name))}>{name}</button>
@@ -288,20 +288,20 @@ const AnswerRow: React.FC<{ requestId: string; answer: InfoRequestAnswer; onDown
       ? answer.files.map((file) => (
         <button key={file.fileId} type="button" className={`${linkCls} mr-2 block text-left`} onClick={() => onDownload(() => infoRequestsApi.downloadFile(requestId, file))}>{file.name}</button>
       ))
-      : <span className="text-[#5b5150]">{beforeNames.length ? 'Kept the current file' : <NotAnswered />}</span>)
+      : <span className="text-[#595959]">{beforeNames.length ? 'Kept the current file' : <NotAnswered />}</span>)
     : (answerText(answer.after, answer.type) ?? <NotAnswered />);
   return (
-    <tr className="block border-b border-[#ece3df] py-2 align-top last:border-b-0 sm:table-row sm:py-0" data-testid="info-request-answer">
-      <th scope="row" className="block pb-1 pr-3 font-medium text-[#1f1a1a] sm:table-cell sm:py-2">
+    <tr className="block border-b border-[#e8e8e8] py-2 align-top last:border-b-0 sm:table-row sm:py-0" data-testid="info-request-answer">
+      <th scope="row" className="block pb-1 pr-3 font-medium text-[#1a1a1a] sm:table-cell sm:py-2">
         {answer.label}
-        {answer.kind === 'field' && !answer.changed && <span className="block text-[12px] font-normal text-[#5b5150]">Not changed</span>}
+        {answer.kind === 'field' && !answer.changed && <span className="block text-[12px] font-normal text-[#595959]">Not changed</span>}
         {answer.kind === 'field' && answer.changed && <span className="block text-[12px] font-normal text-[#067647]">Changed</span>}
       </th>
-      <td className="block pb-1 pr-3 text-[#5b5150] break-words sm:table-cell sm:py-2">
-        <span className="mr-1 text-[12px] font-medium text-[#5b5150] sm:hidden">Before:</span>{before}
+      <td className="block pb-1 pr-3 text-[#595959] break-words sm:table-cell sm:py-2">
+        <span className="mr-1 text-[12px] font-medium text-[#595959] sm:hidden">Before:</span>{before}
       </td>
-      <td className="block text-[#1f1a1a] break-words sm:table-cell sm:py-2">
-        <span className="mr-1 text-[12px] font-medium text-[#5b5150] sm:hidden">Now:</span>{now}
+      <td className="block text-[#1a1a1a] break-words sm:table-cell sm:py-2">
+        <span className="mr-1 text-[12px] font-medium text-[#595959] sm:hidden">Now:</span>{now}
       </td>
     </tr>
   );

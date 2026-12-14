@@ -410,7 +410,7 @@ const RemediationAuditLogs: React.FC = () => {
                 variant="outlined"
                 startIcon={<CalendarToday />}
                 onClick={(e) => setDateFilterAnchor(e.currentTarget)}
-                sx={{ textTransform: 'none', borderColor: startDate || endDate ? 'primary.main' : '#d9cfcb', color: startDate || endDate ? 'primary.main' : 'text.secondary' }}
+                sx={{ textTransform: 'none', borderColor: startDate || endDate ? 'primary.main' : '#d6d6d6', color: startDate || endDate ? 'primary.main' : 'text.secondary' }}
               >
                 {startDate || endDate ? 'Dates set' : 'Dates'}
               </Button>

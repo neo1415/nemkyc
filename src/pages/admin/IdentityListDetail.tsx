@@ -306,19 +306,19 @@ export default function IdentityListDetail({
   const getActivityIcon = (action: ActivityAction) => {
     switch (action) {
       case 'list_created':
-        return <AddIcon sx={{ color: '#9e3234' }} />;
+        return <AddIcon sx={{ color: '#822627' }} />;
       case 'list_deleted':
         return <DeleteIcon color="error" />;
       case 'links_sent':
-        return <EmailIcon sx={{ color: '#9e3234' }} />;
+        return <EmailIcon sx={{ color: '#822627' }} />;
       case 'link_resent':
-        return <ResendIcon sx={{ color: '#9e3234' }} />;
+        return <ResendIcon sx={{ color: '#822627' }} />;
       case 'verification_success':
         return <SuccessIcon color="success" />;
       case 'verification_failed':
         return <ErrorIcon color="error" />;
       case 'export_generated':
-        return <DownloadIcon sx={{ color: '#9e3234' }} />;
+        return <DownloadIcon sx={{ color: '#822627' }} />;
       default:
         return <HistoryIcon />;
     }
@@ -413,12 +413,12 @@ export default function IdentityListDetail({
           <div className="flex h-full flex-col justify-center gap-0.5 py-1 leading-tight">
             <span className={`w-fit rounded-full px-2.5 py-0.5 text-[13px] font-medium ${TONE_CLASSES[d.tone]}`}>{d.label}</span>
             {canExplain ? (
-              <button type="button" className="w-fit text-left text-xs text-[#5b5150] underline underline-offset-2"
+              <button type="button" className="w-fit text-left text-xs text-[#595959] underline underline-offset-2"
                 onClick={() => { setSelectedFailedEntry(entry); setFailureDetailsOpen(true); }}>
                 {d.detail}
               </button>
             ) : (
-              <span className="truncate text-xs text-[#5b5150]" title={d.detail}>{d.detail}</span>
+              <span className="truncate text-xs text-[#595959]" title={d.detail}>{d.detail}</span>
             )}
           </div>
         );
@@ -476,7 +476,7 @@ export default function IdentityListDetail({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }} title={isEncryptedData ? undefined : String(params.value ?? '')}>
               {isEncryptedData ? (
                 <Tooltip title="This field contains encrypted data that can only be viewed by authorized personnel">
-                  <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
+                  <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
                 </Tooltip>
               ) : (
                 params.value
@@ -507,7 +507,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -532,7 +532,7 @@ export default function IdentityListDetail({
         if (params.value === '[Encrypted]') {
           return (
             <Tooltip title="This field contains encrypted data">
-              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f3ece9', color: '#5b5150', fontSize: '0.75rem' }} />
+              <Chip label="Encrypted" size="small" sx={{ bgcolor: '#f2f2f2', color: '#595959', fontSize: '0.75rem' }} />
             </Tooltip>
           );
         }
@@ -596,7 +596,7 @@ export default function IdentityListDetail({
           <button
             type="button"
             onClick={() => handleResendClick(entry)}
-            className="rounded-lg border border-[#d9cfcb] bg-white px-3 py-1.5 text-sm font-medium text-[#1f1a1a] hover:border-primary hover:text-primary"
+            className="rounded-lg border border-[#d6d6d6] bg-white px-3 py-1.5 text-sm font-medium text-[#1a1a1a] hover:border-primary hover:text-primary"
           >
             {d.actionLabel}
           </button>
@@ -1124,7 +1124,7 @@ export default function IdentityListDetail({
           <Button
             startIcon={<BackIcon />}
             onClick={() => (isEmbedded && onBack ? onBack() : navigate('/admin/identity'))}
-            sx={{ color: '#5b5150' }}
+            sx={{ color: '#595959' }}
           >
             Back to customer lists
           </Button>
@@ -1154,7 +1154,7 @@ export default function IdentityListDetail({
       <button
         type="button"
         onClick={backToLists}
-        className="mb-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-[#5b5150] hover:text-[#9e3234] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e3234]/40"
+        className="mb-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg pr-2 text-sm font-medium text-[#595959] hover:text-[#822627] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#822627]/40"
       >
         <BackIcon fontSize="small" aria-hidden /> Customer lists
       </button>
@@ -1293,8 +1293,8 @@ export default function IdentityListDetail({
           loading={loading}
           sx={{
             '& .MuiDataGrid-row.verified-row': {
-              backgroundColor: '#fbf8f6',
-              color: '#5b5150',
+              backgroundColor: '#fafafa',
+              color: '#595959',
             },
           }}
           getRowClassName={(params) => params.row.status === 'verified' ? 'verified-row' : ''}
@@ -1374,8 +1374,8 @@ export default function IdentityListDetail({
             disabled={resending}
             startIcon={resending ? <CircularProgress size={16} /> : <ResendIcon />}
             sx={{ 
-              bgcolor: '#9e3234', 
-              '&:hover': { bgcolor: '#7f2729' },
+              bgcolor: '#822627', 
+              '&:hover': { bgcolor: '#6a1b1b' },
               color: 'white'
             }}
           >
@@ -1446,8 +1446,8 @@ export default function IdentityListDetail({
             onClick={() => setBulkVerifyDialogOpen(false)} 
             variant="contained"
             sx={{ 
-              bgcolor: '#9e3234', 
-              '&:hover': { bgcolor: '#7f2729' },
+              bgcolor: '#822627', 
+              '&:hover': { bgcolor: '#6a1b1b' },
               color: 'white'
             }}
           >
@@ -1462,11 +1462,11 @@ export default function IdentityListDetail({
         onChange={(_, expanded) => setActivityExpanded(expanded)}
         disableGutters
         elevation={0}
-        sx={{ mt: 3, border: '1px solid #ece3df', borderRadius: '16px !important', '&::before': { display: 'none' } }}
+        sx={{ mt: 3, border: '1px solid #e8e8e8', borderRadius: '16px !important', '&::before': { display: 'none' } }}
       >
         <AccordionSummary expandIcon={<ExpandMoreIcon />}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <HistoryIcon sx={{ color: '#9e3234' }} />
+            <HistoryIcon sx={{ color: '#822627' }} />
             <Typography variant="h6" component="h2">Activity log</Typography>
           </Box>
         </AccordionSummary>
@@ -1629,8 +1629,8 @@ export default function IdentityListDetail({
             disabled={retrying}
             startIcon={retrying ? <CircularProgress size={16} /> : <RefreshIcon />}
             sx={{ 
-              bgcolor: '#9e3234', 
-              '&:hover': { bgcolor: '#7f2729' },
+              bgcolor: '#822627', 
+              '&:hover': { bgcolor: '#6a1b1b' },
               color: 'white'
             }}
           >
@@ -1685,7 +1685,7 @@ export default function IdentityListDetail({
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <FileText size={24} color="#9e3234" />
+                    <FileText size={24} color="#822627" />
                     <Box>
                       <Typography variant="body1" fontWeight="medium">
                         {doc.documentType.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
@@ -1703,10 +1703,10 @@ export default function IdentityListDetail({
                     size="small"
                     onClick={() => openPreview(doc, list?.createdBy || '')}
                     sx={{
-                      borderColor: '#9e3234',
-                      color: '#9e3234',
+                      borderColor: '#822627',
+                      color: '#822627',
                       '&:hover': {
-                        borderColor: '#7f2729',
+                        borderColor: '#6a1b1b',
                         bgcolor: '#f8e9e9'
                       }
                     }}

@@ -101,7 +101,7 @@ export default function BulkVerifyConfirmDialog({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <StatsIcon sx={{ color: '#9e3234' }} />
+          <StatsIcon sx={{ color: '#822627' }} />
           <Typography variant="h6" component="span">
             Confirm Bulk Verification
           </Typography>
@@ -120,7 +120,7 @@ export default function BulkVerifyConfirmDialog({
               <Typography variant="subtitle2" color="textSecondary" gutterBottom>
                 Total Entries
               </Typography>
-              <Typography variant="h4" sx={{ color: '#9e3234', fontWeight: 'bold' }}>
+              <Typography variant="h4" sx={{ color: '#822627', fontWeight: 'bold' }}>
                 {analysis.totalEntries}
               </Typography>
             </Box>
@@ -169,7 +169,7 @@ export default function BulkVerifyConfirmDialog({
             {analysis.toSkip > 0 && (
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                  <SkipIcon sx={{ color: '#9e3234' }} />
+                  <SkipIcon sx={{ color: '#822627' }} />
                   <Typography variant="subtitle1" fontWeight="medium">
                     To Skip: {analysis.toSkip} entries
                   </Typography>
@@ -222,9 +222,9 @@ export default function BulkVerifyConfirmDialog({
           variant="contained"
           disabled={loading || !analysis || analysis.toVerify === 0}
           sx={{
-            bgcolor: '#9e3234',
+            bgcolor: '#822627',
             '&:hover': {
-              bgcolor: '#7f2729',
+              bgcolor: '#6a1b1b',
             },
           }}
         >

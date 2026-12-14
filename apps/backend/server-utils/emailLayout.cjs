@@ -24,10 +24,10 @@ const COLORS = {
   ink: '#1d1516',
   body: '#3a3031',
   muted: '#6b5f60',
-  page: '#faf7f5',
+  page: '#fafafa',
   card: '#ffffff',
   rule: '#eee6e4',
-  accent: '#9e3234',
+  accent: '#822627',
   warn: '#e0a800',
 };
 

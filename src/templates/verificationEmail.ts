@@ -39,7 +39,7 @@ export interface IdentityVerificationEmailData {
  * NEM Insurance brand colors
  */
 const BRAND_COLORS = {
-  primary: '#800020',      // Burgundy/Maroon
+  primary: '#822627',      // Burgundy/Maroon
   secondary: '#FFD700',    // Gold
   background: '#f9f9f9',
   text: '#333333',
@@ -93,7 +93,7 @@ export function generateIdentityVerificationEmailHtml(data: IdentityVerification
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
@@ -372,7 +372,7 @@ export function generateVerificationFailureEmailHtml(data: VerificationFailureEm
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
@@ -913,7 +913,7 @@ export function generateVerificationEmailHtml(data: LegacyVerificationEmailData)
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #600018 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>

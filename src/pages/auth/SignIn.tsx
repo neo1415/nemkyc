@@ -330,7 +330,7 @@ const SignIn: React.FC = () => {
     >
       {error && <AuthError>{error}</AuthError>}
       {signedOutIdle && !error && (
-        <p role="status" className="rounded-xl border border-[#ece3df] bg-white p-3 text-sm text-[#5b5150]">
+        <p role="status" className="rounded-xl border border-[#e8e8e8] bg-white p-3 text-sm text-[#595959]">
           You were signed out because you were away for a while. Your answers are saved on this device. Sign in to carry on where you left off.
         </p>
       )}
@@ -389,10 +389,10 @@ const SignIn: React.FC = () => {
         </Button>
       </form>
 
-      <div className="my-6 flex items-center gap-3 text-sm text-[#8a7d7a]">
-        <span className="h-px flex-1 bg-[#ece3df]" />
+      <div className="my-6 flex items-center gap-3 text-sm text-[#737373]">
+        <span className="h-px flex-1 bg-[#e8e8e8]" />
         or
-        <span className="h-px flex-1 bg-[#ece3df]" />
+        <span className="h-px flex-1 bg-[#e8e8e8]" />
       </div>
 
       <Button variant="outline" size="lg" onClick={handleGoogleSignIn} disabled={loading} className="w-full">

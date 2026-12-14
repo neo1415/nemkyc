@@ -1870,10 +1870,10 @@ const GoodsInTransitClaim: React.FC = () => {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
         <div className="mx-auto mb-8 max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">
             Goods-in-Transit Insurance Claim
           </h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
+          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
             Please fill out all required information accurately
           </p>
         </div>
@@ -1927,7 +1927,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 <div>
                   <h3 className="font-semibold mb-2">Goods Items</h3>
                   {watchedValues.goodsItems.map((item: any, index: number) => (
-                    <div key={index} className="text-sm mb-2 p-2 bg-[#fbf8f6] rounded">
+                    <div key={index} className="text-sm mb-2 p-2 bg-[#fafafa] rounded">
                       <div>Quantity: {item.quantity}</div>
                       <div>Description: {item.description}</div>
                       <div>Value: ₦{item.value?.toLocaleString()}</div>

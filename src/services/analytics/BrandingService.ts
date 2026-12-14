@@ -16,7 +16,7 @@ export interface NEMBranding {
     base64?: string;
   };
   colors: {
-    primary: string;      // Burgundy #800020
+    primary: string;      // Burgundy #822627
     secondary: string;    // Gold #FFD700
     accent1: string;      // Brown #8B4513
     accent2: string;      // Golden #DAA520
@@ -36,7 +36,7 @@ export class BrandingService {
       height: 60,  // Maintain aspect ratio
     },
     colors: {
-      primary: '#800020',    // Burgundy
+      primary: '#822627',    // Burgundy
       secondary: '#FFD700',  // Gold
       accent1: '#8B4513',    // Brown
       accent2: '#DAA520',    // Golden

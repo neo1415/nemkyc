@@ -35,7 +35,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
         style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: '#800020',
+          color: '#822627',
           marginBottom: '8px',
         }}
       >
@@ -57,7 +57,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
           style={{
             width: `${progressPercentage}%`,
             height: '100%',
-            backgroundColor: '#800020',
+            backgroundColor: '#822627',
             transition: 'width 0.3s ease',
           }}
         />
@@ -93,7 +93,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
                 width: '18px',
                 height: '18px',
                 borderRadius: '50%',
-                backgroundColor: step.step < currentStep ? '#28a745' : step.step === currentStep ? '#800020' : '#e0e0e0',
+                backgroundColor: step.step < currentStep ? '#28a745' : step.step === currentStep ? '#822627' : '#e0e0e0',
                 color: '#fff',
                 display: 'flex',
                 alignItems: 'center',

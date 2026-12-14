@@ -759,7 +759,7 @@ const CorporateNFIU: React.FC = () => {
                   )}
                 />
                 {autoFillState.state.status === 'loading' && (
-                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
+                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#595959]" />
                 )}
                 {autoFillState.state.status === 'success' && (
                   <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
@@ -1084,7 +1084,7 @@ const CorporateNFIU: React.FC = () => {
                         return (
                           <>
                             {hooks.autoFill.state.status === 'loading' && (
-                              <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#5b5150]" />
+                              <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-[#595959]" />
                             )}
                             {hooks.autoFill.state.status === 'success' && (
                               <Check className="absolute right-3 top-3 h-4 w-4 text-[#067647]" />
@@ -1388,8 +1388,8 @@ const CorporateNFIU: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
             <CardHeader className="mb-6 space-y-1 p-0 text-left">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Corporate NFIU Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit</p>
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Corporate NFIU Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">NFIU forms are for regulatory reporting to the Nigerian Financial Intelligence Unit</p>
             </CardHeader>
             <CardContent className="p-0">
               <MultiStepForm
@@ -1440,7 +1440,7 @@ const CorporateNFIU: React.FC = () => {
           onConfirm={confirmSubmit}
           isSubmitting={isSubmitting}
           renderSummary={(data) => {
-            if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
+            if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
             
             return (
               <div className="space-y-6">
@@ -1449,52 +1449,52 @@ const CorporateNFIU: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Company Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-[#5b5150]">Company Name:</span>
-                      <p className="text-[#1f1a1a]">{data.insured || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Company Name:</span>
+                      <p className="text-[#1a1a1a]">{data.insured || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Incorporation Number:</span>
-                      <p className="text-[#1f1a1a]">{data.incorporationNumber || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Incorporation Number:</span>
+                      <p className="text-[#1a1a1a]">{data.incorporationNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Incorporation State:</span>
-                      <p className="text-[#1f1a1a]">{data.incorporationState || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Incorporation State:</span>
+                      <p className="text-[#1a1a1a]">{data.incorporationState || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Date of Incorporation:</span>
-                      <p className="text-[#1f1a1a]">{data.dateOfIncorporationRegistration ? format(new Date(data.dateOfIncorporationRegistration), 'dd/MM/yyyy') : 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Date of Incorporation:</span>
+                      <p className="text-[#1a1a1a]">{data.dateOfIncorporationRegistration ? format(new Date(data.dateOfIncorporationRegistration), 'dd/MM/yyyy') : 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Ownership:</span>
-                      <p className="text-[#1f1a1a]">{data.ownershipOfCompany || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Ownership:</span>
+                      <p className="text-[#1a1a1a]">{data.ownershipOfCompany || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Business Type:</span>
-                      <p className="text-[#1f1a1a]">{data.businessTypeOccupation || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Business Type:</span>
+                      <p className="text-[#1a1a1a]">{data.businessTypeOccupation || 'Not provided'}</p>
                     </div>
                     <div className="md:col-span-2">
-                      <span className="font-medium text-[#5b5150]">Office Address:</span>
-                      <p className="text-[#1f1a1a]">{data.officeAddress || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Office Address:</span>
+                      <p className="text-[#1a1a1a]">{data.officeAddress || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Email:</span>
-                      <p className="text-[#1f1a1a]">{data.emailAddress || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Email:</span>
+                      <p className="text-[#1a1a1a]">{data.emailAddress || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Contact Number:</span>
-                      <p className="text-[#1f1a1a]">{data.contactPersonNo || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Contact Number:</span>
+                      <p className="text-[#1a1a1a]">{data.contactPersonNo || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Website:</span>
-                      <p className="text-[#1f1a1a]">{data.website || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Website:</span>
+                      <p className="text-[#1a1a1a]">{data.website || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Tax ID:</span>
-                      <p className="text-[#1f1a1a]">{data.taxIDNo || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Tax ID:</span>
+                      <p className="text-[#1a1a1a]">{data.taxIDNo || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Payment Source:</span>
-                      <p className="text-[#1f1a1a]">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Payment Source:</span>
+                      <p className="text-[#1a1a1a]">{data.premiumPaymentSource === 'Other' ? data.premiumPaymentSourceOther : data.premiumPaymentSource || 'Not provided'}</p>
                     </div>
                   </div>
                 </div>
@@ -1505,75 +1505,75 @@ const CorporateNFIU: React.FC = () => {
                     <h3 className="font-semibold text-lg mb-3">Directors Information</h3>
                     {data.directors.map((director: any, index: number) => (
                       <div key={index} className={index > 0 ? 'mt-4 pt-4 border-t' : ''}>
-                        <h4 className="font-medium text-[#1f1a1a] mb-2">Director {index + 1}</h4>
+                        <h4 className="font-medium text-[#1a1a1a] mb-2">Director {index + 1}</h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                           <div>
-                            <span className="font-medium text-[#5b5150]">Name:</span>
-                            <p className="text-[#1f1a1a]">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Name:</span>
+                            <p className="text-[#1a1a1a]">{`${director.firstName || ''} ${director.middleName || ''} ${director.lastName || ''}`.trim() || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Date of Birth:</span>
-                            <p className="text-[#1f1a1a]">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Date of Birth:</span>
+                            <p className="text-[#1a1a1a]">{director.dob ? format(new Date(director.dob), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Place of Birth:</span>
-                            <p className="text-[#1f1a1a]">{director.placeOfBirth || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Place of Birth:</span>
+                            <p className="text-[#1a1a1a]">{director.placeOfBirth || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Nationality:</span>
-                            <p className="text-[#1f1a1a]">{director.nationality || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Nationality:</span>
+                            <p className="text-[#1a1a1a]">{director.nationality || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Country:</span>
-                            <p className="text-[#1f1a1a]">{director.country || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Country:</span>
+                            <p className="text-[#1a1a1a]">{director.country || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Occupation:</span>
-                            <p className="text-[#1f1a1a]">{director.occupation || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Occupation:</span>
+                            <p className="text-[#1a1a1a]">{director.occupation || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Email:</span>
-                            <p className="text-[#1f1a1a]">{director.email || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Email:</span>
+                            <p className="text-[#1a1a1a]">{director.email || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Phone:</span>
-                            <p className="text-[#1f1a1a]">{director.phoneNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Phone:</span>
+                            <p className="text-[#1a1a1a]">{director.phoneNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">NIN:</span>
-                            <p className="text-[#1f1a1a]">{director.NINNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">NIN:</span>
+                            <p className="text-[#1a1a1a]">{director.NINNumber || 'Not provided'}</p>
                           </div>
                           <div className="md:col-span-2">
-                            <span className="font-medium text-[#5b5150]">Residential Address:</span>
-                            <p className="text-[#1f1a1a]">{director.residentialAddress || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Residential Address:</span>
+                            <p className="text-[#1a1a1a]">{director.residentialAddress || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Tax ID:</span>
-                            <p className="text-[#1f1a1a]">{director.taxIDNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Tax ID:</span>
+                            <p className="text-[#1a1a1a]">{director.taxIDNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">ID Type:</span>
-                            <p className="text-[#1f1a1a]">{director.idType || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">ID Type:</span>
+                            <p className="text-[#1a1a1a]">{director.idType || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">ID Number:</span>
-                            <p className="text-[#1f1a1a]">{director.idNumber || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">ID Number:</span>
+                            <p className="text-[#1a1a1a]">{director.idNumber || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Issuing Body:</span>
-                            <p className="text-[#1f1a1a]">{director.issuingBody || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Issuing Body:</span>
+                            <p className="text-[#1a1a1a]">{director.issuingBody || 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Issued Date:</span>
-                            <p className="text-[#1f1a1a]">{director.issuedDate ? format(new Date(director.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Issued Date:</span>
+                            <p className="text-[#1a1a1a]">{director.issuedDate ? format(new Date(director.issuedDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Expiry Date:</span>
-                            <p className="text-[#1f1a1a]">{director.expiryDate ? format(new Date(director.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Expiry Date:</span>
+                            <p className="text-[#1a1a1a]">{director.expiryDate ? format(new Date(director.expiryDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                           </div>
                           <div>
-                            <span className="font-medium text-[#5b5150]">Source of Income:</span>
-                            <p className="text-[#1f1a1a]">{director.sourceOfIncome === 'Other' ? director.sourceOfIncomeOther : director.sourceOfIncome || 'Not provided'}</p>
+                            <span className="font-medium text-[#595959]">Source of Income:</span>
+                            <p className="text-[#1a1a1a]">{director.sourceOfIncome === 'Other' ? director.sourceOfIncomeOther : director.sourceOfIncome || 'Not provided'}</p>
                           </div>
                         </div>
                       </div>
@@ -1586,30 +1586,30 @@ const CorporateNFIU: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Bank Details</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <span className="font-medium text-[#5b5150]">Bank Name (Naira):</span>
-                      <p className="text-[#1f1a1a]">{data.localBankName || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Bank Name (Naira):</span>
+                      <p className="text-[#1a1a1a]">{data.localBankName || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Account Number (Naira):</span>
-                      <p className="text-[#1f1a1a]">{data.localAccountNumber || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Account Number (Naira):</span>
+                      <p className="text-[#1a1a1a]">{data.localAccountNumber || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Bank Branch (Naira):</span>
-                      <p className="text-[#1f1a1a]">{data.localBankBranch || 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Bank Branch (Naira):</span>
+                      <p className="text-[#1a1a1a]">{data.localBankBranch || 'Not provided'}</p>
                     </div>
                     <div>
-                      <span className="font-medium text-[#5b5150]">Account Opening Date (Naira):</span>
-                      <p className="text-[#1f1a1a]">{data.localAccountOpeningDate ? format(new Date(data.localAccountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                      <span className="font-medium text-[#595959]">Account Opening Date (Naira):</span>
+                      <p className="text-[#1a1a1a]">{data.localAccountOpeningDate ? format(new Date(data.localAccountOpeningDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                     </div>
                     {data.foreignBankName && (
                       <>
                         <div>
-                          <span className="font-medium text-[#5b5150]">Bank Name (Foreign):</span>
-                          <p className="text-[#1f1a1a]">{data.foreignBankName}</p>
+                          <span className="font-medium text-[#595959]">Bank Name (Foreign):</span>
+                          <p className="text-[#1a1a1a]">{data.foreignBankName}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#5b5150]">Account Number (Foreign):</span>
-                          <p className="text-[#1f1a1a]">{data.foreignAccountNumber || 'Not provided'}</p>
+                          <span className="font-medium text-[#595959]">Account Number (Foreign):</span>
+                          <p className="text-[#1a1a1a]">{data.foreignAccountNumber || 'Not provided'}</p>
                         </div>
                       </>
                     )}

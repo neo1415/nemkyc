@@ -46,7 +46,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
   if (loading) {
     return (
       <SectionCard title={TITLE}>
-        <div role="status" aria-live="polite" className="h-64 animate-pulse rounded-xl bg-[#efe7e3] motion-reduce:animate-none">
+        <div role="status" aria-live="polite" className="h-64 animate-pulse rounded-xl bg-[#eeeeee] motion-reduce:animate-none">
           <span className="sr-only">Loading usage by user</span>
         </div>
       </SectionCard>
@@ -56,7 +56,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
   if (!data || data.length === 0) {
     return (
       <SectionCard title={TITLE}>
-        <p className="py-6 text-center text-[15px] text-[#5b5150]">No usage in this period. Nobody made a verification call between these dates.</p>
+        <p className="py-6 text-center text-[15px] text-[#595959]">No usage in this period. Nobody made a verification call between these dates.</p>
       </SectionCard>
     );
   }
@@ -117,9 +117,9 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
         }
         flush
       >
-        <div className="border-t border-[#ece3df]">
+        <div className="border-t border-[#e8e8e8]">
           <Table className="min-w-[720px]">
-            <TableHeader className="bg-[#fbf8f6]">
+            <TableHeader className="bg-[#fafafa]">
               <TableRow>
                 <TableHead className="w-[52px]">
                   <span className="sr-only">Details</span>
@@ -135,7 +135,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                       <button
                         type="button"
                         onClick={() => handleSort(column.field)}
-                        className="inline-flex min-h-[40px] items-center gap-1 rounded font-semibold text-[#5b5150] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded font-semibold text-[#595959] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         {column.label}
                         {/* A text arrow, not an icon, so the header buttons stay distinct from the row buttons. */}
@@ -167,39 +167,39 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                           {isExpanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
                         </Button>
                       </TableCell>
-                      <TableCell className="font-medium text-[#1f1a1a]">
+                      <TableCell className="font-medium text-[#1a1a1a]">
                         <div className="flex items-center gap-2">
                           {broker.userName}
                           {anomaly && <StatusPill tone="warning">High usage</StatusPill>}
                         </div>
                       </TableCell>
-                      <TableCell className="capitalize text-[#5b5150]">{broker.userRole || 'N/A'}</TableCell>
+                      <TableCell className="capitalize text-[#595959]">{broker.userRole || 'N/A'}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.totalCalls.toLocaleString('en-NG')}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatNaira(broker.totalCost)}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.successRate.toFixed(1)}%</TableCell>
-                      <TableCell className="text-[#5b5150]">{formatDate(broker.lastActivity)}</TableCell>
+                      <TableCell className="text-[#595959]">{formatDate(broker.lastActivity)}</TableCell>
                     </TableRow>
                     {isExpanded && (
                       <TableRow className="hover:bg-transparent">
-                        <TableCell colSpan={7} className="bg-[#fbf8f6]">
+                        <TableCell colSpan={7} className="bg-[#fafafa]">
                           <dl className="grid gap-x-6 gap-y-2 p-2 text-sm sm:grid-cols-2">
                             <div className="flex gap-2">
-                              <dt className="text-[#5b5150]">Email:</dt>
-                              <dd className="text-[#1f1a1a]">{broker.userEmail || 'Not given'}</dd>
+                              <dt className="text-[#595959]">Email:</dt>
+                              <dd className="text-[#1a1a1a]">{broker.userEmail || 'Not given'}</dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#5b5150]">User ID:</dt>
-                              <dd className="break-all text-[#1f1a1a]">
+                              <dt className="text-[#595959]">User ID:</dt>
+                              <dd className="break-all text-[#1a1a1a]">
                                 {isGuestKey(broker.brokerId) ? 'No account (guest)' : broker.brokerId}
                               </dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#5b5150]">Datapro calls:</dt>
-                              <dd className="tabular-nums text-[#1f1a1a]">{broker.dataproCalls.toLocaleString('en-NG')}</dd>
+                              <dt className="text-[#595959]">Datapro calls:</dt>
+                              <dd className="tabular-nums text-[#1a1a1a]">{broker.dataproCalls.toLocaleString('en-NG')}</dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#5b5150]">VerifyData calls:</dt>
-                              <dd className="tabular-nums text-[#1f1a1a]">{broker.verifydataCalls.toLocaleString('en-NG')}</dd>
+                              <dt className="text-[#595959]">VerifyData calls:</dt>
+                              <dd className="tabular-nums text-[#1a1a1a]">{broker.verifydataCalls.toLocaleString('en-NG')}</dd>
                             </div>
                           </dl>
                           {anomaly && (
@@ -217,8 +217,8 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
           </Table>
         </div>
 
-        <nav aria-label="Usage by user pages" className="flex flex-col gap-3 border-t border-[#ece3df] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#5b5150]">
+        <nav aria-label="Usage by user pages" className="flex flex-col gap-3 border-t border-[#e8e8e8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-[#595959]">
             Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, sortedData.length)} of {sortedData.length} users
           </p>
           <div className="flex flex-wrap gap-2">

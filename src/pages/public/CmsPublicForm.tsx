@@ -38,16 +38,16 @@ export default function CmsPublicForm() {
   if (state.phase === 'missing') {
     return (
       <main className="mx-auto max-w-[680px] px-4 py-16">
-        <h1 className="text-2xl font-semibold text-[#1f1a1a]">This form isn't available</h1>
-        <p className="mt-2 text-[#5b5150]">Check the link you were given, or contact NEM Insurance for help.</p>
+        <h1 className="text-2xl font-semibold text-[#1a1a1a]">This form isn't available</h1>
+        <p className="mt-2 text-[#595959]">Check the link you were given, or contact NEM Insurance for help.</p>
       </main>
     );
   }
   if (state.phase === 'sent') {
     return (
       <main className="mx-auto max-w-[680px] px-4 py-16" role="status">
-        <h1 className="text-2xl font-semibold text-[#1f1a1a]">Thank you. Your form has been sent.</h1>
-        <p className="mt-2 text-[#5b5150]">Your reference is <b className="font-mono" data-testid="cms-ticket-id">{state.ticketId}</b>. Keep it in case you need to contact us about this form.</p>
+        <h1 className="text-2xl font-semibold text-[#1a1a1a]">Thank you. Your form has been sent.</h1>
+        <p className="mt-2 text-[#595959]">Your reference is <b className="font-mono" data-testid="cms-ticket-id">{state.ticketId}</b>. Keep it in case you need to contact us about this form.</p>
         <SuccessModal
           isOpen={modalOpen}
           onClose={() => setModalOpen(false)}
@@ -82,8 +82,8 @@ export default function CmsPublicForm() {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="mx-auto mb-6 max-w-[680px]">
-        <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">{schema.title}</h1>
-        <p className="mt-1 text-[15px] text-[#5b5150]">Please fill out this form completely and accurately. Questions not marked optional must be answered.</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">{schema.title}</h1>
+        <p className="mt-1 text-[15px] text-[#595959]">Please fill out this form completely and accurately. Questions not marked optional must be answered.</p>
       </div>
       {error && <p role="alert" className="mx-auto mb-4 max-w-[680px] rounded-xl border border-[#b42318]/30 bg-[#b42318]/5 p-4 text-sm text-[#b42318]">{error}</p>}
       <FormRenderer schema={schema} uploadFile={upload} onSubmit={submit} submitLabel="Send form" />

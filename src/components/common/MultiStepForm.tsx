@@ -375,7 +375,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
   return (
     <FormProvider {...formMethods}>
       <form onSubmit={(e) => e.preventDefault()} onChangeCapture={noteFileChosen} onDropCapture={noteFileChosen}>
-        <div ref={frameRef} className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-[#1f1a1a]">
+        <div ref={frameRef} className="mx-auto flex w-full max-w-3xl flex-col gap-6 text-[#1a1a1a]">
           {/* Where the customer is: the step number, the step's name and a thin bar. */}
           <div className="flex flex-col gap-3">
             <div className="min-w-0">
@@ -395,7 +395,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
               aria-valuemax={steps.length}
               aria-valuenow={stepNumber}
               aria-valuetext={`Step ${stepNumber} of ${steps.length}${stepTitle ? `: ${stepTitle}` : ''}`}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-[#ece3df]"
+              className="h-1.5 w-full overflow-hidden rounded-full bg-[#e8e8e8]"
             >
               <div
                 className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
@@ -407,7 +407,7 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
           {/* The step's questions, on one white card. */}
           <div
             key={steps[currentStep]?.id}
-            className="min-w-0 rounded-2xl border border-[#ece3df] bg-white p-4 sm:p-6"
+            className="min-w-0 rounded-2xl border border-[#e8e8e8] bg-white p-4 sm:p-6"
           >
             {steps[currentStep]?.component}
           </div>
@@ -417,10 +417,10 @@ const MultiStepForm: React.FC<MultiStepFormProps> = ({
           )}
 
           {/* Back and Continue: pinned to the bottom of a phone screen, under the card on wider screens. */}
-          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-[#ece3df] bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-2 border-t border-[#e8e8e8] bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
             {returnToReview && !isLastStep && (
-              <div className="flex flex-col gap-2 rounded-xl border border-[#ece3df] bg-[#fbf8f6] p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
-                <p className="text-sm text-[#5b5150]">Changed what you needed? Your other answers are kept.</p>
+              <div className="flex flex-col gap-2 rounded-xl border border-[#e8e8e8] bg-[#fafafa] p-3 sm:flex-row sm:items-center sm:justify-between" data-testid="return-to-review">
+                <p className="text-sm text-[#595959]">Changed what you needed? Your other answers are kept.</p>
                 <Button
                   type="button"
                   variant="outline"

@@ -241,7 +241,7 @@ const ClaimsQueue: React.FC = () => {
               ))}
             </Select>
           </FormControl>
-          <span className="text-sm text-[#5b5150]">
+          <span className="text-sm text-[#595959]">
             {visibleCollections.length.toLocaleString('en-NG')} claim type{visibleCollections.length === 1 ? '' : 's'}
           </span>
         </>

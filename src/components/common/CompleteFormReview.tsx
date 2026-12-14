@@ -55,17 +55,17 @@ const CompleteFormReview: React.FC<CompleteFormReviewProps> = ({ formData }) => 
     .filter(([key, value]) => !key.startsWith('_') && !INTERNAL_FIELDS.has(key) && !isEmpty(value));
 
   if (fields.length === 0) {
-    return <p className="py-6 text-center text-[15px] text-[#5b5150]">There are no answers to show yet.</p>;
+    return <p className="py-6 text-center text-[15px] text-[#595959]">There are no answers to show yet.</p>;
   }
 
   return (
-    <section className="my-4 rounded-2xl border border-[#ece3df] bg-white" aria-label="Complete submission summary">
-      <h3 className="border-b border-[#ece3df] px-4 py-3 text-base font-semibold text-[#1f1a1a]">Everything you entered</h3>
-      <dl className="divide-y divide-[#ece3df] px-4">
+    <section className="my-4 rounded-2xl border border-[#e8e8e8] bg-white" aria-label="Complete submission summary">
+      <h3 className="border-b border-[#e8e8e8] px-4 py-3 text-base font-semibold text-[#1a1a1a]">Everything you entered</h3>
+      <dl className="divide-y divide-[#e8e8e8] px-4">
         {fields.map(([key, value]) => (
           <div key={key} className="grid min-w-0 grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-6">
-            <dt className="text-sm text-[#5b5150]">{humanize(key)}</dt>
-            <dd className="whitespace-pre-wrap break-words text-[15px] text-[#1f1a1a]">{formatValue(value)}</dd>
+            <dt className="text-sm text-[#595959]">{humanize(key)}</dt>
+            <dd className="whitespace-pre-wrap break-words text-[15px] text-[#1a1a1a]">{formatValue(value)}</dd>
           </div>
         ))}
       </dl>

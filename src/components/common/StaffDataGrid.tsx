@@ -46,8 +46,8 @@ export interface StaffDataGridProps<R extends GridValidRowModel> extends DataGri
 function NoMatches() {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center">
-      <p className="text-[15px] font-semibold text-[#1f1a1a]">Nothing matches</p>
-      <p className="text-sm text-[#5b5150]">Try other words, or clear the filters.</p>
+      <p className="text-[15px] font-semibold text-[#1a1a1a]">Nothing matches</p>
+      <p className="text-sm text-[#595959]">Try other words, or clear the filters.</p>
     </div>
   );
 }

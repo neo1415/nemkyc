@@ -294,7 +294,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
             {(formMethods.watch('perilType') === 'flood' || 
               formMethods.watch('perilType') === 'water' || 
               formMethods.watch('perilType') === 'accident') && (
-              <div className="flex items-start space-x-2 p-4 bg-[#f3ece9] rounded-md">
+              <div className="flex items-start space-x-2 p-4 bg-[#f2f2f2] rounded-md">
                 <Checkbox
                   id="medicalCertificateRequired"
                   checked={formMethods.watch('medicalCertificateRequired')}
@@ -374,9 +374,9 @@ const NEMHomeProtectionClaim: React.FC = () => {
               
               {propertyItemFields.length === 0 && (
                 <div className="text-center p-8 border-2 border-dashed rounded-lg">
-                  <FileText className="h-12 w-12 mx-auto text-[#8a7d7a] mb-2" />
-                  <p className="text-[#5b5150]">No property items added yet</p>
-                  <p className="text-sm text-[#8a7d7a]">Click "Add Property Item" to add items</p>
+                  <FileText className="h-12 w-12 mx-auto text-[#737373] mb-2" />
+                  <p className="text-[#595959]">No property items added yet</p>
+                  <p className="text-sm text-[#737373]">Click "Add Property Item" to add items</p>
                 </div>
               )}
               
@@ -415,7 +415,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-[#ece3df] p-4 rounded-lg">
+            <div className="bg-white border border-[#e8e8e8] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -446,7 +446,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f3ece9] p-4 rounded-lg">
+            <div className="bg-[#f2f2f2] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -489,7 +489,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
       <div className="mx-auto max-w-3xl">
         <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
           <CardHeader className="mb-6 space-y-1 p-0 text-left">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">NEM Home Protection Policy Claim</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">NEM Home Protection Policy Claim</h1>
           </CardHeader>
           <CardContent className="p-0">
             <MultiStepForm claimEvidence
@@ -515,7 +515,7 @@ const NEMHomeProtectionClaim: React.FC = () => {
         formType="NEM Home Protection Claim"
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-[#5b5150]">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -524,16 +524,16 @@ const NEMHomeProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Policy Number:</span>
-                    <p className="text-[#1f1a1a]">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Policy Number:</span>
+                    <p className="text-[#1a1a1a]">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Cover Period From:</span>
-                    <p className="text-[#1f1a1a]">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Cover Period From:</span>
+                    <p className="text-[#1a1a1a]">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Cover Period To:</span>
-                    <p className="text-[#1f1a1a]">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Cover Period To:</span>
+                    <p className="text-[#1a1a1a]">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -544,54 +544,54 @@ const NEMHomeProtectionClaim: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   {data.title && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Title:</span>
-                      <p className="text-[#1f1a1a]">{data.title}</p>
+                      <span className="font-medium text-[#595959]">Title:</span>
+                      <p className="text-[#1a1a1a]">{data.title}</p>
                     </div>
                   )}
                   <div>
-                    <span className="font-medium text-[#5b5150]">Surname:</span>
-                    <p className="text-[#1f1a1a]">{data.surname || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Surname:</span>
+                    <p className="text-[#1a1a1a]">{data.surname || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">First Name:</span>
-                    <p className="text-[#1f1a1a]">{data.firstName || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">First Name:</span>
+                    <p className="text-[#1a1a1a]">{data.firstName || 'Not provided'}</p>
                   </div>
                   {data.otherName && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Other Name:</span>
-                      <p className="text-[#1f1a1a]">{data.otherName}</p>
+                      <span className="font-medium text-[#595959]">Other Name:</span>
+                      <p className="text-[#1a1a1a]">{data.otherName}</p>
                     </div>
                   )}
                   {data.dateOfBirth && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Date of Birth:</span>
-                      <p className="text-[#1f1a1a]">{format(new Date(data.dateOfBirth), 'dd/MM/yyyy')}</p>
+                      <span className="font-medium text-[#595959]">Date of Birth:</span>
+                      <p className="text-[#1a1a1a]">{format(new Date(data.dateOfBirth), 'dd/MM/yyyy')}</p>
                     </div>
                   )}
                   {data.gender && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Gender:</span>
-                      <p className="text-[#1f1a1a] capitalize">{data.gender}</p>
+                      <span className="font-medium text-[#595959]">Gender:</span>
+                      <p className="text-[#1a1a1a] capitalize">{data.gender}</p>
                     </div>
                   )}
                   {data.companyName && (
                     <div className="md:col-span-2">
-                      <span className="font-medium text-[#5b5150]">Company Name:</span>
-                      <p className="text-[#1f1a1a]">{data.companyName}</p>
+                      <span className="font-medium text-[#595959]">Company Name:</span>
+                      <p className="text-[#1a1a1a]">{data.companyName}</p>
                     </div>
                   )}
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#5b5150]">Address:</span>
-                    <p className="text-[#1f1a1a]">{data.address || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Address:</span>
+                    <p className="text-[#1a1a1a]">{data.address || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Phone Number:</span>
-                    <p className="text-[#1f1a1a]">{data.phone || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Phone Number:</span>
+                    <p className="text-[#1a1a1a]">{data.phone || 'Not provided'}</p>
                   </div>
                   {data.email && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Email:</span>
-                      <p className="text-[#1f1a1a]">{data.email}</p>
+                      <span className="font-medium text-[#595959]">Email:</span>
+                      <p className="text-[#1a1a1a]">{data.email}</p>
                     </div>
                   )}
                 </div>
@@ -602,77 +602,77 @@ const NEMHomeProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Details of Loss</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#5b5150]">Loss Address:</span>
-                    <p className="text-[#1f1a1a]">{data.lossAddress || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Loss Address:</span>
+                    <p className="text-[#1a1a1a]">{data.lossAddress || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Type of Peril:</span>
-                    <p className="text-[#1f1a1a] capitalize">{data.perilType || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Type of Peril:</span>
+                    <p className="text-[#1a1a1a] capitalize">{data.perilType || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Date of Loss:</span>
-                    <p className="text-[#1f1a1a]">{data.dateOfLoss ? format(new Date(data.dateOfLoss), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Date of Loss:</span>
+                    <p className="text-[#1a1a1a]">{data.dateOfLoss ? format(new Date(data.dateOfLoss), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Time of Loss:</span>
-                    <p className="text-[#1f1a1a]">{data.timeOfLoss || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Time of Loss:</span>
+                    <p className="text-[#1a1a1a]">{data.timeOfLoss || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#5b5150]">Extent of Damage:</span>
-                    <p className="text-[#1f1a1a]">{data.extentOfDamage || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Extent of Damage:</span>
+                    <p className="text-[#1a1a1a]">{data.extentOfDamage || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Property Interest:</span>
-                    <p className="text-[#1f1a1a] capitalize">{data.propertyInterest || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Property Interest:</span>
+                    <p className="text-[#1a1a1a] capitalize">{data.propertyInterest || 'Not provided'}</p>
                   </div>
                   {data.propertyInterestOther && (
                     <div>
-                      <span className="font-medium text-[#5b5150]">Other Interest:</span>
-                      <p className="text-[#1f1a1a]">{data.propertyInterestOther}</p>
+                      <span className="font-medium text-[#595959]">Other Interest:</span>
+                      <p className="text-[#1a1a1a]">{data.propertyInterestOther}</p>
                     </div>
                   )}
                   <div>
-                    <span className="font-medium text-[#5b5150]">Sole Owner:</span>
-                    <p className="text-[#1f1a1a] capitalize">{data.isSoleOwner || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Sole Owner:</span>
+                    <p className="text-[#1a1a1a] capitalize">{data.isSoleOwner || 'Not provided'}</p>
                   </div>
                   {data.isSoleOwner === 'no' && (
                     <>
                       {data.otherOwnerName && (
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#5b5150]">Other Owners Name:</span>
-                          <p className="text-[#1f1a1a]">{data.otherOwnerName}</p>
+                          <span className="font-medium text-[#595959]">Other Owners Name:</span>
+                          <p className="text-[#1a1a1a]">{data.otherOwnerName}</p>
                         </div>
                       )}
                       {data.otherOwnerPhone && (
                         <div>
-                          <span className="font-medium text-[#5b5150]">Other Owners Phone:</span>
-                          <p className="text-[#1f1a1a]">{data.otherOwnerPhone}</p>
+                          <span className="font-medium text-[#595959]">Other Owners Phone:</span>
+                          <p className="text-[#1a1a1a]">{data.otherOwnerPhone}</p>
                         </div>
                       )}
                       {data.otherOwnerAddress && (
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#5b5150]">Other Owners Address:</span>
-                          <p className="text-[#1f1a1a]">{data.otherOwnerAddress}</p>
+                          <span className="font-medium text-[#595959]">Other Owners Address:</span>
+                          <p className="text-[#1a1a1a]">{data.otherOwnerAddress}</p>
                         </div>
                       )}
                     </>
                   )}
                   <div>
-                    <span className="font-medium text-[#5b5150]">Other Insurance:</span>
-                    <p className="text-[#1f1a1a] capitalize">{data.hasOtherInsurance || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Other Insurance:</span>
+                    <p className="text-[#1a1a1a] capitalize">{data.hasOtherInsurance || 'Not provided'}</p>
                   </div>
                   {data.hasOtherInsurance === 'yes' && (
                     <>
                       {data.otherInsurerName && (
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#5b5150]">Other Insurers Name:</span>
-                          <p className="text-[#1f1a1a]">{data.otherInsurerName}</p>
+                          <span className="font-medium text-[#595959]">Other Insurers Name:</span>
+                          <p className="text-[#1a1a1a]">{data.otherInsurerName}</p>
                         </div>
                       )}
                       {data.otherInsurerAddress && (
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#5b5150]">Other Insurers Address:</span>
-                          <p className="text-[#1f1a1a]">{data.otherInsurerAddress}</p>
+                          <span className="font-medium text-[#595959]">Other Insurers Address:</span>
+                          <p className="text-[#1a1a1a]">{data.otherInsurerAddress}</p>
                         </div>
                       )}
                     </>
@@ -685,24 +685,24 @@ const NEMHomeProtectionClaim: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Property Destroyed</h3>
                   {data.destroyedPropertyItems.map((item: any, index: number) => (
-                    <div key={index} className="border-l-4 border-[#ece3df] pl-4 mb-4">
-                      <h4 className="font-medium text-[#1f1a1a] mb-2">Item {index + 1}</h4>
+                    <div key={index} className="border-l-4 border-[#e8e8e8] pl-4 mb-4">
+                      <h4 className="font-medium text-[#1a1a1a] mb-2">Item {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#5b5150]">Description:</span>
-                          <p className="text-[#1f1a1a]">{item.itemDescription || 'Not provided'}</p>
+                          <span className="font-medium text-[#595959]">Description:</span>
+                          <p className="text-[#1a1a1a]">{item.itemDescription || 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#5b5150]">Cost of Item:</span>
-                          <p className="text-[#1f1a1a]">{formatNaira(item.costOfItem)}</p>
+                          <span className="font-medium text-[#595959]">Cost of Item:</span>
+                          <p className="text-[#1a1a1a]">{formatNaira(item.costOfItem)}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#5b5150]">Date of Purchase:</span>
-                          <p className="text-[#1f1a1a]">{item.dateOfPurchase ? format(new Date(item.dateOfPurchase), 'dd/MM/yyyy') : 'Not provided'}</p>
+                          <span className="font-medium text-[#595959]">Date of Purchase:</span>
+                          <p className="text-[#1a1a1a]">{item.dateOfPurchase ? format(new Date(item.dateOfPurchase), 'dd/MM/yyyy') : 'Not provided'}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#5b5150]">Value at Time of Loss:</span>
-                          <p className="text-[#1f1a1a]">{formatNaira(item.valueAtTimeOfLoss)}</p>
+                          <span className="font-medium text-[#595959]">Value at Time of Loss:</span>
+                          <p className="text-[#1a1a1a]">{formatNaira(item.valueAtTimeOfLoss)}</p>
                         </div>
                       </div>
                     </div>
@@ -715,16 +715,16 @@ const NEMHomeProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#5b5150]">Data Privacy Agreement:</span>
-                    <p className="text-[#1f1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#595959]">Data Privacy Agreement:</span>
+                    <p className="text-[#1a1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Declaration Acceptance:</span>
-                    <p className="text-[#1f1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-[#595959]">Declaration Acceptance:</span>
+                    <p className="text-[#1a1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#5b5150]">Digital Signature:</span>
-                    <p className="text-[#1f1a1a]">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-[#595959]">Digital Signature:</span>
+                    <p className="text-[#1a1a1a]">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>

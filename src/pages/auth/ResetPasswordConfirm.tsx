@@ -216,7 +216,7 @@ const ResetPasswordConfirm: React.FC = () => {
   if (success) {
     return (
       <AuthLayout narrow title={isAccountSetup ? 'Your account is ready' : 'Password changed'}>
-        <p role="status" className="flex items-start gap-2 text-[15px] text-[#3d3534]">
+        <p role="status" className="flex items-start gap-2 text-[15px] text-[#3a3a3a]">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
           {isAccountSetup
             ? 'Your account is ready! Taking you to your dashboard…'
@@ -232,9 +232,9 @@ const ResetPasswordConfirm: React.FC = () => {
       title={isAccountSetup ? 'Set up your account' : 'Set new password'}
       description={
         isAccountSetup ? (
-          <>Choose a password and confirm your date of birth for <strong className="font-semibold text-[#1f1a1a]">{email}</strong>.</>
+          <>Choose a password and confirm your date of birth for <strong className="font-semibold text-[#1a1a1a]">{email}</strong>.</>
         ) : (
-          <>Choose a new password for <strong className="font-semibold text-[#1f1a1a]">{email}</strong>.</>
+          <>Choose a new password for <strong className="font-semibold text-[#1a1a1a]">{email}</strong>.</>
         )
       }
       footer={

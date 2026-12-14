@@ -186,7 +186,7 @@ export function VirtualizedEditableTable({
                   )}
                   {isNameColumn(col) && (
                     <PersonIcon
-                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: '#9e3234' }}
+                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: '#822627' }}
                     />
                   )}
                 </TableCell>

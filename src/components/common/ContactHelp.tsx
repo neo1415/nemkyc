@@ -1,6 +1,6 @@
 import { CONTACTS, CONTACT_LIST } from '@/components/layout/siteLinks';
 
-const inlineLink = 'font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+const inlineLink = 'font-semibold text-[#1a1a1a] underline-offset-2 hover:text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
 /**
  * The small "Need help?" line under every form (the multi-step frame and the Form CMS renderer
@@ -16,9 +16,9 @@ export function FormHelpStrip() {
     <aside
       aria-label="Help with this form"
       data-testid="form-help-strip"
-      className="flex flex-col gap-y-1 rounded-xl border border-[#ece3df] bg-white px-4 py-3 text-sm leading-relaxed text-[#5b5150] sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
+      className="flex flex-col gap-y-1 rounded-xl border border-[#e8e8e8] bg-white px-4 py-3 text-sm leading-relaxed text-[#595959] sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-4"
     >
-      <span className="font-semibold text-[#1f1a1a]">Need help?</span>
+      <span className="font-semibold text-[#1a1a1a]">Need help?</span>
       {items.map(item => (
         <span key={item.label}>
           {item.label}{' '}
@@ -35,7 +35,7 @@ export function ContactList({ className = '' }: { className?: string }) {
     <dl className={`grid gap-x-6 gap-y-4 sm:grid-cols-2 ${className}`} data-testid="contact-list">
       {CONTACT_LIST.map(c => (
         <div key={c.id} className="min-w-0">
-          <dt className="text-sm text-[#5b5150]">{c.title}</dt>
+          <dt className="text-sm text-[#595959]">{c.title}</dt>
           <dd className="mt-0.5">
             <a
               href={c.link.href}
@@ -48,8 +48,8 @@ export function ContactList({ className = '' }: { className?: string }) {
         </div>
       ))}
       <div className="min-w-0 sm:col-span-2">
-        <dt className="text-sm text-[#5b5150]">Office</dt>
-        <dd className="mt-0.5 text-[15px] font-medium text-[#1f1a1a]">{CONTACTS.address}</dd>
+        <dt className="text-sm text-[#595959]">Office</dt>
+        <dd className="mt-0.5 text-[15px] font-medium text-[#1a1a1a]">{CONTACTS.address}</dd>
       </div>
     </dl>
   );

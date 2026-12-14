@@ -32,7 +32,7 @@ export function statusTone(status: unknown): StatusTone {
 
 /** The pill colours as plain values, for Material UI `sx` (e.g. a status Select drawn as a pill). */
 export const STATUS_TONE_COLORS: Record<StatusTone, { bg: string; fg: string }> = {
-  neutral: { bg: '#f3ece9', fg: '#5b5150' },
+  neutral: { bg: '#f2f2f2', fg: '#595959' },
   success: { bg: '#ecfdf3', fg: '#067647' },
   warning: { bg: '#fffaeb', fg: '#b54708' },
   danger: { bg: '#fef3f2', fg: '#b42318' },
@@ -115,7 +115,7 @@ export const ExportCsvButton: React.FC<{ onClick: () => void; disabled?: boolean
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#d9cfcb] bg-white px-4 text-sm font-semibold text-[#1f1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
+    className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 text-sm font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50"
   >
     <Download className="h-4 w-4" aria-hidden />
     {label}

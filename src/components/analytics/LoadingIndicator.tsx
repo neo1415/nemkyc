@@ -51,7 +51,7 @@ const LoadingIndicator: React.FC<LoadingIndicatorProps> = ({
   };
 
   return (
-    <div role="status" aria-live="polite" className={cn('flex items-center gap-2 text-sm text-[#5b5150]', className)}>
+    <div role="status" aria-live="polite" className={cn('flex items-center gap-2 text-sm text-[#595959]', className)}>
       <Loader2 className={cn('animate-spin text-primary motion-reduce:animate-none', sizeClasses[size])} aria-hidden />
       {text ? <span>{text}</span> : <span className="sr-only">Loading</span>}
     </div>

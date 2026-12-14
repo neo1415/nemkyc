@@ -51,10 +51,10 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={!isLoading ? onClose : undefined}>
-      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+      <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border-[#e8e8e8] bg-white sm:max-w-md">
         <DialogHeader className="items-center text-center sm:text-center">
           <div
-            className={`mb-2 flex h-12 w-12 items-center justify-center rounded-full ${isLoading ? 'bg-[#f3ece9]' : 'bg-[#ecfdf3]'}`}
+            className={`mb-2 flex h-12 w-12 items-center justify-center rounded-full ${isLoading ? 'bg-[#f2f2f2]' : 'bg-[#ecfdf3]'}`}
             aria-hidden
           >
             {isLoading ? (
@@ -63,32 +63,32 @@ const SuccessModal: React.FC<SuccessModalProps> = ({
               <CheckCircle2 className="h-6 w-6 text-[#067647]" />
             )}
           </div>
-          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">
             {isLoading ? 'Sending your form…' : title}
           </DialogTitle>
-          <DialogDescription className="text-[15px] leading-relaxed text-[#5b5150]">
+          <DialogDescription className="text-[15px] leading-relaxed text-[#595959]">
             {isLoading ? loadingMessage : (message || defaultMessage)}
           </DialogDescription>
         </DialogHeader>
         {!isLoading && (
           <div className="space-y-4">
             {ticketId && (
-              <div className="rounded-xl border border-[#ece3df] px-4 py-3 text-center" data-testid="submission-reference">
-                <p className="text-sm text-[#5b5150]">Your reference</p>
-                <p className="mt-0.5 select-all font-mono text-xl font-semibold tracking-wide text-[#1f1a1a]">{ticketId}</p>
-                <p className="mt-1 text-sm text-[#5b5150]">
+              <div className="rounded-xl border border-[#e8e8e8] px-4 py-3 text-center" data-testid="submission-reference">
+                <p className="text-sm text-[#595959]">Your reference</p>
+                <p className="mt-0.5 select-all font-mono text-xl font-semibold tracking-wide text-[#1a1a1a]">{ticketId}</p>
+                <p className="mt-1 text-sm text-[#595959]">
                   {referenceNote ?? (isSignedIn
                     ? 'Keep it for your records. You can follow this form in your account.'
                     : `We've emailed this reference to ${lastGuest?.email ?? 'you'}. Please keep it for your records.`)}
                 </p>
               </div>
             )}
-            <div className="rounded-xl bg-[#f3ece9] px-4 py-3 text-sm text-[#5b5150]">
-              <p className="font-semibold text-[#1f1a1a]">Questions about this?</p>
+            <div className="rounded-xl bg-[#f2f2f2] px-4 py-3 text-sm text-[#595959]">
+              <p className="font-semibold text-[#1a1a1a]">Questions about this?</p>
               <p className="mt-1">
-                Call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsPhone.label}</a>
+                Call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1a1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsPhone.label}</a>
                 {' '}or email{' '}
-                <a href={CONTACTS.claimsEmail.href} className="font-semibold text-[#1f1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsEmail.label}</a>
+                <a href={CONTACTS.claimsEmail.href} className="font-semibold text-[#1a1a1a] underline-offset-2 hover:text-primary hover:underline">{CONTACTS.claimsEmail.label}</a>
               </p>
             </div>
             {lastGuest && <GuestAccountOffer guest={lastGuest} />}

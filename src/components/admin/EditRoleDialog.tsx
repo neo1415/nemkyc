@@ -103,7 +103,7 @@ export function EditRoleDialog({ open, onClose, user, onSuccess }: EditRoleDialo
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {error && <Alert severity="error">{error}</Alert>}
 
-          <Box sx={{ border: '1px solid #ece3df', borderRadius: 3, p: 2 }}>
+          <Box sx={{ border: '1px solid #e8e8e8', borderRadius: 3, p: 2 }}>
             <Typography variant="body1" fontWeight={600}>
               {user.name}
             </Typography>

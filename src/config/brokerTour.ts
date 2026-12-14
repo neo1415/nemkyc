@@ -76,7 +76,7 @@ export const TOUR_STYLES = {
   title: {
     fontSize: '18px',
     fontWeight: 600,
-    color: '#800020', // NEM Insurance brand color
+    color: '#822627', // NEM Insurance brand color
     marginBottom: '12px',
   },
   content: {
@@ -86,7 +86,7 @@ export const TOUR_STYLES = {
     whiteSpace: 'pre-line',
   },
   buttonNext: {
-    backgroundColor: '#800020',
+    backgroundColor: '#822627',
     color: '#fff',
     borderRadius: '4px',
     padding: '10px 20px',

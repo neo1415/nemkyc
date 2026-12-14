@@ -238,7 +238,7 @@ export default function FormCmsEditor() {
   const saveText = { saved: 'Draft saved', dirty: 'Unsaved changes', saving: 'Saving…', error: "Couldn't save", conflict: 'Someone else changed this form' }[save];
 
   return (
-    <div className="flex min-h-full flex-col bg-[#faf7f5]">
+    <div className="flex min-h-full flex-col bg-[#fafafa]">
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-4 py-3 sm:px-6">
         <Link to="/admin/forms" className="rounded-lg p-2 hover:bg-muted" aria-label="Back to forms">←</Link>
         <div className="min-w-0">
@@ -482,7 +482,7 @@ export default function FormCmsEditor() {
       {trying && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:p-10" role="dialog" aria-modal="true" aria-label={`Try ${schema.title}`}
           onKeyDown={e => e.key === 'Escape' && setTrying(false)}>
-          <div className={`w-full rounded-2xl bg-[#faf7f5] p-5 sm:p-8 ${phone ? 'max-w-[420px]' : 'max-w-[760px]'}`}>
+          <div className={`w-full rounded-2xl bg-[#fafafa] p-5 sm:p-8 ${phone ? 'max-w-[420px]' : 'max-w-[760px]'}`}>
             <div className="mb-6 flex items-center justify-between"><b>Trying the draft. Nothing is sent.</b><button className={btnSecondary} onClick={() => setTrying(false)} autoFocus>Close</button></div>
             <FormRenderer schema={schema} onSubmit={async a => { setTrying(false); setNotice({ tone: 'ok', text: `Test finished: ${Object.keys(a).length} answers would be saved.` }); }} submitLabel="Finish test" showHelp={false} />
           </div>

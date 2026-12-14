@@ -260,8 +260,8 @@ const AdminUsersTable: React.FC = () => {
       valueGetter: (_v, row) => `${row.name || ''} ${row.email || ''}`.trim(),
       renderCell: ({ row }) => (
         <div className="min-w-0 py-1 leading-tight">
-          <p className="truncate font-medium text-[#1f1a1a]">{row.name || '—'}</p>
-          <p className="truncate text-[13px] text-[#5b5150]">
+          <p className="truncate font-medium text-[#1a1a1a]">{row.name || '—'}</p>
+          <p className="truncate text-[13px] text-[#595959]">
             {row.email}
             {row.department ? ` · ${row.department}` : ''}
           </p>
@@ -286,7 +286,7 @@ const AdminUsersTable: React.FC = () => {
             {requested && <StatusPill tone="warning">Asked for {roleLabel(requested)}</StatusPill>}
             {isSuperAdmin && (
               <Select value={row.role} onValueChange={(value) => handleRoleChange(row.id, value)}>
-                <SelectTrigger aria-label={`Change role for ${row.name || row.email}`} className="h-8 w-auto gap-1 rounded-lg border-[#d9cfcb] px-2 text-[13px] text-[#5b5150]">
+                <SelectTrigger aria-label={`Change role for ${row.name || row.email}`} className="h-8 w-auto gap-1 rounded-lg border-[#d6d6d6] px-2 text-[13px] text-[#595959]">
                   <span>Change</span>
                 </SelectTrigger>
                 <SelectContent>
@@ -310,7 +310,7 @@ const AdminUsersTable: React.FC = () => {
       renderCell: ({ row, value }) =>
         normalizeRole(row.role) === 'claims' ? (
           <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-sm text-[#1f1a1a]">{String(value)}</span>
+            <span className="truncate text-sm text-[#1a1a1a]">{String(value)}</span>
             {isSuperAdmin && <Button
               variant="outline"
               size="sm"
@@ -325,7 +325,7 @@ const AdminUsersTable: React.FC = () => {
             </Button>}
           </div>
         ) : (
-          <span className="text-[#8a7d7a]" aria-label="Not applicable">—</span>
+          <span className="text-[#737373]" aria-label="Not applicable">—</span>
         ),
     },
     {
@@ -333,14 +333,14 @@ const AdminUsersTable: React.FC = () => {
       headerName: 'Created',
       width: 170,
       valueGetter: (_v, row) => toDateSafe(row.dateCreated || row.createdAt)?.getTime() ?? 0,
-      renderCell: ({ row }) => <span className="text-[#5b5150]">{formatDateTime(row.dateCreated || row.createdAt)}</span>,
+      renderCell: ({ row }) => <span className="text-[#595959]">{formatDateTime(row.dateCreated || row.createdAt)}</span>,
     },
     {
       field: 'dateModified',
       headerName: 'Last changed',
       width: 170,
       valueGetter: (_v, row) => toDateSafe(row.dateModified)?.getTime() ?? 0,
-      renderCell: ({ row }) => <span className="text-[#5b5150]">{formatDateTime(row.dateModified)}</span>,
+      renderCell: ({ row }) => <span className="text-[#595959]">{formatDateTime(row.dateModified)}</span>,
     },
     {
       field: 'actions',
@@ -489,10 +489,10 @@ const AdminUsersTable: React.FC = () => {
           <div className="flex items-start gap-3 px-5 pt-5">
             <UserRoundCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
             <div>
-              <h2 id="role-requests-title" className="text-lg font-semibold text-[#1f1a1a]">
+              <h2 id="role-requests-title" className="text-lg font-semibold text-[#1a1a1a]">
                 {waitingUsers.length === 1 ? '1 role request is' : `${waitingUsers.length} role requests are`} waiting for you
               </h2>
-              <p className="mt-0.5 text-sm text-[#5b5150]">
+              <p className="mt-0.5 text-sm text-[#595959]">
                 These people asked for a role when they signed up. Granting changes their role; declining keeps the role they have.
               </p>
             </div>
@@ -503,8 +503,8 @@ const AdminUsersTable: React.FC = () => {
               return (
                 <li key={waiting.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-medium text-[#1f1a1a]">{waiting.name || waiting.email}</p>
-                    <p className="truncate text-sm text-[#5b5150]">
+                    <p className="font-medium text-[#1a1a1a]">{waiting.name || waiting.email}</p>
+                    <p className="truncate text-sm text-[#595959]">
                       {waiting.email} · asked for <strong className="font-semibold">{roleLabel(requested)}</strong>, now {roleLabel(waiting.role)}
                     </p>
                   </div>

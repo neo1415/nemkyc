@@ -88,7 +88,7 @@ const linkClass = (isActive: boolean, nested = false) =>
     'flex min-h-[40px] items-center gap-3 rounded-lg text-[14px] font-medium transition-colors',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
     nested ? 'pl-10 pr-3' : 'px-3',
-    isActive ? 'bg-[#f8e9e9] text-primary' : 'text-[#3d3534] hover:bg-[#f6efec] hover:text-[#1f1a1a]',
+    isActive ? 'bg-[#f8e9e9] text-primary' : 'text-[#3a3a3a] hover:bg-[#f9f1f1] hover:text-[#1a1a1a]',
   );
 
 const SideLink: React.FC<{ item: LinkItem; nested?: boolean; onNavigate: () => void }> = ({ item, nested, onNavigate }) => {
@@ -98,7 +98,7 @@ const SideLink: React.FC<{ item: LinkItem; nested?: boolean; onNavigate: () => v
       {Icon && <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />}
       <span className="truncate">{item.name}</span>
       {item.badge ? (
-        <span className="ml-auto rounded-full bg-[#9e3234] px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-badge">
+        <span className="ml-auto rounded-full bg-[#822627] px-2 py-0.5 text-xs font-semibold text-white" data-testid="support-badge">
           {item.badge > 99 ? '99+' : item.badge}<span className="sr-only"> {item.badgeLabel}</span>
         </span>
       ) : null}
@@ -132,7 +132,7 @@ const Group: React.FC<{ name: string; icon: LucideIcon; items: LinkItem[]; pathn
       >
         <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
         <span className="truncate">{name}</span>
-        <ChevronDown className={cn('ml-auto h-4 w-4 shrink-0 text-[#8a7d7a] transition-transform', open && 'rotate-180')} aria-hidden />
+        <ChevronDown className={cn('ml-auto h-4 w-4 shrink-0 text-[#737373] transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
         <div id={id} className="mt-0.5 flex flex-col gap-0.5">
@@ -147,7 +147,7 @@ const Group: React.FC<{ name: string; icon: LucideIcon; items: LinkItem[]; pathn
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="flex flex-col gap-0.5">
-    <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8a7d7a]">{title}</p>
+    <p className="px-3 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#737373]">{title}</p>
     {children}
   </div>
 );
@@ -205,28 +205,28 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
 
   return (
     <>
-      {open && <div className="fixed inset-0 z-40 bg-[#1f1a1a]/40 lg:hidden" onClick={onClose} aria-hidden />}
+      {open && <div className="fixed inset-0 z-40 bg-[#1a1a1a]/40 lg:hidden" onClick={onClose} aria-hidden />}
 
       <aside
         aria-label="Staff menu"
         className={cn(
-          'fixed left-0 top-0 z-50 flex h-full w-[264px] flex-col border-r border-[#ece3df] bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0',
+          'fixed left-0 top-0 z-50 flex h-full w-[264px] flex-col border-r border-[#e8e8e8] bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#ece3df] px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#e8e8e8] px-4">
           <NavLink to="/admin" onClick={onClose} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             <img src={logoImage} alt="" className="h-8 w-8 rounded object-contain" />
             <span className="leading-tight">
-              <span className="block text-[15px] font-semibold text-[#1f1a1a]">NEM Forms</span>
-              <span className="block text-xs text-[#5b5150]">Staff</span>
+              <span className="block text-[15px] font-semibold text-[#1a1a1a]">NEM Forms</span>
+              <span className="block text-xs text-[#595959]">Staff</span>
             </span>
           </NavLink>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#5b5150] hover:bg-[#f6efec] lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#595959] hover:bg-[#f9f1f1] lg:hidden"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -269,19 +269,19 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ open, onClose }) => {
           )}
           {/* Claims Queue is hidden until it gets filters and row controls; /admin/claims-queue still exists. */}
 
-          <div className="mt-4 border-t border-[#ece3df] pt-3">
+          <div className="mt-4 border-t border-[#e8e8e8] pt-3">
             <SideLink item={{ name: 'Help and contacts', href: '/admin/help', icon: Phone }} onNavigate={onClose} />
           </div>
         </nav>
 
-        <div className="shrink-0 border-t border-[#ece3df] p-3">
+        <div className="shrink-0 border-t border-[#e8e8e8] p-3">
           <NavLink to="/admin/profile" onClick={onClose} className={({ isActive }) => cn(linkClass(isActive), 'min-h-[52px]')}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3ece9] text-[#5b5150]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f2f2f2] text-[#595959]">
               <UserRound className="h-4 w-4" aria-hidden />
             </span>
             <span className="min-w-0 leading-tight">
               <span className="block truncate">{user?.name || user?.email || 'Your profile'}</span>
-              <span className="block truncate text-xs font-normal text-[#5b5150]">{roleLabel[access.role] ?? 'Profile'}</span>
+              <span className="block truncate text-xs font-normal text-[#595959]">{roleLabel[access.role] ?? 'Profile'}</span>
             </span>
           </NavLink>
         </div>

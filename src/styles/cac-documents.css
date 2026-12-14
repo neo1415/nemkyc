@@ -28,7 +28,7 @@
 }
 
 .cac-upload-field:hover {
-  border-color: #800020;
+  border-color: #822627;
   background-color: #f9f9f9;
 }
 
@@ -76,7 +76,7 @@
 
 .cac-upload-progress-bar {
   height: 100%;
-  background-color: #800020;
+  background-color: #822627;
   transition: width 0.3s ease;
 }
 
@@ -597,7 +597,7 @@
 .cac-upload-field:focus-within,
 .cac-status-indicator:focus-visible,
 .cac-button:focus-visible {
-  outline: 2px solid #800020;
+  outline: 2px solid #822627;
   outline-offset: 2px;
 }
 

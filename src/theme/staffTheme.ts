@@ -3,18 +3,18 @@ import type {} from '@mui/x-data-grid/themeAugmentation';
 
 /**
  * One Material UI theme for every staff screen, matching the Tailwind tokens in `src/index.css`
- * (warm neutrals, NEM red #9e3234, Poppins). Pages used to make their own burgundy-and-gold theme.
+ * (warm neutrals, NEM red #822627, Poppins). Pages used to make their own burgundy-and-gold theme.
  */
 export const staffColors = {
-  primary: '#9e3234',
-  primaryDark: '#7f2729',
-  ink: '#1f1a1a',
-  muted: '#5b5150',
-  border: '#ece3df',
-  input: '#d9cfcb',
-  page: '#fbf8f6',
-  hover: '#f6efec',
-  soft: '#f3ece9',
+  primary: '#822627',
+  primaryDark: '#6a1b1b',
+  ink: '#1a1a1a',
+  muted: '#595959',
+  border: '#e8e8e8',
+  input: '#d6d6d6',
+  page: '#fafafa',
+  hover: '#f9f1f1',
+  soft: '#f2f2f2',
   danger: '#b42318',
   success: '#067647',
   warning: '#b54708',

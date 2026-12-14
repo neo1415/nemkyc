@@ -16,7 +16,7 @@ const AuthLayout: React.FC<{
 }> = ({ title, description, children, footer, narrow }) => {
   const photo = LANDING_PHOTOS.phone;
   return (
-    <div className="bg-[#fbf8f6] text-[#1f1a1a]">
+    <div className="bg-[#fafafa] text-[#1a1a1a]">
       <div
         className={
           narrow
@@ -26,9 +26,9 @@ const AuthLayout: React.FC<{
       >
         <div className="w-full">
           <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{title}</h1>
-          {description && <p className="mt-2 text-[15px] text-[#5b5150]">{description}</p>}
+          {description && <p className="mt-2 text-[15px] text-[#595959]">{description}</p>}
           <div className="mt-8">{children}</div>
-          {footer && <div className="mt-8 border-t border-[#ece3df] pt-6 text-[15px] text-[#5b5150]">{footer}</div>}
+          {footer && <div className="mt-8 border-t border-[#e8e8e8] pt-6 text-[15px] text-[#595959]">{footer}</div>}
         </div>
 
         {!narrow && (
@@ -44,7 +44,7 @@ const AuthLayout: React.FC<{
                 style={{ objectPosition: photo.focus }}
               />
             </picture>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f1a1a]/85 via-[#1f1a1a]/50 to-transparent p-8 pt-24 text-white">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1a1a1a]/85 via-[#1a1a1a]/50 to-transparent p-8 pt-24 text-white">
               <p className="text-xl font-semibold">One account for your NEM forms</p>
               <ul className="mt-4 space-y-2 text-[15px] text-white/90">
                 {['Make a claim and follow its progress', 'Pick up a saved form where you left off', 'Reply to our questions in one place'].map((line) => (

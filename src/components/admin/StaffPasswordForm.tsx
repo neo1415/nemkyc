@@ -67,7 +67,7 @@ const StaffPasswordForm: React.FC = () => {
 
   const passwordField = (id: PasswordField, label: string, visibility: keyof typeof showPasswords, autoComplete: string, minLength?: number) => (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-sm font-medium text-[#1f1a1a]">{label}</Label>
+      <Label htmlFor={id} className="text-sm font-medium text-[#1a1a1a]">{label}</Label>
       <div className="relative">
         <Input
           id={id}
@@ -78,13 +78,13 @@ const StaffPasswordForm: React.FC = () => {
           required
           minLength={minLength}
           aria-invalid={Boolean(formError) && id !== 'currentPassword'}
-          className="h-11 rounded-lg border-[#d9cfcb] pr-11 text-[15px]"
+          className="h-11 rounded-lg border-[#d6d6d6] pr-11 text-[15px]"
         />
         <button
           type="button"
           onClick={() => togglePasswordVisibility(visibility)}
           aria-label={showPasswords[visibility] ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#5b5150] hover:text-[#1f1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="absolute right-1 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#595959] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           {showPasswords[visibility] ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
         </button>

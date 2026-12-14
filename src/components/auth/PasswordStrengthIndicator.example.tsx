@@ -163,7 +163,7 @@ export const FormExample: React.FC = () => {
           type="submit"
           style={{
             padding: '10px 20px',
-            backgroundColor: '#800020',
+            backgroundColor: '#822627',
             color: 'white',
             border: 'none',
             borderRadius: '4px',

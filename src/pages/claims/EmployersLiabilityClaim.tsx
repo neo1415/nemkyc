@@ -823,31 +823,31 @@ const EmployersLiabilityClaim: React.FC = () => {
               <h3 className="font-semibold mb-4">Statement of Earnings (Past 12 Months)</h3>
               <div className="space-y-4">
                 <div className="overflow-x-auto">
-                  <table className="w-full border-collapse border border-[#d9cfcb]">
+                  <table className="w-full border-collapse border border-[#d6d6d6]">
                     <thead>
                       <tr>
-                        <th className="border border-[#d9cfcb] p-2">Month Ending</th>
-                        <th className="border border-[#d9cfcb] p-2">Wages & Bonus</th>
-                        <th className="border border-[#d9cfcb] p-2">Plus Monthly Allowances</th>
+                        <th className="border border-[#d6d6d6] p-2">Month Ending</th>
+                        <th className="border border-[#d6d6d6] p-2">Wages & Bonus</th>
+                        <th className="border border-[#d6d6d6] p-2">Plus Monthly Allowances</th>
                       </tr>
                     </thead>
                     <tbody>
                       {Array.from({ length: 12 }, (_, index) => (
                         <tr key={index}>
-                          <td className="border border-[#d9cfcb] p-2">
+                          <td className="border border-[#d6d6d6] p-2">
                             <Input
                               {...formMethods.register(`earnings.${index}.monthEnding`)}
                               placeholder="MM/YYYY"
                             />
                           </td>
-                          <td className="border border-[#d9cfcb] p-2">
+                          <td className="border border-[#d6d6d6] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.wagesAndBonus`)}
                               placeholder="0"
                             />
                           </td>
-                          <td className="border border-[#d9cfcb] p-2">
+                          <td className="border border-[#d6d6d6] p-2">
                             <Input
                               type="number"
                               {...formMethods.register(`earnings.${index}.monthlyAllowances`)}
@@ -986,7 +986,7 @@ const EmployersLiabilityClaim: React.FC = () => {
               <Input
                 value={new Date().toLocaleDateString('en-GB')}
                 disabled
-                className="bg-[#f3ece9]"
+                className="bg-[#f2f2f2]"
               />
             </div>
             
@@ -1025,8 +1025,8 @@ const EmployersLiabilityClaim: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Employers Liability Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Employers Liability Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
                 Submit your employers liability insurance claim with all required details
               </p>
             </div>

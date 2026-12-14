@@ -94,7 +94,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       
       // NEM Insurance Header
       pdf.setFontSize(20);
-      pdf.setTextColor(128, 0, 32); // Burgundy color
+      pdf.setTextColor(130, 38, 39); // Burgundy color
       pdf.text(LETTERHEAD.company, 20, 25);
       
       pdf.setFontSize(10);
@@ -103,7 +103,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       pdf.text(LETTERHEAD.contact, 20, 42);
       
       // Burgundy line
-      pdf.setDrawColor(128, 0, 32);
+      pdf.setDrawColor(130, 38, 39);
       pdf.setLineWidth(0.5);
       pdf.line(20, 50, 190, 50);
       
@@ -176,7 +176,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
         ticketId={data.ticketId}
         submittedAt={formatSubmittedDate(data.submittedAt || data.createdAt || data.timestamp)}
         status={data.status}
-        meta={<span className="text-[13px] text-[#8a7d7a]">Record {data.id || 'not saved'}</span>}
+        meta={<span className="text-[13px] text-[#737373]">Record {data.id || 'not saved'}</span>}
         actions={
           <>
             <HeaderButton tone="primary" onClick={generatePDF} disabled={isGeneratingPDF} icon={<Download className="h-4 w-4" aria-hidden />}>
@@ -192,7 +192,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Building className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+            <Building className="h-5 w-5 text-[#595959]" aria-hidden="true" />
             Company Information
           </CardTitle>
         </CardHeader>
@@ -230,7 +230,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <User className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+            <User className="h-5 w-5 text-[#595959]" aria-hidden="true" />
             Directors Information
           </CardTitle>
         </CardHeader>
@@ -239,7 +239,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
             directors.map((director: any, index: number) => (
               <div key={index} className="space-y-4">
                 {index > 0 && <Separator className="my-6" />}
-                <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Director {index + 1}</h4>
+                <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Director {index + 1}</h4>
                 
                 <AnswerList>
                   <Answer label="Title" value={formatValue(director.title)} />
@@ -292,14 +292,14 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <CreditCard className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+            <CreditCard className="h-5 w-5 text-[#595959]" aria-hidden="true" />
             Account Details & Files
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Local Account Details */}
           <div>
-            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Local Account Details</h4>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Local Account Details</h4>
             <AnswerList>
               <Answer label="Local Bank Name" value={formatValue(data.localBankName)} />
               <Answer label="Bank Branch" value={formatValue(data.bankBranch)} />
@@ -312,7 +312,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
 
           {/* Domicilliary Account Details */}
           <div>
-            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Domicilliary Account Details</h4>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Domicilliary Account Details</h4>
             <AnswerList>
               <Answer label="Domicilliary Account Number" value={formatValue(data.domAccountNumber2)} />
               <Answer label="Foreign Bank Name" value={formatValue(data.foreignBankName2)} />
@@ -326,7 +326,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
 
           {/* Document Uploads */}
           <div>
-            <h4 className="mb-3 text-[15px] font-semibold text-[#1f1a1a]">Document uploads</h4>
+            <h4 className="mb-3 text-[15px] font-semibold text-[#1a1a1a]">Document uploads</h4>
             <DocumentList>
               <DocumentRow name="Certificate of Incorporation" available={Boolean(data.Incorporation)} onDownload={() => openDocument(['Incorporation'], "Certificate of Incorporation")} />
               <DocumentRow name="Director 1 Identification" available={Boolean(data.identification)} onDownload={() => openDocument(['identification'], "Director 1 Identification")} />
@@ -341,7 +341,7 @@ const BrokersCDDViewer: React.FC<BrokersCDDViewerProps> = ({ data, collection, s
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Calendar className="h-5 w-5 text-[#5b5150]" aria-hidden="true" />
+            <Calendar className="h-5 w-5 text-[#595959]" aria-hidden="true" />
             System Information
           </CardTitle>
         </CardHeader>

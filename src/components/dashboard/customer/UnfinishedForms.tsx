@@ -45,11 +45,11 @@ export default function UnfinishedForms() {
   return (
     <section aria-labelledby="drafts-heading" data-testid="unfinished-forms">
       <h2 id="drafts-heading" className="text-xl font-semibold">Unfinished forms</h2>
-      <p className="mt-1 text-[15px] text-[#5b5150]">
+      <p className="mt-1 text-[15px] text-[#595959]">
         Saved to your account as you typed. Carry on here or on another device.{' '}
         <span data-testid="drafts-retention">Unfinished forms are kept for {keptForDays} days.</span>
       </p>
-      <ul className="mt-4 divide-y divide-[#ece3df] overflow-hidden rounded-2xl border border-[#ece3df] bg-white">
+      <ul className="mt-4 divide-y divide-[#e8e8e8] overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white">
         {drafts.map(draft => {
           const asking = confirming === draft.draftKey;
           const headingId = `draft-${draft.draftKey}`;
@@ -57,12 +57,12 @@ export default function UnfinishedForms() {
             <li key={draft.draftKey} data-testid="draft-row" className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:gap-6">
               <div className="min-w-0 flex-1">
                 <p id={headingId} className="font-semibold">{draft.title}</p>
-                <p className="mt-0.5 text-sm text-[#5b5150]">
+                <p className="mt-0.5 text-sm text-[#595959]">
                   Last saved {describeSavedAt(draft.savedAt, Math.max(now, draft.savedAt))}
                   {draft.steps > 0 && draft.step > 0 && <> · Step {Math.min(draft.step, draft.steps)} of {draft.steps}</>}
                 </p>
                 {draft.steps > 0 && draft.step > 0 && (
-                  <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#ece3df]" aria-hidden>
+                  <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-[#e8e8e8]" aria-hidden>
                     <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((Math.min(draft.step, draft.steps) / draft.steps) * 100)}%` }} />
                   </div>
                 )}
@@ -70,14 +70,14 @@ export default function UnfinishedForms() {
               </div>
               {asking ? (
                 <div role="group" aria-label={`Discard ${draft.title}?`} className="flex flex-col gap-2 sm:items-end">
-                  <p className="text-sm text-[#1f1a1a]">Delete these answers? This cannot be undone.</p>
+                  <p className="text-sm text-[#1a1a1a]">Delete these answers? This cannot be undone.</p>
                   <div className="flex gap-2">
                     <button type="button" onClick={() => discard(draft.draftKey)} data-testid="draft-discard-confirm"
                       className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#b42318] px-4 font-semibold text-white hover:bg-[#b42318]/90">
                       Discard
                     </button>
                     <button type="button" onClick={() => setConfirming(null)}
-                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold hover:border-primary hover:text-primary">
+                      className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold hover:border-primary hover:text-primary">
                       Keep
                     </button>
                   </div>
@@ -89,7 +89,7 @@ export default function UnfinishedForms() {
                     Continue <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                   <button type="button" onClick={() => setConfirming(draft.draftKey)} aria-describedby={headingId} data-testid="draft-discard"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#d9cfcb] bg-white px-4 font-semibold hover:border-[#b42318] hover:text-[#b42318]">
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold hover:border-[#b42318] hover:text-[#b42318]">
                     Discard
                   </button>
                 </div>

@@ -16,16 +16,16 @@ const HelpDialogBody: React.FC<{ page: string; category?: TicketCategory; onClos
       {staffDesk && (
         <Link
           to="/admin/support" onClick={onClose} data-testid="open-support-desk"
-          className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-[#ece3df] bg-white px-4 text-[15px] font-semibold hover:border-primary hover:text-primary"
+          className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-[#e8e8e8] bg-white px-4 text-[15px] font-semibold hover:border-primary hover:text-primary"
         >
           Open the support desk
           <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       )}
-      <p className="text-sm text-[#5b5150]">
-        Urgent claim question? Call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1f1a1a] underline">{CONTACTS.claimsPhone.label}</a>.
+      <p className="text-sm text-[#595959]">
+        Urgent claim question? Call <a href={CONTACTS.claimsPhone.href} className="font-semibold text-[#1a1a1a] underline">{CONTACTS.claimsPhone.label}</a>.
       </p>
-      <div className="rounded-2xl border border-[#ece3df] bg-white p-4 sm:p-6">
+      <div className="rounded-2xl border border-[#e8e8e8] bg-white p-4 sm:p-6">
         <SupportForm variant="dialog" page={page} category={category} onClose={onClose} />
       </div>
     </div>

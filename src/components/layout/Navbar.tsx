@@ -4,7 +4,6 @@ import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import logoImage from '../../assets/nem-logo-small.webp';
 import { SECTION_LINKS, accountPath } from './siteLinks';
-import HelpButton from '../support/HelpButton';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
 
@@ -51,7 +50,7 @@ const Navbar = () => {
   const account = user ? { label: 'My account', to: accountPath(isAdmin()) } : { label: 'Sign in', to: '/auth/signin' };
 
   return (
-    <header onBlur={onBlur} className="sticky top-0 z-50 border-b border-[#ece3df] bg-white text-[#1f1a1a]">
+    <header onBlur={onBlur} className="sticky top-0 z-50 border-b border-[#e8e8e8] bg-white text-[#1a1a1a]">
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link to="/" className={`flex shrink-0 items-center gap-2.5 rounded-lg ${focusRing}`}>
           <img src={logoImage} alt="" className="h-9 w-9 rounded object-contain" />
@@ -60,23 +59,21 @@ const Navbar = () => {
 
         <div className="hidden items-center gap-1 md:flex">
           {SECTION_LINKS.map(link => (
-            <Link key={link.to} to={link.to} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#5b5150] hover:text-primary ${focusRing}`}>
+            <Link key={link.to} to={link.to} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#595959] hover:text-primary ${focusRing}`}>
               {link.label}
             </Link>
           ))}
           {user && (
-            <button type="button" onClick={signOut} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#5b5150] hover:text-primary ${focusRing}`}>
+            <button type="button" onClick={signOut} className={`inline-flex min-h-[48px] items-center rounded-xl px-4 text-[15px] font-medium text-[#595959] hover:text-primary ${focusRing}`}>
               Sign out
             </button>
           )}
-          <HelpButton variant="nav" />
-          <Link to={account.to} className={`ml-2 inline-flex min-h-[48px] items-center rounded-xl border border-[#d9cfcb] px-5 text-[15px] font-semibold hover:border-primary hover:text-primary ${focusRing}`}>
+          <Link to={account.to} className={`ml-2 inline-flex min-h-[48px] items-center rounded-xl border border-[#d6d6d6] px-5 text-[15px] font-semibold hover:border-primary hover:text-primary ${focusRing}`}>
             {account.label}
           </Link>
         </div>
 
         <div className="flex items-center md:hidden">
-        <HelpButton variant="nav" className="px-2" />
         <button
           ref={buttonRef}
           type="button"
@@ -92,10 +89,10 @@ const Navbar = () => {
       </nav>
 
       {open && (
-        <div ref={panelRef} id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain border-t border-[#ece3df] bg-white md:hidden">
+        <div ref={panelRef} id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto overscroll-contain border-t border-[#e8e8e8] bg-white md:hidden">
           <ul className="px-4 py-2">
             {SECTION_LINKS.map(link => (
-              <li key={link.to} className="border-b border-[#ece3df]">
+              <li key={link.to} className="border-b border-[#e8e8e8]">
                 <Link to={link.to} onClick={() => setOpen(false)} className={`flex min-h-[56px] items-center text-lg font-medium ${focusRing}`}>
                   {link.label}
                 </Link>
@@ -107,7 +104,7 @@ const Navbar = () => {
               {account.label}
             </Link>
             {user && (
-              <button type="button" onClick={signOut} className={`inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d9cfcb] px-6 text-base font-semibold ${focusRing}`}>
+              <button type="button" onClick={signOut} className={`inline-flex min-h-[52px] items-center justify-center rounded-xl border border-[#d6d6d6] px-6 text-base font-semibold ${focusRing}`}>
                 Sign out
               </button>
             )}

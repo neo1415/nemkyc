@@ -11,7 +11,7 @@ type AccountUser = { name?: string; email: string; phone?: string | null; create
 /** The same rule as sign-up and the server: 8+ characters with a letter and a number. */
 const PASSWORD_RULE_TEXT = 'At least 8 characters, with at least one letter and one number. Any symbols are fine.';
 
-const field = 'mt-1.5 h-12 w-full rounded-xl border border-[#d9cfcb] bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20';
+const field = 'mt-1.5 h-12 w-full rounded-xl border border-[#d6d6d6] bg-white px-4 text-base outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20';
 
 function friendlyError(response: ChangePasswordResponse | undefined): string {
   switch (response?.code) {
@@ -75,20 +75,20 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section aria-labelledby="profile-heading" className="rounded-3xl border border-[#ece3df] bg-white p-6 sm:p-8">
+      <section aria-labelledby="profile-heading" className="rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
         <h2 id="profile-heading" className="text-xl font-semibold">Your details</h2>
-        <p className="mt-1 text-[15px] text-[#5b5150]">To change your name or email, call us on <a href={CONTACTS.supportPhone.href} className="font-semibold text-[#1f1a1a] hover:text-primary">{CONTACTS.supportPhone.label}</a> or write to <a href={CONTACTS.email.href} className="break-all font-semibold text-[#1f1a1a] hover:text-primary">{CONTACTS.email.label}</a>.</p>
-        <dl className="mt-6 divide-y divide-[#ece3df]">
+        <p className="mt-1 text-[15px] text-[#595959]">To change your name or email, call us on <a href={CONTACTS.supportPhone.href} className="font-semibold text-[#1a1a1a] hover:text-primary">{CONTACTS.supportPhone.label}</a> or write to <a href={CONTACTS.email.href} className="break-all font-semibold text-[#1a1a1a] hover:text-primary">{CONTACTS.email.label}</a>.</p>
+        <dl className="mt-6 divide-y divide-[#e8e8e8]">
           {details.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 py-3 text-[15px]">
-              <dt className="text-[#5b5150]">{k}</dt>
+              <dt className="text-[#595959]">{k}</dt>
               <dd className="min-w-0 break-words font-medium">{v}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section aria-labelledby="password-heading" className="rounded-3xl border border-[#ece3df] bg-white p-6 sm:p-8">
+      <section aria-labelledby="password-heading" className="rounded-3xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
         <h2 id="password-heading" className="text-xl font-semibold">Change your password</h2>
         <form onSubmit={submit} className="mt-6 flex flex-col gap-5" noValidate>
           <label className="text-[15px] font-medium">
@@ -101,7 +101,7 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
             <input type="password" autoComplete="new-password" required minLength={8} value={form.next}
               aria-invalid={tooWeak || undefined} aria-describedby={tooWeak ? 'new-password-hint password-rules' : 'new-password-hint'}
               onChange={e => setForm(f => ({ ...f, next: e.target.value }))} className={field} />
-            <span id="new-password-hint" className="mt-1.5 block text-sm font-normal text-[#5b5150]">
+            <span id="new-password-hint" className="mt-1.5 block text-sm font-normal text-[#595959]">
               {PASSWORD_RULE_TEXT}
             </span>
           </label>

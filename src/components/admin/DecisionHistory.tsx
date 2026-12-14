@@ -17,16 +17,16 @@ const DecisionHistory: React.FC<{ record: Record<string, unknown> | null | undef
     <AnswerSection title="Decisions" description="Who changed the status, when, and why. The customer sees the latest reason.">
       <ol className="flex flex-col gap-3" data-testid="decision-history">
         {entries.map((entry, index) => (
-          <li key={`${entry.at}-${index}`} className="rounded-xl border border-[#ece3df] p-3 text-[15px]">
+          <li key={`${entry.at}-${index}`} className="rounded-xl border border-[#e8e8e8] p-3 text-[15px]">
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <strong className={entry.status === 'rejected' ? 'text-[#b42318]' : 'text-[#1f1a1a]'}>{WORD[entry.status]}</strong>
-              <span className="text-[13px] text-[#5b5150]">
+              <strong className={entry.status === 'rejected' ? 'text-[#b42318]' : 'text-[#1a1a1a]'}>{WORD[entry.status]}</strong>
+              <span className="text-[13px] text-[#595959]">
                 {formatDisplayDateTime(entry.at, 'Unknown time')} · {entry.byName}
                 {entry.byRole && ROLE[entry.byRole] ? ` (${ROLE[entry.byRole]})` : ''}
               </span>
             </p>
             {entry.reason && (
-              <p className="mt-1.5 whitespace-pre-wrap break-words border-l-2 border-[#ece3df] pl-3 text-[#1f1a1a]">{entry.reason}</p>
+              <p className="mt-1.5 whitespace-pre-wrap break-words border-l-2 border-[#e8e8e8] pl-3 text-[#1a1a1a]">{entry.reason}</p>
             )}
           </li>
         ))}

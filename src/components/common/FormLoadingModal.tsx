@@ -29,17 +29,17 @@ const FormLoadingModal: React.FC<FormLoadingModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
       <DialogContent
-        className="w-[calc(100%-2rem)] rounded-2xl border-[#ece3df] bg-white sm:max-w-md [&>button]:hidden"
+        className="w-[calc(100%-2rem)] rounded-2xl border-[#e8e8e8] bg-white sm:max-w-md [&>button]:hidden"
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => e.preventDefault()}
       >
         <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-4 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
           <div className="space-y-1.5">
-            <DialogTitle className="text-lg font-semibold leading-snug text-[#1f1a1a]">
+            <DialogTitle className="text-lg font-semibold leading-snug text-[#1a1a1a]">
               {message}
             </DialogTitle>
-            <DialogDescription className="text-[15px] text-[#5b5150]">
+            <DialogDescription className="text-[15px] text-[#595959]">
               {submessage || 'Please keep this page open. This can take a minute.'}
             </DialogDescription>
           </div>
@@ -52,11 +52,11 @@ const FormLoadingModal: React.FC<FormLoadingModalProps> = ({
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={percent}
-                className="h-1.5 w-full overflow-hidden rounded-full bg-[#ece3df]"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-[#e8e8e8]"
               >
                 <div className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none" style={{ width: `${percent}%` }} />
               </div>
-              <p className="text-sm text-[#5b5150]">{percent}% done</p>
+              <p className="text-sm text-[#595959]">{percent}% done</p>
             </div>
           )}
         </div>

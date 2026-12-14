@@ -67,7 +67,7 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVou
   <dl className={cn('grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm', muted && 'text-gray-600')}>
     <div>
       <dt className="text-xs uppercase tracking-wide text-gray-500">Settlement amount</dt>
-      <dd className={cn('font-semibold', muted ? 'text-gray-700' : 'text-2xl text-[#800020]')} data-testid="offer-amount">
+      <dd className={cn('font-semibold', muted ? 'text-gray-700' : 'text-2xl text-[#822627]')} data-testid="offer-amount">
         {formatNaira(offer.amount, offer.currency)}
       </dd>
     </div>
@@ -113,7 +113,7 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVou
           <button
             type="button"
             onClick={onDownloadVoucher}
-            className="inline-flex items-center gap-1 text-[#800020] hover:underline font-medium"
+            className="inline-flex items-center gap-1 text-[#822627] hover:underline font-medium"
             data-testid="offer-dv-link"
           >
             <FileText className="h-4 w-4" aria-hidden="true" /> Download discharge voucher
@@ -186,7 +186,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-lg font-semibold text-[#800020] flex items-center gap-2">
+            <CardTitle className="text-lg font-semibold text-[#822627] flex items-center gap-2">
               <BadgeCheck className="h-5 w-5" aria-hidden="true" />
               {offer ? (offer.version > 1 ? 'Revised settlement offer' : 'Settlement offer') : 'Settlement offers'}
             </CardTitle>
@@ -206,7 +206,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
             <div className="flex flex-col sm:flex-row gap-2">
               <Button
                 type="button"
-                className="bg-[#800020] hover:bg-[#600018] text-white"
+                className="bg-[#822627] hover:bg-[#6a1b1b] text-white"
                 onClick={() => setAcceptOpen(true)}
                 disabled={busy !== null}
                 data-testid="offer-accept"
@@ -216,7 +216,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
               <Button
                 type="button"
                 variant="outline"
-                className="border-[#800020] text-[#800020] hover:bg-[#800020]/5"
+                className="border-[#822627] text-[#822627] hover:bg-[#822627]/5"
                 onClick={() => setQueryOpen(true)}
                 disabled={busy !== null}
                 data-testid="offer-query"
@@ -276,7 +276,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy === 'accept'}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-[#800020] hover:bg-[#600018]"
+              className="bg-[#822627] hover:bg-[#6a1b1b]"
               onClick={event => {
                 event.preventDefault();
                 void handleAccept();
@@ -324,7 +324,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
               </Button>
               <Button
                 type="submit"
-                className="bg-[#800020] hover:bg-[#600018] text-white"
+                className="bg-[#822627] hover:bg-[#6a1b1b] text-white"
                 disabled={busy === 'query' || reason.trim().length === 0}
                 data-testid="offer-query-submit"
               >

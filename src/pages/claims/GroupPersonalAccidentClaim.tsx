@@ -856,7 +856,7 @@ const GroupPersonalAccidentClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-[#fbf8f6] p-4 rounded-lg">
+            <div className="bg-[#fafafa] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -887,7 +887,7 @@ const GroupPersonalAccidentClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f3ece9] p-4 rounded-lg">
+            <div className="bg-[#f2f2f2] p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -949,8 +949,8 @@ const GroupPersonalAccidentClaim: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1f1a1a] sm:text-[28px]">Group Personal Accident Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#5b5150]">
+              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Group Personal Accident Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
                 Please provide accurate information about your group personal accident insurance claim
               </p>
             </div>

@@ -10,7 +10,7 @@ All colors MUST be HSL.
 
 /* Hero-specific color variables */
 :root {
-  --color-burgundy: 358 52% 41%;
+  --color-burgundy: 359 55% 33%;
   --color-yellow: 45 95% 63%;
   --color-white: 0 0% 100%;
   --text-dark: 215 25% 9%;
@@ -18,21 +18,21 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Warm neutrals shared by every screen (customer side and staff panel). */
-    --background: 24 38% 97%;      /* #fbf8f6 page */
-    --foreground: 0 9% 11%;        /* #1f1a1a ink */
+    /* Neutral greys shared by every screen (customer side and staff panel), as on nem-insurance.com. */
+    --background: 0 0% 98%;      /* #fafafa page */
+    --foreground: 0 0% 10%;        /* #1a1a1a ink */
 
     --card: 0 0% 100%;
-    --card-foreground: 0 9% 11%;
+    --card-foreground: 0 0% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 9% 11%;
+    --popover-foreground: 0 0% 10%;
 
-    /* NEM brand red #9e3234 */
-    --primary: 358 52% 41%;
+    /* NEM brand burgundy #822627 (nem-insurance.com primary-red); hover #6a1b1b */
+    --primary: 359 55% 33%;
     --primary-foreground: 0 0% 100%;
-    --primary-light: 358 40% 51%;
-    --primary-dark: 358 62% 31%;
+    --primary-light: 359 45% 43%;
+    --primary-dark: 0 59% 26%;
 
     --gold: 45 100% 50%;
     --gold-light: 45 100% 60%;
@@ -40,8 +40,8 @@ All colors MUST be HSL.
 
     --footer-dark: 350 90% 3%;
 
-    --secondary: 18 29% 93%;       /* #f3ece9 */
-    --secondary-foreground: 0 9% 11%;
+    --secondary: 0 0% 95%;       /* #f2f2f2 */
+    --secondary-foreground: 0 0% 10%;
 
     --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
     --gradient-gold: linear-gradient(135deg, hsl(var(--gold)), hsl(var(--gold-light)));
@@ -51,11 +51,11 @@ All colors MUST be HSL.
 
     --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 
-    --muted: 18 29% 93%;           /* #f3ece9 */
-    --muted-foreground: 5 6% 34%;  /* #5b5150 */
+    --muted: 0 0% 95%;           /* #f2f2f2 */
+    --muted-foreground: 0 0% 35%;  /* #595959 */
 
-    --accent: 18 36% 95%;          /* #f6efec hover */
-    --accent-foreground: 0 9% 11%;
+    --accent: 0 45% 96%;          /* #f9f1f1 hover */
+    --accent-foreground: 0 0% 10%;
 
     --destructive: 4 76% 40%;      /* #b42318 */
     --destructive-foreground: 0 0% 100%;
@@ -63,20 +63,20 @@ All colors MUST be HSL.
     --success: 155 90% 24%;        /* #067647 */
     --warning: 22 92% 37%;         /* #b54708 */
 
-    --border: 18 25% 90%;          /* #ece3df */
-    --input: 17 16% 82%;           /* #d9cfcb */
-    --ring: 358 52% 41%;
+    --border: 0 0% 91%;          /* #e8e8e8 */
+    --input: 0 0% 84%;           /* #d6d6d6 */
+    --ring: 359 55% 33%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 7 8% 22%;
-    --sidebar-primary: 358 52% 41%;
+    --sidebar-foreground: 0 0% 23%;
+    --sidebar-primary: 359 55% 33%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 18 36% 95%;
-    --sidebar-accent-foreground: 0 9% 11%;
-    --sidebar-border: 18 25% 90%;
-    --sidebar-ring: 358 52% 41%;
+    --sidebar-accent: 0 45% 96%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 0 0% 91%;
+    --sidebar-ring: 359 55% 33%;
   }
 
   .dark {

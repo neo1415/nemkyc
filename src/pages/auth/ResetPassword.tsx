@@ -82,11 +82,11 @@ const ResetPassword: React.FC = () => {
         title="Check your email"
         description={
           <>
-            If an account uses <strong className="font-semibold text-[#1f1a1a]">{email || 'that address'}</strong>, we've sent it a link to set a new password.
+            If an account uses <strong className="font-semibold text-[#1a1a1a]">{email || 'that address'}</strong>, we've sent it a link to set a new password.
           </>
         }
       >
-        <div role="status" className="space-y-4 text-[15px] text-[#5b5150]">
+        <div role="status" className="space-y-4 text-[15px] text-[#595959]">
           <p>If it hasn't arrived in a few minutes, check your spam folder.</p>
           <Button
             variant="outline"

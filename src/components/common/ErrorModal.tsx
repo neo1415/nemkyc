@@ -31,13 +31,13 @@ export const ErrorModal: React.FC<ErrorModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#ece3df] bg-white sm:max-w-md">
+      <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-[#e8e8e8] bg-white sm:max-w-md">
         <DialogHeader className="items-start gap-3 space-y-0 text-left">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
             <AlertCircle className="h-5 w-5 text-[#b42318]" />
           </div>
-          <DialogTitle className="text-xl font-semibold leading-snug text-[#1f1a1a]">{title}</DialogTitle>
-          <DialogDescription className="text-[15px] leading-relaxed text-[#5b5150]">
+          <DialogTitle className="text-xl font-semibold leading-snug text-[#1a1a1a]">{title}</DialogTitle>
+          <DialogDescription className="text-[15px] leading-relaxed text-[#595959]">
             {errorMessage}
           </DialogDescription>
         </DialogHeader>
@@ -46,7 +46,7 @@ export const ErrorModal: React.FC<ErrorModalProps> = ({
             Back to the form
           </Button>
           {/* Opens in a new tab so the form behind this message keeps what was typed. */}
-          <p className="text-center text-sm text-[#5b5150]">
+          <p className="text-center text-sm text-[#595959]">
             Keeps happening?{' '}
             <a href={reportProblemPath(window.location.pathname)} target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
               Report a problem

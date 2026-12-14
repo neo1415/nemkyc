@@ -27,16 +27,16 @@ const SupportRequest: React.FC = () => {
   const answer = async (text: string, files: File[]) => setTicket((await supportApi.answer(ref, text, files)).ticket);
 
   return (
-    <div className="min-h-screen bg-[#fbf8f6] text-[#1f1a1a]">
+    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
       <div className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6">
-        <Link to={accountPath(isAdmin())} className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#5b5150] hover:text-primary">
+        <Link to={accountPath(isAdmin())} className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#595959] hover:text-primary">
           <ArrowLeft className="h-4 w-4" aria-hidden /> My account
         </Link>
 
         {problem === 'missing' && (
-          <div className="mt-4 rounded-2xl border border-[#ece3df] bg-white p-6">
+          <div className="mt-4 rounded-2xl border border-[#e8e8e8] bg-white p-6">
             <h1 className="text-2xl font-semibold">We could not find that request</h1>
-            <p className="mt-2 text-[#5b5150]">
+            <p className="mt-2 text-[#595959]">
               It may belong to a different account. Requests sent without signing in are answered by email only.
             </p>
           </div>
@@ -46,7 +46,7 @@ const SupportRequest: React.FC = () => {
             We could not load this request. Check your connection and refresh the page.
           </p>
         )}
-        {!ticket && !problem && <div className="mt-4 h-40 animate-pulse rounded-2xl bg-[#efe7e3]" aria-busy="true" aria-label="Loading" />}
+        {!ticket && !problem && <div className="mt-4 h-40 animate-pulse rounded-2xl bg-[#eeeeee]" aria-busy="true" aria-label="Loading" />}
 
         {ticket && (
           <>
@@ -54,13 +54,13 @@ const SupportRequest: React.FC = () => {
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Support request <span className="font-mono">{ticket.ref}</span></h1>
               <StatusPill status={ticket.status} viewer="customer" />
             </div>
-            <p className="mt-1 text-sm text-[#5b5150]">
+            <p className="mt-1 text-sm text-[#595959]">
               {CATEGORY_LABELS[ticket.category] ?? 'Other'} · sent {whenInSentence(ticket.createdAt)}{ticket.page ? ` · about ${ticket.page}` : ''}
             </p>
 
             <div className="mt-6"><TicketConversation messages={ticket.messages ?? []} viewer="customer" /></div>
 
-            <div className="mt-8 rounded-2xl border border-[#ece3df] bg-white p-5">
+            <div className="mt-8 rounded-2xl border border-[#e8e8e8] bg-white p-5">
               <ReplyBox
                 viewer="customer"
                 label="Write a reply"
