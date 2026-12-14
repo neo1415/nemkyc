@@ -64,7 +64,7 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-muted">
           {documents.map(document => {
             const isReceived = Boolean(document.receivedAt);
             const isUploading = uploadingKey === document.key;
@@ -77,20 +77,20 @@ const OutstandingDocuments: React.FC<OutstandingDocumentsProps> = ({ collection,
               >
                 <div className="flex items-start gap-3 min-w-0">
                   {isReceived ? (
-                    <CheckCircle2 className="h-5 w-5 text-green-600 shrink-0 mt-0.5" aria-label="Received" />
+                    <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" aria-label="Received" />
                   ) : (
-                    <Circle className="h-5 w-5 text-gray-300 shrink-0 mt-0.5" aria-label="Not yet received" />
+                    <Circle className="h-5 w-5 text-input shrink-0 mt-0.5" aria-label="Not yet received" />
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className={cn('text-sm font-medium', isReceived ? 'text-gray-700' : 'text-gray-900')}>{document.label}</p>
+                      <p className={cn('text-sm font-medium', isReceived ? 'text-ink-soft' : 'text-foreground')}>{document.label}</p>
                       {document.required ? (
                         <Badge variant="outline" className="text-[10px] uppercase tracking-wide border-primary text-primary">Required</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-[10px] uppercase tracking-wide text-gray-500">Optional</Badge>
+                        <Badge variant="outline" className="text-[10px] uppercase tracking-wide text-subtle">Optional</Badge>
                       )}
                     </div>
-                    <p className="text-xs text-gray-500 mt-0.5">
+                    <p className="text-xs text-subtle mt-0.5">
                       {isReceived
                         ? `Received ${formatDate(document.receivedAt, { includeTime: true })}`
                         : document.requestedAt

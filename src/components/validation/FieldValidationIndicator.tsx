@@ -45,8 +45,8 @@ export const FieldValidationIndicator: React.FC<FieldValidationIndicatorProps> =
   if (status === FieldValidationStatus.MATCHED) {
     return (
       <div className="flex items-center mt-1" role="status" aria-live="polite">
-        <CheckCircle className="w-4 h-4 text-green-600 mr-1" aria-hidden="true" />
-        <span className="text-sm text-green-600">Verified</span>
+        <CheckCircle className="w-4 h-4 text-success mr-1" aria-hidden="true" />
+        <span className="text-sm text-success">Verified</span>
       </div>
     );
   }
@@ -56,7 +56,7 @@ export const FieldValidationIndicator: React.FC<FieldValidationIndicatorProps> =
     return (
       <div
         id={`${fieldId}-validation-error`}
-        className="mt-1 text-sm text-red-600"
+        className="mt-1 text-sm text-destructive"
         role="alert"
         aria-live="assertive"
       >

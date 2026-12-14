@@ -39,7 +39,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
       <div className="flex items-center gap-2">
         <Label htmlFor={name} className="text-sm font-medium">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         {tooltip && (
           <TooltipProvider>
@@ -64,7 +64,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
           aria-invalid={!!error}
           aria-describedby={error ? `${name}-error` : undefined}
           aria-required={required}
-          className={error ? 'border-red-500 focus:ring-red-500' : ''}
+          className={error ? 'border-destructive focus:ring-destructive' : ''}
         >
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -79,7 +79,7 @@ export const FormSelect: React.FC<FormSelectProps> = ({
       {errorMessage && (
         <p
           id={`${name}-error`}
-          className="text-sm text-red-500"
+          className="text-sm text-destructive"
           role="alert"
         >
           {errorMessage}

@@ -33,8 +33,8 @@ interface ClaimProgressProps {
 type NodeState = 'complete' | 'current' | 'upcoming' | 'declined';
 
 const WAITING_CHIP: Record<WaitingOn, { label: string; className: string } | null> = {
-  customer: { label: 'Waiting on you', className: 'bg-amber-100 text-amber-900 border-amber-300' },
-  nem: { label: 'With NEM', className: 'bg-blue-100 text-blue-900 border-blue-300' },
+  customer: { label: 'Waiting on you', className: 'bg-warning-soft text-warning-strong border-warning-line' },
+  nem: { label: 'With NEM', className: 'bg-info-soft text-info border-info' },
   none: null,
 };
 
@@ -83,9 +83,9 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
   const step = STEPS[claim.step];
   const actionLine = claim.waitingOn === 'customer' ? CUSTOMER_ACTION[claim.step] ?? step.customer : '';
   const chip = declined
-    ? { label: 'Declined', className: 'bg-red-100 text-red-900 border-red-300' }
+    ? { label: 'Declined', className: 'bg-destructive-soft text-destructive-strong border-destructive-line' }
     : closed
-      ? { label: 'Closed', className: 'bg-green-100 text-green-900 border-green-300' }
+      ? { label: 'Closed', className: 'bg-success-soft text-success border-success-line' }
       : WAITING_CHIP[claim.waitingOn];
   const days = formatDays(daysSinceNotification(claim));
 
@@ -115,15 +115,15 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
             >
               <div className="flex items-center w-full">
                 <div className={cn('flex-1', position === 0 ? 'invisible' : '', compact ? 'h-0.5' : 'h-1',
-                  state === 'complete' || state === 'current' ? 'bg-primary' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
+                  state === 'complete' || state === 'current' ? 'bg-primary' : state === 'declined' ? 'bg-destructive-line' : 'bg-border')} />
                 <div
                   className={cn(
                     'rounded-full border-2 flex items-center justify-center font-semibold shrink-0 transition-colors',
                     nodeSize,
                     state === 'complete' && 'bg-primary border-primary text-white',
                     state === 'current' && 'bg-white border-primary text-primary ring-4 ring-primary/15',
-                    state === 'upcoming' && 'bg-white border-gray-300 text-gray-400',
-                    state === 'declined' && 'bg-red-50 border-red-400 text-red-600',
+                    state === 'upcoming' && 'bg-white border-input text-line-strong',
+                    state === 'declined' && 'bg-destructive-soft border-destructive text-destructive',
                   )}
                 >
                   {state === 'complete' ? (
@@ -135,16 +135,16 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
                   )}
                 </div>
                 <div className={cn('flex-1', isLast ? 'invisible' : '', compact ? 'h-0.5' : 'h-1',
-                  connectorDone ? 'bg-primary' : state === 'declined' ? 'bg-red-300' : 'bg-gray-200')} />
+                  connectorDone ? 'bg-primary' : state === 'declined' ? 'bg-destructive-line' : 'bg-border')} />
               </div>
               <span
                 className={cn(
                   'mt-1 uppercase tracking-wide text-center truncate w-full',
                   compact ? 'text-[10px]' : 'text-xs font-medium',
                   state === 'current' && 'text-primary font-semibold',
-                  state === 'complete' && 'text-gray-700',
-                  state === 'upcoming' && 'text-gray-400',
-                  state === 'declined' && 'text-red-600',
+                  state === 'complete' && 'text-ink-soft',
+                  state === 'upcoming' && 'text-line-strong',
+                  state === 'declined' && 'text-destructive',
                 )}
               >
                 {STAGE_LABELS[stage]}
@@ -156,7 +156,7 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
 
       {declined && (
         <div
-          className={cn('mt-3 rounded-md border border-red-300 bg-red-50 text-red-900', compact ? 'p-2 text-xs' : 'p-3 text-sm')}
+          className={cn('mt-3 rounded-md border border-destructive-line bg-destructive-soft text-destructive-strong', compact ? 'p-2 text-xs' : 'p-3 text-sm')}
           role="status"
           data-testid="claim-declined"
         >
@@ -174,13 +174,13 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
           </Badge>
         )}
         {doc.ticketId && (
-          <span className={cn('inline-flex items-center gap-1 text-gray-700', compact ? 'text-xs' : 'text-sm')} data-testid="claim-number">
+          <span className={cn('inline-flex items-center gap-1 text-ink-soft', compact ? 'text-xs' : 'text-sm')} data-testid="claim-number">
             <Hash className={cn(iconSize, 'text-brand-yellow')} aria-hidden="true" />
             <span className="font-mono">{doc.ticketId}</span>
           </span>
         )}
         {days && (
-          <span className={cn('inline-flex items-center gap-1 text-gray-500', compact ? 'text-xs' : 'text-sm')} data-testid="claim-days">
+          <span className={cn('inline-flex items-center gap-1 text-subtle', compact ? 'text-xs' : 'text-sm')} data-testid="claim-days">
             <Clock className={iconSize} aria-hidden="true" />
             {days}
           </span>
@@ -189,7 +189,7 @@ const ClaimProgress: React.FC<ClaimProgressProps> = ({ doc, compact = false, cla
 
       {!declined && (compact ? actionLine : step.customer) && (
         <p
-          className={cn('text-gray-700', compact ? 'mt-1 text-xs font-medium text-primary' : 'mt-2 text-sm')}
+          className={cn('text-ink-soft', compact ? 'mt-1 text-xs font-medium text-primary' : 'mt-2 text-sm')}
           data-testid="claim-step-text"
         >
           {compact ? actionLine : step.customer}

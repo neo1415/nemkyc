@@ -28,9 +28,9 @@ const ClaimTimeline: React.FC<ClaimTimelineProps> = ({ claim, className }) => {
       </CardHeader>
       <CardContent>
         {entries.length === 0 ? (
-          <p className="text-sm text-gray-500">No updates have been recorded yet.</p>
+          <p className="text-sm text-subtle">No updates have been recorded yet.</p>
         ) : (
-          <ol className="relative border-l-2 border-gray-200 ml-2 space-y-5">
+          <ol className="relative border-l-2 border-border ml-2 space-y-5">
             {entries.map((entry, index) => {
               const isLatest = index === entries.length - 1;
               return (
@@ -38,17 +38,17 @@ const ClaimTimeline: React.FC<ClaimTimelineProps> = ({ claim, className }) => {
                   <span
                     className={cn(
                       'absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 bg-white',
-                      isLatest ? 'border-primary bg-primary' : 'border-gray-300',
+                      isLatest ? 'border-primary bg-primary' : 'border-input',
                     )}
                     aria-hidden="true"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <p className={cn('text-sm font-medium', isLatest ? 'text-primary' : 'text-gray-900')}>{entryLabel(entry)}</p>
-                    <time className="text-xs text-gray-500" dateTime={entry.at ? new Date(entry.at).toISOString() : undefined}>
+                    <p className={cn('text-sm font-medium', isLatest ? 'text-primary' : 'text-foreground')}>{entryLabel(entry)}</p>
+                    <time className="text-xs text-subtle" dateTime={entry.at ? new Date(entry.at).toISOString() : undefined}>
                       {entry.at ? formatDate(entry.at, { includeTime: true }) : ''}
                     </time>
                   </div>
-                  {entry.note && <p className="mt-1 text-sm text-gray-600 whitespace-pre-wrap break-words">{entry.note}</p>}
+                  {entry.note && <p className="mt-1 text-sm text-muted-foreground whitespace-pre-wrap break-words">{entry.note}</p>}
                 </li>
               );
             })}

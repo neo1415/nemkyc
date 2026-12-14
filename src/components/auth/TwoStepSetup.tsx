@@ -159,7 +159,7 @@ const TwoStepSetup: React.FC = () => {
   if (stage.kind === 'loading' || !firebaseUser) {
     return (
       <TwoStepLayout title="Set up two-step sign-in" description={intro}>
-        <p className="flex items-center justify-center text-sm text-gray-600" role="status">
+        <p className="flex items-center justify-center text-sm text-muted-foreground" role="status">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />Getting your set-up code...
         </p>
       </TwoStepLayout>
@@ -235,10 +235,10 @@ const TwoStepSetup: React.FC = () => {
           <div className="mt-3 flex justify-center">
             <QrCode value={setup.otpauthUrl} label="QR code to add NEM Forms to your authenticator app" />
           </div>
-          <p className="mt-3 text-sm text-gray-600">
+          <p className="mt-3 text-sm text-muted-foreground">
             Can't scan it? In the app, choose to enter a key and type this:
           </p>
-          <p className="mt-1 rounded bg-gray-100 p-2 text-center font-mono text-sm break-all select-all" data-testid="totp-secret">
+          <p className="mt-1 rounded bg-muted p-2 text-center font-mono text-sm break-all select-all" data-testid="totp-secret">
             {formatSecretKey(setup.secretKey)}
           </p>
         </li>

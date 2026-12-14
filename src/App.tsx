@@ -214,8 +214,8 @@ const InfoRequestResponse = lazy(() => import('./pages/public/InfoRequestRespons
 const PageLoader = () => (
   <div className="flex items-center justify-center min-h-screen">
     <div className="flex flex-col items-center gap-4">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-900"></div>
-      <p className="text-sm text-gray-600">Loading...</p>
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-destructive-strong"></div>
+      <p className="text-sm text-muted-foreground">Loading...</p>
     </div>
   </div>
 );

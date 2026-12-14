@@ -24,15 +24,15 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
     switch (status) {
       case 'completed':
         return result?.isMatch 
-          ? 'bg-green-50 border-green-200 text-green-800'
-          : 'bg-yellow-50 border-yellow-200 text-yellow-800';
+          ? 'bg-success-soft border-success-line text-success'
+          : 'bg-warning-soft border-warning-line text-warning-strong';
       case 'failed':
-        return 'bg-red-50 border-red-200 text-red-800';
+        return 'bg-destructive-soft border-destructive-line text-destructive-strong';
       case 'processing':
       case 'uploading':
-        return 'bg-blue-50 border-blue-200 text-blue-800';
+        return 'bg-info-soft border-info text-info';
       default:
-        return 'bg-gray-50 border-gray-200 text-gray-800';
+        return 'bg-background border-border text-foreground';
     }
   };
 
@@ -76,7 +76,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         <div className="text-sm">
           <strong>Issues found:</strong> {totalCount} total
           {criticalCount > 0 && (
-            <span className="text-red-600 ml-2">
+            <span className="text-destructive ml-2">
               ({criticalCount} critical)
             </span>
           )}
@@ -87,23 +87,23 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
             <div className="font-medium">
               {mismatch.field.charAt(0).toUpperCase() + mismatch.field.slice(1)}
               {mismatch.isCritical && (
-                <span className="text-red-600 ml-1">*</span>
+                <span className="text-destructive ml-1">*</span>
               )}
             </div>
-            <div className="text-gray-600">
+            <div className="text-muted-foreground">
               Expected: {mismatch.expectedValue}
             </div>
-            <div className="text-gray-600">
+            <div className="text-muted-foreground">
               Found: {mismatch.extractedValue}
             </div>
-            <div className="text-gray-500 text-xs mt-1">
+            <div className="text-subtle text-xs mt-1">
               Similarity: {mismatch.similarity}%
             </div>
           </div>
         ))}
         
         {result.mismatches.length > 3 && (
-          <div className="text-xs text-gray-600">
+          <div className="text-xs text-muted-foreground">
             ... and {result.mismatches.length - 3} more issues
           </div>
         )}
@@ -119,7 +119,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         <button
           key="retry"
           onClick={onRetry}
-          className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 transition-colors"
+          className="px-3 py-1 bg-info text-white text-sm rounded hover:bg-info transition-colors"
         >
           Try Again
         </button>
@@ -131,7 +131,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         <button
           key="dismiss"
           onClick={onDismiss}
-          className="px-3 py-1 bg-gray-300 text-gray-700 text-sm rounded hover:bg-gray-400 transition-colors ml-2"
+          className="px-3 py-1 bg-input text-ink-soft text-sm rounded hover:bg-line-strong transition-colors ml-2"
         >
           Dismiss
         </button>
@@ -177,7 +177,7 @@ export const StatusNotification: React.FC<StatusNotificationProps> = ({
         {onDismiss && (
           <button
             onClick={onDismiss}
-            className="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
+            className="flex-shrink-0 text-line-strong hover:text-muted-foreground transition-colors"
             aria-label="Dismiss notification"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">

@@ -133,7 +133,7 @@ describe('DocumentUploadSection - Success UI Display', () => {
       expect(screen.getByText(/Document successfully verified/i)).toBeInTheDocument();
       
       // Should show green checkmark icon (CheckCircle component)
-      const successIcon = container.querySelector('.text-green-500');
+      const successIcon = container.querySelector('.text-success');
       expect(successIcon).toBeInTheDocument();
       
       // Should show success details

@@ -32,6 +32,7 @@ import Papa from 'papaparse';
 import { parseExcelRecords } from '@/utils/excelWorkbook';
 import type { ParsedUploadRow, IdentityType } from '@/types/remediation';
 import { formatDate } from '../../utils/dateFormatter';
+import { BRAND } from '@/theme/brand';
 
 interface BatchUploadDialogProps {
   open: boolean;
@@ -314,7 +315,7 @@ const BatchUploadDialog: React.FC<BatchUploadDialogProps> = ({
               {...getRootProps()}
               sx={{
                 border: '2px dashed',
-                borderColor: isDragActive ? 'primary.main' : 'grey.400',
+                borderColor: isDragActive ? 'primary.main' : BRAND.lineStrong,
                 borderRadius: 2,
                 p: 4,
                 textAlign: 'center',
@@ -328,7 +329,7 @@ const BatchUploadDialog: React.FC<BatchUploadDialogProps> = ({
               }}
             >
               <input {...getInputProps()} />
-              <CloudUpload sx={{ fontSize: 48, color: 'grey.500', mb: 2 }} />
+              <CloudUpload sx={{ fontSize: 48, color: BRAND.subtle, mb: 2 }} />
               <Typography variant="h6" gutterBottom>
                 {isDragActive
                   ? 'Drop the file here'

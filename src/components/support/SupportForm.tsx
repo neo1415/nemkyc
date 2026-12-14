@@ -112,7 +112,7 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
 
   return (
     <form onSubmit={submit} noValidate className={`flex flex-col ${dialog ? 'gap-5' : 'gap-6'}`} data-testid="support-form">
-      {failure && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-[15px] text-red-800">{failure}</p>}
+      {failure && <p role="alert" className="rounded-xl border border-destructive-line bg-destructive-soft p-4 text-[15px] text-destructive-strong">{failure}</p>}
 
       <fieldset aria-describedby={errors.category ? `${uid}-category-error` : undefined}>
         <legend className="font-semibold">What is this about?</legend>
@@ -134,7 +134,7 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
             </label>
           ))}
         </div>
-        {errors.category && <p id={`${uid}-category-error`} role="alert" className="mt-1 text-sm text-red-700">{errors.category}</p>}
+        {errors.category && <p id={`${uid}-category-error`} role="alert" className="mt-1 text-sm text-destructive-strong">{errors.category}</p>}
       </fieldset>
 
       <div>
@@ -146,9 +146,9 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
           id={`${uid}-description`} rows={dialog ? 5 : 6} maxLength={DESCRIPTION_MAX} required value={description}
           onChange={(e) => setDescription(e.target.value)} data-testid="report-description"
           aria-invalid={Boolean(errors.description)} aria-describedby={describedBy('description')}
-          className={`mt-2 ${field} ${errors.description ? 'border-red-600' : ''}`}
+          className={`mt-2 ${field} ${errors.description ? 'border-destructive' : ''}`}
         />
-        {errors.description && <p id={`${uid}-description-error`} role="alert" className="mt-1 text-sm text-red-700">{errors.description}</p>}
+        {errors.description && <p id={`${uid}-description-error`} role="alert" className="mt-1 text-sm text-destructive-strong">{errors.description}</p>}
       </div>
 
       <div>
@@ -176,9 +176,9 @@ const SupportForm: React.FC<SupportFormProps> = ({ page: startPage = '', categor
               id={`${uid}-email`} type="email" inputMode="email" autoComplete="email" required maxLength={254} value={email}
               onChange={(e) => setEmail(e.target.value)} data-testid="report-email"
               aria-invalid={Boolean(errors.email)} aria-describedby={describedBy('email')}
-              className={`mt-2 ${field} ${errors.email ? 'border-red-600' : ''}`}
+              className={`mt-2 ${field} ${errors.email ? 'border-destructive' : ''}`}
             />
-            {errors.email && <p id={`${uid}-email-error`} role="alert" className="mt-1 text-sm text-red-700">{errors.email}</p>}
+            {errors.email && <p id={`${uid}-email-error`} role="alert" className="mt-1 text-sm text-destructive-strong">{errors.email}</p>}
           </div>
           <div>
             <label htmlFor={`${uid}-name`} className="font-semibold">Your name <span className="font-normal text-muted-foreground">(optional)</span></label>

@@ -343,7 +343,7 @@ function FileAnswer({ item, state, error, busy, onPick, onRemove }: {
 
 function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; title: string; children: React.ReactNode }) {
   const Icon = icon === 'good' ? CheckCircle2 : icon === 'wait' ? Clock : XCircle;
-  const tone = icon === 'good' ? 'text-emerald-700' : icon === 'wait' ? 'text-amber-700' : 'text-destructive';
+  const tone = icon === 'good' ? 'text-success' : icon === 'wait' ? 'text-warning-strong' : 'text-destructive';
   return (
     <section className="rounded-3xl border border-border bg-white p-6 sm:p-8">
       <Icon className={`h-10 w-10 ${tone}`} aria-hidden />

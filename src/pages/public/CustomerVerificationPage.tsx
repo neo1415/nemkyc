@@ -253,7 +253,7 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
               return (
                 <li key={doc.key} className={`rounded-xl border p-4 ${err ? 'border-destructive/40' : 'border-border'}`}>
                   <label className="flex cursor-pointer items-center gap-3">
-                    <FileText className={`h-5 w-5 shrink-0 ${file ? 'text-emerald-700' : 'text-muted-foreground'}`} aria-hidden />
+                    <FileText className={`h-5 w-5 shrink-0 ${file ? 'text-success' : 'text-muted-foreground'}`} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-medium">{doc.label}</span>
                       <span className="block truncate text-sm text-muted-foreground">{file ? file.name : 'No file chosen'}</span>
@@ -280,7 +280,7 @@ function CheckForm({ token, link, onFinished }: { token: string; link: Link; onF
 
 function Outcome({ icon, title, children }: { icon: 'good' | 'bad' | 'wait'; title: string; children: React.ReactNode }) {
   const Icon = icon === 'good' ? CheckCircle2 : icon === 'wait' ? Clock : XCircle;
-  const tone = icon === 'good' ? 'text-emerald-700' : icon === 'wait' ? 'text-amber-700' : 'text-destructive';
+  const tone = icon === 'good' ? 'text-success' : icon === 'wait' ? 'text-warning-strong' : 'text-destructive';
   return (
     <section className="rounded-3xl border border-border bg-white p-6 sm:p-8">
       <Icon className={`h-10 w-10 ${tone}`} aria-hidden />

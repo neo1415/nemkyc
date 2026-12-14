@@ -24,13 +24,13 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
     switch (status) {
       case 'approved':
         return (
-          <Badge className="bg-green-100 text-green-800 border-green-300">
+          <Badge className="bg-success-soft text-success border-success-line">
             Approved
           </Badge>
         );
       case 'rejected':
         return (
-          <Badge className="bg-red-100 text-red-800 border-red-300">
+          <Badge className="bg-destructive-soft text-destructive-strong border-destructive-line">
             Rejected
           </Badge>
         );
@@ -38,7 +38,7 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
       case 'pending':
       default:
         return (
-          <Badge className="bg-yellow-100 text-yellow-800 border-yellow-300">
+          <Badge className="bg-warning-soft text-warning-strong border-warning-line">
             Processing
           </Badge>
         );
@@ -74,22 +74,22 @@ const SubmissionCard: React.FC<SubmissionCardProps> = ({ submission }) => {
               status: submission.status,
               submittedAt: submission.submittedAt,
             }}
-            className="pb-2 border-b border-gray-100"
+            className="pb-2 border-b border-muted"
           />
         )}
 
         {/* Ticket ID */}
         <div className="flex items-center gap-2 text-sm">
           <Hash className="h-4 w-4 text-brand-yellow" />
-          <span className="font-medium text-gray-700">Ticket ID:</span>
-          <span className="text-gray-900 font-mono">{submission.ticketId}</span>
+          <span className="font-medium text-ink-soft">Ticket ID:</span>
+          <span className="text-foreground font-mono">{submission.ticketId}</span>
         </div>
 
         {/* Submission Date */}
         <div className="flex items-center gap-2 text-sm">
           <Calendar className="h-4 w-4 text-brand-yellow" />
-          <span className="font-medium text-gray-700">Submitted:</span>
-          <span className="text-gray-900">{formatDate(submission.submittedAt)}</span>
+          <span className="font-medium text-ink-soft">Submitted:</span>
+          <span className="text-foreground">{formatDate(submission.submittedAt)}</span>
         </div>
 
 

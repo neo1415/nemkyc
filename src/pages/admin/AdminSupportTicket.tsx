@@ -63,7 +63,7 @@ const AdminSupportTicket: React.FC = () => {
 
       {problem === 'missing' && <p className="mt-3 rounded-lg border border-dashed border-input p-6 text-muted-foreground">There is no ticket {ref}.</p>}
       {problem === 'failed' && (
-        <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[15px] text-red-800">
+        <p role="alert" className="mt-3 rounded-lg border border-destructive-line bg-destructive-soft p-3 text-[15px] text-destructive-strong">
           Could not load this ticket. Check your connection and refresh the page.
         </p>
       )}
@@ -114,7 +114,7 @@ const AdminSupportTicket: React.FC = () => {
                   {assigneeMissing && ticket.assignee && <option value={ticket.assignee.uid}>{ticket.assignee.name}</option>}
                   {members.map((m) => <option key={m.uid} value={m.uid}>{m.name}</option>)}
                 </select>
-                {actionError && <p role="alert" className="mt-2 text-sm text-red-700">{actionError}</p>}
+                {actionError && <p role="alert" className="mt-2 text-sm text-destructive-strong">{actionError}</p>}
               </section>
 
               <section className="rounded-lg border border-border bg-white p-4" aria-labelledby="ticket-from">

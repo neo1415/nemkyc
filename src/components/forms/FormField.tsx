@@ -39,7 +39,7 @@ export const FormField: React.FC<FormFieldProps> = ({
       <div className="flex items-center gap-2">
         <Label htmlFor={name} className="text-sm font-medium">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         {tooltip && (
           <TooltipProvider>
@@ -63,13 +63,13 @@ export const FormField: React.FC<FormFieldProps> = ({
         aria-invalid={!!error}
         aria-describedby={error ? `${name}-error` : undefined}
         aria-required={required}
-        className={error ? 'border-red-500 focus-visible:ring-red-500' : ''}
+        className={error ? 'border-destructive focus-visible:ring-destructive' : ''}
         {...register(name)}
       />
       {errorMessage && (
         <p
           id={`${name}-error`}
-          className="text-sm text-red-500"
+          className="text-sm text-destructive"
           role="alert"
         >
           {errorMessage}

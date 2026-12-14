@@ -47,10 +47,10 @@ export const STATUS_LABELS: Record<TicketStatus, string> = { open: 'New', in_pro
 export const CUSTOMER_STATUS_LABELS: Record<TicketStatus, string> = { open: 'Open', in_progress: 'In progress', waiting: 'Waiting for your answer', resolved: 'Resolved' };
 export const STATUS_TONES: Record<TicketStatus, TicketTone> = { open: 'waiting', in_progress: 'neutral', waiting: 'paused', resolved: 'good' };
 export const TONE_CLASSES: Record<TicketTone, string> = {
-  waiting: 'bg-amber-50 text-amber-800',
+  waiting: 'bg-warning-soft text-warning-strong',
   neutral: 'bg-muted text-muted-foreground',
-  paused: 'bg-sky-50 text-sky-800',
-  good: 'bg-emerald-50 text-emerald-800',
+  paused: 'bg-info-soft text-info',
+  good: 'bg-success-soft text-success',
 };
 
 export const TICKET_CATEGORIES: readonly TicketCategory[] = ['technical', 'inquiry', 'submission', 'account', 'other'];

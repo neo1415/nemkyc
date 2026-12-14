@@ -76,7 +76,7 @@ describe('ClaimProgress', () => {
 
     expect(screen.getByTestId('claim-declined')).toHaveTextContent('Claim declined');
     expect(screen.getByTestId('claim-declined')).toHaveTextContent('Policy had lapsed before the loss.');
-    expect(screen.getByTestId('claim-declined').className).toContain('border-red-300');
+    expect(screen.getByTestId('claim-declined').className).toContain('border-destructive-line');
     expect(screen.getByTestId('claim-stage-submit')).toHaveAttribute('data-state', 'declined');
     expect(screen.getByTestId('claim-stage-review')).toHaveAttribute('data-state', 'upcoming');
     expect(screen.getByTestId('claim-waiting-chip')).toHaveTextContent('Declined');

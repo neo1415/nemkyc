@@ -35,7 +35,7 @@ function FormRow({ s, family }: { s: SubmissionCard; family?: string }) {
           {family && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{family}</span>}
           <span className="mt-0.5 block text-sm text-muted-foreground"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
         </span>
-        <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'}`}>{st.label}</span>
+        <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-success' : st.tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'}`}>{st.label}</span>
       </Link>
     </li>
   );

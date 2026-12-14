@@ -22,10 +22,10 @@ function Status({ d }: { d: FormDefinition }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {d.publishedRevision
-        ? <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Published v{d.publishedRevision}</span>
+        ? <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Published v{d.publishedRevision}</span>
         : <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Not published</span>}
       {note && <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">{note}</span>}
-      {d.draftRevision && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{d.publishedRevision ? 'Draft changes' : `Draft v${d.draftRevision}`}</span>}
+      {d.draftRevision && <span className="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning-strong">{d.publishedRevision ? 'Draft changes' : `Draft v${d.draftRevision}`}</span>}
     </span>
   );
 }

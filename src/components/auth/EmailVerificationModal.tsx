@@ -75,8 +75,8 @@ const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
-            <div className="p-2 bg-blue-100 rounded-full">
-              <Mail className="h-6 w-6 text-blue-600" />
+            <div className="p-2 bg-info-soft rounded-full">
+              <Mail className="h-6 w-6 text-info" />
             </div>
             <DialogTitle>Email Verification Required</DialogTitle>
           </div>
@@ -84,19 +84,19 @@ const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({
             <p>
               Please verify your email address before logging in.
             </p>
-            <p className="font-medium text-gray-900">
+            <p className="font-medium text-foreground">
               {email}
             </p>
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-2">
+          <div className="bg-info-soft border border-info rounded-lg p-4 space-y-2">
             <div className="flex items-start gap-2">
-              <AlertCircle className="h-5 w-5 text-blue-600 mt-0.5 flex-shrink-0" />
-              <div className="text-sm text-blue-900">
+              <AlertCircle className="h-5 w-5 text-info mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-info">
                 <p className="font-medium mb-1">Check your email</p>
-                <ul className="list-disc list-inside space-y-1 text-blue-800">
+                <ul className="list-disc list-inside space-y-1 text-info">
                   <li>Look for an email from NEM Insurance</li>
                   <li>Check your spam/junk folder if you don't see it</li>
                   <li>Click the verification link in the email</li>
@@ -107,9 +107,9 @@ const EmailVerificationModal: React.FC<EmailVerificationModalProps> = ({
           </div>
 
           {emailSent && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
-              <p className="text-sm text-green-900">
+            <div className="bg-success-soft border border-success-line rounded-lg p-3 flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
+              <p className="text-sm text-success">
                 Verification email sent successfully!
               </p>
             </div>
