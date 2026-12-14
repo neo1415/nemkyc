@@ -45,6 +45,7 @@ import { toast } from '@/hooks/use-toast';
 import type { RemediationAuditLog, AuditLogAction, AuditActorType } from '@/types/remediation';
 import { formatDateTime } from '@/utils/dateFormatter';
 import { ErrorState } from '../../components/common/States';
+import { BRAND } from '@/theme/brand';
 
 // Valid action types for filtering
 const ACTION_TYPES: AuditLogAction[] = [
@@ -410,7 +411,7 @@ const RemediationAuditLogs: React.FC = () => {
                 variant="outlined"
                 startIcon={<CalendarToday />}
                 onClick={(e) => setDateFilterAnchor(e.currentTarget)}
-                sx={{ textTransform: 'none', borderColor: startDate || endDate ? 'primary.main' : '#d6d6d6', color: startDate || endDate ? 'primary.main' : 'text.secondary' }}
+                sx={{ textTransform: 'none', borderColor: startDate || endDate ? 'primary.main' : BRAND.input, color: startDate || endDate ? 'primary.main' : 'text.secondary' }}
               >
                 {startDate || endDate ? 'Dates set' : 'Dates'}
               </Button>

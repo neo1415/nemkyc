@@ -72,7 +72,7 @@ function Rows({ rows, fieldsByKey }: { rows: AnswerRow[]; fieldsByKey: Map<strin
             row.children.length === 0 ? null : (
               <div className="mt-1 flex flex-col gap-3">
                 {row.children.map((child, i) => (
-                  <div key={i} className="rounded-xl border border-[#e8e8e8] bg-[#fafafa] p-4">
+                  <div key={i} className="rounded-xl border border-border bg-background p-4">
                     <AnswerGroupTitle>{row.label} {i + 1}</AnswerGroupTitle>
                     <Rows rows={child} fieldsByKey={fieldsByKey} />
                   </div>
@@ -117,7 +117,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
   const backTo = staff ? (area ? cmsListPath(area.area) : '/admin') : '/dashboard';
   const backLabel = staff ? 'Back to the list' : 'Back to your dashboard';
   const page = (content: React.ReactNode) => staff ? <div className="space-y-6">{content}</div> : (
-    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl space-y-6 px-4 pb-16 pt-8 sm:px-6 lg:px-8">{content}</div>
     </div>
   );
@@ -198,7 +198,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
       />
       <span className="sr-only" data-testid="submission-status">Status: {String(record.status || 'pending')}</span>
       {!staff && record.ticketId && (
-        <p className="-mt-3 text-sm text-[#595959]">Quote your ticket number whenever you contact us about this.</p>
+        <p className="-mt-3 text-sm text-muted-foreground">Quote your ticket number whenever you contact us about this.</p>
       )}
 
       {staff && claim && (
@@ -207,8 +207,8 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
 
       {!staff && claim && (
         <>
-          <section className="rounded-2xl border border-[#e8e8e8] bg-white" data-testid="claim-tracker">
-            <h2 className="border-b border-[#e8e8e8] px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
+          <section className="rounded-2xl border border-border bg-white" data-testid="claim-tracker">
+            <h2 className="border-b border-border px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
             <div className="px-5 py-5 sm:px-6">
               <ClaimProgress doc={record as Parameters<typeof ClaimProgress>[0]['doc']} />
             </div>
@@ -237,7 +237,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
       <div className="space-y-6" data-testid="submission-details">
         {sections.map((section) => (
           <AnswerSection key={section.id} title={section.title || 'Answers'}>
-            {section.rows.length ? <Rows rows={section.rows} fieldsByKey={fieldsByKey} /> : <p className="text-[15px] text-[#595959]">No questions in this part applied.</p>}
+            {section.rows.length ? <Rows rows={section.rows} fieldsByKey={fieldsByKey} /> : <p className="text-[15px] text-muted-foreground">No questions in this part applied.</p>}
           </AnswerSection>
         ))}
       </div>
@@ -276,7 +276,7 @@ export default function CmsSubmissionViewer({ mode }: { mode: 'staff' | 'custome
       )}
 
       {staff && (
-        <p className="text-sm text-[#595959]">
+        <p className="text-sm text-muted-foreground">
           From the form “{schema.title}” (version {record.cmsRevision}){record.submittedBy ? `, sent by ${record.submittedBy}` : ', sent without signing in'}.
         </p>
       )}

@@ -12,7 +12,7 @@ const StaffShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   return (
     <ThemeProvider theme={staffTheme}>
-      <div className="flex h-screen bg-[#fafafa] text-[#1a1a1a]">
+      <div className="flex h-screen bg-background text-foreground">
         <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header onMenuClick={() => setSidebarOpen((value) => !value)} />
@@ -31,7 +31,7 @@ const StaffShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
  */
 export const StaffPageFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <ThemeProvider theme={staffTheme}>
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 text-[#1a1a1a] sm:px-6 lg:px-8 lg:py-8">{children}</div>
+    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 text-foreground sm:px-6 lg:px-8 lg:py-8">{children}</div>
   </ThemeProvider>
 );
 

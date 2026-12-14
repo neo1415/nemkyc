@@ -16,9 +16,9 @@ export const PageHeader: React.FC<{
 }> = ({ title, description, eyebrow, actions, className }) => (
   <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
     <div className="min-w-0">
-      {eyebrow && <p className="text-sm font-medium text-[#595959]">{eyebrow}</p>}
-      <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">{title}</h1>
-      {description && <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">{description}</p>}
+      {eyebrow && <p className="text-sm font-medium text-muted-foreground">{eyebrow}</p>}
+      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">{title}</h1>
+      {description && <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">{description}</p>}
     </div>
     {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
   </div>
@@ -30,14 +30,14 @@ export const SkeletonRows: React.FC<{ rows?: number; label?: string; className?:
   label = 'Loading',
   className,
 }) => (
-  <div role="status" aria-live="polite" className={cn('overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white', className)}>
+  <div role="status" aria-live="polite" className={cn('overflow-hidden rounded-2xl border border-border bg-white', className)}>
     <span className="sr-only">{label}</span>
-    <div className="h-11 border-b border-[#e8e8e8] bg-[#fafafa]" />
+    <div className="h-11 border-b border-border bg-background" />
     {Array.from({ length: rows }, (_, index) => (
-      <div key={index} className="flex items-center gap-4 border-b border-[#e8e8e8] px-5 py-4 last:border-b-0">
-        <div className="h-4 w-1/4 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
-        <div className="h-4 w-1/3 animate-pulse rounded bg-[#eeeeee] motion-reduce:animate-none" />
-        <div className="ml-auto h-6 w-20 animate-pulse rounded-full bg-[#eeeeee] motion-reduce:animate-none" />
+      <div key={index} className="flex items-center gap-4 border-b border-border px-5 py-4 last:border-b-0">
+        <div className="h-4 w-1/4 animate-pulse rounded bg-sunken motion-reduce:animate-none" />
+        <div className="h-4 w-1/3 animate-pulse rounded bg-sunken motion-reduce:animate-none" />
+        <div className="ml-auto h-6 w-20 animate-pulse rounded-full bg-sunken motion-reduce:animate-none" />
       </div>
     ))}
   </div>
@@ -51,14 +51,14 @@ export const SkeletonCards: React.FC<{ count?: number; label?: string; className
   <div role="status" aria-live="polite" className={cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-4', className)}>
     <span className="sr-only">{label}</span>
     {Array.from({ length: count }, (_, index) => (
-      <div key={index} className="h-[112px] animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none" />
+      <div key={index} className="h-[112px] animate-pulse rounded-2xl bg-sunken motion-reduce:animate-none" />
     ))}
   </div>
 );
 
 /** A spinner with words, for short waits where the shape of the result is unknown. */
 export const LoadingState: React.FC<{ label?: string; className?: string }> = ({ label = 'Loading…', className }) => (
-  <div role="status" aria-live="polite" className={cn('flex items-center justify-center gap-3 py-16 text-[15px] text-[#595959]', className)}>
+  <div role="status" aria-live="polite" className={cn('flex items-center justify-center gap-3 py-16 text-[15px] text-muted-foreground', className)}>
     <Loader2 className="h-5 w-5 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
     {label}
   </div>
@@ -71,10 +71,10 @@ export const EmptyState: React.FC<{
   action?: React.ReactNode;
   className?: string;
 }> = ({ title, description, icon: Icon = Inbox, action, className }) => (
-  <div className={cn('rounded-2xl border border-dashed border-[#d6d6d6] bg-white px-6 py-12 text-center', className)}>
-    <Icon className="mx-auto h-9 w-9 text-[#b3b3b3]" aria-hidden />
-    <h2 className="mt-3 text-lg font-semibold text-[#1a1a1a]">{title}</h2>
-    {description && <p className="mx-auto mt-1 max-w-md text-[15px] text-[#595959]">{description}</p>}
+  <div className={cn('rounded-2xl border border-dashed border-input bg-white px-6 py-12 text-center', className)}>
+    <Icon className="mx-auto h-9 w-9 text-line-strong" aria-hidden />
+    <h2 className="mt-3 text-lg font-semibold text-foreground">{title}</h2>
+    {description && <p className="mx-auto mt-1 max-w-md text-[15px] text-muted-foreground">{description}</p>}
     {action && <div className="mt-5 flex justify-center">{action}</div>}
   </div>
 );
@@ -85,15 +85,15 @@ export const ErrorState: React.FC<{
   onRetry?: () => void;
   className?: string;
 }> = ({ title = 'This didn’t load', description = 'Check your connection and try again. If it keeps happening, tell the IT team.', onRetry, className }) => (
-  <div role="alert" className={cn('rounded-2xl border border-[#f2c4c0] bg-[#fef3f2] px-6 py-8 text-center', className)}>
-    <AlertTriangle className="mx-auto h-8 w-8 text-[#b42318]" aria-hidden />
-    <h2 className="mt-3 text-lg font-semibold text-[#1a1a1a]">{title}</h2>
-    <p className="mx-auto mt-1 max-w-md text-[15px] text-[#595959]">{description}</p>
+  <div role="alert" className={cn('rounded-2xl border border-destructive-line bg-destructive-soft px-6 py-8 text-center', className)}>
+    <AlertTriangle className="mx-auto h-8 w-8 text-destructive" aria-hidden />
+    <h2 className="mt-3 text-lg font-semibold text-foreground">{title}</h2>
+    <p className="mx-auto mt-1 max-w-md text-[15px] text-muted-foreground">{description}</p>
     {onRetry && (
       <button
         type="button"
         onClick={onRetry}
-        className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary"
+        className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-input bg-white px-4 font-semibold text-foreground hover:border-primary hover:text-primary"
       >
         <RefreshCw className="h-4 w-4" aria-hidden />
         Try again
@@ -108,11 +108,11 @@ export const StatusPill: React.FC<{ tone?: 'neutral' | 'success' | 'warning' | '
   children,
 }) => {
   const tones = {
-    neutral: 'bg-[#f2f2f2] text-[#595959]',
-    success: 'bg-[#ecfdf3] text-[#067647]',
-    warning: 'bg-[#fffaeb] text-[#b54708]',
-    danger: 'bg-[#fef3f2] text-[#b42318]',
-    info: 'bg-[#eff4ff] text-[#3538cd]',
+    neutral: 'bg-muted text-muted-foreground',
+    success: 'bg-success-soft text-success',
+    warning: 'bg-warning-soft text-warning',
+    danger: 'bg-destructive-soft text-destructive',
+    info: 'bg-info-soft text-info',
   } as const;
   return <span className={cn('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
 };

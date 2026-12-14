@@ -25,10 +25,10 @@ const InfoRequestsDue: React.FC = () => {
         {due.map((r) => (
           <li key={r.id}>
             <Link to={`/dashboard/requests/${r.id}`}
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[#f1d9a8] bg-[#fffaeb] px-5 py-4 hover:border-[#e0a800] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+              className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-warning-line bg-warning-soft px-5 py-4 hover:border-brand-yellow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
               <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold text-[#1a1a1a]">{r.formTitle}{r.reference ? ` · ${r.reference}` : ''}</span>
-                <span className="block text-sm text-[#595959]">
+                <span className="block text-[15px] font-semibold text-foreground">{r.formTitle}{r.reference ? ` · ${r.reference}` : ''}</span>
+                <span className="block text-sm text-muted-foreground">
                   {r.itemCount === 1 ? '1 thing to answer' : `${r.itemCount} things to answer`} · answer by {formatDisplayDate(r.expiresAt)}
                 </span>
               </span>

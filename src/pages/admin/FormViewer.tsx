@@ -747,8 +747,8 @@ const FormViewer: React.FC = () => {
         return (
           <div className="mt-1 flex flex-col gap-3">
             {value.map((item, index) => (
-              <div key={index} className="rounded-xl border border-[#e8e8e8] bg-[#fafafa] p-4">
-                <p className="mb-3 text-sm font-semibold text-[#1a1a1a]">
+              <div key={index} className="rounded-xl border border-border bg-background p-4">
+                <p className="mb-3 text-sm font-semibold text-foreground">
                   {label} {index + 1}
                 </p>
                 {typeof item === 'object' && item !== null ? (
@@ -792,7 +792,7 @@ const FormViewer: React.FC = () => {
   };
 
   const fileButtonClass =
-    'mt-1 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[#d6d6d6] bg-white px-3 text-sm font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
+    'mt-1 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-input bg-white px-3 text-sm font-semibold text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40';
 
   if (!user || !isAdmin()) {
     return null;
@@ -818,8 +818,8 @@ const FormViewer: React.FC = () => {
   // reviewRequired on the server; `identityCheck` is the server's own NIN/CAC decision (audit S-08).
   const identityCheck = formData.identityCheck && typeof formData.identityCheck === 'object' ? formData.identityCheck : null;
   const identityVerifiedNote = identityCheck?.status === 'verified' && formData.verified === true ? (
-    <div role="status" className="flex items-start gap-3 rounded-2xl border border-[#abefc6] bg-[#ecfdf3] px-4 py-3 text-[15px] text-[#1a1a1a]" data-testid="identity-verified-note">
-      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#067647]" aria-hidden />
+    <div role="status" className="flex items-start gap-3 rounded-2xl border border-success-line bg-success-soft px-4 py-3 text-[15px] text-foreground" data-testid="identity-verified-note">
+      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden />
       <p>
         {identityCheck.type === 'CAC' ? 'RC number' : 'NIN'} and the details on this form match the registry
         {identityCheck.checkedAt ? ` (checked ${formatDisplayDate(identityCheck.checkedAt)})` : ''}.
@@ -836,8 +836,8 @@ const FormViewer: React.FC = () => {
   );
   const needsManualReview = Boolean(formData.reviewRequired) || flaggedReviewFields.length > 0;
   const manualReviewAlert = needsManualReview ? (
-    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-[#fedf89] bg-[#fffaeb] px-4 py-3 text-[15px] text-[#1a1a1a]" data-testid="manual-review-alert">
-      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#b54708]" aria-hidden />
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-warning-line bg-warning-soft px-4 py-3 text-[15px] text-foreground" data-testid="manual-review-alert">
+      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden />
       <div className="min-w-0 space-y-1">
         <p className="font-semibold">Needs manual check</p>
         {reviewReasons.length > 0 && (
@@ -871,7 +871,7 @@ const FormViewer: React.FC = () => {
     offerStatus === 'accepted' ? 'success' : offerStatus === 'queried' ? 'warning' : offerStatus === 'offered' ? 'info' : 'neutral';
   // Optional photos and videos the customer (or staff) added to the claim, with previews.
   const evidencePanel = isClaim && collection && id && evidenceFilesOf(formData).length > 0 ? (
-    <div className="rounded-2xl border border-[#e8e8e8] bg-white px-5 py-5 sm:px-6">
+    <div className="rounded-2xl border border-border bg-white px-5 py-5 sm:px-6">
       <ClaimEvidenceGallery collection={collection} id={id} files={evidenceFilesOf(formData)} />
     </div>
   ) : null;
@@ -882,7 +882,7 @@ const FormViewer: React.FC = () => {
         <div>
           <h3 className="mb-2 text-[15px] font-semibold">Outstanding documents</h3>
           {claimBlock.outstandingDocuments.length === 0 ? (
-            <p className="text-sm text-[#595959]">None requested.</p>
+            <p className="text-sm text-muted-foreground">None requested.</p>
           ) : (
             <ul className="list-disc space-y-1 pl-5 text-sm">
               {claimBlock.outstandingDocuments.map((document) => (
@@ -898,20 +898,20 @@ const FormViewer: React.FC = () => {
           )}
         </div>
 
-        <div className="border-t border-[#e8e8e8] pt-4">
+        <div className="border-t border-border pt-4">
           <h3 className="mb-2 text-[15px] font-semibold">Settlement offers</h3>
           {claimBlock.offers.length === 0 ? (
-            <p className="text-sm text-[#595959]">No offer issued yet.</p>
+            <p className="text-sm text-muted-foreground">No offer issued yet.</p>
           ) : (
             <div className="flex flex-col gap-2">
               {claimBlock.offers.map((offer) => (
-                <div key={offer.version} className="rounded-xl border border-[#e8e8e8] p-3 text-sm">
+                <div key={offer.version} className="rounded-xl border border-border p-3 text-sm">
                   <div className="mb-1 flex flex-wrap items-center gap-2">
                     <span className="font-semibold">
                       Offer v{offer.version} · {formatNaira(offer.amount)}
                     </span>
                     <StatusPill tone={offerTone(offer.status)}>{offer.status}</StatusPill>
-                    <span className="text-[13px] text-[#595959]">issued {formatMillis(offer.issuedAt)}</span>
+                    <span className="text-[13px] text-muted-foreground">issued {formatMillis(offer.issuedAt)}</span>
                   </div>
                   {offer.basis && <p>Basis: {offer.basis}</p>}
                   {offer.excess !== null && offer.excess !== undefined && (
@@ -922,7 +922,7 @@ const FormViewer: React.FC = () => {
                       Deductions: {offer.deductions.map((d) => `${d.label} ${formatNaira(d.amount)}`).join(', ')}
                     </p>
                   )}
-                  {offer.queryReason && <p className="text-[#b54708]">Customer query: {offer.queryReason}</p>}
+                  {offer.queryReason && <p className="text-warning">Customer query: {offer.queryReason}</p>}
                   {offer.dvUrl && (
                     <p><button type="button" onClick={() => openClaimDocument(`dv-${offer.version}`, 'Discharge voucher')} className="font-medium text-primary underline-offset-2 hover:underline">Download discharge voucher</button></p>
                   )}
@@ -933,7 +933,7 @@ const FormViewer: React.FC = () => {
         </div>
 
         {claimBlock.decision && (
-          <div className="border-t border-[#e8e8e8] pt-4 text-sm">
+          <div className="border-t border-border pt-4 text-sm">
             <h3 className="mb-2 text-[15px] font-semibold">Decision</h3>
             <p>
               <strong>{claimBlock.decision.outcome === 'decline' ? 'Declined' : 'Proceed'}</strong>
@@ -944,7 +944,7 @@ const FormViewer: React.FC = () => {
           </div>
         )}
         {claimBlock.payment && (
-          <div className="border-t border-[#e8e8e8] pt-4 text-sm">
+          <div className="border-t border-border pt-4 text-sm">
             <h3 className="mb-2 text-[15px] font-semibold">Payment</h3>
             <p>
               Ref {claimBlock.payment.reference} · {formatNaira(claimBlock.payment.amount)} · paid {formatMillis(claimBlock.payment.paidAt)}
@@ -1108,7 +1108,7 @@ const FormViewer: React.FC = () => {
         claim={claimBlock}
         meta={
           <>
-            <span className="text-[13px] text-[#737373]">Record {formData.id}</span>
+            <span className="text-[13px] text-subtle">Record {formData.id}</span>
           </>
         }
         actions={
@@ -1140,7 +1140,7 @@ const FormViewer: React.FC = () => {
 
       {Object.keys(organizedFields).length === 0 && (
         <AnswerSection title="Answers">
-          <p className="text-[15px] text-[#595959]">This submission has no answers to show.</p>
+          <p className="text-[15px] text-muted-foreground">This submission has no answers to show.</p>
         </AnswerSection>
       )}
 
@@ -1161,7 +1161,7 @@ const FormViewer: React.FC = () => {
                           type="button"
                           onClick={() => handleEditField(field.key)}
                           aria-label={`Edit ${field.label}`}
-                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-[#595959] hover:bg-[#f9f1f1] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 text-[13px] font-semibold text-muted-foreground hover:bg-accent hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                         >
                           <Pencil className="h-3.5 w-3.5" aria-hidden />
                           Edit
@@ -1199,7 +1199,7 @@ const BackButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
   <button
     type="button"
     onClick={onClick}
-    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-[#595959] hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
   >
     <ArrowLeft className="h-4 w-4" aria-hidden />
     Back

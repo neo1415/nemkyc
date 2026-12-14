@@ -13,10 +13,10 @@ export const StatTile: React.FC<{
   hint?: React.ReactNode;
   className?: string;
 }> = ({ label, value, hint, className }) => (
-  <div className={cn('min-w-0 rounded-2xl border border-[#e8e8e8] bg-white p-5', className)}>
-    <p className="truncate text-sm font-medium text-[#595959]">{label}</p>
-    <p className="mt-1 text-[28px] font-semibold leading-tight tracking-tight text-[#1a1a1a] tabular-nums">{value}</p>
-    {hint && <p className="mt-1 truncate text-[13px] text-[#737373]">{hint}</p>}
+  <div className={cn('min-w-0 rounded-2xl border border-border bg-white p-5', className)}>
+    <p className="truncate text-sm font-medium text-muted-foreground">{label}</p>
+    <p className="mt-1 text-[28px] font-semibold leading-tight tracking-tight text-foreground tabular-nums">{value}</p>
+    {hint && <p className="mt-1 truncate text-[13px] text-subtle">{hint}</p>}
   </div>
 );
 
@@ -37,11 +37,11 @@ export const SectionCard: React.FC<{
 }> = ({ title, description, actions, children, className, flush, id }) => {
   const headingId = id ? `${id}-title` : undefined;
   return (
-    <section aria-labelledby={headingId} id={id} className={cn('min-w-0 rounded-2xl border border-[#e8e8e8] bg-white', className)}>
+    <section aria-labelledby={headingId} id={id} className={cn('min-w-0 rounded-2xl border border-border bg-white', className)}>
       <div className="flex flex-col gap-2 px-5 pt-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h2 id={headingId} className="text-lg font-semibold text-[#1a1a1a]">{title}</h2>
-          {description && <p className="mt-0.5 text-sm text-[#595959]">{description}</p>}
+          <h2 id={headingId} className="text-lg font-semibold text-foreground">{title}</h2>
+          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
@@ -61,13 +61,13 @@ export const BarList: React.FC<{
       {items.map((item) => (
         <li key={item.label}>
           <div className="flex items-baseline justify-between gap-3 text-[15px]">
-            <span className="min-w-0 truncate font-medium text-[#1a1a1a]">{item.label}</span>
-            <span className="shrink-0 font-semibold tabular-nums text-[#1a1a1a]">{item.value.toLocaleString('en-NG')}</span>
+            <span className="min-w-0 truncate font-medium text-foreground">{item.label}</span>
+            <span className="shrink-0 font-semibold tabular-nums text-foreground">{item.value.toLocaleString('en-NG')}</span>
           </div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#f2f2f2]" aria-hidden>
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
             <div className="h-full rounded-full bg-primary" style={{ width: `${(item.value / max) * 100}%` }} />
           </div>
-          {item.hint && <div className="mt-1.5 text-[13px] text-[#595959]">{item.hint}</div>}
+          {item.hint && <div className="mt-1.5 text-[13px] text-muted-foreground">{item.hint}</div>}
         </li>
       ))}
     </ul>

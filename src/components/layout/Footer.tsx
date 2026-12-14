@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { CONTACTS, CONTACT_LIST, REPORT_PROBLEM_LINK, SECTION_LINKS, accountPath } from './siteLinks';
 
-const link = 'inline-flex min-h-[44px] items-center hover:text-[#f2c94c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f2c94c]';
+const link = 'inline-flex min-h-[44px] items-center hover:text-brand-yellow focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-yellow';
 
 /** Site footer: the same sections as the navbar, NEM's real contact details, and the legal line. */
 const Footer = () => {
@@ -10,7 +10,7 @@ const Footer = () => {
   const account = user ? { label: 'My account', to: accountPath(isAdmin()) } : { label: 'Sign in', to: '/auth/signin' };
 
   return (
-    <footer className="bg-[#2a1112] text-white">
+    <footer className="bg-primary-dark text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.4fr] lg:px-8 lg:py-16">
         <div>
           <p className="text-lg font-semibold">NEM Forms</p>
@@ -44,7 +44,8 @@ const Footer = () => {
         </dl>
       </div>
 
-      <div className="border-t border-white/10">
+      {/* Bottom padding leaves room for the floating Help button. */}
+      <div className="border-t border-white/10 pb-20 sm:pb-16">
         <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-sm text-white/60 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <p>© {new Date().getFullYear()} NEM Insurance Plc. Authorised and regulated by NAICOM (RIC047).</p>
           <a href="https://nem-insurance.com/Data-Privacy-Policy" target="_blank" rel="noopener noreferrer" className={link}>

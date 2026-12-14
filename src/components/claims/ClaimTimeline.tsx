@@ -21,7 +21,7 @@ const ClaimTimeline: React.FC<ClaimTimelineProps> = ({ claim, className }) => {
   return (
     <Card className={cn('shadow-sm', className)} data-testid="claim-timeline">
       <CardHeader className="pb-3">
-        <CardTitle className="text-lg font-semibold text-[#822627] flex items-center gap-2">
+        <CardTitle className="text-lg font-semibold text-primary flex items-center gap-2">
           <History className="h-5 w-5" aria-hidden="true" />
           Claim history
         </CardTitle>
@@ -38,12 +38,12 @@ const ClaimTimeline: React.FC<ClaimTimelineProps> = ({ claim, className }) => {
                   <span
                     className={cn(
                       'absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 bg-white',
-                      isLatest ? 'border-[#822627] bg-[#822627]' : 'border-gray-300',
+                      isLatest ? 'border-primary bg-primary' : 'border-gray-300',
                     )}
                     aria-hidden="true"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <p className={cn('text-sm font-medium', isLatest ? 'text-[#822627]' : 'text-gray-900')}>{entryLabel(entry)}</p>
+                    <p className={cn('text-sm font-medium', isLatest ? 'text-primary' : 'text-gray-900')}>{entryLabel(entry)}</p>
                     <time className="text-xs text-gray-500" dateTime={entry.at ? new Date(entry.at).toISOString() : undefined}>
                       {entry.at ? formatDate(entry.at, { includeTime: true }) : ''}
                     </time>

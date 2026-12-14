@@ -46,7 +46,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
   if (loading) {
     return (
       <SectionCard title={TITLE}>
-        <div role="status" aria-live="polite" className="h-64 animate-pulse rounded-xl bg-[#eeeeee] motion-reduce:animate-none">
+        <div role="status" aria-live="polite" className="h-64 animate-pulse rounded-xl bg-sunken motion-reduce:animate-none">
           <span className="sr-only">Loading usage by user</span>
         </div>
       </SectionCard>
@@ -56,7 +56,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
   if (!data || data.length === 0) {
     return (
       <SectionCard title={TITLE}>
-        <p className="py-6 text-center text-[15px] text-[#595959]">No usage in this period. Nobody made a verification call between these dates.</p>
+        <p className="py-6 text-center text-[15px] text-muted-foreground">No usage in this period. Nobody made a verification call between these dates.</p>
       </SectionCard>
     );
   }
@@ -117,9 +117,9 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
         }
         flush
       >
-        <div className="border-t border-[#e8e8e8]">
+        <div className="border-t border-border">
           <Table className="min-w-[720px]">
-            <TableHeader className="bg-[#fafafa]">
+            <TableHeader className="bg-background">
               <TableRow>
                 <TableHead className="w-[52px]">
                   <span className="sr-only">Details</span>
@@ -135,7 +135,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                       <button
                         type="button"
                         onClick={() => handleSort(column.field)}
-                        className="inline-flex min-h-[40px] items-center gap-1 rounded font-semibold text-[#595959] hover:text-[#1a1a1a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="inline-flex min-h-[40px] items-center gap-1 rounded font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                       >
                         {column.label}
                         {/* A text arrow, not an icon, so the header buttons stay distinct from the row buttons. */}
@@ -155,7 +155,7 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                 const anomaly = isAnomaly(broker);
                 return (
                   <React.Fragment key={key || Math.random().toString()}>
-                    <TableRow className={anomaly ? 'bg-[#fffaeb]' : undefined}>
+                    <TableRow className={anomaly ? 'bg-warning-soft' : undefined}>
                       <TableCell className="py-2">
                         <Button
                           variant="ghost"
@@ -167,43 +167,43 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
                           {isExpanded ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
                         </Button>
                       </TableCell>
-                      <TableCell className="font-medium text-[#1a1a1a]">
+                      <TableCell className="font-medium text-foreground">
                         <div className="flex items-center gap-2">
                           {broker.userName}
                           {anomaly && <StatusPill tone="warning">High usage</StatusPill>}
                         </div>
                       </TableCell>
-                      <TableCell className="capitalize text-[#595959]">{broker.userRole || 'N/A'}</TableCell>
+                      <TableCell className="capitalize text-muted-foreground">{broker.userRole || 'N/A'}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.totalCalls.toLocaleString('en-NG')}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatNaira(broker.totalCost)}</TableCell>
                       <TableCell className="text-right tabular-nums">{broker.successRate.toFixed(1)}%</TableCell>
-                      <TableCell className="text-[#595959]">{formatDate(broker.lastActivity)}</TableCell>
+                      <TableCell className="text-muted-foreground">{formatDate(broker.lastActivity)}</TableCell>
                     </TableRow>
                     {isExpanded && (
                       <TableRow className="hover:bg-transparent">
-                        <TableCell colSpan={7} className="bg-[#fafafa]">
+                        <TableCell colSpan={7} className="bg-background">
                           <dl className="grid gap-x-6 gap-y-2 p-2 text-sm sm:grid-cols-2">
                             <div className="flex gap-2">
-                              <dt className="text-[#595959]">Email:</dt>
-                              <dd className="text-[#1a1a1a]">{broker.userEmail || 'Not given'}</dd>
+                              <dt className="text-muted-foreground">Email:</dt>
+                              <dd className="text-foreground">{broker.userEmail || 'Not given'}</dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#595959]">User ID:</dt>
-                              <dd className="break-all text-[#1a1a1a]">
+                              <dt className="text-muted-foreground">User ID:</dt>
+                              <dd className="break-all text-foreground">
                                 {isGuestKey(broker.brokerId) ? 'No account (guest)' : broker.brokerId}
                               </dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#595959]">Datapro calls:</dt>
-                              <dd className="tabular-nums text-[#1a1a1a]">{broker.dataproCalls.toLocaleString('en-NG')}</dd>
+                              <dt className="text-muted-foreground">Datapro calls:</dt>
+                              <dd className="tabular-nums text-foreground">{broker.dataproCalls.toLocaleString('en-NG')}</dd>
                             </div>
                             <div className="flex gap-2">
-                              <dt className="text-[#595959]">VerifyData calls:</dt>
-                              <dd className="tabular-nums text-[#1a1a1a]">{broker.verifydataCalls.toLocaleString('en-NG')}</dd>
+                              <dt className="text-muted-foreground">VerifyData calls:</dt>
+                              <dd className="tabular-nums text-foreground">{broker.verifydataCalls.toLocaleString('en-NG')}</dd>
                             </div>
                           </dl>
                           {anomaly && (
-                            <p className="mx-2 mt-2 rounded-lg bg-[#fffaeb] p-3 text-sm text-[#b54708]">
+                            <p className="mx-2 mt-2 rounded-lg bg-warning-soft p-3 text-sm text-warning">
                               This person made more than twice the average number of calls in this period.
                             </p>
                           )}
@@ -217,8 +217,8 @@ export function UserAttributionTable({ data, loading, onExportCSV }: UserAttribu
           </Table>
         </div>
 
-        <nav aria-label="Usage by user pages" className="flex flex-col gap-3 border-t border-[#e8e8e8] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#595959]">
+        <nav aria-label="Usage by user pages" className="flex flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
             Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, sortedData.length)} of {sortedData.length} users
           </p>
           <div className="flex flex-wrap gap-2">

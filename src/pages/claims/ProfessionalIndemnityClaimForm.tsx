@@ -340,7 +340,7 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <FormProvider {...formMethods}>
           <div className="space-y-6">
             {/* Policy Details Section */}
-            <div className="bg-[#fafafa] p-4 rounded-lg">
+            <div className="bg-background p-4 rounded-lg">
               <h3 className="font-semibold mb-4">Policy Information</h3>
               <div className="space-y-4">
                 <FormField
@@ -828,8 +828,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
         <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mx-auto mb-8 max-w-3xl">
-              <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Professional Indemnity Claim Form</h1>
-              <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Professional Indemnity Claim Form</h1>
+              <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
                 Submit your professional indemnity insurance claim with all required details
               </p>
             </div>
@@ -846,8 +846,8 @@ const ProfessionalIndemnityClaimForm: React.FC = () => {
               <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
              <DialogHeader>
               <DialogTitle>Confirm Your Submission</DialogTitle>
-              <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
-                <p className="text-sm text-[#b54708] mt-1">
+              <h3 className="font-semibold text-warning">Important Notice</h3>
+                <p className="text-sm text-warning mt-1">
                   Please review all information carefully before submitting. Once submitted, you cannot modify your details.
                 </p>
             </DialogHeader>

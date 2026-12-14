@@ -64,23 +64,23 @@ class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI
       return (
-        <div role="alert" className="flex min-h-[60vh] items-center justify-center bg-[#fafafa] px-4 py-12 text-[#1a1a1a]">
-          <div className="w-full max-w-md rounded-2xl border border-[#e8e8e8] bg-white p-6 sm:p-8">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#fef3f2]" aria-hidden>
-              <AlertTriangle className="h-5 w-5 text-[#b42318]" />
+        <div role="alert" className="flex min-h-[60vh] items-center justify-center bg-background px-4 py-12 text-foreground">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-white p-6 sm:p-8">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive-soft" aria-hidden>
+              <AlertTriangle className="h-5 w-5 text-destructive" />
             </div>
             <h2 className="mt-4 text-xl font-semibold tracking-tight">Something went wrong</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-[#595959]">
+            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
               This part of the page stopped working. Try again, or reload the page.
             </p>
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <div className="mt-4 rounded-xl border border-[#f2c4c0] bg-[#fef3f2] p-3">
-                <p className="break-all font-mono text-sm text-[#b42318]">
+              <div className="mt-4 rounded-xl border border-destructive-line bg-destructive-soft p-3">
+                <p className="break-all font-mono text-sm text-destructive">
                   {this.state.error.toString()}
                 </p>
                 {this.state.errorInfo && (
                   <details className="mt-2">
-                    <summary className="cursor-pointer text-xs text-[#b42318]">
+                    <summary className="cursor-pointer text-xs text-destructive">
                       Stack trace
                     </summary>
                     <pre className="mt-2 max-h-40 overflow-auto text-xs">

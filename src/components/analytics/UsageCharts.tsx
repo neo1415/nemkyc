@@ -16,6 +16,7 @@ import {
 import type { UsageDataPoint } from '../../types/analytics';
 import { SectionCard } from '../common/StaffCards';
 import { CHART, formatNaira, shortDate } from './chartTheme';
+import { BRAND } from '@/theme/brand';
 
 interface UsageChartsProps {
   data: UsageDataPoint[];
@@ -27,7 +28,7 @@ const axisProps = {
   tick: CHART.axis,
 } as const;
 
-const legendStyle = { fontSize: 13, color: '#595959', paddingTop: 8 };
+const legendStyle = { fontSize: 13, color: BRAND.mutedForeground, paddingTop: 8 };
 
 const ChartBox: React.FC<{ label: string; children: React.ReactElement }> = ({ label, children }) => (
   <div className="h-[260px] md:h-[300px]" role="img" aria-label={label}>
@@ -47,7 +48,7 @@ export function UsageCharts({ data, loading }: UsageChartsProps) {
     return (
       <div role="status" aria-live="polite" className="grid gap-4 md:grid-cols-2">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-[320px] animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none">
+          <div key={i} className="h-[320px] animate-pulse rounded-2xl bg-sunken motion-reduce:animate-none">
             <span className="sr-only">Loading...</span>
           </div>
         ))}
@@ -57,8 +58,8 @@ export function UsageCharts({ data, loading }: UsageChartsProps) {
 
   if (!data || data.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#d6d6d6] bg-white px-6 py-10 text-center text-[15px] text-[#595959]">
-        <p className="font-semibold text-[#1a1a1a]">No chart data available</p>
+      <div className="rounded-2xl border border-dashed border-input bg-white px-6 py-10 text-center text-[15px] text-muted-foreground">
+        <p className="font-semibold text-foreground">No chart data available</p>
         <p className="mt-1">There were no verification calls on any day in this period.</p>
       </div>
     );
@@ -117,22 +118,22 @@ export function UsageCharts({ data, loading }: UsageChartsProps) {
 
       <SectionCard title="Success and failure" description="Calls whose details matched, against calls that failed." className="md:col-span-2">
         <div className="space-y-3">
-          <div className="flex h-3 overflow-hidden rounded-full bg-[#f2f2f2]" aria-hidden>
-            <div className="h-full bg-[#067647]" style={{ width: `${successShare}%` }} />
-            <div className="h-full bg-[#b42318]" style={{ width: `${failureShare}%` }} />
+          <div className="flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden>
+            <div className="h-full bg-success" style={{ width: `${successShare}%` }} />
+            <div className="h-full bg-destructive" style={{ width: `${failureShare}%` }} />
           </div>
           <dl className="flex flex-wrap gap-x-8 gap-y-2 text-[15px]">
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#067647]" aria-hidden />
-              <dt className="text-[#595959]">Success</dt>
-              <dd className="font-semibold tabular-nums text-[#1a1a1a]">
+              <span className="h-2.5 w-2.5 rounded-full bg-success" aria-hidden />
+              <dt className="text-muted-foreground">Success</dt>
+              <dd className="font-semibold tabular-nums text-foreground">
                 {totalSuccess.toLocaleString('en-NG')} ({successShare.toFixed(1)}%)
               </dd>
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#b42318]" aria-hidden />
-              <dt className="text-[#595959]">Failure</dt>
-              <dd className="font-semibold tabular-nums text-[#1a1a1a]">
+              <span className="h-2.5 w-2.5 rounded-full bg-destructive" aria-hidden />
+              <dt className="text-muted-foreground">Failure</dt>
+              <dd className="font-semibold tabular-nums text-foreground">
                 {totalFailure.toLocaleString('en-NG')} ({failureShare.toFixed(1)}%)
               </dd>
             </div>

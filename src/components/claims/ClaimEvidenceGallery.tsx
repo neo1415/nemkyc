@@ -58,34 +58,34 @@ function EvidenceTile({ collection, id, file, customerView }: { collection: stri
   };
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border border-[#e8e8e8] bg-white" data-testid="evidence-tile">
-      <div className="flex aspect-[4/3] items-center justify-center bg-[#f6f1ee]">
+    <li className="flex flex-col overflow-hidden rounded-xl border border-border bg-white" data-testid="evidence-tile">
+      <div className="flex aspect-[4/3] items-center justify-center bg-muted">
         {video ? (
           url ? (
             /* Customer footage: no captions exist for it. */
             <video src={url} controls className="h-full w-full bg-black object-contain" data-testid="evidence-video" />
           ) : (
             <button type="button" onClick={() => setWanted(true)} disabled={loading}
-              className="flex flex-col items-center gap-2 text-sm font-semibold text-[#1a1a1a]" aria-label={`Play ${file.name}`}>
-              {loading ? <Film className="h-8 w-8 animate-pulse text-[#595959]" aria-hidden /> : <Play className="h-8 w-8 text-primary" aria-hidden />}
+              className="flex flex-col items-center gap-2 text-sm font-semibold text-foreground" aria-label={`Play ${file.name}`}>
+              {loading ? <Film className="h-8 w-8 animate-pulse text-muted-foreground" aria-hidden /> : <Play className="h-8 w-8 text-primary" aria-hidden />}
               {loading ? 'Loading video…' : 'Play video'}
             </button>
           )
         ) : url && !cannotShow ? (
           <img src={url} alt={file.name} className="h-full w-full object-cover" onError={() => setCannotShow(true)} data-testid="evidence-image" />
         ) : (
-          <span className="px-3 text-center text-sm text-[#595959]">{error || (cannotShow ? 'No preview in this browser. Download to view.' : 'Loading…')}</span>
+          <span className="px-3 text-center text-sm text-muted-foreground">{error || (cannotShow ? 'No preview in this browser. Download to view.' : 'Loading…')}</span>
         )}
       </div>
       <div className="flex items-start gap-2 p-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[#1a1a1a]" title={file.name}>{file.name}</p>
-          <p className="text-xs text-[#595959]">
+          <p className="truncate text-sm font-medium text-foreground" title={file.name}>{file.name}</p>
+          <p className="text-xs text-muted-foreground">
             {formatFileSize(file.size)} · {file.addedBy === 'staff' ? 'added by NEM' : customerView ? 'added by you' : 'from the customer'}{file.addedAt ? ` · ${formatDate(file.addedAt)}` : ''}
           </p>
         </div>
         <button type="button" onClick={download} aria-label={`Download ${file.name}`}
-          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-[#822627] hover:bg-[#fafafa]">
+          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-primary hover:bg-background">
           <Download className="h-4 w-4" aria-hidden />
         </button>
       </div>
@@ -121,8 +121,8 @@ export default function ClaimEvidenceGallery({ collection, id, files, allowAdd =
   return (
     <section aria-labelledby="evidence-heading" className="flex flex-col gap-4" data-testid="claim-evidence-gallery">
       <div>
-        <h2 id="evidence-heading" className="text-lg font-semibold text-[#1a1a1a]">Photos and videos</h2>
-        <p className="text-sm text-[#595959]">
+        <h2 id="evidence-heading" className="text-lg font-semibold text-foreground">Photos and videos</h2>
+        <p className="text-sm text-muted-foreground">
           {files.length === 0 ? 'None added yet.' : `${files.length} added.`}
         </p>
       </div>
@@ -150,9 +150,9 @@ export default function ClaimEvidenceGallery({ collection, id, files, allowAdd =
           )}
         </div>
       )}
-      {allowAdd && room <= 0 && <p className="text-sm text-[#595959]">This claim holds the most photos and videos it can ({EVIDENCE_MAX_PER_CLAIM}).</p>}
+      {allowAdd && room <= 0 && <p className="text-sm text-muted-foreground">This claim holds the most photos and videos it can ({EVIDENCE_MAX_PER_CLAIM}).</p>}
       {message && (
-        <p role={message.tone === 'bad' ? 'alert' : 'status'} className={`text-sm ${message.tone === 'bad' ? 'text-[#b42318]' : 'text-emerald-700'}`}>{message.text}</p>
+        <p role={message.tone === 'bad' ? 'alert' : 'status'} className={`text-sm ${message.tone === 'bad' ? 'text-destructive' : 'text-emerald-700'}`}>{message.text}</p>
       )}
     </section>
   );

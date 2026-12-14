@@ -140,7 +140,7 @@ export function Combobox({
           onBlur?.(event);
         }}
         className={cn(
-          'flex h-11 w-full rounded-lg border bg-white py-2 pr-10 text-base text-[#1a1a1a] outline-none md:text-sm',
+          'flex h-11 w-full rounded-lg border bg-white py-2 pr-10 text-base text-foreground outline-none md:text-sm',
           'placeholder:text-muted-foreground focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-50',
           leadingFlag ? 'pl-10' : 'pl-3',
           invalid ? 'border-destructive focus-visible:ring-destructive/25' : 'border-input focus-visible:border-primary focus-visible:ring-primary/25',
@@ -157,12 +157,12 @@ export function Combobox({
           setOpen(o => !o);
           document.getElementById(inputId)?.focus();
         }}
-        className="absolute right-0 top-0 flex h-11 w-10 items-center justify-center text-[#595959]"
+        className="absolute right-0 top-0 flex h-11 w-10 items-center justify-center text-muted-foreground"
       >
         <ChevronDown className={cn('h-4 w-4 transition-transform motion-reduce:transition-none', showList && 'rotate-180')} aria-hidden />
       </button>
       {showList && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-[#e8e8e8] bg-white shadow-lg">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-border bg-white shadow-lg">
         <ul
           ref={listRef}
           id={listId}
@@ -170,7 +170,7 @@ export function Combobox({
           className="max-h-72 overflow-y-auto overscroll-contain py-1"
         >
           {options.length === 0 && (
-            <li className="px-3 py-3 text-sm text-[#595959]" role="presentation">{emptyText}</li>
+            <li className="px-3 py-3 text-sm text-muted-foreground" role="presentation">{emptyText}</li>
           )}
           {options.map((option, index) => (
             <li
@@ -183,21 +183,21 @@ export function Combobox({
               onMouseEnter={() => setActive(index)}
               onClick={() => choose(option)}
               className={cn(
-                'flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-[15px] text-[#1a1a1a]',
-                index === active ? 'bg-[#f9f1f1]' : 'hover:bg-[#fafafa]',
+                'flex min-h-[44px] cursor-pointer items-center gap-3 px-3 py-2 text-[15px] text-foreground',
+                index === active ? 'bg-accent' : 'hover:bg-background',
               )}
             >
               {option.flag !== undefined && <span aria-hidden className="w-6 flex-none text-lg leading-none">{option.flag}</span>}
               <span className="min-w-0 flex-1 truncate">
                 {option.label}
-                {option.hint && <span className="ml-2 text-sm text-[#595959]">{option.hint}</span>}
+                {option.hint && <span className="ml-2 text-sm text-muted-foreground">{option.hint}</span>}
               </span>
             </li>
           ))}
         </ul>
         {footer && (
           // Pressing here keeps focus in the box, so the list stays open long enough for a link to work.
-          <div className="border-t border-[#e8e8e8] px-3 py-1.5 text-xs text-[#595959]" onMouseDown={event => event.preventDefault()}>
+          <div className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground" onMouseDown={event => event.preventDefault()}>
             {footer}
           </div>
         )}

@@ -38,6 +38,7 @@ import {
 } from '@mui/icons-material';
 import type { IdentityEntry } from '../../types/remediation';
 import { formatDateTime } from '../../utils/dateFormatter';
+import { BRAND } from '@/theme/brand';
 
 interface VerificationDetailsDialogProps {
   open: boolean;
@@ -67,9 +68,9 @@ export const VerificationDetailsDialog: React.FC<VerificationDetailsDialogProps>
 
   // Get status icon
   const getStatusIcon = () => {
-    if (isVerified) return <CheckIcon sx={{ color: '#067647' }} />;
-    if (isFailed) return <ErrorIcon sx={{ color: '#b42318' }} />;
-    return <InfoIcon sx={{ color: '#595959' }} />;
+    if (isVerified) return <CheckIcon sx={{ color: BRAND.success }} />;
+    if (isFailed) return <ErrorIcon sx={{ color: BRAND.destructive }} />;
+    return <InfoIcon sx={{ color: BRAND.mutedForeground }} />;
   };
 
   return (

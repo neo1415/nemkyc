@@ -28,6 +28,7 @@ import { EditableCell } from './EditableCell';
 import { RowActions } from './RowActions';
 import type { EditState, ValidationState, EditingCell } from '../../types/editablePreview';
 import type { NameColumns } from '../../types/remediation';
+import { BRAND } from '@/theme/brand';
 
 export interface VirtualizedEditableTableProps {
   columns: string[];
@@ -173,7 +174,7 @@ export function VirtualizedEditableTable({
                       col === emailColumn
                         ? 'success.light'
                         : isNameColumn(col)
-                        ? '#f8e9e9'
+                        ? BRAND.accent
                         : 'background.paper',
                     fontWeight: 'bold',
                     flex: '1 1 150px',
@@ -186,7 +187,7 @@ export function VirtualizedEditableTable({
                   )}
                   {isNameColumn(col) && (
                     <PersonIcon
-                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: '#822627' }}
+                      sx={{ fontSize: 14, ml: 0.5, verticalAlign: 'middle', color: BRAND.primary }}
                     />
                   )}
                 </TableCell>

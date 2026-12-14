@@ -12,7 +12,7 @@ const formatChange = (value: number) => `${value >= 0 ? '+' : ''}${value.toFixed
 /** Change against the previous period, in plain words; no coloured arrows. */
 const Change = ({ value }: { value: number }) => (
   <>
-    <span className="font-medium text-[#595959]">{formatChange(value)}</span> from last period
+    <span className="font-medium text-muted-foreground">{formatChange(value)}</span> from last period
   </>
 );
 
@@ -26,7 +26,7 @@ export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
       <div role="status" aria-live="polite">
         <StatTileGrid>
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-[116px] animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none">
+            <div key={i} className="h-[116px] animate-pulse rounded-2xl bg-sunken motion-reduce:animate-none">
               <span className="sr-only">Loading...</span>
             </div>
           ))}
@@ -37,8 +37,8 @@ export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
 
   if (!summary) {
     return (
-      <div className="rounded-2xl border border-dashed border-[#d6d6d6] bg-white px-6 py-8 text-center text-[15px] text-[#595959]" data-testid="metrics-overview">
-        <p className="font-semibold text-[#1a1a1a]">No data available</p>
+      <div className="rounded-2xl border border-dashed border-input bg-white px-6 py-8 text-center text-[15px] text-muted-foreground" data-testid="metrics-overview">
+        <p className="font-semibold text-foreground">No data available</p>
         <p className="mt-1">There are no verification calls in this period. Try a wider date range.</p>
       </div>
     );
@@ -57,28 +57,28 @@ export function MetricsOverview({ summary, loading }: MetricsOverviewProps) {
         <StatTile label="Total API calls" value={totalCalls.toLocaleString('en-NG')} hint={<Change value={comparison.callsChange} />} />
         <StatTile label="Total cost" value={formatNaira(totalCost)} hint={<Change value={comparison.costChange} />} />
         <StatTile label="Success rate" value={`${successRate.toFixed(1)}%`} hint={<Change value={comparison.successRateChange} />} />
-        <div className="col-span-2 min-w-0 rounded-2xl border border-[#e8e8e8] bg-white p-5 lg:col-span-1">
-          <p className="text-sm font-medium text-[#595959]">Calls by provider</p>
+        <div className="col-span-2 min-w-0 rounded-2xl border border-border bg-white p-5 lg:col-span-1">
+          <p className="text-sm font-medium text-muted-foreground">Calls by provider</p>
           <dl className="mt-2 space-y-1.5 text-[15px]">
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="truncate text-[#595959]">Datapro (NIN)</dt>
-              <dd className="font-semibold tabular-nums text-[#1a1a1a]">{dataproCalls.toLocaleString('en-NG')}</dd>
+              <dt className="truncate text-muted-foreground">Datapro (NIN)</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{dataproCalls.toLocaleString('en-NG')}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="truncate text-[#595959]">VerifyData (CAC)</dt>
-              <dd className="font-semibold tabular-nums text-[#1a1a1a]">{verifydataCalls.toLocaleString('en-NG')}</dd>
+              <dt className="truncate text-muted-foreground">VerifyData (CAC)</dt>
+              <dd className="font-semibold tabular-nums text-foreground">{verifydataCalls.toLocaleString('en-NG')}</dd>
             </div>
             {summary.documentAi && summary.documentAi.calls > 0 && (
               <div className="flex items-baseline justify-between gap-2" data-testid="document-ai-line">
-                <dt className="truncate text-[#595959]">Document AI (pages)</dt>
-                <dd className="font-semibold tabular-nums text-[#1a1a1a]">{summary.documentAi.pages.toLocaleString('en-NG')}</dd>
+                <dt className="truncate text-muted-foreground">Document AI (pages)</dt>
+                <dd className="font-semibold tabular-nums text-foreground">{summary.documentAi.pages.toLocaleString('en-NG')}</dd>
               </div>
             )}
           </dl>
         </div>
       </StatTileGrid>
       {summary.availabilityRate !== undefined && (
-        <p className="text-[13px] text-[#595959]" data-testid="availability-line">
+        <p className="text-[13px] text-muted-foreground" data-testid="availability-line">
           Success rate counts calls where the details matched. Provider answered {summary.availabilityRate.toFixed(1)}% of calls
           {summary.cacheHits ? ` · ${summary.cacheHits.toLocaleString('en-NG')} served from cache` : ''}.
         </p>

@@ -924,8 +924,8 @@ const BrokersCDD: React.FC = () => {
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
           <CardHeader className="mb-6 space-y-1 p-0 text-left">
-            <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">Brokers Customer Due Diligence (CDD)</h1>
-            <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">Brokers Customer Due Diligence (CDD)</h1>
+            <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
               Please provide accurate information for all required fields
             </p>
           </CardHeader>
@@ -965,39 +965,39 @@ const BrokersCDD: React.FC = () => {
             <>
               {/* Company Information */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Company Information</h3>
+                <h3 className="text-lg font-semibold text-foreground">Company Information</h3>
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Company Name:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.companyName}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Company Name:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.companyName}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Address:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.companyAddress}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Address:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.companyAddress}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">City:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.city}</div>
+                    <div className="text-sm font-medium text-muted-foreground">City:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.city}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">State:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.state}</div>
+                    <div className="text-sm font-medium text-muted-foreground">State:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.state}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Country:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.country}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Country:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.country}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Email:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.emailAddress}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Email:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.emailAddress}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Website:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.website}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Website:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.website}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Phone:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.telephoneNumber}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Phone:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.telephoneNumber}</div>
                   </div>
                 </div>
               </div>
@@ -1006,39 +1006,39 @@ const BrokersCDD: React.FC = () => {
 
               {/* Registration Details */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Registration Details</h3>
+                <h3 className="text-lg font-semibold text-foreground">Registration Details</h3>
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Incorporation Number:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.incorporationNumber}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Incorporation Number:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.incorporationNumber}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Registration Number:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.registrationNumber}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Registration Number:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.registrationNumber}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Incorporation State:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.incorporationState}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Incorporation State:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.incorporationState}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Company Legal Form:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                    <div className="text-sm font-medium text-muted-foreground">Company Legal Form:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">
                       {data.companyLegalForm === 'other' && data.companyLegalFormOther 
                         ? data.companyLegalFormOther 
                         : data.companyLegalForm}
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Date of Incorporation:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(data.dateOfIncorporationRegistration)}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Date of Incorporation:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{formatDate(data.dateOfIncorporationRegistration)}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Nature of Business:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.natureOfBusiness}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Nature of Business:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.natureOfBusiness}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Tax ID:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.taxIdentificationNumber}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Tax ID:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.taxIdentificationNumber}</div>
                   </div>
                 </div>
               </div>
@@ -1047,91 +1047,91 @@ const BrokersCDD: React.FC = () => {
 
               {/* Directors */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Directors</h3>
+                <h3 className="text-lg font-semibold text-foreground">Directors</h3>
                 {data.directors && data.directors.map((director: any, index: number) => (
-                  <div key={index} className="space-y-2 p-3 bg-[#fafafa] rounded-lg">
-                    <h4 className="text-md font-medium text-[#1a1a1a]">Director {index + 1}</h4>
+                  <div key={index} className="space-y-2 p-3 bg-background rounded-lg">
+                    <h4 className="text-md font-medium text-foreground">Director {index + 1}</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Full Name:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                      <div className="text-sm font-medium text-muted-foreground">Full Name:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">
                         {[director.title, director.firstName, director.middleName, director.lastName].filter(Boolean).join(' ')}
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Gender:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a] capitalize">{director.gender}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Gender:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground capitalize">{director.gender}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Date of Birth:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(director.dob)}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Date of Birth:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{formatDate(director.dob)}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Place of Birth:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.placeOfBirth}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Place of Birth:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.placeOfBirth}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Nationality:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.nationality}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Nationality:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.nationality}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Residence Country:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.residenceCountry}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Residence Country:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.residenceCountry}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Occupation:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.occupation}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Occupation:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.occupation}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Email:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.email}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Email:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.email}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Phone:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.phoneNumber}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Phone:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.phoneNumber}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">BVN:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.BVNNumber}</div>
+                      <div className="text-sm font-medium text-muted-foreground">BVN:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.BVNNumber}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Employer:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.employersName}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Employer:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.employersName}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Address:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.address}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Address:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.address}</div>
                     </div>
                     {director.taxIDNumber && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                        <div className="text-sm font-medium text-[#595959]">Tax ID:</div>
-                        <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.taxIDNumber}</div>
+                        <div className="text-sm font-medium text-muted-foreground">Tax ID:</div>
+                        <div className="sm:col-span-2 text-sm text-foreground">{director.taxIDNumber}</div>
                       </div>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">ID Type:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.idType}</div>
+                      <div className="text-sm font-medium text-muted-foreground">ID Type:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.idType}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">ID Number:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.idNumber}</div>
+                      <div className="text-sm font-medium text-muted-foreground">ID Number:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.idNumber}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Issued By:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{director.issuedBy}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Issued By:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{director.issuedBy}</div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Issued Date:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(director.issuedDate)}</div>
+                      <div className="text-sm font-medium text-muted-foreground">Issued Date:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">{formatDate(director.issuedDate)}</div>
                     </div>
                     {director.expiryDate && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                        <div className="text-sm font-medium text-[#595959]">Expiry Date:</div>
-                        <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(director.expiryDate)}</div>
+                        <div className="text-sm font-medium text-muted-foreground">Expiry Date:</div>
+                        <div className="sm:col-span-2 text-sm text-foreground">{formatDate(director.expiryDate)}</div>
                       </div>
                     )}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Source of Income:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                      <div className="text-sm font-medium text-muted-foreground">Source of Income:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">
                         {director.sourceOfIncome === 'other' && director.sourceOfIncomeOther 
                           ? director.sourceOfIncomeOther 
                           : director.sourceOfIncome}
@@ -1145,55 +1145,55 @@ const BrokersCDD: React.FC = () => {
 
               {/* Account Details */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Account Details</h3>
+                <h3 className="text-lg font-semibold text-foreground">Account Details</h3>
                 <div className="space-y-2">
-                  <h4 className="text-md font-medium text-[#1a1a1a] mt-2">Local Account</h4>
+                  <h4 className="text-md font-medium text-foreground mt-2">Local Account</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Bank Name:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.localBankName}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Bank Name:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.localBankName}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Branch:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.bankBranch}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Branch:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.bankBranch}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Account Number:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.currentAccountNumber}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Account Number:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{data.currentAccountNumber}</div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Opening Date:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(data.accountOpeningDate)}</div>
+                    <div className="text-sm font-medium text-muted-foreground">Opening Date:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">{formatDate(data.accountOpeningDate)}</div>
                   </div>
 
                   {data.domAccountNumber2 && (
                     <>
-                      <h4 className="text-md font-medium text-[#1a1a1a] mt-4">Foreign Account</h4>
+                      <h4 className="text-md font-medium text-foreground mt-4">Foreign Account</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                        <div className="text-sm font-medium text-[#595959]">Account Number:</div>
-                        <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.domAccountNumber2}</div>
+                        <div className="text-sm font-medium text-muted-foreground">Account Number:</div>
+                        <div className="sm:col-span-2 text-sm text-foreground">{data.domAccountNumber2}</div>
                       </div>
                       {data.foreignBankName2 && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                          <div className="text-sm font-medium text-[#595959]">Bank Name:</div>
-                          <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.foreignBankName2}</div>
+                          <div className="text-sm font-medium text-muted-foreground">Bank Name:</div>
+                          <div className="sm:col-span-2 text-sm text-foreground">{data.foreignBankName2}</div>
                         </div>
                       )}
                       {data.bankBranchName2 && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                          <div className="text-sm font-medium text-[#595959]">Branch:</div>
-                          <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.bankBranchName2}</div>
+                          <div className="text-sm font-medium text-muted-foreground">Branch:</div>
+                          <div className="sm:col-span-2 text-sm text-foreground">{data.bankBranchName2}</div>
                         </div>
                       )}
                       {data.currency && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                          <div className="text-sm font-medium text-[#595959]">Currency:</div>
-                          <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{data.currency}</div>
+                          <div className="text-sm font-medium text-muted-foreground">Currency:</div>
+                          <div className="sm:col-span-2 text-sm text-foreground">{data.currency}</div>
                         </div>
                       )}
                       {data.accountOpeningDate2 && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                          <div className="text-sm font-medium text-[#595959]">Opening Date:</div>
-                          <div className="sm:col-span-2 text-sm text-[#1a1a1a]">{formatDate(data.accountOpeningDate2)}</div>
+                          <div className="text-sm font-medium text-muted-foreground">Opening Date:</div>
+                          <div className="sm:col-span-2 text-sm text-foreground">{formatDate(data.accountOpeningDate2)}</div>
                         </div>
                       )}
                     </>
@@ -1205,32 +1205,32 @@ const BrokersCDD: React.FC = () => {
 
               {/* Documents */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Documents</h3>
+                <h3 className="text-lg font-semibold text-foreground">Documents</h3>
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Certificate of Incorporation:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                    <div className="text-sm font-medium text-muted-foreground">Certificate of Incorporation:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">
                       {typeof data.Incorporation === 'string' ? 'Uploaded' : data.Incorporation?.name || 'Uploaded'}
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Director 1 ID:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                    <div className="text-sm font-medium text-muted-foreground">Director 1 ID:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">
                       {typeof data.identification === 'string' ? 'Uploaded' : data.identification?.name || 'Uploaded'}
                     </div>
                   </div>
                   {data.identification2 && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">Director 2 ID:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                      <div className="text-sm font-medium text-muted-foreground">Director 2 ID:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">
                         {typeof data.identification2 === 'string' ? 'Uploaded' : data.identification2?.name || 'Uploaded'}
                       </div>
                     </div>
                   )}
                   {data.NAICOMForm && (
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                      <div className="text-sm font-medium text-[#595959]">NAICOM Form:</div>
-                      <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                      <div className="text-sm font-medium text-muted-foreground">NAICOM Form:</div>
+                      <div className="sm:col-span-2 text-sm text-foreground">
                         {typeof data.NAICOMForm === 'string' ? 'Uploaded' : data.NAICOMForm?.name || 'Uploaded'}
                       </div>
                     </div>
@@ -1242,17 +1242,17 @@ const BrokersCDD: React.FC = () => {
 
               {/* Declaration */}
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-[#1a1a1a]">Declaration</h3>
+                <h3 className="text-lg font-semibold text-foreground">Declaration</h3>
                 <div className="space-y-2">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Data Privacy Agreement:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a]">
+                    <div className="text-sm font-medium text-muted-foreground">Data Privacy Agreement:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground">
                       {data.agreeToDataPrivacy ? 'Agreed' : 'Not Agreed'}
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 py-2">
-                    <div className="text-sm font-medium text-[#595959]">Digital Signature:</div>
-                    <div className="sm:col-span-2 text-sm text-[#1a1a1a] font-signature italic">
+                    <div className="text-sm font-medium text-muted-foreground">Digital Signature:</div>
+                    <div className="sm:col-span-2 text-sm text-foreground font-signature italic">
                       {data.signature}
                     </div>
                   </div>

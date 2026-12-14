@@ -81,8 +81,8 @@ export function GeoNamesCredit() {
   return (
     <span data-testid="geonames-credit">
       Place suggestions:{' '}
-      <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1a1a1a]">GeoNames</a>,{' '}
-      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#1a1a1a]">CC BY 4.0</a>
+      <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">GeoNames</a>,{' '}
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">CC BY 4.0</a>
     </span>
   );
 }

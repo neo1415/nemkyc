@@ -23,9 +23,10 @@ import BatchUploadDialog from '@/components/remediation/BatchUploadDialog';
 import { batchesSummary, describeBatch } from '@/components/remediation/recordStatus';
 import { shortDate, toDate, TONE_CLASSES } from '@/components/identity/entryStatus';
 import { toMillisSafe } from '@/utils/toDateSafe';
+import { BRAND } from '@/theme/brand';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
-const BURGUNDY = '#822627';
+const BURGUNDY = BRAND.primary;
 
 type Confirm = { kind: 'send' | 'delete'; batch: BatchSummary } | null;
 
@@ -176,7 +177,7 @@ const AdminRemediationBatches: React.FC = () => {
         const percent = total > 0 ? Math.round((confirmed / total) * 100) : 0;
         return (
           <div className="flex h-full w-full items-center gap-2">
-            <div role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% confirmed`} className="h-1.5 w-16 overflow-hidden rounded-full bg-[#f2f2f2]">
+            <div role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`${percent}% confirmed`} className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
               <div className="h-full" style={{ width: `${percent}%`, background: BURGUNDY }} />
             </div>
             <span className="whitespace-nowrap text-sm">{confirmed.toLocaleString()} of {total.toLocaleString()}</span>
@@ -260,7 +261,7 @@ const AdminRemediationBatches: React.FC = () => {
           </MenuItem>
         )}
         <MenuItem onClick={() => { if (menu) exportBatch(menu.batch); setMenu(null); }}>Download as CSV</MenuItem>
-        <MenuItem onClick={() => { if (menu) setConfirm({ kind: 'delete', batch: menu.batch }); setMenu(null); }} sx={{ color: '#b42318' }}>
+        <MenuItem onClick={() => { if (menu) setConfirm({ kind: 'delete', batch: menu.batch }); setMenu(null); }} sx={{ color: BRAND.destructive }}>
           Delete batch
         </MenuItem>
       </Menu>

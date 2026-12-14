@@ -26,19 +26,19 @@ export function attachedDocumentName(value: unknown): string | null {
 export const AttachedDocumentRow: React.FC<{ label: string; value: unknown }> = ({ label, value }) => {
   const name = attachedDocumentName(value);
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-[#e8e8e8] bg-white px-3 py-2.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2f2f2]" aria-hidden>
-        <FileText className="h-4 w-4 text-[#595959]" />
+    <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-white px-3 py-2.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted" aria-hidden>
+        <FileText className="h-4 w-4 text-muted-foreground" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-medium text-[#1a1a1a]">{label}</p>
+        <p className="text-[15px] font-medium text-foreground">{label}</p>
         {name ? (
-          <p className="truncate text-[13px] text-[#595959]">Attached: {name}</p>
+          <p className="truncate text-[13px] text-muted-foreground">Attached: {name}</p>
         ) : (
-          <p className="text-[13px] text-[#595959]">Not attached</p>
+          <p className="text-[13px] text-muted-foreground">Not attached</p>
         )}
       </div>
-      {name && <CheckCircle className="h-5 w-5 shrink-0 text-[#067647]" aria-hidden="true" />}
+      {name && <CheckCircle className="h-5 w-5 shrink-0 text-success" aria-hidden="true" />}
     </div>
   );
 };

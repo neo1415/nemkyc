@@ -106,8 +106,8 @@ function SmartClaimForm({ formId, schema }: { formId: SmartClaimFormId; schema: 
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <Card className="mx-auto max-w-[680px] border-0 bg-transparent shadow-none">
         <CardHeader className="mb-6 space-y-1 p-0 text-left">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">{schema.title}</h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">{schema.title}</h1>
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
             Please fill out this form completely and accurately. All required fields must be completed before submission.
           </p>
         </CardHeader>

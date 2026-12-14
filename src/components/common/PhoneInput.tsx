@@ -53,7 +53,7 @@ const PhoneInput: React.FC<PhoneInputProps> = ({
   return (
     <div className="space-y-2">
       {label && (
-        <Label htmlFor={inputId} className="text-[#1a1a1a]">
+        <Label htmlFor={inputId} className="text-foreground">
           {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
           {required && <span className="sr-only"> (required)</span>}
         </Label>

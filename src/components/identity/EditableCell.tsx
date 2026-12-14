@@ -13,6 +13,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { TableCell, TextField, Box } from '@mui/material';
 import { CheckCircle as CheckCircleIcon, Error as ErrorIcon } from '@mui/icons-material';
+import { BRAND } from '@/theme/brand';
 
 export interface EditableCellProps {
   rowIndex: number;
@@ -95,7 +96,7 @@ export function EditableCell({
     if (hasError) return 'error.lighter';
     if (isEdited) return 'success.lighter';
     if (isEmailColumn) return 'success.light';
-    if (isNameColumn) return '#fafafa';
+    if (isNameColumn) return BRAND.background;
     return 'inherit';
   };
 

@@ -193,7 +193,7 @@ const AdminAnalyticsDashboard: React.FC = () => {
           variant="outline"
           className={cn('w-full justify-start text-left font-normal', !value && 'text-muted-foreground')}
         >
-          <CalendarIcon className="text-[#595959]" aria-hidden />
+          <CalendarIcon className="text-muted-foreground" aria-hidden />
           {value ? format(value, 'd MMM yyyy') : <span>Pick a date</span>}
         </Button>
       </PopoverTrigger>
@@ -207,24 +207,24 @@ const AdminAnalyticsDashboard: React.FC = () => {
     <div className="analytics-dashboard space-y-6">
       {header}
 
-      <section aria-labelledby="analytics-filters-title" className="rounded-2xl border border-[#e8e8e8] bg-white p-5">
+      <section aria-labelledby="analytics-filters-title" className="rounded-2xl border border-border bg-white p-5">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="analytics-filters-title" className="text-lg font-semibold text-[#1a1a1a]">Filters</h2>
+          <h2 id="analytics-filters-title" className="text-lg font-semibold text-foreground">Filters</h2>
           <Button variant="ghost" size="sm" onClick={handleResetFilters}>
             Reset filters
           </Button>
         </div>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1.5">
-            <label htmlFor="filter-start" className="text-sm font-medium text-[#1a1a1a]">Start date</label>
+            <label htmlFor="filter-start" className="text-sm font-medium text-foreground">Start date</label>
             {dateButton(filters.dateRange.start, 'start', (date) => handleDateRangeChange(date, filters.dateRange.end))}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="filter-end" className="text-sm font-medium text-[#1a1a1a]">End date</label>
+            <label htmlFor="filter-end" className="text-sm font-medium text-foreground">End date</label>
             {dateButton(filters.dateRange.end, 'end', (date) => handleDateRangeChange(filters.dateRange.start, date))}
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="filter-provider" className="text-sm font-medium text-[#1a1a1a]">API provider</label>
+            <label htmlFor="filter-provider" className="text-sm font-medium text-foreground">API provider</label>
             <Select value={filters.provider} onValueChange={handleProviderChange}>
               <SelectTrigger id="filter-provider">
                 <SelectValue placeholder="Select provider" />
@@ -237,7 +237,7 @@ const AdminAnalyticsDashboard: React.FC = () => {
             </Select>
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="filter-status" className="text-sm font-medium text-[#1a1a1a]">Status</label>
+            <label htmlFor="filter-status" className="text-sm font-medium text-foreground">Status</label>
             <Select value={filters.status} onValueChange={handleStatusChange}>
               <SelectTrigger id="filter-status">
                 <SelectValue placeholder="Select status" />
@@ -255,7 +255,7 @@ const AdminAnalyticsDashboard: React.FC = () => {
       {loading && !summary ? (
         <div className="space-y-6">
           <SkeletonCards count={4} label="Loading analytics" />
-          <div className="h-72 animate-pulse rounded-2xl bg-[#eeeeee] motion-reduce:animate-none" aria-hidden />
+          <div className="h-72 animate-pulse rounded-2xl bg-sunken motion-reduce:animate-none" aria-hidden />
         </div>
       ) : (
         <>
@@ -294,7 +294,7 @@ const AdminAnalyticsDashboard: React.FC = () => {
       )}
 
       {lastUpdated && (
-        <p className="text-center text-[13px] text-[#737373]">
+        <p className="text-center text-[13px] text-subtle">
           Last updated: {formatDisplayDateTime(lastUpdated)}
         </p>
       )}

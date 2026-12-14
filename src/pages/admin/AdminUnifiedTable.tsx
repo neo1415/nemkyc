@@ -53,6 +53,7 @@ import { maskSensitiveRecord } from '@/utils/sensitiveDataMasking';
 import { StaffTablePage, RecordStatusPill, ExportCsvButton } from '@/components/common/StaffTablePage';
 import { isSerialNumberField } from '@/utils/serialNumberField';
 import { formatDisplayDate } from '../../utils/dateFormatter';
+import { BRAND } from '@/theme/brand';
 
 interface FormData {
   id: string;
@@ -566,7 +567,7 @@ const fetchForms = async () => {
               const formatted = formatComplexValue(value, field.key);
               
               if (formatted === null) {
-                return <span style={{ color: '#666' }}>N/A</span>;
+                return <span style={{ color: BRAND.mutedForeground }}>N/A</span>;
               }
               
               return (
@@ -678,7 +679,7 @@ const fetchForms = async () => {
               const formatted = formatComplexValue(arr, key);
               
               if (formatted === null) {
-                return <span style={{ color: '#666' }}>N/A</span>;
+                return <span style={{ color: BRAND.mutedForeground }}>N/A</span>;
               }
               
               return (
@@ -744,7 +745,7 @@ const fetchForms = async () => {
               const formatted = formatComplexValue(obj, key);
               
               if (formatted === null) {
-                return <span style={{ color: '#666' }}>N/A</span>;
+                return <span style={{ color: BRAND.mutedForeground }}>N/A</span>;
               }
               
               return (

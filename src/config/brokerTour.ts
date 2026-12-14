@@ -1,3 +1,4 @@
+import { BRAND } from '@/theme/brand';
 /**
  * Broker Onboarding Tour Configuration
  * 
@@ -66,28 +67,28 @@ export const TOUR_STYLES = {
     zIndex: 9999,
   },
   tooltip: {
-    backgroundColor: '#fff',
+    backgroundColor: BRAND.white,
     borderRadius: '8px',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
     padding: '20px',
     maxWidth: '400px',
-    color: '#333',
+    color: BRAND.foreground,
   },
   title: {
     fontSize: '18px',
     fontWeight: 600,
-    color: '#822627', // NEM Insurance brand color
+    color: BRAND.primary, // NEM Insurance brand color
     marginBottom: '12px',
   },
   content: {
     fontSize: '14px',
     lineHeight: '1.6',
-    color: '#555',
+    color: BRAND.mutedForeground,
     whiteSpace: 'pre-line',
   },
   buttonNext: {
-    backgroundColor: '#822627',
-    color: '#fff',
+    backgroundColor: BRAND.primary,
+    color: BRAND.white,
     borderRadius: '4px',
     padding: '10px 20px',
     fontSize: '14px',
@@ -97,14 +98,14 @@ export const TOUR_STYLES = {
     marginTop: '16px',
   },
   buttonNextDisabled: {
-    backgroundColor: '#ccc',
-    color: '#666',
+    backgroundColor: BRAND.lineStrong,
+    color: BRAND.mutedForeground,
     cursor: 'not-allowed',
   },
   buttonSkip: {
     backgroundColor: 'transparent',
-    color: '#666',
-    border: '1px solid #ddd',
+    color: BRAND.mutedForeground,
+    border: `1px solid ${BRAND.input}`,
     borderRadius: '4px',
     padding: '10px 20px',
     fontSize: '14px',
@@ -114,7 +115,7 @@ export const TOUR_STYLES = {
   },
   progress: {
     fontSize: '12px',
-    color: '#999',
+    color: BRAND.subtle,
     marginBottom: '8px',
   },
 };

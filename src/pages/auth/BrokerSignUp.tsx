@@ -228,13 +228,13 @@ const BrokerSignUp: React.FC = () => {
   if (user && !authLoading && !canUseIdentity) {
     return (
       <AuthLayout narrow title={requestSent ? 'Broker request received' : 'Broker access needed'}>
-        <div data-testid="broker-request-pending" className="space-y-4 text-[15px] text-[#3a3a3a]">
+        <div data-testid="broker-request-pending" className="space-y-4 text-[15px] text-ink-soft">
           <p>
             {requestSent
               ? 'Your account is ready. An administrator will review your request for broker access.'
               : 'You are signed in, but your account does not have broker access yet. An administrator grants it.'}
           </p>
-          <p className="text-[#595959]">
+          <p className="text-muted-foreground">
             Until then you can fill in forms as a regular user. Once broker access is granted, you will be able to
             upload customer lists for identity checks.
           </p>

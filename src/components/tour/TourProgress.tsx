@@ -7,6 +7,7 @@
 
 import React from 'react';
 import { ACTION_BASED_TOUR_STEPS } from '../../config/brokerTour';
+import { BRAND } from '@/theme/brand';
 
 interface TourProgressProps {
   currentStep: number;
@@ -22,7 +23,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
         position: 'fixed',
         bottom: '20px',
         right: '20px',
-        backgroundColor: '#fff',
+        backgroundColor: BRAND.white,
         borderRadius: '8px',
         boxShadow: '0 2px 8px rgba(0, 0, 0, 0.15)',
         padding: '12px 16px',
@@ -35,7 +36,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
         style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: '#822627',
+          color: BRAND.primary,
           marginBottom: '8px',
         }}
       >
@@ -47,7 +48,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
         style={{
           width: '100%',
           height: '6px',
-          backgroundColor: '#e0e0e0',
+          backgroundColor: BRAND.border,
           borderRadius: '3px',
           overflow: 'hidden',
           marginBottom: '8px',
@@ -57,7 +58,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
           style={{
             width: `${progressPercentage}%`,
             height: '100%',
-            backgroundColor: '#822627',
+            backgroundColor: BRAND.primary,
             transition: 'width 0.3s ease',
           }}
         />
@@ -67,7 +68,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
       <div
         style={{
           fontSize: '11px',
-          color: '#666',
+          color: BRAND.mutedForeground,
         }}
       >
         Step {currentStep + 1} of {totalSteps}
@@ -84,7 +85,7 @@ export function TourProgress({ currentStep }: TourProgressProps) {
               gap: '8px',
               marginBottom: '6px',
               fontSize: '11px',
-              color: step.step <= currentStep ? '#333' : '#999',
+              color: step.step <= currentStep ? BRAND.foreground : BRAND.subtle,
             }}
           >
             {/* Checkmark or step number */}
@@ -93,8 +94,8 @@ export function TourProgress({ currentStep }: TourProgressProps) {
                 width: '18px',
                 height: '18px',
                 borderRadius: '50%',
-                backgroundColor: step.step < currentStep ? '#28a745' : step.step === currentStep ? '#822627' : '#e0e0e0',
-                color: '#fff',
+                backgroundColor: step.step < currentStep ? BRAND.success : step.step === currentStep ? BRAND.primary : BRAND.border,
+                color: BRAND.white,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',

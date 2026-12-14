@@ -30,7 +30,7 @@ const AdminProfile: React.FC = () => {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SectionCard title="Account" description="Ask a super admin if your email or role is wrong.">
-          <dl className="divide-y divide-[#e8e8e8] text-[15px]">
+          <dl className="divide-y divide-border text-[15px]">
             {[
               { label: 'Name', value: user?.name || 'Not set' },
               { label: 'Email', value: user?.email || 'Unknown' },
@@ -39,8 +39,8 @@ const AdminProfile: React.FC = () => {
               { label: 'Last sign-in', value: formatDisplayDateTime(metadata?.lastSignInTime, 'Unknown') },
             ].map((row) => (
               <div key={row.label} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:justify-between sm:gap-4">
-                <dt className="text-sm text-[#595959]">{row.label}</dt>
-                <dd className="break-all font-medium text-[#1a1a1a] sm:text-right">{row.value}</dd>
+                <dt className="text-sm text-muted-foreground">{row.label}</dt>
+                <dd className="break-all font-medium text-foreground sm:text-right">{row.value}</dd>
               </div>
             ))}
           </dl>

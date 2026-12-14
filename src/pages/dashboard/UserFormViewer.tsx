@@ -397,7 +397,7 @@ const UserFormViewer: React.FC = () => {
       return (
         <button
           type="button"
-          className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#d6d6d6] bg-white px-4 text-sm font-semibold text-[#1a1a1a] hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-input bg-white px-4 text-sm font-semibold text-foreground hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           onClick={() => handleDownloadFile(key, `${fieldLabel}.pdf`)}
         >
           <Download className="h-4 w-4" aria-hidden="true" />
@@ -436,8 +436,8 @@ const UserFormViewer: React.FC = () => {
         return (
           <div className="mt-1 flex flex-col gap-3">
             {value.map((item, index) => (
-              <div key={index} className="rounded-xl border border-[#e8e8e8] bg-[#fafafa] p-4">
-                <p className="mb-3 text-sm font-semibold text-[#1a1a1a]">
+              <div key={index} className="rounded-xl border border-border bg-background p-4">
+                <p className="mb-3 text-sm font-semibold text-foreground">
                   {label} {index + 1}
                 </p>
                 {typeof item === 'object' && item !== null ? (
@@ -486,7 +486,7 @@ const UserFormViewer: React.FC = () => {
 
   const backToDashboard = <BackToListLink to="/dashboard" label="Back to your dashboard" />;
   const page = (content: React.ReactNode) => (
-    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl space-y-6 px-4 pb-16 pt-8 sm:px-6 lg:px-8">{content}</div>
     </div>
   );
@@ -551,21 +551,21 @@ const UserFormViewer: React.FC = () => {
         }
       />
       {formData.ticketId && (
-        <p className="-mt-3 text-sm text-[#595959]">Quote your ticket number whenever you contact us about this.</p>
+        <p className="-mt-3 text-sm text-muted-foreground">Quote your ticket number whenever you contact us about this.</p>
       )}
       {!isClaim && <span className="sr-only" data-testid="submission-status">Status: {String(formData.status || 'pending')}</span>}
       {rejectionReason && (
-        <section role="status" data-testid="rejection-reason" className="rounded-2xl border border-[#f4c7c3] bg-[#fef3f2] px-5 py-4 sm:px-6">
-          <h2 className="text-[15px] font-semibold text-[#b42318]">Why this was not accepted</h2>
-          <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-[#1a1a1a]">{rejectionReason}</p>
-          <p className="mt-2 text-sm text-[#595959]">If you have questions, or want to send a corrected form, contact us and quote your ticket number.</p>
+        <section role="status" data-testid="rejection-reason" className="rounded-2xl border border-destructive-line bg-destructive-soft px-5 py-4 sm:px-6">
+          <h2 className="text-[15px] font-semibold text-destructive">Why this was not accepted</h2>
+          <p className="mt-1 whitespace-pre-wrap break-words text-[15px] text-foreground">{rejectionReason}</p>
+          <p className="mt-2 text-sm text-muted-foreground">If you have questions, or want to send a corrected form, contact us and quote your ticket number.</p>
         </section>
       )}
 
       {isClaim && claim && (
         <>
-          <section className="rounded-2xl border border-[#e8e8e8] bg-white" data-testid="claim-tracker">
-            <h2 className="border-b border-[#e8e8e8] px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
+          <section className="rounded-2xl border border-border bg-white" data-testid="claim-tracker">
+            <h2 className="border-b border-border px-5 py-4 text-lg font-semibold sm:px-6">Claim progress</h2>
             <div className="px-5 py-5 sm:px-6">
               <ClaimProgress doc={formData} />
             </div>
@@ -575,7 +575,7 @@ const UserFormViewer: React.FC = () => {
             <>
               <OfferCard collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
               <OutstandingDocuments collection={collection} id={id} claim={claim} onUpdated={applyClaimUpdate} />
-              <section className="rounded-2xl border border-[#e8e8e8] bg-white px-5 py-5 sm:px-6">
+              <section className="rounded-2xl border border-border bg-white px-5 py-5 sm:px-6">
                 <ClaimEvidenceGallery
                   collection={collection}
                   id={id}
@@ -594,7 +594,7 @@ const UserFormViewer: React.FC = () => {
       {/* What was sent */}
       <div className="space-y-6" data-testid="submission-details">
         {Object.keys(organizedFields).length === 0 && (
-          <p className="rounded-2xl border border-[#e8e8e8] bg-white px-5 py-5 text-[15px] text-[#595959]">
+          <p className="rounded-2xl border border-border bg-white px-5 py-5 text-[15px] text-muted-foreground">
             There are no answers to show for this submission.
           </p>
         )}

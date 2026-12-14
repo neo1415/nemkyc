@@ -302,7 +302,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
             
             {/* Incapacity Information - Date ranges */}
             <div className="space-y-4">
-              <h4 className="font-medium text-[#1a1a1a]">Total Incapacity Period</h4>
+              <h4 className="font-medium text-foreground">Total Incapacity Period</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormDatePicker name="totalIncapacityFrom" label="From" />
                 <FormDatePicker name="totalIncapacityTo" label="To" />
@@ -310,7 +310,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
             </div>
             
             <div className="space-y-4">
-              <h4 className="font-medium text-[#1a1a1a]">Partial Incapacity Period</h4>
+              <h4 className="font-medium text-foreground">Partial Incapacity Period</h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <FormDatePicker name="partialIncapacityFrom" label="From" />
                 <FormDatePicker name="partialIncapacityTo" label="To" />
@@ -333,7 +333,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
       component: (
         <FormProvider {...formMethods}>
           <div className="space-y-6">
-            <div className="bg-white border border-[#e8e8e8] p-4 rounded-lg">
+            <div className="bg-white border border-border p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Data Privacy</h3>
               <div className="text-sm space-y-2">
                 <p>i. Your data will solemnly be used for the purposes of this business contract and also to enable us reach you with the updates about our products and services.</p>
@@ -364,7 +364,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
               </p>
             )}
             
-            <div className="bg-[#f2f2f2] p-4 rounded-lg">
+            <div className="bg-muted p-4 rounded-lg">
               <h3 className="font-semibold mb-2">Declaration</h3>
               <div className="text-sm space-y-2">
                 <p>1. I/We declare to the best of my/our knowledge and belief that the information given on this form is true in every respect and agree that if I/we have made any false or fraudulent statement, be it suppression or concealment, the policy shall be cancelled and the claim shall be forfeited.</p>
@@ -406,10 +406,10 @@ const SmartStudentsProtectionClaim: React.FC = () => {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <Card className="mx-auto max-w-3xl border-0 bg-transparent shadow-none">
         <CardHeader className="mb-6 space-y-1 p-0 text-left">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
             Smart Students Protection Claim Form
           </h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
             Please fill out this form completely and accurately. All required fields must be completed before submission.
           </p>
         </CardHeader>
@@ -440,7 +440,7 @@ const SmartStudentsProtectionClaim: React.FC = () => {
         onConfirm={confirmSubmit}
         isSubmitting={isSubmitting}
         renderSummary={(data) => {
-          if (!data) return <div className="text-center py-8 text-[#595959]">No data to display</div>;
+          if (!data) return <div className="text-center py-8 text-muted-foreground">No data to display</div>;
           
           return (
             <div className="space-y-6">
@@ -449,16 +449,16 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Policy Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Policy Number:</span>
-                    <p className="text-[#1a1a1a]">{data.policyNumber || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Policy Number:</span>
+                    <p className="text-foreground">{data.policyNumber || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Cover Period From:</span>
-                    <p className="text-[#1a1a1a]">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Cover Period From:</span>
+                    <p className="text-foreground">{data.periodOfCoverFrom ? format(new Date(data.periodOfCoverFrom), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Cover Period To:</span>
-                    <p className="text-[#1a1a1a]">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Cover Period To:</span>
+                    <p className="text-foreground">{data.periodOfCoverTo ? format(new Date(data.periodOfCoverTo), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -468,20 +468,20 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Insured Details</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Student/Pupil Name:</span>
-                    <p className="text-[#1a1a1a]">{data.nameOfInsured || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Student/Pupil Name:</span>
+                    <p className="text-foreground">{data.nameOfInsured || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Phone Number:</span>
-                    <p className="text-[#1a1a1a]">{data.phone || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Phone Number:</span>
+                    <p className="text-foreground">{data.phone || 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Email:</span>
-                    <p className="text-[#1a1a1a]">{data.email || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Email:</span>
+                    <p className="text-foreground">{data.email || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#595959]">Contact Address:</span>
-                    <p className="text-[#1a1a1a]">{data.address || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Contact Address:</span>
+                    <p className="text-foreground">{data.address || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
@@ -491,25 +491,25 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Details of Loss</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Accident Date:</span>
-                    <p className="text-[#1a1a1a]">{data.accidentDate ? format(new Date(data.accidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Accident Date:</span>
+                    <p className="text-foreground">{data.accidentDate ? format(new Date(data.accidentDate), 'dd/MM/yyyy') : 'Not provided'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Accident Time:</span>
-                    <p className="text-[#1a1a1a]">{data.accidentTime || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Accident Time:</span>
+                    <p className="text-foreground">{data.accidentTime || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#595959]">Place of Accident:</span>
-                    <p className="text-[#1a1a1a]">{data.accidentLocation || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Place of Accident:</span>
+                    <p className="text-foreground">{data.accidentLocation || 'Not provided'}</p>
                   </div>
                   <div className="md:col-span-2">
-                    <span className="font-medium text-[#595959]">Incident Description:</span>
-                    <p className="text-[#1a1a1a]">{data.accidentDescription || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Incident Description:</span>
+                    <p className="text-foreground">{data.accidentDescription || 'Not provided'}</p>
                   </div>
                   {data.injuryDescription && (
                     <div className="md:col-span-2">
-                      <span className="font-medium text-[#595959]">Particulars of Injuries:</span>
-                      <p className="text-[#1a1a1a]">{data.injuryDescription}</p>
+                      <span className="font-medium text-muted-foreground">Particulars of Injuries:</span>
+                      <p className="text-foreground">{data.injuryDescription}</p>
                     </div>
                   )}
                 </div>
@@ -521,13 +521,13 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                   <h3 className="font-semibold text-lg mb-3">Doctor Information</h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div className="md:col-span-2">
-                      <span className="font-medium text-[#595959]">Doctor Name and Address:</span>
-                      <p className="text-[#1a1a1a]">{data.doctorNameAddress}</p>
+                      <span className="font-medium text-muted-foreground">Doctor Name and Address:</span>
+                      <p className="text-foreground">{data.doctorNameAddress}</p>
                     </div>
                     {data.isUsualDoctor && (
                       <div>
-                        <span className="font-medium text-[#595959]">Usual Doctor:</span>
-                        <p className="text-[#1a1a1a] capitalize">{data.isUsualDoctor}</p>
+                        <span className="font-medium text-muted-foreground">Usual Doctor:</span>
+                        <p className="text-foreground capitalize">{data.isUsualDoctor}</p>
                       </div>
                     )}
                   </div>
@@ -542,24 +542,24 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                     {data.totalIncapacityFrom && data.totalIncapacityTo && (
                       <>
                         <div>
-                          <span className="font-medium text-[#595959]">Total Incapacity From:</span>
-                          <p className="text-[#1a1a1a]">{format(new Date(data.totalIncapacityFrom), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-muted-foreground">Total Incapacity From:</span>
+                          <p className="text-foreground">{format(new Date(data.totalIncapacityFrom), 'dd/MM/yyyy')}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#595959]">Total Incapacity To:</span>
-                          <p className="text-[#1a1a1a]">{format(new Date(data.totalIncapacityTo), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-muted-foreground">Total Incapacity To:</span>
+                          <p className="text-foreground">{format(new Date(data.totalIncapacityTo), 'dd/MM/yyyy')}</p>
                         </div>
                       </>
                     )}
                     {data.partialIncapacityFrom && data.partialIncapacityTo && (
                       <>
                         <div>
-                          <span className="font-medium text-[#595959]">Partial Incapacity From:</span>
-                          <p className="text-[#1a1a1a]">{format(new Date(data.partialIncapacityFrom), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-muted-foreground">Partial Incapacity From:</span>
+                          <p className="text-foreground">{format(new Date(data.partialIncapacityFrom), 'dd/MM/yyyy')}</p>
                         </div>
                         <div>
-                          <span className="font-medium text-[#595959]">Partial Incapacity To:</span>
-                          <p className="text-[#1a1a1a]">{format(new Date(data.partialIncapacityTo), 'dd/MM/yyyy')}</p>
+                          <span className="font-medium text-muted-foreground">Partial Incapacity To:</span>
+                          <p className="text-foreground">{format(new Date(data.partialIncapacityTo), 'dd/MM/yyyy')}</p>
                         </div>
                       </>
                     )}
@@ -574,20 +574,20 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     {data.otherInsurerName && (
                       <div>
-                        <span className="font-medium text-[#595959]">Insurer Name:</span>
-                        <p className="text-[#1a1a1a]">{data.otherInsurerName}</p>
+                        <span className="font-medium text-muted-foreground">Insurer Name:</span>
+                        <p className="text-foreground">{data.otherInsurerName}</p>
                       </div>
                     )}
                     {data.otherInsurerPolicyNumber && (
                       <div>
-                        <span className="font-medium text-[#595959]">Policy Number:</span>
-                        <p className="text-[#1a1a1a]">{data.otherInsurerPolicyNumber}</p>
+                        <span className="font-medium text-muted-foreground">Policy Number:</span>
+                        <p className="text-foreground">{data.otherInsurerPolicyNumber}</p>
                       </div>
                     )}
                     {data.otherInsurerAddress && (
                       <div className="md:col-span-2">
-                        <span className="font-medium text-[#595959]">Insurer Address:</span>
-                        <p className="text-[#1a1a1a]">{data.otherInsurerAddress}</p>
+                        <span className="font-medium text-muted-foreground">Insurer Address:</span>
+                        <p className="text-foreground">{data.otherInsurerAddress}</p>
                       </div>
                     )}
                   </div>
@@ -599,16 +599,16 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-semibold text-lg mb-3">Witnesses</h3>
                   {data.witnesses.map((witness: any, index: number) => (
-                    <div key={index} className="border-l-4 border-[#e8e8e8] pl-4 mb-4">
-                      <h4 className="font-medium text-[#1a1a1a] mb-2">Witness {index + 1}</h4>
+                    <div key={index} className="border-l-4 border-border pl-4 mb-4">
+                      <h4 className="font-medium text-foreground mb-2">Witness {index + 1}</h4>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                         <div>
-                          <span className="font-medium text-[#595959]">Name:</span>
-                          <p className="text-[#1a1a1a]">{witness.name || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Name:</span>
+                          <p className="text-foreground">{witness.name || 'Not provided'}</p>
                         </div>
                         <div className="md:col-span-2">
-                          <span className="font-medium text-[#595959]">Address:</span>
-                          <p className="text-[#1a1a1a]">{witness.address || 'Not provided'}</p>
+                          <span className="font-medium text-muted-foreground">Address:</span>
+                          <p className="text-foreground">{witness.address || 'Not provided'}</p>
                         </div>
                       </div>
                     </div>
@@ -621,26 +621,26 @@ const SmartStudentsProtectionClaim: React.FC = () => {
                 <h3 className="font-semibold text-lg mb-3">Declaration</h3>
                 <div className="grid grid-cols-1 gap-4 text-sm">
                   <div>
-                    <span className="font-medium text-[#595959]">Data Privacy Agreement:</span>
-                    <p className="text-[#1a1a1a]">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-muted-foreground">Data Privacy Agreement:</span>
+                    <p className="text-foreground">{data.agreeToDataPrivacy ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Declaration Acceptance:</span>
-                    <p className="text-[#1a1a1a]">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
+                    <span className="font-medium text-muted-foreground">Declaration Acceptance:</span>
+                    <p className="text-foreground">{data.declarationTrue ? 'Agreed' : 'Not agreed'}</p>
                   </div>
                   <div>
-                    <span className="font-medium text-[#595959]">Digital Signature:</span>
-                    <p className="text-[#1a1a1a]">{data.signature || 'Not provided'}</p>
+                    <span className="font-medium text-muted-foreground">Digital Signature:</span>
+                    <p className="text-foreground">{data.signature || 'Not provided'}</p>
                   </div>
                 </div>
               </div>
               
-              <div className="p-4 bg-[#fffaeb] border border-[#fedf89] rounded-lg">
+              <div className="p-4 bg-warning-soft border border-warning-line rounded-lg">
                 <div className="flex items-start space-x-3">
-                  <Info className="w-5 h-5 text-[#b54708] mt-0.5" />
+                  <Info className="w-5 h-5 text-warning mt-0.5" />
                   <div>
-                    <h3 className="font-semibold text-[#b54708]">Important Notice</h3>
-                    <p className="text-sm text-[#b54708] mt-1">
+                    <h3 className="font-semibold text-warning">Important Notice</h3>
+                    <p className="text-sm text-warning mt-1">
                       Please review all information carefully before submitting. Once submitted, you cannot modify your claim details.
                     </p>
                   </div>

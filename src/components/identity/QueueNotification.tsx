@@ -48,9 +48,9 @@ export function QueueNotification({ queueId, onComplete, onError }: QueueNotific
       case 'processing':
         return <Loader2 className="h-4 w-4 animate-spin" />;
       case 'completed':
-        return <CheckCircle2 className="h-4 w-4 text-[#067647]" />;
+        return <CheckCircle2 className="h-4 w-4 text-success" />;
       case 'failed':
-        return <XCircle className="h-4 w-4 text-[#b42318]" />;
+        return <XCircle className="h-4 w-4 text-destructive" />;
       default:
         return null;
     }

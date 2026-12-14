@@ -33,6 +33,7 @@ import {
   Cancel as SkipIcon,
   Assessment as StatsIcon,
 } from '@mui/icons-material';
+import { BRAND } from '@/theme/brand';
 
 export interface SendLinksAnalysis {
   analysisId: string | null;
@@ -92,7 +93,7 @@ export default function SendLinksConfirmDialog({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Box display="flex" alignItems="center" gap={1}>
-          <SendIcon sx={{ color: '#595959' }} />
+          <SendIcon sx={{ color: BRAND.mutedForeground }} />
           <Typography variant="h6" component="span">
             Send verification links?
           </Typography>

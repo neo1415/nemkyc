@@ -1,30 +1,31 @@
 import { createTheme } from '@mui/material/styles';
 import type {} from '@mui/x-data-grid/themeAugmentation';
+import { BRAND } from '@/theme/brand';
 
 /**
  * One Material UI theme for every staff screen, matching the Tailwind tokens in `src/index.css`
  * (warm neutrals, NEM red #822627, Poppins). Pages used to make their own burgundy-and-gold theme.
  */
 export const staffColors = {
-  primary: '#822627',
-  primaryDark: '#6a1b1b',
-  ink: '#1a1a1a',
-  muted: '#595959',
-  border: '#e8e8e8',
-  input: '#d6d6d6',
-  page: '#fafafa',
-  hover: '#f9f1f1',
-  soft: '#f2f2f2',
-  danger: '#b42318',
-  success: '#067647',
-  warning: '#b54708',
+  primary: BRAND.primary,
+  primaryDark: BRAND.primaryDark,
+  ink: BRAND.foreground,
+  muted: BRAND.mutedForeground,
+  border: BRAND.border,
+  input: BRAND.input,
+  page: BRAND.background,
+  hover: BRAND.accent,
+  soft: BRAND.muted,
+  danger: BRAND.destructive,
+  success: BRAND.success,
+  warning: BRAND.warning,
 } as const;
 
 /** DataGrid look, applied to every staff grid through the theme. */
 const staffGridStyles = {
   border: `1px solid ${staffColors.border}`,
   borderRadius: '16px',
-  background: '#fff',
+  background: BRAND.white,
   fontSize: 14,
   '& .MuiDataGrid-columnHeaders, & .MuiDataGrid-columnHeader': { background: staffColors.page },
   '& .MuiDataGrid-columnHeaderTitle': { fontWeight: 600, color: staffColors.muted },
@@ -38,14 +39,14 @@ const font = "'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sa
 
 export const staffTheme = createTheme({
   palette: {
-    primary: { main: staffColors.primary, dark: staffColors.primaryDark, contrastText: '#fff' },
-    secondary: { main: staffColors.muted, contrastText: '#fff' },
+    primary: { main: staffColors.primary, dark: staffColors.primaryDark, contrastText: BRAND.white },
+    secondary: { main: staffColors.muted, contrastText: BRAND.white },
     error: { main: staffColors.danger },
     success: { main: staffColors.success },
     warning: { main: staffColors.warning },
     text: { primary: staffColors.ink, secondary: staffColors.muted },
     divider: staffColors.border,
-    background: { default: staffColors.page, paper: '#fff' },
+    background: { default: staffColors.page, paper: BRAND.white },
     action: { hover: staffColors.hover },
   },
   shape: { borderRadius: 12 },
@@ -63,7 +64,7 @@ export const staffTheme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { borderRadius: 10, minHeight: 40, paddingInline: 16 },
-        outlined: { borderColor: staffColors.input, color: staffColors.ink, '&:hover': { borderColor: staffColors.primary, color: staffColors.primary, background: '#fff' } },
+        outlined: { borderColor: staffColors.input, color: staffColors.ink, '&:hover': { borderColor: staffColors.primary, color: staffColors.primary, background: BRAND.white } },
       },
     },
     MuiPaper: {
@@ -75,13 +76,13 @@ export const staffTheme = createTheme({
       },
     },
     MuiCard: { defaultProps: { variant: 'outlined' }, styleOverrides: { root: { borderRadius: 16, borderColor: staffColors.border } } },
-    MuiDialog: { styleOverrides: { paper: { borderRadius: 16, border: 'none', boxShadow: '0 24px 48px -12px rgba(31,26,26,.25)' } } },
+    MuiDialog: { styleOverrides: { paper: { borderRadius: 16, border: 'none', boxShadow: '0 24px 48px -12px rgba(26,26,26,.25)' } } },
     MuiDialogTitle: { styleOverrides: { root: { fontWeight: 600, fontSize: '1.125rem' } } },
-    MuiMenu: { styleOverrides: { paper: { border: `1px solid ${staffColors.border}`, boxShadow: '0 12px 32px -8px rgba(31,26,26,.18)' } } },
+    MuiMenu: { styleOverrides: { paper: { border: `1px solid ${staffColors.border}`, boxShadow: '0 12px 32px -8px rgba(26,26,26,.18)' } } },
     MuiChip: { styleOverrides: { root: { borderRadius: 999, fontWeight: 600 } } },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: 10, background: '#fff', '& .MuiOutlinedInput-notchedOutline': { borderColor: staffColors.input } },
+        root: { borderRadius: 10, background: BRAND.white, '& .MuiOutlinedInput-notchedOutline': { borderColor: staffColors.input } },
       },
     },
     MuiTableCell: { styleOverrides: { head: { fontWeight: 600, color: staffColors.muted, background: staffColors.page }, root: { borderColor: staffColors.border } } },

@@ -16,12 +16,12 @@ export const Field: React.FC<{ id: string; label: string; hint?: string; error?:
     </Label>
     {children}
     {hint && !error && (
-      <p id={`${id}-hint`} className="text-sm text-[#595959]">
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
         {hint}
       </p>
     )}
     {error && (
-      <p id={`${id}-error`} className="text-sm font-medium text-[#b42318]">
+      <p id={`${id}-error`} className="text-sm font-medium text-destructive">
         {error}
       </p>
     )}
@@ -32,17 +32,17 @@ export const Field: React.FC<{ id: string; label: string; hint?: string; error?:
 export const fieldProps = (id: string, error: string | undefined, hint?: boolean) => ({
   'aria-invalid': error ? true : undefined,
   'aria-describedby': error ? `${id}-error` : hint ? `${id}-hint` : undefined,
-  className: `h-12 text-base ${error ? 'border-[#b42318]' : ''}`,
+  className: `h-12 text-base ${error ? 'border-destructive' : ''}`,
 });
 
 /** Live checklist of password rules. */
 export const PasswordRules: React.FC<{ rules: { key: string; label: string; valid: boolean }[] }> = ({ rules }) => (
-  <div id="password-rules" className="mt-2 rounded-xl border border-[#e8e8e8] bg-white p-3 text-sm">
-    <p className="mb-2 font-medium text-[#3a3a3a]">Your password needs:</p>
+  <div id="password-rules" className="mt-2 rounded-xl border border-border bg-white p-3 text-sm">
+    <p className="mb-2 font-medium text-ink-soft">Your password needs:</p>
     <ul className="space-y-1">
       {rules.map((rule) => (
-        <li key={rule.key} className={`flex items-center gap-2 ${rule.valid ? 'text-[#067647]' : 'text-[#595959]'}`}>
-          {rule.valid ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4 text-[#b3b3b3]" aria-hidden />}
+        <li key={rule.key} className={`flex items-center gap-2 ${rule.valid ? 'text-success' : 'text-muted-foreground'}`}>
+          {rule.valid ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4 text-line-strong" aria-hidden />}
           <span>{rule.label}</span>
           <span className="sr-only">{rule.valid ? '(done)' : '(not yet)'}</span>
         </li>
@@ -53,7 +53,7 @@ export const PasswordRules: React.FC<{ rules: { key: string; label: string; vali
 
 /** "Passwords match" confirmation under the second password field. */
 export const PasswordsMatch: React.FC = () => (
-  <p className="flex items-center gap-1 text-sm text-[#067647]">
+  <p className="flex items-center gap-1 text-sm text-success">
     <Check className="h-4 w-4" aria-hidden /> Passwords match
   </p>
 );

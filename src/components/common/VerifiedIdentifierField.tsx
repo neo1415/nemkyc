@@ -68,7 +68,7 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
 
   return (
     <div className="space-y-2">
-      <Label htmlFor={name} className="text-[#1a1a1a]">
+      <Label htmlFor={name} className="text-foreground">
         {label}{required && <span className="required-asterisk" aria-hidden>*</span>}
         {required && <span className="sr-only"> (required)</span>}
       </Label>
@@ -88,18 +88,18 @@ const VerifiedIdentifierField: React.FC<VerifiedIdentifierFieldProps> = ({
       />
       <div id={`${name}-status`} className="space-y-1">
       {autoFill.state.status === 'idle' && (
-        <p className="text-sm text-[#595959]" aria-live="polite">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           Enter the {identifierType === 'NIN' ? '11-digit NIN' : 'CAC/RC number'}; verification starts when you leave this field.
         </p>
       )}
       {autoFill.state.status === 'loading' && (
-        <p role="status" className="flex items-center gap-2 text-sm text-[#595959]">
+        <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin text-primary motion-reduce:animate-none" aria-hidden />
           Checking your {identifierType} and filling in your details…
         </p>
       )}
       {autoFill.state.status === 'success' && (
-        <p className="flex items-center gap-1.5 text-sm font-medium text-[#067647]" aria-live="polite">
+        <p className="flex items-center gap-1.5 text-sm font-medium text-success" aria-live="polite">
           <CheckCircle2 className="h-4 w-4" aria-hidden />
           {identifierType} verified successfully.
         </p>

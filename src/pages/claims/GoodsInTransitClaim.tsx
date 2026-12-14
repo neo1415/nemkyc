@@ -1691,7 +1691,7 @@ const GoodsInTransitClaim: React.FC = () => {
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                   />
                   {uploadedFiles.carriageConditionDocument && (
-                    <div className="text-sm text-[#067647]">
+                    <div className="text-sm text-success">
                       {uploadedFiles.carriageConditionDocument.name}
                     </div>
                   )}
@@ -1853,9 +1853,9 @@ const GoodsInTransitClaim: React.FC = () => {
   if (showSuccess) {
     return (
       <div className="max-w-md mx-auto text-center p-6">
-        <div className="bg-[#ecfdf3] rounded-lg p-6 mb-6">
-          <h2 className="text-2xl font-bold text-[#067647] mb-2">Claim Submitted Successfully!</h2>
-          <p className="text-[#067647]">
+        <div className="bg-success-soft rounded-lg p-6 mb-6">
+          <h2 className="text-2xl font-bold text-success mb-2">Claim Submitted Successfully!</h2>
+          <p className="text-success">
             Your goods-in-transit claim has been submitted and you'll receive a confirmation email shortly.
           </p>
         </div>
@@ -1870,10 +1870,10 @@ const GoodsInTransitClaim: React.FC = () => {
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-3xl">
         <div className="mx-auto mb-8 max-w-3xl">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#1a1a1a] sm:text-[28px]">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
             Goods-in-Transit Insurance Claim
           </h1>
-          <p className="mt-1 max-w-2xl text-[15px] text-[#595959]">
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
             Please fill out all required information accurately
           </p>
         </div>
@@ -1927,7 +1927,7 @@ const GoodsInTransitClaim: React.FC = () => {
                 <div>
                   <h3 className="font-semibold mb-2">Goods Items</h3>
                   {watchedValues.goodsItems.map((item: any, index: number) => (
-                    <div key={index} className="text-sm mb-2 p-2 bg-[#fafafa] rounded">
+                    <div key={index} className="text-sm mb-2 p-2 bg-background rounded">
                       <div>Quantity: {item.quantity}</div>
                       <div>Description: {item.description}</div>
                       <div>Value: ₦{item.value?.toLocaleString()}</div>

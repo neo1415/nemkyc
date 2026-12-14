@@ -29,13 +29,13 @@ function FormRow({ s, family }: { s: SubmissionCard; family?: string }) {
   const st = formStatus(s.status);
   return (
     <li>
-      <Link to={viewPath(s)} data-testid="form-row" className="flex flex-col gap-1 px-5 py-4 hover:bg-[#fafafa] sm:flex-row sm:items-center sm:gap-6">
+      <Link to={viewPath(s)} data-testid="form-row" className="flex flex-col gap-1 px-5 py-4 hover:bg-background sm:flex-row sm:items-center sm:gap-6">
         <span className="min-w-0 flex-1">
           <span className="font-semibold">{formTitle(s.formType)}</span>
-          {family && <span className="ml-2 rounded-full bg-[#f2f2f2] px-2 py-0.5 text-xs font-semibold text-[#595959]">{family}</span>}
-          <span className="mt-0.5 block text-sm text-[#595959]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
+          {family && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{family}</span>}
+          <span className="mt-0.5 block text-sm text-muted-foreground"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</span>
         </span>
-        <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-[#595959]'}`}>{st.label}</span>
+        <span className={`text-sm font-medium ${st.tone === 'good' ? 'text-emerald-700' : st.tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'}`}>{st.label}</span>
       </Link>
     </li>
   );
@@ -52,10 +52,10 @@ function Progress({ summary }: { summary: ClaimSummary }) {
       <div className="flex gap-1" aria-hidden>
         {CUSTOMER_STAGES.map((stage, i) => (
           <span key={stage} className={`h-1.5 flex-1 rounded-full ${
-            summary.declined ? 'bg-[#e3d9d6]' : i < summary.progress ? 'bg-primary' : i === summary.progress ? 'bg-primary/45' : 'bg-[#e8e8e8]'}`} />
+            summary.declined ? 'bg-border' : i < summary.progress ? 'bg-primary' : i === summary.progress ? 'bg-primary/45' : 'bg-border'}`} />
         ))}
       </div>
-      <span className="text-xs text-[#595959]">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
     </div>
   );
 }
@@ -63,11 +63,11 @@ function Progress({ summary }: { summary: ClaimSummary }) {
 function AttentionRow({ item }: { item: ClaimItem }) {
   const { submission: s, summary } = item;
   return (
-    <li className="flex flex-col gap-4 rounded-2xl border border-[#f0d9a8] bg-[#fffaf0] p-5 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-4 rounded-2xl border border-warning-line bg-warning-soft p-5 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-[#7a5a14]">{formTitle(s.formType)} · <span className="font-mono">{s.ticketId}</span></p>
+        <p className="text-sm text-warning-strong">{formTitle(s.formType)} · <span className="font-mono">{s.ticketId}</span></p>
         <p className="mt-1 text-lg font-semibold">{summary.headline}</p>
-        <p className="mt-1 text-[15px] text-[#595959]">
+        <p className="mt-1 text-[15px] text-muted-foreground">
           {summary.missingDocuments.length ? `Still needed: ${summary.missingDocuments.join(', ')}.` : summary.detail}
           {summary.daysSince !== null && <> Sent {daysAgo(summary.daysSince)}.</>}
         </p>
@@ -84,13 +84,13 @@ function ClaimRow({ item }: { item: ClaimItem }) {
   return (
     <li>
       <Link to={viewPath(s)} data-testid="claim-row"
-        className="grid gap-3 px-5 py-4 transition-colors hover:bg-[#fafafa] sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+        className="grid gap-3 px-5 py-4 transition-colors hover:bg-background sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
         <div className="min-w-0">
           <p className="font-semibold">{formTitle(s.formType)}</p>
-          <p className="mt-0.5 text-sm text-[#595959]"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground"><span className="font-mono">{s.ticketId}</span> · sent {formatDate(s.submittedAt)}</p>
         </div>
         <div className="min-w-0">
-          <p className={`mb-2 text-sm font-medium ${summary.needsYou ? 'text-[#8a5a00]' : summary.declined ? 'text-destructive' : 'text-foreground'}`}>{summary.headline}</p>
+          <p className={`mb-2 text-sm font-medium ${summary.needsYou ? 'text-warning-strong' : summary.declined ? 'text-destructive' : 'text-foreground'}`}>{summary.headline}</p>
           <Progress summary={summary} />
         </div>
         <span className="hidden items-center gap-1 text-sm font-semibold text-primary sm:inline-flex">View <ArrowRight className="h-4 w-4" aria-hidden /></span>
@@ -105,7 +105,7 @@ function StartButtons({ compact = false }: { compact?: boolean }) {
       <Link to="/claims" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-5 font-semibold text-white hover:bg-primary/90">
         Make a claim <ArrowRight className="h-4 w-4" aria-hidden />
       </Link>
-      <Link to="/#compliance" className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[#d6d6d6] bg-white px-5 font-semibold hover:border-primary hover:text-primary">
+      <Link to="/#compliance" className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-input bg-white px-5 font-semibold hover:border-primary hover:text-primary">
         Fill in a KYC, CDD or NFIU form
       </Link>
     </div>
@@ -162,12 +162,12 @@ const UserDashboard: React.FC = () => {
   const tabs: [TabId, string][] = [['overview', 'Overview'], ...(isBroker ? [['identity', 'Identity collection'] as [TabId, string]] : []), ['account', 'Account'], ['help', 'Help']];
 
   return (
-    <div className="min-h-screen bg-[#fafafa] text-[#1a1a1a]">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{firstName ? `Hello, ${firstName}` : 'Your account'}</h1>
-            <p className="mt-2 text-[#595959]">
+            <p className="mt-2 text-muted-foreground">
               {loading ? 'Loading your claims and forms…'
                 : attention.length ? `${attention.length} claim${attention.length === 1 ? ' needs' : 's need'} something from you.`
                 : inProgress.length ? `${inProgress.length} claim${inProgress.length === 1 ? ' is' : 's are'} with us. Nothing is needed from you right now.`
@@ -177,10 +177,10 @@ const UserDashboard: React.FC = () => {
           {!nothingYet && <StartButtons compact />}
         </header>
 
-        <nav role="tablist" aria-label="Account sections" className="mt-8 flex gap-1 overflow-x-auto border-b border-[#e8e8e8]">
+        <nav role="tablist" aria-label="Account sections" className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
           {tabs.map(([id, label]) => (
             <button key={id} role="tab" type="button" aria-selected={tab === id} aria-controls={`panel-${id}`} id={`tab-${id}`} onClick={() => setTab(id)}
-              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-[15px] font-semibold ${tab === id ? 'border-primary text-primary' : 'border-transparent text-[#595959] hover:text-foreground'}`}>
+              className={`-mb-px whitespace-nowrap border-b-2 px-4 py-3 text-[15px] font-semibold ${tab === id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {label}
             </button>
           ))}
@@ -196,7 +196,7 @@ const UserDashboard: React.FC = () => {
 
             {loading && (
               <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading">
-                {[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-[#eeeeee]" />)}
+                {[0, 1, 2].map(i => <div key={i} className="h-20 animate-pulse rounded-2xl bg-sunken" />)}
               </div>
             )}
 
@@ -205,10 +205,10 @@ const UserDashboard: React.FC = () => {
             <UnfinishedForms />
 
             {nothingYet && (
-              <section className="rounded-3xl border border-[#e8e8e8] bg-white px-6 py-12 text-center sm:px-12">
-                <FileText className="mx-auto h-10 w-10 text-[#b3b3b3]" aria-hidden />
+              <section className="rounded-3xl border border-border bg-white px-6 py-12 text-center sm:px-12">
+                <FileText className="mx-auto h-10 w-10 text-line-strong" aria-hidden />
                 <h2 className="mt-4 text-2xl font-semibold">Nothing here yet</h2>
-                <p className="mx-auto mt-2 max-w-md text-[#595959]">
+                <p className="mx-auto mt-2 max-w-md text-muted-foreground">
                   When you make a claim or send us a form, it appears here and you can follow it step by step.
                 </p>
                 <div className="mt-8"><StartButtons /></div>
@@ -225,7 +225,7 @@ const UserDashboard: React.FC = () => {
             {inProgress.length > 0 && (
               <section aria-labelledby="progress-heading" data-testid="claims-in-progress">
                 <h2 id="progress-heading" className="text-xl font-semibold">Claims with NEM</h2>
-                <ul className="mt-4 divide-y divide-[#e8e8e8] overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white">
+                <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
                   {inProgress.map(item => <ClaimRow key={`${item.submission.collection}-${item.submission.id}`} item={item} />)}
                 </ul>
               </section>
@@ -234,7 +234,7 @@ const UserDashboard: React.FC = () => {
             {otherForms.length > 0 && (
               <section aria-labelledby="other-forms-heading" data-testid="other-forms">
                 <h2 id="other-forms-heading" className="text-xl font-semibold">Other forms</h2>
-                <ul className="mt-4 divide-y divide-[#e8e8e8] overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white">
+                <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
                   {otherForms.map(s => <FormRow key={`${s.collection}-${s.id}`} s={s} />)}
                 </ul>
               </section>
@@ -243,19 +243,19 @@ const UserDashboard: React.FC = () => {
             {forms.length > 0 && (
               <section aria-labelledby="forms-heading" data-testid="compliance-forms">
                 <h2 id="forms-heading" className="text-xl font-semibold">KYC, CDD and NFIU forms</h2>
-                <ul className="mt-4 divide-y divide-[#e8e8e8] overflow-hidden rounded-2xl border border-[#e8e8e8] bg-white">
+                <ul className="mt-4 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-white">
                   {forms.map(s => <FormRow key={`${s.collection}-${s.id}`} s={s} family={FAMILY_LABELS[submissionFamily(s.collection, s.formType)]} />)}
                 </ul>
               </section>
             )}
 
             {finished.length > 0 && (
-              <details className="group rounded-2xl border border-[#e8e8e8] bg-white" data-testid="finished-claims">
+              <details className="group rounded-2xl border border-border bg-white" data-testid="finished-claims">
                 <summary className="flex cursor-pointer list-none items-center justify-between px-5 py-4 font-semibold">
                   Finished claims ({finished.length})
                   <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
-                <ul className="divide-y divide-[#e8e8e8] border-t border-[#e8e8e8]">
+                <ul className="divide-y divide-border border-t border-border">
                   {finished.map(item => <ClaimRow key={`${item.submission.collection}-${item.submission.id}`} item={item} />)}
                 </ul>
               </details>
@@ -267,7 +267,7 @@ const UserDashboard: React.FC = () => {
 
         {tab === 'identity' && isBroker && (
           <div role="tabpanel" id="panel-identity" aria-labelledby="tab-identity" className="mt-8">
-            <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-[#eeeeee]" aria-busy="true" />}>
+            <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-sunken" aria-busy="true" />}>
               <IdentityListsDashboard isEmbedded={true} />
             </Suspense>
           </div>

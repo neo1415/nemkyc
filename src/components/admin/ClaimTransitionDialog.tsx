@@ -33,6 +33,7 @@ import {
 } from '@/lib/claimLifecycle';
 import { ClaimsApiError, TransitionInput, transitionClaim } from '@/services/claimsApi';
 import { REASON_MAX, REASON_MIN, checkDecisionReason } from '@/lib/decisionReason';
+import { BRAND } from '@/theme/brand';
 
 /** What this step asks of the person moving the claim. Blank means nothing beyond the note. */
 const STAFF_HINT: Partial<Record<ClaimStep, string>> = {
@@ -249,7 +250,7 @@ const ClaimTransitionDialog: React.FC<ClaimTransitionDialogProps> = ({ open, onC
   return (
     <Dialog open={open} onClose={submitting ? undefined : onClose} maxWidth="sm" fullWidth aria-labelledby="move-claim-title" aria-describedby="move-claim-description">
       <DialogTitle id="move-claim-title" sx={{ pb: 0.5 }}>Change claim status</DialogTitle>
-      <DialogContent dividers sx={{ borderColor: '#e8e8e8' }}>
+      <DialogContent dividers sx={{ borderColor: BRAND.border }}>
         <Typography id="move-claim-description" variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           Now: <strong>{STEPS[current.step].label}</strong> (stage {stageNumber} of {CUSTOMER_STAGES.length}, {STAGE_LABELS[current.stage]})
         </Typography>

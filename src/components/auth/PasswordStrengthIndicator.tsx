@@ -19,6 +19,7 @@ import {
   getPasswordStrengthPercentage,
   type PasswordRequirements
 } from '../../utils/passwordValidation';
+import { BRAND } from '@/theme/brand';
 
 // ========== Type Definitions ==========
 
@@ -97,7 +98,7 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
           style={{
             width: '100%',
             height: '8px',
-            backgroundColor: '#e0e0e0',
+            backgroundColor: BRAND.border,
             borderRadius: '4px',
             overflow: 'hidden'
           }}
@@ -137,13 +138,13 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
                 display: 'flex',
                 alignItems: 'center',
                 marginBottom: '6px',
-                color: item.met ? '#4caf50' : '#666'
+                color: item.met ? BRAND.success : BRAND.mutedForeground
               }}
             >
               {item.met ? (
-                <Check size={16} style={{ marginRight: '8px', color: '#4caf50' }} />
+                <Check size={16} style={{ marginRight: '8px', color: BRAND.success }} />
               ) : (
-                <X size={16} style={{ marginRight: '8px', color: '#999' }} />
+                <X size={16} style={{ marginRight: '8px', color: BRAND.subtle }} />
               )}
               <span style={{ textDecoration: item.met ? 'line-through' : 'none' }}>
                 {item.label}

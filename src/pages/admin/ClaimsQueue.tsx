@@ -241,14 +241,14 @@ const ClaimsQueue: React.FC = () => {
               ))}
             </Select>
           </FormControl>
-          <span className="text-sm text-[#595959]">
+          <span className="text-sm text-muted-foreground">
             {visibleCollections.length.toLocaleString('en-NG')} claim type{visibleCollections.length === 1 ? '' : 's'}
           </span>
         </>
       }
     >
       {failedCount > 0 && !allFailed && (
-        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#fedf89] bg-[#fffaeb] px-4 py-3 text-sm text-[#b54708]">
+        <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning">
           <span>
             {failedCount.toLocaleString('en-NG')} claim type{failedCount === 1 ? '' : 's'} didn’t load, so some claims are missing from this list.
           </span>

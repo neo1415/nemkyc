@@ -21,7 +21,7 @@ export const TicketConversation: React.FC<{ messages: TicketMessage[]; viewer: '
     {messages.map((message, i) => {
       if (message.kind === 'status') {
         return (
-          <li key={i} className="text-sm text-[#595959]">
+          <li key={i} className="text-sm text-muted-foreground">
             {statusChangeText(message.status)}
             {viewer === 'staff' && message.author ? ` by ${message.author}` : ''} · {whenText(message.at)}
           </li>
@@ -30,9 +30,9 @@ export const TicketConversation: React.FC<{ messages: TicketMessage[]; viewer: '
       const mine = message.kind === viewer;
       const fromStaff = message.kind === 'staff';
       return (
-        <li key={i} className={`rounded-xl border p-4 ${fromStaff ? 'border-[#e6cfd4] bg-[#fbf3f4]' : 'border-[#e8e8e8] bg-white'}`}>
-          <p className="text-sm text-[#595959]">
-            <span className="font-semibold text-[#1a1a1a]">{mine && viewer === 'customer' ? 'You' : message.author}</span> · {whenText(message.at)}
+        <li key={i} className={`rounded-xl border p-4 ${fromStaff ? 'border-accent-line bg-accent' : 'border-border bg-white'}`}>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{mine && viewer === 'customer' ? 'You' : message.author}</span> · {whenText(message.at)}
           </p>
           {message.text && <p className="mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed [overflow-wrap:anywhere]">{message.text}</p>}
           <AttachmentLinks attachments={message.attachments} />
@@ -45,7 +45,7 @@ export const TicketConversation: React.FC<{ messages: TicketMessage[]; viewer: '
 // The customer site uses the theme's primary red; the staff screens use NEM red too.
 const SEND_BUTTON = {
   customer: 'bg-primary hover:bg-primary/90',
-  staff: 'bg-[#822627] hover:bg-[#6a1b1b]',
+  staff: 'bg-primary hover:bg-primary-dark',
 };
 
 interface ReplyBoxProps {
@@ -83,12 +83,12 @@ export const ReplyBox: React.FC<ReplyBoxProps> = ({ viewer, label, hint, buttonL
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         <label htmlFor="ticket-reply" className="font-semibold">{label}</label>
-        {hint && <p id="ticket-reply-hint" className="text-sm text-[#595959]">{hint}</p>}
+        {hint && <p id="ticket-reply-hint" className="text-sm text-muted-foreground">{hint}</p>}
         <textarea
           id="ticket-reply" rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
           aria-describedby={[hint ? 'ticket-reply-hint' : '', error ? 'ticket-reply-error' : ''].filter(Boolean).join(' ') || undefined}
           aria-invalid={Boolean(error)}
-          className="w-full rounded-xl border border-[#d6d6d6] bg-white p-3 text-base focus:border-[#822627] focus:outline-none focus:ring-2 focus:ring-[#822627]/20"
+          className="w-full rounded-xl border border-input bg-white p-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         {error && <p id="ticket-reply-error" role="alert" className="text-sm text-red-700">{error}</p>}
       </div>

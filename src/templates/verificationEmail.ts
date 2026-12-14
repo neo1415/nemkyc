@@ -18,6 +18,7 @@
 import { LegacyVerificationEmailData } from '../types/remediation';
 import { formatDateLong } from '../utils/dateFormatter';
 import { CONTACTS } from '../components/layout/siteLinks';
+import { BRAND } from '@/theme/brand';
 
 /**
  * Verification type for identity collection
@@ -39,12 +40,12 @@ export interface IdentityVerificationEmailData {
  * NEM Insurance brand colors
  */
 const BRAND_COLORS = {
-  primary: '#822627',      // Burgundy/Maroon
-  secondary: '#FFD700',    // Gold
-  background: '#f9f9f9',
-  text: '#333333',
-  lightText: '#666666',
-  border: '#dddddd',
+  primary: '${BRAND.primary}',      // Burgundy/Maroon
+  secondary: '${BRAND.brandYellow}',    // Gold
+  background: '${BRAND.muted}',
+  text: '${BRAND.foreground}',
+  lightText: '${BRAND.mutedForeground}',
+  border: '${BRAND.input}',
 };
 
 /**
@@ -85,20 +86,20 @@ export function generateIdentityVerificationEmailHtml(data: IdentityVerification
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Identity Verification Required - NEM Insurance</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: ${BRAND.muted};">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.muted};">
     <tr>
       <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.white}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, ${BRAND.primaryDark} 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
                     <h1 style="color: ${BRAND_COLORS.secondary}; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
+                    <p style="color: ${BRAND.white}; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
                   </td>
                 </tr>
               </table>
@@ -167,10 +168,10 @@ export function generateIdentityVerificationEmailHtml(data: IdentityVerification
               </table>
               
               <!-- Expiration Warning -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff8e6; border-left: 4px solid #f0ad4e; border-radius: 0 4px 4px 0; margin: 20px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.warningSoft}; border-left: 4px solid ${BRAND.warning}; border-radius: 0 4px 4px 0; margin: 20px 0;">
                 <tr>
                   <td style="padding: 15px 20px;">
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
+                    <p style="color: ${BRAND.warningStrong}; font-size: 14px; margin: 0;">
                       <strong>⏰ Important:</strong> This link will expire on <strong>${escapeHtml(formatDateLong(expiresAt))}</strong>.
                     </p>
                   </td>
@@ -364,20 +365,20 @@ export function generateVerificationFailureEmailHtml(data: VerificationFailureEm
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verification Issue - NEM Insurance</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: ${BRAND.muted};">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.muted};">
     <tr>
       <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.white}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, ${BRAND.primaryDark} 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
                     <h1 style="color: ${BRAND_COLORS.secondary}; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Verification Update</p>
+                    <p style="color: ${BRAND.white}; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Verification Update</p>
                   </td>
                 </tr>
               </table>
@@ -393,13 +394,13 @@ export function generateVerificationFailureEmailHtml(data: VerificationFailureEm
               </p>
               
               <!-- Issue Notice -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff3cd; border-left: 4px solid #ffc107; border-radius: 0 6px 6px 0; margin: 20px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.warningSoft}; border-left: 4px solid ${BRAND.brandYellow}; border-radius: 0 6px 6px 0; margin: 20px 0;">
                 <tr>
                   <td style="padding: 20px;">
-                    <p style="color: #856404; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
+                    <p style="color: ${BRAND.warningStrong}; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
                       ⚠️ Verification Issue
                     </p>
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
+                    <p style="color: ${BRAND.warningStrong}; font-size: 14px; margin: 0;">
                       We encountered an issue while verifying your ${escapeHtml(documentType)}.
                     </p>
                   </td>
@@ -428,10 +429,10 @@ ${escapeHtml(errorMessage)}
               
               <!-- Next Steps -->
               <h2 style="color: ${BRAND_COLORS.primary}; font-size: 18px; margin: 25px 0 15px 0;">Next Steps</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e8f5e9; border-left: 4px solid #4caf50; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.successSoft}; border-left: 4px solid ${BRAND.success}; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
                 <tr>
                   <td style="padding: 20px;">
-                    <p style="color: #2e7d32; font-size: 15px; line-height: 1.8; margin: 0;">
+                    <p style="color: ${BRAND.success}; font-size: 15px; line-height: 1.8; margin: 0;">
                       <strong>Please contact your broker${brokerEmail ? ` at <a href="mailto:${escapeHtml(brokerEmail)}" style="color: ${BRAND_COLORS.primary};">${escapeHtml(brokerEmail)}</a>` : ''}</strong> to resolve this issue.
                       <br><br>
                       Your broker will:
@@ -613,20 +614,20 @@ export function generateStaffNotificationEmailHtml(data: StaffNotificationEmailD
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Verification Failure Alert - NEM Insurance</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: ${BRAND.muted};">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.muted};">
     <tr>
       <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="700" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <table role="presentation" width="700" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.white}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           
           <!-- Header -->
           <tr>
-            <td style="background: linear-gradient(135deg, #d32f2f 0%, #b71c1c 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND.destructive} 0%, ${BRAND.destructive} 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
-                    <h1 style="color: #ffffff; margin: 0; font-size: 24px; font-weight: bold;">⚠️ Verification Failure Alert</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Staff Notification - Action Required</p>
+                    <h1 style="color: ${BRAND.white}; margin: 0; font-size: 24px; font-weight: bold;">⚠️ Verification Failure Alert</h1>
+                    <p style="color: ${BRAND.white}; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Staff Notification - Action Required</p>
                   </td>
                 </tr>
               </table>
@@ -637,13 +638,13 @@ export function generateStaffNotificationEmailHtml(data: StaffNotificationEmailD
           <tr>
             <td style="padding: 40px;">
               <!-- Alert Box -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffebee; border-left: 4px solid #d32f2f; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.destructiveSoft}; border-left: 4px solid ${BRAND.destructive}; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
                 <tr>
                   <td style="padding: 20px;">
-                    <p style="color: #c62828; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
+                    <p style="color: ${BRAND.destructive}; font-size: 16px; font-weight: bold; margin: 0 0 10px 0;">
                       A customer verification has failed and requires attention.
                     </p>
-                    <p style="color: #c62828; font-size: 14px; margin: 0;">
+                    <p style="color: ${BRAND.destructive}; font-size: 14px; margin: 0;">
                       Please review the details below and take appropriate action.
                     </p>
                   </td>
@@ -682,7 +683,7 @@ export function generateStaffNotificationEmailHtml(data: StaffNotificationEmailD
               ${technicalDetails ? `
               <!-- Technical Details -->
               <h2 style="color: ${BRAND_COLORS.primary}; font-size: 18px; margin: 25px 0 15px 0;">Technical Details</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f5f5f5; border-radius: 6px; margin: 0 0 25px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.muted}; border-radius: 6px; margin: 0 0 25px 0;">
                 <tr>
                   <td style="padding: 20px;">
                     <pre style="color: ${BRAND_COLORS.text}; font-size: 12px; font-family: 'Courier New', monospace; margin: 0; white-space: pre-wrap; word-wrap: break-word;">${escapeHtml(JSON.stringify(technicalDetails, null, 2))}</pre>
@@ -693,10 +694,10 @@ export function generateStaffNotificationEmailHtml(data: StaffNotificationEmailD
               
               <!-- Action Required -->
               <h2 style="color: ${BRAND_COLORS.primary}; font-size: 18px; margin: 25px 0 15px 0;">Action Required</h2>
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #e3f2fd; border-left: 4px solid #1976d2; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.infoSoft}; border-left: 4px solid ${BRAND.info}; border-radius: 0 6px 6px 0; margin: 0 0 25px 0;">
                 <tr>
                   <td style="padding: 20px;">
-                    <p style="color: #0d47a1; font-size: 15px; line-height: 1.8; margin: 0;">
+                    <p style="color: ${BRAND.info}; font-size: 15px; line-height: 1.8; margin: 0;">
                       <strong>Please take the following actions:</strong>
                       <br><br>
                       1. Review the customer's information in the uploaded list
@@ -715,7 +716,7 @@ export function generateStaffNotificationEmailHtml(data: StaffNotificationEmailD
                 <tr>
                   <td align="center" style="padding: 10px 0 25px 0;">
                     <a href="${escapeHtml(adminPortalLink)}" 
-                       style="display: inline-block; background-color: ${BRAND_COLORS.primary}; color: #ffffff; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                       style="display: inline-block; background-color: ${BRAND_COLORS.primary}; color: ${BRAND.white}; text-decoration: none; padding: 16px 40px; border-radius: 6px; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
                       View in Admin Portal
                     </a>
                   </td>
@@ -905,20 +906,20 @@ export function generateVerificationEmailHtml(data: LegacyVerificationEmailData)
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Identity Verification Required - NEM Insurance</title>
 </head>
-<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #f4f4f4;">
+<body style="margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: ${BRAND.muted};">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.muted};">
     <tr>
       <td align="center" style="padding: 40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.white}; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           
           <!-- Header with NEM Insurance Branding -->
           <tr>
-            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, #6a1b1b 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
+            <td style="background: linear-gradient(135deg, ${BRAND_COLORS.primary} 0%, ${BRAND.primaryDark} 100%); padding: 30px 40px; border-radius: 8px 8px 0 0;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 <tr>
                   <td>
                     <h1 style="color: ${BRAND_COLORS.secondary}; margin: 0; font-size: 28px; font-weight: bold;">NEM Insurance</h1>
-                    <p style="color: #ffffff; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
+                    <p style="color: ${BRAND.white}; margin: 8px 0 0 0; font-size: 14px; opacity: 0.9;">Identity Verification Request</p>
                   </td>
                 </tr>
               </table>
@@ -985,10 +986,10 @@ export function generateVerificationEmailHtml(data: LegacyVerificationEmailData)
               </table>
               
               <!-- Expiration Warning -->
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fff8e6; border-left: 4px solid #f0ad4e; border-radius: 0 4px 4px 0; margin: 20px 0;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: ${BRAND.warningSoft}; border-left: 4px solid ${BRAND.warning}; border-radius: 0 4px 4px 0; margin: 20px 0;">
                 <tr>
                   <td style="padding: 15px 20px;">
-                    <p style="color: #856404; font-size: 14px; margin: 0;">
+                    <p style="color: ${BRAND.warningStrong}; font-size: 14px; margin: 0;">
                       <strong>⏰ Important:</strong> This verification link will expire on <strong>${escapeHtml(expirationDate)}</strong>. 
                       Please complete your verification before this date.
                     </p>

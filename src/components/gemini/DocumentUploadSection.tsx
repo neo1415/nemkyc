@@ -43,6 +43,7 @@ import {
   VerificationResult, 
   MismatchAnalysis 
 } from '../../types/geminiDocumentVerification';
+import { BRAND } from '@/theme/brand';
 
 interface DocumentUploadSectionProps {
   formId: string;
@@ -788,8 +789,8 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
                   style={{ 
                     width: `${Math.max(uploadState.progress, 5)}%`,
                     background: uploadState.status === 'uploading' 
-                      ? 'linear-gradient(90deg, #3b82f6, #60a5fa)' 
-                      : 'linear-gradient(90deg, #10b981, #34d399)'
+                      ? `linear-gradient(90deg, ${BRAND.info}, ${BRAND.info})` 
+                      : `linear-gradient(90deg, ${BRAND.success}, ${BRAND.success})`
                   }}
                 />
               </div>

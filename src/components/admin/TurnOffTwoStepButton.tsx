@@ -55,7 +55,7 @@ export const TurnOffTwoStepButton: React.FC<Props> = ({ userId, userName, onDone
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={turnOff} className="bg-[#b42318] text-white hover:bg-[#912018]">
+          <AlertDialogAction onClick={turnOff} className="bg-destructive text-white hover:bg-destructive-strong">
             Turn off two-step sign-in
           </AlertDialogAction>
         </AlertDialogFooter>

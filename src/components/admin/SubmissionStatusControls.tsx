@@ -32,9 +32,9 @@ const OPTIONS: { value: SubmissionDecision; label: string; tone: 'warning' | 'su
 ];
 
 const SELECTED_CLASS = {
-  warning: 'bg-[#fffaeb]',
-  success: 'bg-[#ecfdf3]',
-  danger: 'bg-[#fef3f2]',
+  warning: 'bg-warning-soft',
+  success: 'bg-success-soft',
+  danger: 'bg-destructive-soft',
 } as const;
 
 const WORD: Record<SubmissionDecision, string> = {

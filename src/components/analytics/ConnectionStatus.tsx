@@ -38,7 +38,7 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
       aria-label={showLabel ? undefined : connected ? 'Connected' : 'Disconnected'}
       className={cn(
         'inline-flex h-9 items-center gap-2 rounded-full px-3 text-sm font-medium',
-        connected ? 'bg-[#ecfdf3] text-[#067647]' : 'bg-[#fef3f2] text-[#b42318]',
+        connected ? 'bg-success-soft text-success' : 'bg-destructive-soft text-destructive',
         className,
       )}
     >

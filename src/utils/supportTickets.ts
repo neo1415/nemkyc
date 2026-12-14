@@ -48,7 +48,7 @@ export const CUSTOMER_STATUS_LABELS: Record<TicketStatus, string> = { open: 'Ope
 export const STATUS_TONES: Record<TicketStatus, TicketTone> = { open: 'waiting', in_progress: 'neutral', waiting: 'paused', resolved: 'good' };
 export const TONE_CLASSES: Record<TicketTone, string> = {
   waiting: 'bg-amber-50 text-amber-800',
-  neutral: 'bg-[#f3efed] text-[#595959]',
+  neutral: 'bg-muted text-muted-foreground',
   paused: 'bg-sky-50 text-sky-800',
   good: 'bg-emerald-50 text-emerald-800',
 };

@@ -1,17 +1,18 @@
+import { BRAND } from '@/theme/brand';
 /**
  * Chart colours and axis styles for the analytics pages: NEM red for the main series, warm
  * greys for the others, status colours only where a series is a status (success, failure).
  */
 export const CHART = {
-  primary: '#822627',
-  secondary: '#b3b3b3',
-  tertiary: '#595959',
-  success: '#067647',
-  danger: '#b42318',
-  grid: '#e8e8e8',
-  axis: { fill: '#595959', fontSize: 12 },
-  tooltip: { borderRadius: 12, borderColor: '#e8e8e8', fontSize: 13 },
-  cursor: { fill: '#f9f1f1' },
+  primary: BRAND.primary,
+  secondary: BRAND.lineStrong,
+  tertiary: BRAND.mutedForeground,
+  success: BRAND.success,
+  danger: BRAND.destructive,
+  grid: BRAND.border,
+  axis: { fill: BRAND.mutedForeground, fontSize: 12 },
+  tooltip: { borderRadius: 12, borderColor: BRAND.border, fontSize: 13 },
+  cursor: { fill: BRAND.accent },
 } as const;
 
 export const formatNaira = (amount: number) =>

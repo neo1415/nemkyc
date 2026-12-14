@@ -78,10 +78,10 @@ const EmailCodeStep: React.FC = () => {
     <AuthLayout
       narrow
       title="Check your email"
-      description={hint ? <>Enter the 6-digit code we sent to <strong className="font-semibold text-[#1a1a1a]">{hint}</strong>.</> : 'Enter the 6-digit code we sent to your email.'}
+      description={hint ? <>Enter the 6-digit code we sent to <strong className="font-semibold text-foreground">{hint}</strong>.</> : 'Enter the 6-digit code we sent to your email.'}
     >
       {error && <AuthError>{error}</AuthError>}
-      {notice && <p role="status" className="mb-5 rounded-xl bg-[#ecfdf3] px-4 py-3 text-[15px] text-[#067647]">{notice}</p>}
+      {notice && <p role="status" className="mb-5 rounded-xl bg-success-soft px-4 py-3 text-[15px] text-success">{notice}</p>}
 
       <form onSubmit={submit} className="space-y-5" noValidate>
         <div className="space-y-2">
@@ -98,18 +98,18 @@ const EmailCodeStep: React.FC = () => {
             className="h-14 text-center font-mono text-2xl tracking-[0.5em]"
             disabled={busy !== null}
           />
-          <p id="email-code-help" className="text-sm text-[#595959]">The code works once, for 10 minutes.</p>
+          <p id="email-code-help" className="text-sm text-muted-foreground">The code works once, for 10 minutes.</p>
         </div>
 
         <label className="flex min-h-[44px] cursor-pointer items-center gap-3">
           <input
             type="checkbox"
-            className="h-5 w-5 shrink-0 accent-[#822627]"
+            className="h-5 w-5 shrink-0 accent-primary"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
             disabled={busy !== null}
           />
-          <span className="text-[15px] text-[#1a1a1a]">Remember this device for 30 days</span>
+          <span className="text-[15px] text-foreground">Remember this device for 30 days</span>
         </label>
 
         <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
@@ -124,7 +124,7 @@ const EmailCodeStep: React.FC = () => {
         </Button>
       </form>
 
-      <div className="mt-6 space-y-3 border-t border-[#e8e8e8] pt-5 text-[15px] text-[#595959]">
+      <div className="mt-6 space-y-3 border-t border-border pt-5 text-[15px] text-muted-foreground">
         <p>
           No email? Check your junk folder, or{' '}
           {wait > 0 ? (
@@ -134,7 +134,7 @@ const EmailCodeStep: React.FC = () => {
               type="button"
               onClick={resend}
               disabled={busy !== null}
-              className="font-semibold text-[#822627] underline-offset-4 hover:underline disabled:opacity-60"
+              className="font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60"
             >
               {busy === 'resend' ? 'Sending…' : 'Send a new code'}
             </button>
@@ -146,7 +146,7 @@ const EmailCodeStep: React.FC = () => {
             type="button"
             onClick={useDifferentAccount}
             disabled={busy !== null}
-            className="font-semibold text-[#822627] underline-offset-4 hover:underline disabled:opacity-60"
+            className="font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60"
           >
             Use a different account
           </button>

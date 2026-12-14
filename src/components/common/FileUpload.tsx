@@ -184,7 +184,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
   return (
     <div className="space-y-2">
       {label && (
-        <label htmlFor={inputId} className="block text-sm font-medium text-[#1a1a1a]">
+        <label htmlFor={inputId} className="block text-sm font-medium text-foreground">
           {label} {required && <span className="required-asterisk" aria-hidden>*</span>}
           {required && <span className="sr-only"> (required)</span>}
         </label>
@@ -193,15 +193,15 @@ const FileUpload: React.FC<FileUploadProps> = ({
       {fileName ? (
         <div className={cn(
           "flex items-center gap-3 rounded-xl border bg-white px-3 py-2.5",
-          error ? "border-destructive" : "border-[#d6d6d6]"
+          error ? "border-destructive" : "border-input"
         )}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f2f2f2]" aria-hidden>
-            <File className="h-4 w-4 text-[#595959]" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted" aria-hidden>
+            <File className="h-4 w-4 text-muted-foreground" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15px] font-medium text-[#1a1a1a]">{fileName}</p>
-            <p className="flex items-center gap-1 text-[13px] text-[#595959]">
-              <Check className="h-3.5 w-3.5 text-[#067647]" aria-hidden />
+            <p className="truncate text-[15px] font-medium text-foreground">{fileName}</p>
+            <p className="flex items-center gap-1 text-[13px] text-muted-foreground">
+              <Check className="h-3.5 w-3.5 text-success" aria-hidden />
               {fileSize ? `${fileSize} · ready to send` : 'Attached'}
             </p>
           </div>
@@ -210,7 +210,7 @@ const FileUpload: React.FC<FileUploadProps> = ({
               type="button"
               variant="ghost"
               onClick={removeFile}
-              className="min-h-[44px] shrink-0 px-3 text-primary hover:bg-[#f9f1f1] hover:text-primary"
+              className="min-h-[44px] shrink-0 px-3 text-primary hover:bg-accent hover:text-primary"
             >
               <X aria-hidden />
               Remove<span className="sr-only"> {fileName}</span>
@@ -221,17 +221,17 @@ const FileUpload: React.FC<FileUploadProps> = ({
         <div
           className={cn(
             "flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-white px-4 py-5 text-center transition-colors sm:flex-row sm:text-left",
-            dragOver ? "border-primary bg-[#f8e9e9]" : "border-[#d6d6d6]",
-            error ? "border-destructive bg-[#fef3f2]" : ""
+            dragOver ? "border-primary bg-accent" : "border-input",
+            error ? "border-destructive bg-destructive-soft" : ""
           )}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
         >
-          <Upload className="h-6 w-6 shrink-0 text-[#595959]" aria-hidden />
+          <Upload className="h-6 w-6 shrink-0 text-muted-foreground" aria-hidden />
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-medium text-[#1a1a1a]">Take a photo or choose a file</p>
-            <p className="mt-0.5 text-[13px] text-[#595959]">
+            <p className="text-[15px] font-medium text-foreground">Take a photo or choose a file</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
               {formats} · up to {maxSize} MB · or drag it here
             </p>
           </div>
