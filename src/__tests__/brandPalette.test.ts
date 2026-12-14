@@ -53,6 +53,13 @@ describe('one brand palette for the whole app', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('no screen uses Tailwind or MUI stock colours (red-600, gray-500, grey.300 ...) instead of the palette', () => {
+    const stock = /\b(?:bg|text|border|ring|from|to|via|fill|stroke|divide|outline|accent|decoration|placeholder)-(?:red|rose|pink|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|slate|gray|zinc|neutral|stone)-\d{2,3}\b|'grey\.\d+'/;
+    const offenders = walk(root).filter(f => /\.tsx?$/.test(f)).flatMap(file =>
+      fs.readFileSync(file, 'utf8').split('\n').flatMap((line, i) => (stock.test(line) ? [`${path.relative(root, file)}:${i + 1}`] : [])));
+    expect(offenders).toEqual([]);
+  });
+
   it('the emails the server sends use the same colours', () => {
     const layout = fs.readFileSync(path.resolve(root, '../apps/backend/server-utils/emailLayout.cjs'), 'utf8');
     const value = (key: string) => layout.match(new RegExp(`\\b${key}: '(#[0-9a-f]{6})'`))?.[1];

@@ -17,44 +17,44 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({ data, name, depth = 0 })
   };
 
   if (data === null) {
-    return <span className="text-gray-500">null</span>;
+    return <span className="text-subtle">null</span>;
   }
 
   if (data === undefined) {
-    return <span className="text-gray-500">undefined</span>;
+    return <span className="text-subtle">undefined</span>;
   }
 
   if (typeof data === 'string') {
-    return <span className="text-green-600">"{data}"</span>;
+    return <span className="text-success">"{data}"</span>;
   }
 
   if (typeof data === 'number') {
-    return <span className="text-blue-600">{data}</span>;
+    return <span className="text-info">{data}</span>;
   }
 
   if (typeof data === 'boolean') {
-    return <span className="text-purple-600">{data.toString()}</span>;
+    return <span className="text-info">{data.toString()}</span>;
   }
 
   if (Array.isArray(data)) {
     if (data.length === 0) {
-      return <span className="text-gray-500">[]</span>;
+      return <span className="text-subtle">[]</span>;
     }
 
     return (
       <div className="ml-4">
         <button
           onClick={() => setIsExpanded(!isExpanded)}
-          className="flex items-center gap-1 hover:bg-gray-100 px-1 rounded"
+          className="flex items-center gap-1 hover:bg-muted px-1 rounded"
         >
           {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-          <span className="text-gray-600">Array[{data.length}]</span>
+          <span className="text-muted-foreground">Array[{data.length}]</span>
         </button>
         {isExpanded && (
-          <div className="ml-4 border-l-2 border-gray-200 pl-2">
+          <div className="ml-4 border-l-2 border-border pl-2">
             {data.map((item, index) => (
               <div key={index} className="my-1">
-                <span className="text-gray-500">{index}: </span>
+                <span className="text-subtle">{index}: </span>
                 <JsonViewer data={item} depth={depth + 1} />
               </div>
             ))}
@@ -67,7 +67,7 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({ data, name, depth = 0 })
   if (typeof data === 'object') {
     const keys = Object.keys(data);
     if (keys.length === 0) {
-      return <span className="text-gray-500">{'{}'}</span>;
+      return <span className="text-subtle">{'{}'}</span>;
     }
 
     return (
@@ -75,10 +75,10 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({ data, name, depth = 0 })
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-1 hover:bg-gray-100 px-1 rounded"
+            className="flex items-center gap-1 hover:bg-muted px-1 rounded"
           >
             {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-            <span className="text-gray-600">
+            <span className="text-muted-foreground">
               {name ? `${name} ` : ''}Object{'{'}
               {keys.length}
               {'}'}
@@ -86,17 +86,17 @@ export const JsonViewer: React.FC<JsonViewerProps> = ({ data, name, depth = 0 })
           </button>
           <button
             onClick={() => copyToClipboard(data)}
-            className="p-1 hover:bg-gray-100 rounded"
+            className="p-1 hover:bg-muted rounded"
             title="Copy to clipboard"
           >
             <Copy size={14} />
           </button>
         </div>
         {isExpanded && (
-          <div className="ml-4 border-l-2 border-gray-200 pl-2">
+          <div className="ml-4 border-l-2 border-border pl-2">
             {keys.map((key) => (
               <div key={key} className="my-1">
-                <span className="text-orange-600 font-medium">{key}: </span>
+                <span className="text-warning font-medium">{key}: </span>
                 <JsonViewer data={data[key]} depth={depth + 1} />
               </div>
             ))}

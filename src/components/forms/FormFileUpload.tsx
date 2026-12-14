@@ -94,7 +94,7 @@ export const FormFileUpload: React.FC<FormFileUploadProps> = ({
       <div className="flex items-center gap-2">
         <Label htmlFor={name} className="text-sm font-medium">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         {tooltip && (
           <TooltipProvider>
@@ -129,7 +129,7 @@ export const FormFileUpload: React.FC<FormFileUploadProps> = ({
           onClick={handleButtonClick}
           className={cn(
             'w-full',
-            (error || uploadError) && 'border-red-500'
+            (error || uploadError) && 'border-destructive'
           )}
         >
           <Upload className="mr-2 h-4 w-4" />
@@ -157,7 +157,7 @@ export const FormFileUpload: React.FC<FormFileUploadProps> = ({
       {(errorMessage || uploadError) && (
         <p
           id={`${name}-error`}
-          className="text-sm text-red-500"
+          className="text-sm text-destructive"
           role="alert"
         >
           {errorMessage || uploadError}

@@ -584,8 +584,8 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
       case 'processing':
         return (
           <div className="relative">
-            <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-            <div className="absolute inset-0 w-10 h-10 border-3 border-blue-200 border-t-transparent rounded-full animate-spin" 
+            <Loader2 className="w-10 h-10 text-info animate-spin" />
+            <div className="absolute inset-0 w-10 h-10 border-3 border-info border-t-transparent rounded-full animate-spin" 
                  style={{ animationDuration: '3s', animationDirection: 'reverse' }} />
           </div>
         );
@@ -595,20 +595,20 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
         
         if (isVerificationSuccess) {
           // SUCCESS: Show green checkmark
-          return <CheckCircle className="w-10 h-10 text-green-500" />;
+          return <CheckCircle className="w-10 h-10 text-success" />;
         } else if (uploadState.error) {
           // WARNING: Show yellow alert for low confidence or other warnings
-          return <AlertCircle className="w-10 h-10 text-yellow-500" />;
+          return <AlertCircle className="w-10 h-10 text-warning" />;
         } else {
           // Default verified state
-          return <CheckCircle className="w-10 h-10 text-green-500" />;
+          return <CheckCircle className="w-10 h-10 text-success" />;
         }
       case 'failed':
-        return <XCircle className="w-10 h-10 text-red-500" />;
+        return <XCircle className="w-10 h-10 text-destructive" />;
       case 'inconclusive':
-        return <AlertCircle className="w-10 h-10 text-yellow-500" />;
+        return <AlertCircle className="w-10 h-10 text-warning" />;
       default:
-        return <Upload className="w-10 h-10 text-gray-400" />;
+        return <Upload className="w-10 h-10 text-line-strong" />;
     }
   };
 
@@ -684,23 +684,23 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
         
         if (isVerificationSuccess) {
           // SUCCESS: Green border
-          return 'border-green-300';
+          return 'border-success-line';
         } else if (uploadState.error) {
           // WARNING: Yellow border for low confidence or warnings
-          return 'border-yellow-300';
+          return 'border-warning-line';
         } else {
           // Default verified state - green
-          return 'border-green-300';
+          return 'border-success-line';
         }
       case 'failed':
-        return 'border-red-300';
+        return 'border-destructive-line';
       case 'inconclusive':
-        return 'border-yellow-300';
+        return 'border-warning-line';
       case 'processing':
       case 'uploading':
-        return 'border-blue-300';
+        return 'border-info';
       default:
-        return 'border-gray-300 hover:border-gray-400';
+        return 'border-input hover:border-line-strong';
     }
   };
 
@@ -744,7 +744,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
           relative border-2 border-dashed rounded-lg p-8 text-center transition-colors
           ${getBorderColor()}
           ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-          ${uploadState.status === 'idle' ? 'hover:bg-gray-50' : ''}
+          ${uploadState.status === 'idle' ? 'hover:bg-background' : ''}
           ${(uploadState.status === 'uploading' || uploadState.status === 'processing') ? 'animate-pulse' : ''}
         `}
         onDragOver={handleDragOver}
@@ -766,12 +766,12 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
           {getStatusIcon()}
           
           <div>
-            <p className="text-lg font-medium text-gray-900">
+            <p className="text-lg font-medium text-foreground">
               {getStatusMessage()}
             </p>
             
             {uploadState.status === 'idle' && (
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-sm text-subtle mt-2">
                 Upload your {documentType === 'cac' ? 'CAC certificate' : documentType === 'naicom' ? 'NAICOM certificate' : 'identification document'} for verification.
                 Supports PDF, JPG, PNG files up to 5MB
               </p>
@@ -781,10 +781,10 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
           {/* Progress Bar */}
           {(uploadState.status === 'uploading' || uploadState.status === 'processing') && (
             <div className="w-full max-w-md">
-              <div className="bg-gray-200 rounded-full h-4 mb-3 shadow-inner">
+              <div className="bg-border rounded-full h-4 mb-3 shadow-inner">
                 <div 
                   className={`h-4 rounded-full transition-all duration-1000 ease-out ${
-                    uploadState.status === 'uploading' ? 'bg-blue-500' : 'bg-green-500'
+                    uploadState.status === 'uploading' ? 'bg-info' : 'bg-success'
                   } ${uploadState.progress > 0 ? 'shadow-sm' : ''}`}
                   style={{ 
                     width: `${Math.max(uploadState.progress, 5)}%`,
@@ -794,7 +794,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
                   }}
                 />
               </div>
-              <div className="flex justify-between text-sm text-gray-700 font-medium">
+              <div className="flex justify-between text-sm text-ink-soft font-medium">
                 <span>{uploadState.progress}% complete</span>
                 <span className="text-right">
                   {uploadState.status === 'uploading' ? 
@@ -809,7 +809,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
 
           {/* File Info */}
           {uploadState.file && (
-            <div className="flex items-center justify-center space-x-2 text-sm text-gray-600">
+            <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
               <FileText className="w-4 h-4" />
               <span>{uploadState.file.name}</span>
               <span>({(uploadState.file.size / (1024 * 1024)).toFixed(1)} MB)</span>
@@ -819,11 +819,11 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
           {/* Success Actions - Show when verified and isMatch is true */}
           {uploadState.status === 'verified' && uploadState.result?.verificationResult?.isMatch === true && (
             <div className="mt-4 space-y-2">
-              <div className="bg-green-50 border border-green-200 rounded-lg p-3">
-                <p className="text-sm text-green-800 font-medium">
+              <div className="bg-success-soft border border-success-line rounded-lg p-3">
+                <p className="text-sm text-success font-medium">
                   ✓ Document verified successfully
                 </p>
-                <p className="text-xs text-green-700 mt-1">
+                <p className="text-xs text-success mt-1">
                   File is ready for submission
                 </p>
               </div>
@@ -831,7 +831,7 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
               <button
                 type="button"
                 onClick={handleSelectDifferentDocument}
-                className="text-sm text-red-600 hover:text-red-800 hover:underline transition-colors"
+                className="text-sm text-destructive hover:text-destructive-strong hover:underline transition-colors"
               >
                 Remove and upload different document
               </button>
@@ -844,17 +844,17 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
 
       {/* Low Confidence Warning */}
       {uploadState.status === 'verified' && uploadState.error && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div className="bg-warning-soft border border-warning-line rounded-lg p-4">
           <div className="flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-yellow-500 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-warning mt-0.5" />
             <div className="flex-1">
-              <h4 className="font-medium text-yellow-900">Verification Warning</h4>
-              <p className="text-sm text-yellow-700 mt-1">{uploadState.error}</p>
+              <h4 className="font-medium text-warning-strong">Verification Warning</h4>
+              <p className="text-sm text-warning-strong mt-1">{uploadState.error}</p>
               
               <button
                 type="button"
                 onClick={handleSelectDifferentDocument}
-                className="mt-3 text-sm bg-yellow-100 hover:bg-yellow-200 text-yellow-800 px-3 py-1 rounded transition-colors"
+                className="mt-3 text-sm bg-warning-soft hover:bg-warning-line text-warning-strong px-3 py-1 rounded transition-colors"
               >
                 Try Different Document
               </button>
@@ -864,17 +864,17 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
       )}
 
       {uploadState.status === 'inconclusive' && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div className="bg-warning-soft border border-warning-line rounded-lg p-4">
           <div className="flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-warning mt-0.5" />
             <div className="flex-1">
-              <h4 className="font-medium text-yellow-900">Document kept, automatic check unavailable</h4>
-              <p className="text-sm text-yellow-800 mt-1">{uploadState.error}</p>
+              <h4 className="font-medium text-warning-strong">Document kept, automatic check unavailable</h4>
+              <p className="text-sm text-warning-strong mt-1">{uploadState.error}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="text-sm bg-yellow-100 hover:bg-yellow-200 text-yellow-900 px-3 py-1 rounded transition-colors"
+                  className="text-sm bg-warning-soft hover:bg-warning-line text-warning-strong px-3 py-1 rounded transition-colors"
                 >
                   Try the check again
                 </button>
@@ -885,25 +885,25 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
       )}
       {/* Error Display */}
       {uploadState.status === 'failed' && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-destructive-soft border border-destructive-line rounded-lg p-4">
           <div className="flex items-start space-x-3">
-            <XCircle className="w-5 h-5 text-red-500 mt-0.5" />
+            <XCircle className="w-5 h-5 text-destructive mt-0.5" />
             <div className="flex-1">
-              <h4 className="font-medium text-red-900">Document Verification Failed</h4>
-              <p className="text-sm text-red-700 mt-1">{getDetailedErrorMessage()}</p>
+              <h4 className="font-medium text-destructive-strong">Document Verification Failed</h4>
+              <p className="text-sm text-destructive-strong mt-1">{getDetailedErrorMessage()}</p>
               
               {/* Show specific field mismatches if available */}
               {uploadState.result?.verificationResult?.mismatches && (
                 <div className="mt-3 space-y-2">
-                  <p className="text-sm font-medium text-red-800">Issues found:</p>
+                  <p className="text-sm font-medium text-destructive-strong">Issues found:</p>
                   {uploadState.result.verificationResult.mismatches
                     .filter(m => m.isCritical)
                     .map((mismatch, index) => (
-                      <div key={index} className="bg-red-100 rounded p-2">
-                        <p className="text-sm font-medium text-red-800">{mismatch.field}</p>
-                        <p className="text-xs text-red-700">{mismatch.reason}</p>
+                      <div key={index} className="bg-destructive-soft rounded p-2">
+                        <p className="text-sm font-medium text-destructive-strong">{mismatch.field}</p>
+                        <p className="text-xs text-destructive-strong">{mismatch.reason}</p>
                         {(mismatch as any).expectedValue && (mismatch as any).extractedValue && (
-                          <div className="text-xs text-red-600 mt-1">
+                          <div className="text-xs text-destructive mt-1">
                             <span>Expected: {formatValueForDisplay((mismatch as any).expectedValue)}</span><br />
                             <span>Found: {formatValueForDisplay((mismatch as any).extractedValue)}</span>
                           </div>
@@ -917,14 +917,14 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="text-sm bg-red-100 hover:bg-red-200 text-red-800 px-3 py-1 rounded transition-colors"
+                  className="text-sm bg-destructive-soft hover:bg-destructive-line text-destructive-strong px-3 py-1 rounded transition-colors"
                 >
                   Retry same document
                 </button>
                 <button
                   type="button"
                   onClick={handleSelectDifferentDocument}
-                  className="text-sm bg-white hover:bg-red-50 border border-red-300 text-red-800 px-3 py-1 rounded transition-colors"
+                  className="text-sm bg-white hover:bg-destructive-soft border border-destructive-line text-destructive-strong px-3 py-1 rounded transition-colors"
                 >
                   Choose a different document
                 </button>
@@ -936,22 +936,22 @@ export const DocumentUploadSection: React.FC<DocumentUploadSectionProps> = ({
 
       {/* Mismatch Details */}
       {uploadState.analysis && uploadState.analysis.totalMismatches > 0 && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+        <div className="bg-warning-soft border border-warning-line rounded-lg p-4">
           <div className="flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-yellow-500 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-warning mt-0.5" />
             <div className="flex-1">
-              <h4 className="font-medium text-yellow-900">
+              <h4 className="font-medium text-warning-strong">
                 {uploadState.analysis.totalMismatches} Issue{uploadState.analysis.totalMismatches > 1 ? 's' : ''} Found
               </h4>
               
               <div className="mt-2 space-y-2">
                 {uploadState.analysis.fieldAnalyses.map((field, index) => (
                   <div key={index} className="text-sm">
-                    <p className="font-medium text-yellow-800">
+                    <p className="font-medium text-warning-strong">
                       {field.field}: {field.severity} issue
                     </p>
-                    <p className="text-yellow-700">{field.explanation}</p>
-                    <p className="text-yellow-600 text-xs mt-1">{field.suggestedResolution}</p>
+                    <p className="text-warning-strong">{field.explanation}</p>
+                    <p className="text-warning text-xs mt-1">{field.suggestedResolution}</p>
                   </div>
                 ))}
               </div>

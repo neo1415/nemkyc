@@ -39,7 +39,7 @@ export const IdentifierFieldError: React.FC<IdentifierFieldErrorProps> = ({
   // Show loading indicator during verification
   if (isVerifying) {
     return (
-      <div className="flex items-center mt-1 text-sm text-blue-600" role="status" aria-live="polite">
+      <div className="flex items-center mt-1 text-sm text-info" role="status" aria-live="polite">
         <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
         <span>Verifying...</span>
       </div>
@@ -50,7 +50,7 @@ export const IdentifierFieldError: React.FC<IdentifierFieldErrorProps> = ({
   if (verificationError) {
     return (
       <div
-        className="flex items-start mt-1 text-sm text-red-600"
+        className="flex items-start mt-1 text-sm text-destructive"
         role="alert"
         aria-live="assertive"
       >

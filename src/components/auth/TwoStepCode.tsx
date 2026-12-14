@@ -61,7 +61,7 @@ const TwoStepCode: React.FC = () => {
           {busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Checking...</> : 'Sign in'}
         </Button>
       </form>
-      <p className="mt-6 text-sm text-gray-600">
+      <p className="mt-6 text-sm text-muted-foreground">
         Lost your phone? Ask a super admin to turn off two-step sign-in for your account, then sign in
         again and set it up on your new phone.
       </p>

@@ -66,7 +66,7 @@ function AddHere({ onAdd }: { onAdd: (t: FieldType, label: string) => void }) {
 
 function ChangeList({ changes }: { changes: SchemaChange[] }) {
   if (!changes.length) return <p className="text-sm text-muted-foreground">No changes from the published version.</p>;
-  const tone = { added: 'bg-emerald-50 text-emerald-800', removed: 'bg-red-50 text-red-800', changed: 'bg-amber-50 text-amber-800', moved: 'bg-sky-50 text-sky-800', form: 'bg-muted text-foreground' } as const;
+  const tone = { added: 'bg-success-soft text-success', removed: 'bg-destructive-soft text-destructive-strong', changed: 'bg-warning-soft text-warning-strong', moved: 'bg-info-soft text-info', form: 'bg-muted text-foreground' } as const;
   const word = { added: 'Added', removed: 'Removed', changed: 'Changed', moved: 'Moved', form: 'Form' } as const;
   return (
     <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-white">
@@ -247,7 +247,7 @@ export default function FormCmsEditor() {
             {schema.category} · {detail.def.publishedRevision ? `published v${detail.def.publishedRevision}` : 'not published yet'}{baseRevision ? ` · draft v${baseRevision}` : ''} · {REACH_COPY[reach].short}
           </p>
         </div>
-        <span aria-live="polite" className={`text-sm font-medium ${save === 'saved' ? 'text-emerald-700' : save === 'error' || save === 'conflict' ? 'text-destructive' : 'text-muted-foreground'}`}>{saveText}</span>
+        <span aria-live="polite" className={`text-sm font-medium ${save === 'saved' ? 'text-success' : save === 'error' || save === 'conflict' ? 'text-destructive' : 'text-muted-foreground'}`}>{saveText}</span>
         {save === 'conflict' && <button className="text-sm font-semibold text-primary underline" onClick={() => void load()}>Reload their version</button>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button className={btnSecondary} onClick={doUndo} disabled={!undo.current.length || !canEdit}>Undo</button>
@@ -270,16 +270,16 @@ export default function FormCmsEditor() {
         ))}
       </nav>
 
-      {!canEdit && <div className="border-b border-amber-200 bg-amber-50 px-6 py-2 text-sm text-amber-900">You can view this form but not change it. {schema.category === 'claims' ? 'Claims staff' : 'Compliance staff'} and admins can edit it.</div>}
+      {!canEdit && <div className="border-b border-warning-line bg-warning-soft px-6 py-2 text-sm text-warning-strong">You can view this form but not change it. {schema.category === 'claims' ? 'Claims staff' : 'Compliance staff'} and admins can edit it.</div>}
       {notice && (
-        <div role={notice.tone === 'bad' ? 'alert' : 'status'} className={`mx-4 mt-4 rounded-xl border p-4 text-sm sm:mx-6 ${notice.tone === 'ok' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-destructive/30 bg-destructive/5 text-destructive'}`}>
+        <div role={notice.tone === 'bad' ? 'alert' : 'status'} className={`mx-4 mt-4 rounded-xl border p-4 text-sm sm:mx-6 ${notice.tone === 'ok' ? 'border-success-line bg-success-soft text-success' : 'border-destructive/30 bg-destructive/5 text-destructive'}`}>
           <div className="flex items-start justify-between gap-4"><b>{notice.text}</b><button aria-label="Dismiss" onClick={() => setNotice(null)}>×</button></div>
           {!!notice.problems?.length && <ul className="mt-2 list-disc pl-5">{notice.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
         </div>
       )}
 
       {importInfo && !detail.def.publishedRevision && (
-        <section aria-labelledby="import-review" className="mx-4 mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:mx-6">
+        <section aria-labelledby="import-review" className="mx-4 mt-4 rounded-xl border border-warning-line bg-warning-soft p-4 text-sm text-warning-strong sm:mx-6">
           <h2 id="import-review" className="font-semibold">Drafted from {importInfo.fileName}. Check every question before publishing.</h2>
           <p className="mt-1">
             Read by {importInfo.provider === 'gemini' ? `Gemini (${importInfo.model})` : 'the built-in form reader'}
@@ -337,7 +337,7 @@ export default function FormCmsEditor() {
                   <div key={`${f.key}-${i}`} className="flex flex-col gap-3">
                     <div className={`relative rounded-xl p-3 transition-shadow ${isSel ? 'ring-2 ring-primary' : 'hover:ring-1 hover:ring-black/10'} ${f.showWhen ? 'bg-primary/[0.04]' : ''}`}
                       onClickCapture={e => { if (!isSel) { e.preventDefault(); e.stopPropagation(); setSel({ kind: 'field', addr }); } }}>
-                      {unsure.has(f.key) && <p className="mb-2 mr-2 inline-block rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900" title={unsure.get(f.key)}>Check this: {unsure.get(f.key)}</p>}
+                      {unsure.has(f.key) && <p className="mb-2 mr-2 inline-block rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning-strong" title={unsure.get(f.key)}>Check this: {unsure.get(f.key)}</p>}
                       {f.showWhen && <p className="mb-2 inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">Shown when {describeCondition(schema, f.showWhen)}</p>}
                       {isSel && canEdit ? (
                         <input aria-label="Question text" value={f.label} onChange={e => edit(updateField(schema, addr, { label: e.target.value }))}
@@ -429,9 +429,9 @@ export default function FormCmsEditor() {
           </section>
           <aside className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Checks</h2>
-            {issues.length === 0 && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><b>All clear.</b> No rule loops, every rule points at a real question, every question has a unique saved name.</div>}
+            {issues.length === 0 && <div className="rounded-xl border border-success-line bg-success-soft p-4 text-sm text-success"><b>All clear.</b> No rule loops, every rule points at a real question, every question has a unique saved name.</div>}
             {issues.map((i, n) => (
-              <div key={n} role={i.level === 'error' ? 'alert' : undefined} className={`rounded-xl border p-4 text-sm ${i.level === 'error' ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>
+              <div key={n} role={i.level === 'error' ? 'alert' : undefined} className={`rounded-xl border p-4 text-sm ${i.level === 'error' ? 'border-destructive/30 bg-destructive/5 text-destructive' : 'border-warning-line bg-warning-soft text-warning-strong'}`}>
                 <b>{i.level === 'error' ? 'Must fix' : 'Check'}:</b> {i.message}
               </div>
             ))}
@@ -443,14 +443,14 @@ export default function FormCmsEditor() {
       {tab === 'publish' && (
         <div className="mx-auto grid w-full max-w-6xl gap-6 p-4 sm:p-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section className="flex flex-col gap-4">
-            <p role="note" className={`rounded-xl border p-4 text-sm ${reach === 'live' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-900'}`}>{REACH_COPY[reach].banner}</p>
+            <p role="note" className={`rounded-xl border p-4 text-sm ${reach === 'live' ? 'border-success-line bg-success-soft text-success' : 'border-warning-line bg-warning-soft text-warning-strong'}`}>{REACH_COPY[reach].banner}</p>
             <h2 className="text-lg font-semibold">{detail.published ? `What changes from published v${detail.published.revision}` : 'First publish'}</h2>
             {detail.published ? <ChangeList changes={changes} /> : <p className="text-sm text-muted-foreground">{REACH_COPY[reach].firstPublish}</p>}
             <div className="flex flex-col gap-3 rounded-2xl border border-border bg-white p-5">
               <h3 className="font-semibold">Before you publish</h3>
-              <p className={`text-sm ${errors.length ? 'text-destructive' : 'text-emerald-700'}`}>{errors.length ? `${errors.length} problem${errors.length > 1 ? 's' : ''} to fix (see Logic & checks)` : 'All checks pass'}</p>
-              {save !== 'saved' && <p className="text-sm text-amber-800">Wait for the draft to save.</p>}
-              {needsApproval && <p className="text-sm">{approved ? <span className="text-emerald-700">Approved by a second person</span> : <span className="text-amber-800">KYC, CDD and NFIU forms need a second person (compliance) to approve these exact changes. Any edit clears the approval.</span>}</p>}
+              <p className={`text-sm ${errors.length ? 'text-destructive' : 'text-success'}`}>{errors.length ? `${errors.length} problem${errors.length > 1 ? 's' : ''} to fix (see Logic & checks)` : 'All checks pass'}</p>
+              {save !== 'saved' && <p className="text-sm text-warning-strong">Wait for the draft to save.</p>}
+              {needsApproval && <p className="text-sm">{approved ? <span className="text-success">Approved by a second person</span> : <span className="text-warning-strong">KYC, CDD and NFIU forms need a second person (compliance) to approve these exact changes. Any edit clears the approval.</span>}</p>}
               <label className="flex flex-col gap-1.5 text-sm"><span className="font-semibold">Note for the change log</span>
                 <input className="h-10 rounded-lg border border-input px-3" value={changeNote} onChange={e => setChangeNote(e.target.value)} placeholder="What changed and why" /></label>
               <div className="flex flex-wrap gap-2">
@@ -468,8 +468,8 @@ export default function FormCmsEditor() {
                 <li key={h.revision} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <b className="font-mono">v{h.revision}</b>
                   <span className="min-w-0 flex-1">{h.changeNote || '—'}<br /><span className="text-xs text-muted-foreground">{formatDate(h.publishedAt ?? h.createdAt, true)}</span></span>
-                  {h.status === 'published' ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">Published</span>
-                    : h.status === 'draft' ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Draft</span>
+                  {h.status === 'published' ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Published</span>
+                    : h.status === 'draft' ? <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-strong">Draft</span>
                     : canEdit && !detail.def.draftRevision ? <button className="text-sm font-semibold text-primary hover:underline" disabled={busy} onClick={() => restore(h.revision)}>Restore</button> : null}
                 </li>
               ))}

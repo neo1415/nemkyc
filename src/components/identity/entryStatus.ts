@@ -80,8 +80,8 @@ export function describeEntry(entry: Pick<IdentityEntry, 'status'> & Partial<Ide
 
 export const TONE_CLASSES: Record<EntryTone, string> = {
   neutral: 'bg-muted text-muted-foreground',
-  waiting: 'bg-amber-50 text-amber-800',
-  good: 'bg-emerald-50 text-emerald-800',
-  bad: 'bg-red-50 text-red-800',
-  warn: 'bg-orange-50 text-orange-800',
+  waiting: 'bg-warning-soft text-warning-strong',
+  good: 'bg-success-soft text-success',
+  bad: 'bg-destructive-soft text-destructive-strong',
+  warn: 'bg-warning-soft text-warning-strong',
 };

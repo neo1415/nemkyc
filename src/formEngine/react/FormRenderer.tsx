@@ -149,11 +149,11 @@ export function FormRenderer({ schema, initialAnswers = {}, initialStep = 0, con
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4 text-sm">
           <span className="font-semibold text-primary">Step {Math.min(step + 1, totalSteps)} of {totalSteps}</span>
-          <span aria-live="polite" className={`font-medium ${saveStatus === 'error' ? 'text-destructive' : 'text-emerald-700'}`}>{SAVE_TEXT[saveStatus]}</span>
+          <span aria-live="polite" className={`font-medium ${saveStatus === 'error' ? 'text-destructive' : 'text-success'}`}>{SAVE_TEXT[saveStatus]}</span>
         </div>
         <div className="flex gap-1" aria-hidden="true">
           {Array.from({ length: totalSteps }, (_, i) => (
-            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? 'bg-emerald-600' : i === step ? 'bg-primary' : 'bg-black/10'}`} />
+            <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? 'bg-success' : i === step ? 'bg-primary' : 'bg-black/10'}`} />
           ))}
         </div>
       </div>

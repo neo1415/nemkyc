@@ -57,41 +57,41 @@ const formatNaira = (amount: number | null | undefined, currency = 'NGN'): strin
 };
 
 const OFFER_STATUS_BADGE: Record<ClaimOffer['status'], { label: string; className: string }> = {
-  offered: { label: 'Open', className: 'bg-amber-100 text-amber-900 border-amber-300' },
-  queried: { label: 'Queried', className: 'bg-blue-100 text-blue-900 border-blue-300' },
-  accepted: { label: 'Accepted', className: 'bg-green-100 text-green-900 border-green-300' },
-  superseded: { label: 'Superseded', className: 'bg-gray-100 text-gray-700 border-gray-300' },
+  offered: { label: 'Open', className: 'bg-warning-soft text-warning-strong border-warning-line' },
+  queried: { label: 'Queried', className: 'bg-info-soft text-info border-info' },
+  accepted: { label: 'Accepted', className: 'bg-success-soft text-success border-success-line' },
+  superseded: { label: 'Superseded', className: 'bg-muted text-ink-soft border-input' },
 };
 
 const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVoucher?: () => void }> = ({ offer, muted, onDownloadVoucher }) => (
-  <dl className={cn('grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm', muted && 'text-gray-600')}>
+  <dl className={cn('grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm', muted && 'text-muted-foreground')}>
     <div>
-      <dt className="text-xs uppercase tracking-wide text-gray-500">Settlement amount</dt>
-      <dd className={cn('font-semibold', muted ? 'text-gray-700' : 'text-2xl text-primary')} data-testid="offer-amount">
+      <dt className="text-xs uppercase tracking-wide text-subtle">Settlement amount</dt>
+      <dd className={cn('font-semibold', muted ? 'text-ink-soft' : 'text-2xl text-primary')} data-testid="offer-amount">
         {formatNaira(offer.amount, offer.currency)}
       </dd>
     </div>
     <div>
-      <dt className="text-xs uppercase tracking-wide text-gray-500">Offer version</dt>
+      <dt className="text-xs uppercase tracking-wide text-subtle">Offer version</dt>
       <dd className="font-medium">v{offer.version}</dd>
     </div>
     {offer.basis && (
       <div className="sm:col-span-2">
-        <dt className="text-xs uppercase tracking-wide text-gray-500">Basis of settlement</dt>
+        <dt className="text-xs uppercase tracking-wide text-subtle">Basis of settlement</dt>
         <dd className="whitespace-pre-wrap break-words">{offer.basis}</dd>
       </div>
     )}
     {offer.excess !== null && offer.excess !== undefined && (
       <div>
-        <dt className="text-xs uppercase tracking-wide text-gray-500">Excess</dt>
+        <dt className="text-xs uppercase tracking-wide text-subtle">Excess</dt>
         <dd className="font-medium">{formatNaira(offer.excess, offer.currency)}</dd>
       </div>
     )}
     {offer.deductions && offer.deductions.length > 0 && (
       <div className="sm:col-span-2">
-        <dt className="text-xs uppercase tracking-wide text-gray-500">Deductions</dt>
+        <dt className="text-xs uppercase tracking-wide text-subtle">Deductions</dt>
         <dd>
-          <ul className="mt-1 divide-y divide-gray-100 rounded-md border border-gray-200">
+          <ul className="mt-1 divide-y divide-muted rounded-md border border-border">
             {offer.deductions.map((deduction, index) => (
               <li key={`${deduction.label}-${index}`} className="flex justify-between gap-3 px-3 py-1.5">
                 <span>{deduction.label}</span>
@@ -103,12 +103,12 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVou
       </div>
     )}
     <div>
-      <dt className="text-xs uppercase tracking-wide text-gray-500">Issued</dt>
+      <dt className="text-xs uppercase tracking-wide text-subtle">Issued</dt>
       <dd>{offer.issuedAt ? formatDate(offer.issuedAt, { includeTime: true }) : '—'}</dd>
     </div>
     {offer.dvUrl && (
       <div>
-        <dt className="text-xs uppercase tracking-wide text-gray-500">Discharge voucher</dt>
+        <dt className="text-xs uppercase tracking-wide text-subtle">Discharge voucher</dt>
         <dd>
           <button
             type="button"
@@ -123,7 +123,7 @@ const OfferDetails: React.FC<{ offer: ClaimOffer; muted?: boolean; onDownloadVou
     )}
     {offer.queryReason && (
       <div className="sm:col-span-2">
-        <dt className="text-xs uppercase tracking-wide text-gray-500">Your query</dt>
+        <dt className="text-xs uppercase tracking-wide text-subtle">Your query</dt>
         <dd className="whitespace-pre-wrap break-words">{offer.queryReason}</dd>
       </div>
     )}
@@ -232,7 +232,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="flex w-full items-center justify-between rounded-md border border-gray-200 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="flex w-full items-center justify-between rounded-md border border-border px-3 py-2 text-sm font-medium text-ink-soft hover:bg-background"
                 data-testid="previous-offers-toggle"
               >
                 Previous offers ({previous.length})
@@ -246,9 +246,9 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
                 .map(item => {
                   const badge = OFFER_STATUS_BADGE[item.status] || OFFER_STATUS_BADGE.superseded;
                   return (
-                    <div key={item.version} className="rounded-md border border-gray-200 bg-gray-50 p-3" data-testid={`previous-offer-${item.version}`}>
+                    <div key={item.version} className="rounded-md border border-border bg-background p-3" data-testid={`previous-offer-${item.version}`}>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <p className="text-sm font-medium text-gray-800">Offer v{item.version}</p>
+                        <p className="text-sm font-medium text-foreground">Offer v{item.version}</p>
                         <Badge className={cn('border', badge.className)}>{badge.label}</Badge>
                       </div>
                       <OfferDetails offer={item} muted onDownloadVoucher={() => downloadVoucher(item.version)} />
@@ -267,7 +267,7 @@ const OfferCard: React.FC<OfferCardProps> = ({ collection, id, claim, onUpdated,
             <AlertDialogDescription>
               {offer && (
                 <>
-                  You are accepting <span className="font-semibold text-gray-900">{formatNaira(offer.amount, offer.currency)}</span> in full and
+                  You are accepting <span className="font-semibold text-foreground">{formatNaira(offer.amount, offer.currency)}</span> in full and
                   final settlement of this claim. NEM will prepare your discharge voucher next.
                 </>
               )}

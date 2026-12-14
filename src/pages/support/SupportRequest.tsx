@@ -42,7 +42,7 @@ const SupportRequest: React.FC = () => {
           </div>
         )}
         {problem === 'failed' && (
-          <p role="alert" className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-5 text-[15px] text-red-800">
+          <p role="alert" className="mt-4 rounded-2xl border border-destructive-line bg-destructive-soft p-5 text-[15px] text-destructive-strong">
             We could not load this request. Check your connection and refresh the page.
           </p>
         )}

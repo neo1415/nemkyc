@@ -23,15 +23,15 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
   const getStatusColor = (status: ProcessingStatus | 'uploading'): string => {
     switch (status) {
       case 'uploading':
-        return 'bg-blue-500';
+        return 'bg-info';
       case 'processing':
-        return 'bg-yellow-500';
+        return 'bg-warning';
       case 'completed':
-        return 'bg-green-500';
+        return 'bg-success';
       case 'failed':
-        return 'bg-red-500';
+        return 'bg-destructive';
       default:
-        return 'bg-gray-500';
+        return 'bg-subtle';
     }
   };
 
@@ -67,21 +67,21 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
         </span>
         <div className="flex-1">
           <div className="flex justify-between items-center">
-            <span className="text-sm font-medium text-gray-700">
+            <span className="text-sm font-medium text-ink-soft">
               {stage || status.charAt(0).toUpperCase() + status.slice(1)}
             </span>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-subtle">
               {progress}%
             </span>
           </div>
-          <div className="text-xs text-gray-600 mt-1">
+          <div className="text-xs text-muted-foreground mt-1">
             {message}
           </div>
         </div>
       </div>
       
       {/* Progress Bar */}
-      <div className="w-full bg-gray-200 rounded-full h-2 mb-2">
+      <div className="w-full bg-border rounded-full h-2 mb-2">
         <div
           className={`h-2 rounded-full transition-all duration-300 ${getStatusColor(status)}`}
           style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
@@ -95,7 +95,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
       
       {/* Estimated Time Remaining */}
       {estimatedTimeRemaining && estimatedTimeRemaining > 0 && (
-        <div className="text-xs text-gray-500 text-center">
+        <div className="text-xs text-subtle text-center">
           Estimated time remaining: {formatTime(estimatedTimeRemaining)}
         </div>
       )}
@@ -103,7 +103,7 @@ export const ProgressIndicator: React.FC<ProgressIndicatorProps> = ({
       {/* Loading Animation for Active States */}
       {(status === 'uploading' || status === 'processing') && (
         <div className="flex justify-center mt-2">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-info"></div>
         </div>
       )}
     </div>

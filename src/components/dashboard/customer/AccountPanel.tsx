@@ -114,7 +114,7 @@ export default function AccountPanel({ user }: { user: AccountUser; firebaseUser
             {mismatch && <span id="confirm-error" className="mt-1.5 block text-sm font-normal text-destructive">The two passwords don't match.</span>}
           </label>
           {state.error && <p role="alert" className="rounded-xl bg-destructive/5 px-4 py-3 text-sm text-destructive">{state.error}</p>}
-          {state.done && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">Your password has been changed. Other devices have been signed out.</p>}
+          {state.done && <p role="status" className="rounded-xl bg-success-soft px-4 py-3 text-sm text-success">Your password has been changed. Other devices have been signed out.</p>}
           <button type="submit" disabled={state.busy || !form.current || !form.next || !form.confirm || mismatch || tooWeak}
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-6 font-semibold text-white transition-colors hover:bg-primary/90 disabled:opacity-50">
             {state.busy ? 'Changing password…' : 'Change password'}

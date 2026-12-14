@@ -152,7 +152,7 @@ export default function ClaimEvidenceGallery({ collection, id, files, allowAdd =
       )}
       {allowAdd && room <= 0 && <p className="text-sm text-muted-foreground">This claim holds the most photos and videos it can ({EVIDENCE_MAX_PER_CLAIM}).</p>}
       {message && (
-        <p role={message.tone === 'bad' ? 'alert' : 'status'} className={`text-sm ${message.tone === 'bad' ? 'text-destructive' : 'text-emerald-700'}`}>{message.text}</p>
+        <p role={message.tone === 'bad' ? 'alert' : 'status'} className={`text-sm ${message.tone === 'bad' ? 'text-destructive' : 'text-success'}`}>{message.text}</p>
       )}
     </section>
   );

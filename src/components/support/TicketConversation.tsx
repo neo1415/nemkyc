@@ -90,7 +90,7 @@ export const ReplyBox: React.FC<ReplyBoxProps> = ({ viewer, label, hint, buttonL
           aria-invalid={Boolean(error)}
           className="w-full rounded-xl border border-input bg-white p-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
-        {error && <p id="ticket-reply-error" role="alert" className="text-sm text-red-700">{error}</p>}
+        {error && <p id="ticket-reply-error" role="alert" className="text-sm text-destructive-strong">{error}</p>}
       </div>
       <AttachmentPicker files={files} onChange={setFiles} label="Attach files" disabled={sending} />
       <div>

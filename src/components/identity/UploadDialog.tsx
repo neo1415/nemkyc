@@ -624,7 +624,7 @@ export function UploadDialog({ open, onClose, onSuccess }: UploadDialogProps) {
             data-tour="upload-area"
             sx={{
               border: '2px dashed',
-              borderColor: isDragActive ? 'primary.main' : 'grey.300',
+              borderColor: isDragActive ? 'primary.main' : BRAND.input,
               borderRadius: 2,
               p: 4,
               textAlign: 'center',

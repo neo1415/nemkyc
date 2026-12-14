@@ -66,7 +66,7 @@ export const AttachmentPicker: React.FC<PickerProps> = ({ files, onChange, error
           {files.length ? 'Add another file' : 'Add screenshots or PDFs'}
         </button>
       )}
-      {shown && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-red-700">{shown}</p>}
+      {shown && <p id={`${id}-error`} role="alert" className="mt-1 text-sm text-destructive-strong">{shown}</p>}
     </div>
   );
 };

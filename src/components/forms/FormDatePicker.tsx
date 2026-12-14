@@ -45,7 +45,7 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = ({
       <div className="flex items-center gap-2">
         <Label htmlFor={name} className="text-sm font-medium">
           {label}
-          {required && <span className="text-red-500 ml-1">*</span>}
+          {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         {tooltip && (
           <TooltipProvider>
@@ -72,7 +72,7 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = ({
             className={cn(
               'w-full justify-start text-left font-normal',
               !selectedDate && 'text-muted-foreground',
-              error && 'border-red-500 focus:ring-red-500'
+              error && 'border-destructive focus:ring-destructive'
             )}
           >
             <CalendarIcon className="mr-2 h-4 w-4" />
@@ -96,7 +96,7 @@ export const FormDatePicker: React.FC<FormDatePickerProps> = ({
       {errorMessage && (
         <p
           id={`${name}-error`}
-          className="text-sm text-red-500"
+          className="text-sm text-destructive"
           role="alert"
         >
           {errorMessage}

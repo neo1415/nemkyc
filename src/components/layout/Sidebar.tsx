@@ -102,7 +102,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
         )}
       >
         <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="text-lg font-semibold text-gray-900">Admin Panel</h2>
+          <h2 className="text-lg font-semibold text-foreground">Admin Panel</h2>
           <Button
             variant="ghost"
             size="sm"
@@ -121,8 +121,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
               className={cn(
                 'flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                 location.pathname === item.href
-                  ? 'bg-red-50 text-red-700'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'bg-accent text-primary'
+                  : 'text-ink-soft hover:bg-muted'
               )}
             >
               <item.icon className="h-5 w-5" />
@@ -131,7 +131,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           ))}
 
           <Collapsible open={kycOpen} onOpenChange={setKycOpen}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
+            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-ink-soft rounded-lg hover:bg-muted">
               <div className="flex items-center space-x-3">
                 <UserCheck className="h-5 w-5" />
                 <span>KYC</span>
@@ -146,8 +146,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
                   className={cn(
                     'block px-3 py-2 text-sm rounded-lg transition-colors',
                     location.pathname === item.href
-                      ? 'bg-red-50 text-red-700'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   {item.name}
@@ -157,7 +157,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           </Collapsible>
 
           <Collapsible open={nfiuOpen} onOpenChange={setNfiuOpen}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
+            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-ink-soft rounded-lg hover:bg-muted">
               <div className="flex items-center space-x-3">
                 <FileText className="h-5 w-5" />
                 <span>NFIU</span>
@@ -172,8 +172,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
                   className={cn(
                     'block px-3 py-2 text-sm rounded-lg transition-colors',
                     location.pathname === item.href
-                      ? 'bg-red-50 text-red-700'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   {item.name}
@@ -183,7 +183,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           </Collapsible>
 
           <Collapsible open={cddOpen} onOpenChange={setCddOpen}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
+            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-ink-soft rounded-lg hover:bg-muted">
               <div className="flex items-center space-x-3">
                 <Building2 className="h-5 w-5" />
                 <span>CDD</span>
@@ -198,8 +198,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
                   className={cn(
                     'block px-3 py-2 text-sm rounded-lg transition-colors',
                     location.pathname === item.href
-                      ? 'bg-red-50 text-red-700'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   {item.name}
@@ -209,7 +209,7 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           </Collapsible>
 
           <Collapsible open={claimsOpen} onOpenChange={setClaimsOpen}>
-            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100">
+            <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-ink-soft rounded-lg hover:bg-muted">
               <div className="flex items-center space-x-3">
                 <Car className="h-5 w-5" />
                 <span>Claims</span>
@@ -224,8 +224,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
                   className={cn(
                     'block px-3 py-2 text-sm rounded-lg transition-colors',
                     location.pathname === item.href
-                      ? 'bg-red-50 text-red-700'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-accent text-primary'
+                      : 'text-muted-foreground hover:bg-muted'
                   )}
                 >
                   {item.name}
@@ -241,8 +241,8 @@ const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
               className={cn(
                 'flex items-center space-x-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                 location.pathname.startsWith('/admin/identity')
-                  ? 'bg-red-50 text-red-700'
-                  : 'text-gray-700 hover:bg-gray-100'
+                  ? 'bg-accent text-primary'
+                  : 'text-ink-soft hover:bg-muted'
               )}
             >
               <Fingerprint className="h-5 w-5" />

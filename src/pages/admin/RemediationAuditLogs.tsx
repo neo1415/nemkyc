@@ -598,7 +598,7 @@ const RemediationAuditLogs: React.FC = () => {
                       <Typography variant="subtitle2" color="text.secondary">
                         Additional Details
                       </Typography>
-                      <Paper elevation={1} sx={{ p: 2, bgcolor: 'grey.50' }}>
+                      <Paper elevation={1} sx={{ p: 2, bgcolor: BRAND.background }}>
                         <pre
                           style={{
                             fontSize: '12px',

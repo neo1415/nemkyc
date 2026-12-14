@@ -49,15 +49,15 @@ export const ValidationTooltip: React.FC<ValidationTooltipProps> = ({
       role="tooltip"
       aria-live="polite"
     >
-      <div className="bg-gray-900 text-white text-sm rounded-lg shadow-lg p-3 max-w-xs">
+      <div className="bg-foreground text-white text-sm rounded-lg shadow-lg p-3 max-w-xs">
         {/* Arrow pointing down */}
         <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-px">
-          <div className="border-8 border-transparent border-t-gray-900"></div>
+          <div className="border-8 border-transparent border-t-foreground"></div>
         </div>
 
         {/* Tooltip content */}
         <div className="flex items-start">
-          <AlertTriangle className="w-4 h-4 mr-2 mt-0.5 flex-shrink-0 text-yellow-400" aria-hidden="true" />
+          <AlertTriangle className="w-4 h-4 mr-2 mt-0.5 flex-shrink-0 text-warning" aria-hidden="true" />
           <div>
             <p className="font-medium mb-1">{message}</p>
             <ul className="list-disc list-inside space-y-0.5 text-xs">

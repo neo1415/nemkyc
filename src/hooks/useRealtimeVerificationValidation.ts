@@ -457,9 +457,9 @@ export function useRealtimeVerificationValidation(
     // Generate className with border colors
     let className = '';
     if (isMismatched) {
-      className = 'border-red-500 focus:border-red-500';
+      className = 'border-destructive focus:border-destructive';
     } else if (isMatched) {
-      className = 'border-green-500 focus:border-green-500';
+      className = 'border-success focus:border-success';
     }
 
     // Create blur handler for revalidation

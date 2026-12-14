@@ -163,8 +163,8 @@ const AdminSupportTickets: React.FC = () => {
         )}
       </div>
 
-      {error && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[15px] text-red-800">{error}</p>}
-      {moveError && <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[15px] text-red-800">{moveError}</p>}
+      {error && <p role="alert" className="mt-3 rounded-lg border border-destructive-line bg-destructive-soft p-3 text-[15px] text-destructive-strong">{error}</p>}
+      {moveError && <p role="alert" className="mt-3 rounded-lg border border-destructive-line bg-destructive-soft p-3 text-[15px] text-destructive-strong">{moveError}</p>}
 
       <div className="mt-3">
         {loading && tickets.length === 0 ? (
